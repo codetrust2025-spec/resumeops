@@ -42,6 +42,11 @@ const RECRUITER = [['dob', 'Date of birth', 'date', true], ['preferred_location'
   'e.g. Bengaluru, Pune'], ['current_salary', 'Current salary (CTC)', 'text', true, 'e.g. 6.5 LPA'],
   ['salary_type', 'Is the current salary fixed or variable?', 'select', true, SALARY_TYPES]];
 const SALARY = ['current_salary', 'salary_type'];  // a fresher has no current salary
+// Naukri headline refresh (Daybreak): the login is sealed in this browser to Daybreak's computers; the password is never
+// saved here, in the draft or on the ResumeOps server. Only the email and Daybreak's candidate id travel with the form.
+const naukri = {opted: false, email: '', profile: '', state: '', saved: false};
+const NAUKRI_DONE = ['connected', 'rejected', 'team', 'expired'];
+let editing = null;
 const PHOTO_EDGE = 480;          // the passport photo is scaled down in the browser before it is sent
 const PHOTO_BYTES = 150 * 1024;  // the server accepts up to this (decoded)
 
@@ -124,6 +129,8 @@ function collect() {
   if (data.fresher) for (const name of SALARY) data[name] = '';
   for (const list of Object.keys(LISTS)) data[list] = rowsOf(list);
   if (data.fresher) data.work_experience = [];
+  data.naukri = {opted: $('ap-naukri-on').checked, email: value('naukri_email').trim().toLowerCase(),
+    profile: naukri.profile, state: naukri.state, saved: naukri.saved};
   return data;
 }
 
@@ -135,6 +142,17 @@ function fill(data, onlyEmpty = false) {
     if (control && val && (!onlyEmpty || !control.value.trim())) control.value = val;
   }
   if (typeof data.fresher === 'boolean' && !onlyEmpty) $('ap-fresher').checked = data.fresher;
+  if (data.naukri && typeof data.naukri === 'object' && !onlyEmpty) {
+    // A saved application's connection (edit mode) has no "opted" flag: it is connected already.
+    const saved = data.naukri.opted === undefined;
+    Object.assign(naukri, {opted: saved || data.naukri.opted === true, email: String(data.naukri.email || ''),
+      profile: String(data.naukri.profile || ''), state: saved ? 'saved' : String(data.naukri.state || ''),
+      saved: saved || data.naukri.saved === true});
+    $('ap-naukri-on').checked = naukri.opted;
+    const email = form.querySelector('[data-field="naukri_email"]');
+    if (email) email.value = naukri.email;
+    naukriShown();
+  }
   photoShown();
   for (const list of Object.keys(LISTS)) {
     const incoming = Array.isArray(data[list]) ? data[list] : [];
@@ -229,6 +247,8 @@ function clearErrors() {
 
 function showError(message, path) {
   let control = path ? form.querySelector(`[data-field="${path}"]`) : null;
+  if (path === 'naukri_password') control = $('ap-naukri-password');
+  if (path === 'naukri_consent') control = $('ap-naukri-consent');
   if (!control && path && LISTS[path]) {
     control = form.querySelector(`[data-list="${path}"] [data-field]`) || form.querySelector(`[data-add="${path}"]`);
   }
@@ -268,8 +288,119 @@ function check(data) {
       }
     }
   }
+  if (data.naukri.opted && !naukri.hidden) {
+    const verified = data.naukri.profile && data.naukri.email === naukri.email && !['rejected', 'expired', ''].includes(naukri.state);
+    if (!verified) return ['Verify your Naukri login, or untick the Naukri option.', 'naukri_email'];
+  }
   if (!data.consent) return ['Confirm the details and agree to the processing.', 'consent'];
   return null;
+}
+
+// Naukri headline refresh --------------------------------------------------------------------------------------------
+
+const NAUKRI_TEXT = {saved: 'Your Naukri account is connected to Daybreak. Verify again only to change the login.',
+  delivering: 'Sent to Daybreak. Waiting for its computers…', signing_in: 'Signing in to Naukri (read-only)…'};
+
+function naukriShown(message) {
+  $('ap-naukri-fields').hidden = !$('ap-naukri-on').checked;
+  if (message !== undefined) $('ap-naukri-status').textContent = message;
+  else if (NAUKRI_TEXT[naukri.state]) $('ap-naukri-status').textContent = NAUKRI_TEXT[naukri.state];
+  $('ap-naukri-status').dataset.state = naukri.state;
+}
+
+const bytes64 = buffer => btoa(String.fromCharCode(...new Uint8Array(buffer)));
+
+// Byte-compatible with Daybreak's sealCredential (companion/credential-envelope.mjs): AES-256-GCM over {"password"}
+// with the delivery's details as additional data, the AES key wrapped with the computer's RSA-OAEP-3072 key.
+async function sealFor(slot, password) {
+  const meta = {version: 1, candidateId: slot.candidateId, workerId: slot.workerId, enrollmentId: slot.id,
+    keyId: slot.keyId, email: slot.email, expiresAt: slot.expiresAt};
+  const encoder = new TextEncoder();
+  const target = await crypto.subtle.importKey('jwk', slot.publicKey, {name: 'RSA-OAEP', hash: 'SHA-256'}, false, ['encrypt']);
+  const key = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, true, ['encrypt']);
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = encoder.encode(JSON.stringify({password}));
+  try {
+    const ciphertext = await crypto.subtle.encrypt({name: 'AES-GCM', iv, additionalData: encoder.encode(JSON.stringify(meta))}, key, plain);
+    const wrappedKey = await crypto.subtle.encrypt({name: 'RSA-OAEP'}, target, raw);
+    return {...meta, iv: bytes64(iv), wrappedKey: bytes64(wrappedKey), ciphertext: bytes64(ciphertext)};
+  } finally { raw.fill(0); plain.fill(0); }
+}
+
+async function naukriPost(body, headers = {}) {
+  const response = await fetch('/apply/api/naukri', {method: 'POST', credentials: 'same-origin', cache: 'no-store',
+    headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify({session, ...body})});
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(result.error || 'Naukri could not be verified right now. Try again.'),
+    {field: result.field, human: result.human_check});
+  return result;
+}
+
+let naukriBusy = false;
+async function naukriVerify() {
+  if (naukriBusy) return;
+  clearErrors();
+  const email = value('naukri_email').trim().toLowerCase();
+  const password = $('ap-naukri-password');
+  if (!value('full_name').trim()) return showError('Enter your full name above first.', 'full_name');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('Enter the email you sign in to Naukri with.', 'naukri_email');
+  if (!password.value) return showError('Enter your Naukri password.', 'naukri_password');
+  if (!$('ap-naukri-consent').checked) return showError('Allow ResumeOps to update your Naukri headline first.', 'naukri_consent');
+  naukriBusy = true;
+  $('ap-naukri-verify').disabled = true;
+  naukri.state = '';
+  naukriShown('Preparing a secure connection…');
+  try {
+    const auth = editing ? {'X-Candidate-Id': editing.candidate, 'X-Candidate-Key': editing.key} : {};
+    let prepared;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        prepared = await naukriPost({action: 'prepare', name: value('full_name'), email}, {...auth, ...await humanHeaders()});
+        break;
+      } catch (error) {
+        if (!error.human || attempt >= 3) throw error;
+        resetHuman();
+      }
+    }
+    let envelopes;
+    try {
+      envelopes = await Promise.all(prepared.deliveries.map(slot => sealFor(slot, password.value)));
+    } finally {
+      password.value = '';  // sealed for Daybreak's computers; nothing keeps the typed password
+    }
+    const sent = await naukriPost({action: 'commit', profile: prepared.candidate.id, envelopes});
+    Object.assign(naukri, {opted: true, email, profile: prepared.candidate.id, state: sent.state, saved: false});
+    naukriShown(sent.message);
+    saveDraft();
+    naukriFollow();
+  } catch (error) {
+    naukriShown('');
+    showError(error.message, error.field === 'full_name' ? 'full_name' : 'naukri_email');
+  } finally {
+    naukriBusy = false;
+    $('ap-naukri-verify').disabled = false;
+  }
+}
+
+let following = 0;
+async function naukriFollow() {
+  const mine = ++following;
+  const started = Date.now();
+  while (mine === following && naukri.profile && !naukri.saved && !NAUKRI_DONE.includes(naukri.state)
+         && Date.now() - started < 20 * 60 * 1000) {
+    await pause(5000);
+    if (mine !== following) return;
+    try {
+      const response = await fetch('/apply/api/naukri?' + new URLSearchParams({session, profile: naukri.profile}),
+        {credentials: 'same-origin', cache: 'no-store'});
+      const result = await response.json();
+      if (!response.ok || !result.state || result.state === 'none') continue;
+      naukri.state = result.state;
+      naukriShown(result.message);
+      saveDraft();
+    } catch { /* keep following */ }
+  }
 }
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -289,7 +420,10 @@ function humanStatus(text) { $('ap-human-status').textContent = text; }
 async function humanSetup() {
   try {
     const response = await fetch('/apply/api/config', {credentials: 'same-origin', cache: 'no-store'});
-    human.siteKey = (await response.json()).turnstile || null;
+    const config = await response.json();
+    human.siteKey = config.turnstile || null;
+    naukri.hidden = !config.naukri;
+    $('ap-naukri').hidden = naukri.hidden;  // offered once the operator approved Daybreak's computers
   } catch { human.siteKey = null; }
   if (!human.siteKey) return;
   $('ap-human').hidden = false;
@@ -499,7 +633,7 @@ async function loadRoles() {
   } catch { /* free text still works */ }
 }
 
-async function editMode() {
+async function editModeLoad() {
   const params = new URLSearchParams(location.hash.slice(1));
   if (!params.has('edit') || !params.get('c') || !params.get('k')) return null;
   const candidate = params.get('c');
@@ -539,6 +673,15 @@ async function init() {
   photo.append(kept, note);
   $('ap-recruiter').append(photo, ...RECRUITER.map(spec => field(spec)));
   picker.addEventListener('change', () => { if (picker.files[0]) photoPicked(picker.files[0]); });
+  $('ap-naukri-grid').append(field(['naukri_email', 'Naukri login email', 'email', true]));
+  const secret = field(['naukri_password', 'Naukri password', 'password', true]);
+  const box = secret.querySelector('input');
+  delete box.dataset.field;  // never collected, never in the draft: sealed in this browser and cleared
+  box.removeAttribute('name');
+  Object.assign(box, {id: 'ap-naukri-password', autocomplete: 'off', maxLength: 1024});
+  $('ap-naukri-grid').append(secret);
+  $('ap-naukri-on').addEventListener('change', () => { naukriShown(); saveDraft(); });
+  $('ap-naukri-verify').addEventListener('click', naukriVerify);
   $('ap-more').append(field(['certifications', 'Certifications you have completed (one per line)', 'textarea']),
     field(['achievements', 'Achievements (one per line)', 'textarea']));
   for (const list of Object.keys(LISTS)) addRow(list);
@@ -559,7 +702,7 @@ async function init() {
   });
   loadRoles();
   showMine();
-  const editing = await editMode();
+  editing = await editModeLoad();
   if (!editing) fill(store.get(DRAFT));
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -574,6 +717,8 @@ async function init() {
     store.set(PENDING, pending);  // kept until the server confirms it
     send(pending);
   });
+  naukriShown();
+  if (naukri.profile && !naukri.saved) naukriFollow();  // a sign-in still running when the page was closed
   const waiting = store.get(PENDING);
   if (waiting && !editing) send(waiting);  // an application the previous visit could not finish sending
 }
