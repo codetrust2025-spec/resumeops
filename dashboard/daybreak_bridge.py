@@ -111,6 +111,7 @@ class DaybreakBridge:
         self.root = Path(root)
         self.connection = connection
         self.lock = threading.Lock()
+        self.prepare_lock = threading.Lock()  # one Naukri address is never prepared by two browsers at once
         self.cache = {}
         with closing(connection()) as db, db:
             # One row per Daybreak candidate a browser session created: what it may verify again, how often it tried,
@@ -243,6 +244,14 @@ class DaybreakBridge:
         approvals = self.approvals()
         if not approvals:
             raise BridgeError('Naukri connection is not available right now.', 503)
+        if not self.prepare_lock.acquire(timeout=60):
+            raise BridgeError('Busy connecting other Naukri accounts. Try again in a minute.', 503)
+        try:
+            return self._prepare(session, name, email, approvals, allowed_profile)
+        finally:
+            self.prepare_lock.release()
+
+    def _prepare(self, session, name, email, approvals, allowed_profile):
         with closing(self.connection()) as db:
             mine = self._links(db, session=session)
             others = self._links(db, email=email)
@@ -269,6 +278,10 @@ class DaybreakBridge:
         candidate = prepared.get('candidate') if isinstance(prepared.get('candidate'), dict) else {}
         slots = [slot for slot in prepared.get('deliveries') or [] if isinstance(slot, dict)]
         profile = str(candidate.get('id') or '')
+        if 'create' in request and prepared.get('disposition') != 'imported':
+            # Daybreak already had this address (added elsewhere since the list was read): never take it over.
+            raise BridgeError('This Naukri account is already connected with ResumeOps. Untick the Naukri option, '
+                              'or ask the ResumeOps team to change it.', 409, 'naukri_email')
         if not UUID.fullmatch(profile) or normalise_email(candidate.get('email')) != email or not slots \
                 or ('id' in request and profile != request['id']) \
                 or any(s.get('candidateId') != profile or s.get('email') != email for s in slots):

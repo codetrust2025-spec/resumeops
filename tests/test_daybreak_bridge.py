@@ -177,6 +177,22 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(other['candidate']['id'], profile)
         self.assertEqual(len(s.daybreak.roster), 1)
 
+    def test_an_address_added_to_daybreak_meanwhile_is_not_taken_over(self):
+        # The candidate list said the address was new, but Daybreak had it by the time prepare arrived (the Data
+        # Room, or another form, added it in between): Daybreak answers "updated", and nothing is offered for sealing.
+        s = Setup(self)
+        real = s.daybreak.status
+        def stale(request):
+            view = real(request)
+            view['roster'] = []
+            return view
+        s.daybreak.connect_elsewhere = s.connect(email='raced@example.com', session='first-browser-session-001')
+        with patch.object(s.daybreak, 'status', stale):
+            with self.assertRaises(BridgeError) as refused:
+                s.bridge.prepare('second-browser-session-01', 'Someone Else', 'raced@example.com')
+        self.assertEqual((refused.exception.status, refused.exception.field), (409, 'naukri_email'))
+        self.assertIsNone(s.bridge.link('second-browser-session-01', s.daybreak.connect_elsewhere))
+
     def test_sign_in_attempts_are_limited_so_naukri_does_not_lock_the_account(self):
         s = Setup(self)
         for _ in range(3):

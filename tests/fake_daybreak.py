@@ -127,9 +127,12 @@ class FakeDaybreak:
             profile = self.roster.get(request['id'])
             if not profile or profile['email'] != email:
                 return 409, {'error': 'Candidate account does not match.'}
+            disposition = 'updated'
         else:
             profile = next((p for p in self.roster.values() if p['email'] == email), None)
+            disposition = 'updated'
             if profile is None:
+                disposition = 'imported'
                 if request.get('create') is not True:
                     return 404, {'error': 'Candidate is not in Daybreak.'}
                 profile = {'id': str(uuid.uuid4()), 'name': request['name'], 'email': email, 'enabled': 1,
@@ -146,7 +149,7 @@ class FakeDaybreak:
                                            'committed': 0, 'email': email}
             offered.append(slot)
         return 200, {'candidate': {'id': profile['id'], 'name': profile['name'], 'email': email},
-                     'disposition': 'imported', 'deliveries': offered}
+                     'disposition': disposition, 'deliveries': offered}
 
     def commit(self, request):
         envelopes = request.get('envelopes') or []
