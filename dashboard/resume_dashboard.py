@@ -21,6 +21,7 @@ from threading import Lock
 from durable_imports import DurableImports, ImportCapacity, ImportConflict
 from automation_jobs import AutomationCapacity, AutomationJobs, REQUEST_LIMIT
 from intake import IntakeDesk
+from daybreak_bridge import BridgeError, DaybreakBridge
 from urllib.parse import parse_qs, urlsplit
 from zipfile import BadZipFile, ZipFile
 
@@ -493,6 +494,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
     durable = DurableImports(workspace.root, process_draft)
     automation = AutomationJobs(workspace)
     intake = IntakeDesk(workspace, automation)
+    # The form's optional Naukri section hands the login to Daybreak like the Operations Data Room does.
+    bridge = DaybreakBridge(workspace.root, automation.connection)
     operators = {email.strip().casefold() for email in os.getenv('RESUMEOPS_OPERATOR_ACCOUNTS', '').split(',')
                  if email.strip()}
 
@@ -811,7 +814,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                                          sources=f" script-src 'self' {TURNSTILE_ORIGIN}; frame-src {TURNSTILE_ORIGIN};")
             if url.path == '/apply/api/config':
                 # The Turnstile site key when the human check is on for this address (never for this machine).
-                return self.send_json({'turnstile': intake.human.site_key() if public == web_origin else None})
+                return self.send_json({'turnstile': intake.human.site_key() if public == web_origin else None,
+                                       'naukri': bridge.enabled()})
             if url.path == '/apply/status':
                 # The candidate's page: progress and the finished resume only (processing is the operator's).
                 return self.send_content(Path(__file__).with_name('apply-status.html').read_bytes(),
@@ -839,6 +843,12 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                     return self.send_json({'status': 'complete', 'candidate': profile_to_form(item.get('profile') or {})})
                 return self.send_json({'status': item['status'], 'stage': item['stage'],
                                        'error': item.get('error') if item['status'] == 'error' else None})
+            if url.path == '/apply/api/naukri':
+                # Where this browser's Naukri sign-in stands in Daybreak (no password is ever involved here).
+                try:
+                    return self.send_json(bridge.state(query.get('session', [''])[0], query.get('profile', [''])[0]))
+                except BridgeError as exc:
+                    return self.send_json({'error': str(exc), 'retry': True}, exc.status)
             candidate, owner = self.candidate_session()
             if not owner:
                 return self.send_json({'error': 'This private link is not valid. Use the link from your application.'}, 403)
@@ -874,7 +884,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.reject_post('Invalid request.')
             path = urlsplit(self.path).path
             purpose = {'/apply/api/submit': 'submit', '/apply/api/prefill': 'prefill',
-                       '/apply/api/verify': 'verify'}.get(path, 'action')
+                       '/apply/api/verify': 'verify', '/apply/api/naukri': 'naukri'}.get(path, 'action')
             if not intake.limiter.allow(purpose, self.intake_client(public)):
                 return self.send_json({'error': 'Many applications are arriving from this network. Your form is kept '
                                                 'and sent again automatically.', 'retry': True}, 429)
@@ -889,7 +899,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 size = 0
             if purpose == 'verify':
                 return self.human_verify(size)
-            if not 0 < size <= (FORM_LIMIT if purpose == 'submit' else PREFILL_BODY):
+            if not 0 < size <= {'submit': FORM_LIMIT, 'naukri': 65536}.get(purpose, PREFILL_BODY):
                 return self.send_json({'error': 'The upload is too large (PDF or DOCX up to 6 MB).'}, 413)
             # The human check covers new applications and uploads that arrive through the public site once the
             # operator turned it on; corrections and follow-ups are already proven by the candidate's private key.
@@ -906,15 +916,23 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if not isinstance(body, dict):
                     raise ValueError('Invalid request.')
                 proven = None
-                if checked and (purpose == 'prefill' or (body.get('candidate') is None
-                                                         and not intake.known_key(body.get('key')))):
+                if checked and (purpose == 'prefill' or (purpose == 'naukri' and body.get('action') == 'prepare')
+                                or (purpose == 'submit' and body.get('candidate') is None
+                                    and not intake.known_key(body.get('key')))):
                     proven = intake.human.check(self.headers.get('X-Apply-Pass'), purpose)
+                if purpose == 'naukri':
+                    response = self.naukri(body)
+                    if proven:
+                        intake.human.record(proven, 'naukri')
+                    return response
                 if purpose == 'prefill':
                     response = self.prefill(body, prefill_owner)
                     if proven:
                         intake.human.record(proven, 'prefill')
                     return response
-                result = intake.submit(body.get('form'), body.get('key'), body.get('candidate'),
+                form = self.naukri_choice(body.get('form'), body.get('prefill_session'), body.get('candidate'),
+                                          body.get('key'))
+                result = intake.submit(form, body.get('key'), body.get('candidate'),
                                        client_tag(self.intake_client(public)))
                 if proven and result['created']:
                     intake.human.record(proven, 'submit')
@@ -927,6 +945,9 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.send_json(result, 201 if result['created'] else 200)
             except IntakeDuplicate as exc:
                 return self.send_json({'error': str(exc), 'candidate': exc.candidate}, exc.status)
+            except BridgeError as exc:
+                return self.send_json({'error': str(exc), 'field': exc.field, 'retry': exc.status in (502, 503)},
+                                      exc.status)
             except HumanCheckError as exc:
                 return self.send_json({'error': str(exc), 'human_check': True}, exc.status)
             except IntakeError as exc:
@@ -942,6 +963,46 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.send_json({'error': 'Upload interrupted. Sending again.', 'retry': True}, 408)
             finally:
                 intake.heavy.release()
+
+        def stored_naukri(self, candidate, key):
+            """The Naukri connection saved with this application (its private key proves it), or None."""
+            if candidate is None or not intake.authorize(candidate, key):
+                return None
+            saved = ((intake.profile(candidate) or {}).get('form') or {}).get('naukri')
+            return saved if isinstance(saved, dict) else None
+
+        def naukri(self, body):
+            """The form's Naukri section: prepare (Daybreak creates the candidate and offers its computers' keys) and
+            commit (the password the browser sealed to those keys). The password itself never arrives here."""
+            session, action = body.get('session'), body.get('action')
+            if action == 'prepare':
+                saved = self.stored_naukri(self.headers.get('X-Candidate-Id'), self.headers.get('X-Candidate-Key'))
+                return self.send_json(bridge.prepare(session, body.get('name'), body.get('email'),
+                                                     allowed_profile=(saved or {}).get('profile')))
+            if action == 'commit':
+                return self.send_json(bridge.commit(session, body.get('profile'), body.get('envelopes')))
+            return self.send_json({'error': 'Invalid request.'}, 400)
+
+        def naukri_choice(self, form, session, candidate, key):
+            """The form as stored: the Naukri choice is kept as its email and Daybreak candidate only, and only once
+            this browser sent the login to Daybreak (or the application already had that connection). Anything that
+            looks like a password is dropped, whatever the browser sent."""
+            from intake import IntakeError
+            if not isinstance(form, dict):
+                return form
+            form = {name: value for name, value in form.items() if 'password' not in str(name).lower()}
+            choice = form.pop('naukri', None)
+            if not isinstance(choice, dict) or choice.get('opted') is not True:
+                return form
+            email = str(choice.get('email') or '').strip().lower()
+            profile = str(choice.get('profile') or '')
+            link = bridge.link(session, profile) if isinstance(session, str) and profile else None
+            saved = self.stored_naukri(candidate, key)
+            if (link and link['committed'] and link['email'] == email) \
+                    or (saved and saved.get('profile') == profile and saved.get('email') == email):
+                form['naukri'] = {'email': email, 'profile': profile}
+                return form
+            raise IntakeError('Verify your Naukri login, or untick the Naukri option.', 'naukri_email')
 
         def human_verify(self, size):
             """Exchange the Turnstile token from the form for a signed pass (see intake.HumanCheck)."""

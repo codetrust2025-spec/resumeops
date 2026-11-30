@@ -23,6 +23,7 @@ from resume_dashboard import DashboardServer, Workspace, handler
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests'))
 
 TEXT = """Kiran Example
 kiran.example@example.com | +91 90000 77777
@@ -78,6 +79,22 @@ def main():
         (workspace.root / '.resumeops-queue-paused').write_text('{}', encoding='utf-8')  # saved, not prepared
         threading.Thread(target=server.serve_forever, daemon=True).start()
         database = workspace.root / '.resumeops-automation.sqlite3'
+        # Daybreak (a local stand-in with real worker keys) and the operator's approval of its computers' keys.
+        from daybreak_bridge import DaybreakBridge, worker_fingerprint
+        from fake_daybreak import FakeDaybreak
+        import sqlite3
+
+        def connection():
+            db = sqlite3.connect(database)
+            db.row_factory = sqlite3.Row
+            return db
+        bridge = DaybreakBridge(workspace.root, connection)
+        daybreak = FakeDaybreak(bridge.public_key())
+        (workspace.root / '.resumeops-daybreak.json').write_text(json.dumps({'url': daybreak.url}), encoding='utf-8')
+        for worker in daybreak.workers:
+            bridge.approve(worker.key_id, worker_fingerprint(worker.jwk), worker.id, worker.name)
+        no_cache = patch('daybreak_bridge.STATUS_CACHE_SECONDS', 0)
+        no_cache.start()
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
@@ -133,9 +150,52 @@ def main():
                 field('projects.0.name').fill('Clinic Booking API')
                 field('projects.0.stack').fill('Java, Spring Boot, MySQL')
                 field('projects.0.description').fill('Built booking endpoints with Spring Boot and MySQL.')
+
+                # Naukri headline refresh: the login goes to Daybreak like a Data Room account. The browser seals the
+                # password for Daybreak's two computers; their own keys open it. A refused password is shown, and the
+                # form is not sent until the login is verified (or the option is unticked).
+                expect(page.locator('#ap-naukri')).to_be_visible()
+                expect(page.locator('#ap-naukri-fields')).to_be_hidden()
+                page.locator('#ap-naukri-on').check()
+                field('naukri_email').fill('Kiran.Naukri@example.com')
+                secret = page.locator('#ap-naukri-password')
+                secret.fill('Wrong#Pass')
+                page.locator('#ap-naukri-verify').click()
+                expect(page.locator('#ap-error')).to_contain_text('Allow ResumeOps')
+                page.locator('#ap-naukri-consent').check()
+                page.locator('#ap-naukri-verify').click()
+                status = page.locator('#ap-naukri-status')
+                expect(status).to_contain_text('Waiting for its computers', timeout=20000)
+                expect(secret).to_have_value('')  # nothing keeps the typed password
+                profile = next(iter(daybreak.roster))
+                assert sorted(daybreak.opened) == [(profile, 'Jagadeesh', 'Wrong#Pass'),
+                                                   (profile, 'RTX 4060', 'Wrong#Pass')], daybreak.opened
+                daybreak.collect(profile)
+                expect(status).to_contain_text('Signing in to Naukri', timeout=15000)
+                daybreak.sign_in(profile, 'attention', 'login')
+                expect(status).to_contain_text('did not accept this password', timeout=15000)
+                page.locator('#ap-consent').check()
+                page.locator('#ap-submit').click()
+                expect(page.locator('#ap-error')).to_contain_text('Verify your Naukri login')
+                secret.fill('Naukri#Pass1')
+                page.locator('#ap-naukri-verify').click()
+                expect(status).to_contain_text('Waiting for its computers', timeout=20000)
+                assert daybreak.opened[-1] == (profile, 'Jagadeesh', 'Naukri#Pass1') or \
+                    daybreak.opened[-1] == (profile, 'RTX 4060', 'Naukri#Pass1'), daybreak.opened
+                assert len(daybreak.roster) == 1, 'the corrected password goes to the same Daybreak candidate'
+                daybreak.collect(profile)
+                daybreak.sign_in(profile)
+                expect(status).to_contain_text('Naukri login verified', timeout=20000)
+                assert daybreak.roster[profile]['email'] == 'kiran.naukri@example.com'
+                assert daybreak.roster[profile]['name'] == 'Kiran Example'
+                page.wait_for_timeout(500)  # the draft is saved 300 ms after a change
+                kept = page.evaluate('JSON.stringify(Object.assign({}, localStorage))')
+                assert 'Naukri#Pass1' not in kept and 'Wrong#Pass' not in kept, 'no password in the saved draft'
                 page.reload()  # the draft survives a reload
                 expect(field('projects.0.name')).to_have_value('Clinic Booking API')
                 expect(page.locator('#ap-photo-status')).to_contain_text('Photo added')  # the photo is in the draft
+                expect(field('naukri_email')).to_have_value('kiran.naukri@example.com')
+                expect(page.locator('#ap-naukri-on')).to_be_checked()
                 page.locator('#ap-consent').check()
                 page.locator('#ap-submit').click()
                 expect(page.locator('#ap-done')).to_be_visible(timeout=20000)
@@ -205,6 +265,12 @@ def main():
                 for term, value in (('Date of birth', '1996-04-12'), ('Preferred location', 'Bengaluru, Pune'),
                                     ('Current salary', '7.5 LPA'), ('Salary type', 'Fixed + variable')):
                     expect(recruiter).to_contain_text(term + value)
+                naukri_box = details.locator('section', has=operator.get_by_role('heading', name='Naukri (Daybreak)'))
+                expect(naukri_box).to_contain_text('Naukri login emailkiran.naukri@example.com')
+                expect(naukri_box).to_contain_text('Daybreak candidate' + profile)
+                with closing(__import__('sqlite3').connect(database)) as db:
+                    saved = db.execute('SELECT form FROM intake WHERE candidate=?', (candidate,)).fetchone()[0]
+                assert 'Pass1' not in saved and 'password' not in saved.lower(), 'no password stored with the application'
                 photo = details.locator('.cand-photo img')
                 expect(photo).to_be_visible()
                 operator.wait_for_function('img => img.complete && img.naturalWidth > 0', arg=photo.element_handle())
@@ -283,6 +349,7 @@ def main():
                 # that the details changed after processing started.
                 page.get_by_role('link', name='Correct my details').click()
                 expect(field('location')).to_have_value('Pune', timeout=15000)
+                expect(page.locator('#ap-naukri-status')).to_contain_text('connected to Daybreak')  # kept as it is
                 field('location').fill('Mumbai')
                 page.locator('#ap-consent').check()
                 page.locator('#ap-submit').click()
@@ -291,13 +358,16 @@ def main():
                 expect(operator.get_by_role('button', name='Start again with new details')).to_be_visible(timeout=15000)
                 browser.close()
         finally:
+            no_cache.stop()
+            daybreak.close()
             server.shutdown()
             server.RequestHandlerClass.stop_imports()
             server.server_close()
     print('Intake browser acceptance passed: phone form, Word prefill, local draft, private link, nothing processed '
           'before Start, Candidates beside My Resumes with its badge (desktop and phone), Share via WhatsApp with the form link, full details, Start processing '
           'and Process again (a new linked version of the typed details), resume and application linked both ways, the candidate '
-          'progress and PDF download, corrections flagged for the operator.')
+          'progress and PDF download, corrections flagged for the operator, and the Naukri login sealed in the browser for '
+          'Daybreak\'s computers with the sign-in outcome shown and no password kept.')
 
 
 if __name__ == '__main__':

@@ -289,7 +289,7 @@ class RateLimiter:
     a few hundred applications an hour still fit; a flood from one address stops here. Uploads cost GPU time (the AI
     reading), so they have their own, smaller budget."""
     LIMITS = {'submit': (300, 3600), 'prefill': (200, 3600), 'verify': (600, 600), 'read': (12000, 600),
-              'action': (2000, 600)}
+              'action': (2000, 600), 'naukri': (300, 3600)}
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -645,7 +645,7 @@ class HumanCheck:
     PASS_USES of each kind, which stops one solved check from feeding a flood. Requests from this machine (the
     operator, release checks) are not checked. The secret never leaves the server: settings() is never sent."""
     PASS_SECONDS = 3600
-    PASS_USES = {'submit': 10, 'prefill': 20}
+    PASS_USES = {'submit': 10, 'prefill': 20, 'naukri': 10}
 
     def __init__(self, root):
         self.root = root

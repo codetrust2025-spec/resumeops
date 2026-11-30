@@ -84,6 +84,19 @@
       <div id="ap-more"></div>
     </section>
 
+    <section id="ap-naukri" class="ap-card" hidden aria-labelledby="ap-naukri-title">
+      <h2 id="ap-naukri-title">Naukri headline refresh <span class="ap-opt">(optional)</span></h2>
+      <p class="ap-hint">Daybreak keeps your Naukri resume headline fresh every morning, from your own details only.</p>
+      <label class="ap-check"><input type="checkbox" id="ap-naukri-on"> Connect my Naukri account to Daybreak</label>
+      <div id="ap-naukri-fields" hidden>
+        <div class="ap-grid" id="ap-naukri-grid"></div>
+        <label class="ap-check"><input type="checkbox" id="ap-naukri-consent"> I allow ResumeOps to sign in to my
+          Naukri account and update only my resume headline. I can withdraw this at any time.</label>
+        <button type="button" id="ap-naukri-verify" class="ap-add">Verify Naukri login</button>
+        <p id="ap-naukri-status" class="ap-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
     <section class="ap-card ap-send">
       <label class="ap-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
       <label class="ap-check"><input type="checkbox" id="ap-consent" required> These details are accurate and mine.

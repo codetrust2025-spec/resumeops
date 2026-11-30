@@ -260,6 +260,9 @@ function details(form, candidate) {
   section('Recruiter details', [['Date of birth', form.dob], ['Preferred location', form.preferred_location],
     ['Current salary', form.current_salary],
     ['Salary type', form.salary_type]]);
+  // Naukri headline refresh: the candidate's Naukri login went to Daybreak (the password never came here).
+  const naukri = form.naukri && typeof form.naukri === 'object' ? form.naukri : {};
+  section('Naukri (Daybreak)', [['Naukri login email', naukri.email], ['Daybreak candidate', naukri.profile]]);
   section('Target role', [['Role', form.role], ['Total experience (years)', form.years_of_experience],
     ['Fresher', form.fresher ? 'Yes' : '']]);
   section('Skills', [['Skills', form.skills]]);

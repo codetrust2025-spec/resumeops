@@ -805,7 +805,7 @@ class HttpTests(unittest.TestCase):
             self.assertIn('no-transform', headers['Cache-Control'], path)
             self.assertNotIn('challenges.cloudflare.com', headers['Content-Security-Policy'], path)
         self.assertIn('no-transform', self.headers_of('/', web=False)['Cache-Control'])
-        self.assertEqual(json.loads(self.call('/apply/api/config')[1]), {'turnstile': None})
+        self.assertEqual(json.loads(self.call('/apply/api/config')[1]), {'turnstile': None, 'naukri': False})
 
     def test_turnstile_guards_new_applications_and_uploads_through_the_site_once_turned_on(self):
         from intake import HumanCheck
@@ -820,8 +820,8 @@ class HttpTests(unittest.TestCase):
         summary = self.call('/api/intake/summary', web=False, headers=operator)[1]
         self.assertEqual(json.loads(summary)['human_check']['configured'], True)
         self.assertNotIn(secret.encode(), summary)  # the secret never leaves the server
-        self.assertEqual(json.loads(self.call('/apply/api/config')[1]), {'turnstile': site})
-        self.assertEqual(json.loads(self.call('/apply/api/config', web=False)[1]), {'turnstile': None})
+        self.assertEqual(json.loads(self.call('/apply/api/config')[1]), {'turnstile': site, 'naukri': False})
+        self.assertEqual(json.loads(self.call('/apply/api/config', web=False)[1]), {'turnstile': None, 'naukri': False})
         # Through the site, a new application or an upload needs a pass.
         status, body = self.call('/apply/api/submit', {'form': form(), 'key': key()})
         self.assertEqual((status, json.loads(body).get('human_check')), (403, True))
