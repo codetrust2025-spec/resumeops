@@ -1,5 +1,6 @@
 """Supervise the loopback dashboard, validate releases, and promote only healthy upgrades."""
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -21,6 +22,9 @@ REQUIRED = ('index.html', 'dashboard.js', 'dashboard.css', 'resume_dashboard.py'
 PORT = 8765
 # A single slow probe must not kill in-flight uploads and downloads; restart after this many.
 HEALTH_FAILURES = 3
+# An active release that fails to start is retried this many times before any rollback: these failures have been
+# transient on this host (live-c143842 failed eight starts in a row on 27-28 Nov 2026, then ran normally).
+START_FAILURES = 3
 LOGS = HOME / 'logs'
 
 def read(path):
@@ -178,10 +182,34 @@ def listen(name, port, config, output):
     stop(process)
     raise RuntimeError(f'Startup failed: {name}, exit={process.returncode}, probe={last_error}')
 
+def code_fingerprint(folder):
+    """Git blob ids (LF-normalised) of a resume_bot folder's modules: the same ids the watcher reports as its code
+    (resume_bot.pipeline.CODE in .resume-bot-health.json)."""
+    out = {}
+    for path in sorted(Path(folder).glob('*.py')):
+        data = path.read_bytes().replace(b'\r\n', b'\n')
+        out[path.name] = hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+    return out
+
+def matches_watcher(name, config):
+    """True when release ``name`` runs the watcher's resume_bot code. The dashboard prepares resumes only while it
+    and the watcher run the same code (automation_ready), so a rollback to a release that differs keeps the site up
+    but leaves every new resume at "Submission saved" (live: 27 Nov - 2 Dec 2026). A release without its own
+    resume_bot imports the watcher's, so it always matches."""
+    try:
+        bundled = release(name) / 'resume_bot'
+        if not bundled.is_dir():
+            return True
+        ours = code_fingerprint(bundled)
+        return bool(ours) and ours == code_fingerprint(Path(config['project_root']) / 'resume_bot')
+    except (OSError, KeyError, ValueError, RuntimeError):
+        return False
+
 def service(port, config, output):
     process = None
     running = ''
     failures = 0
+    start_failures = 0  # consecutive failed starts of the selected release
     try:
         while True:
             state = read(CONTROL)
@@ -196,16 +224,25 @@ def service(port, config, output):
                     process = listen(selected, port, config, output)
                 except Exception:
                     logging.exception('Dashboard failed to start')
+                    start_failures += 1
+                    previous = state.get('previous')
                     if requested:
-                        write(CONTROL, {'active': state['active'], 'previous': state.get('previous')})
+                        write(CONTROL, {'active': state['active'], 'previous': previous})
                         logging.warning('Rolled back failed upgrade to %s', state['active'])
-                    elif state.get('previous') and state['previous'] != selected:
-                        write(CONTROL, {'active': state['previous'], 'previous': None})
-                        logging.warning('Rolled back failed active release to %s', state['previous'])
+                        start_failures = 0
+                    elif previous and previous != selected and start_failures >= START_FAILURES:
+                        if matches_watcher(previous, config):
+                            write(CONTROL, {'active': previous, 'previous': None})
+                            logging.warning('Rolled back failed active release to %s', previous)
+                            start_failures = 0
+                        elif start_failures == START_FAILURES:
+                            logging.error('Not rolling back to %s: its resume_bot differs from the watcher\'s, so '
+                                          'no resume would be prepared. Retrying %s.', previous, selected)
                     time.sleep(5)
                     continue
                 running = selected
                 failures = 0
+                start_failures = 0
                 if requested:
                     write(CONTROL, {'active': running, 'previous': state['active']})
                     logging.info('Promoted %s; rollback release=%s', running, state['active'])

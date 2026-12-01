@@ -508,12 +508,16 @@ class AutomationJobs:
                               (owner, identity, identity)).fetchall()
         state = self.workspace.automation_state()
         ahead = self.queue_positions() if any(row['status'] in ('queued', 'retrying') for row in rows) else {}
+        # Nothing is prepared while the resume builder is offline or runs other code (automation_ready); a waiting job
+        # says so instead of showing the same place in the queue for days (27 Nov - 2 Dec 2026).
+        offline = bool(ahead) and not self.workspace.automation_ready()
         jobs = []
         for row in rows:
             job = self._status(row, state, owner)
             if row['status'] in ('queued', 'retrying') and (owner, row['id']) in ahead:
                 job['queue_ahead'] = ahead[(owner, row['id'])]  # jobs to be prepared before this one
                 job['queue_paused'] = self.paused()
+                job['builder_offline'] = offline
             job['notice'] = json.loads(job.get('notice') or '[]')
             job['regenerable'] = bool(job.get('regenerable')) and job['status'] == 'complete'
             if not job.get('edited_from'):

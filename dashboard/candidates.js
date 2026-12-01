@@ -126,7 +126,7 @@ function row(entry) {
   }
   if (status !== 'submitted') state.append(el('span', LABELS[job.status] || LABELS[status] || status, `cd-badge cd-${status}`));
   let detail = job.stage || '';
-  if (job.queue_ahead !== undefined) detail += ` · ${job.queue_ahead} ahead`;
+  if (job.queue_ahead !== undefined) detail += ` · ${job.builder_offline ? 'resume builder offline, ' : ''}${job.queue_ahead} ahead`;
   state.append(el('span', detail, 'cd-muted'));
   if (job.percent !== undefined && job.percent !== null && status !== 'complete') {
     const bar = el('progress');
