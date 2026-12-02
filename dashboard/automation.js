@@ -925,11 +925,13 @@ function showCurrent(jobs) {
   else progress(stageText(job), job.percent, job.status === 'retrying' ? retryText(job) : '', false);
 }
 
-// A waiting job says how many are ahead of it (shared GPU queue), and when the operator has paused processing.
+// A waiting job says how many are ahead of it (shared GPU queue), and when nothing is being prepared: the resume
+// builder is offline, or the operator has paused processing.
 function stageText(job) {
   if (job.queue_ahead === undefined) return job.stage;
   const ahead = job.queue_ahead > 0 ? job.queue_ahead + ' ahead in the queue' : 'next in the queue';
-  return job.stage + ' · ' + (job.queue_paused ? 'processing paused, ' + ahead : ahead);
+  const held = job.builder_offline ? 'resume builder offline, ' : job.queue_paused ? 'processing paused, ' : '';
+  return job.stage + ' · ' + held + ahead;
 }
 
 // Work lines and skills arrive as AI drafts for the selected role: several lines, editable, and optional.

@@ -112,3 +112,17 @@ jobs:
           $text = Get-Content $log -Raw
           if ($text -notmatch 'ollama.exe was not found') { throw "Unexpected launcher log: $text" }
           Write-Host 'Launcher reports a missing Ollama and does not crash.'
+      - name: Launcher and monitor survive a log that cannot be written
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($file in 'start_windows.ps1', 'monitor_windows.ps1') {
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$null)
+            $functions = $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
+            foreach ($f in $functions) { Invoke-Expression $f.Extent.Text }
+          }
+          New-Item -ItemType Directory unwritable -Force | Out-Null
+          $log = Join-Path (Get-Location) 'unwritable'  # a directory: every write to it fails (as on a full disk)
+          Write-Launcher 'must not throw'
+          if ($null -ne (Start-StoppedWatcher)) { throw 'The runner has no watcher task; nothing may be started' }
+          Write-Host 'A failed log write is dropped, and the monitor starts nothing without a watcher task.'

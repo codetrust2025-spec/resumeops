@@ -594,6 +594,7 @@ class IntakeDesk:
                 'role, candidate, NULL AS waiting, facts IS NOT NULL AS regenerable FROM automation WHERE source=?',
                 (INTAKE_SOURCE,))}
             ahead = self.automation.queue_positions(db)
+        offline = bool(ahead) and not self.automation.workspace.automation_ready()  # see AutomationJobs.list
         latest, mine, versions = {}, {}, {}
         for run in runs:
             if (run['job_owner'], run['job_id']) in jobs:
@@ -621,6 +622,7 @@ class IntakeDesk:
                 entry['job']['elsewhere'] = bool(viewer) and run['job_owner'] not in (viewer, person['owner'])
                 if (run['job_owner'], row['id']) in ahead and row['status'] in ('queued', 'retrying'):
                     entry['job']['queue_ahead'] = ahead[(run['job_owner'], row['id'])]
+                    entry['job']['builder_offline'] = offline
             out.append(entry)
         return out
 
