@@ -26,11 +26,27 @@ cannot reach the host: no SSH, and the dashboard listens on 127.0.0.1 only.
    & $py stage.py <full 40-character sha of main> <pr number>
    ```
 
-   The scheduled task "ResumeOps Auto Deploy" then waits for CI on that exact commit, takes and verifies a backup,
-   cuts over, runs the smoke checks and the full acceptance (two live AI-to-PDF jobs), and rolls back on any failure.
-   Follow `deploy\logs\<short sha>-<time>.log` until `RESULT: deployed`.
+   The scheduled task "ResumeOps Auto Deploy" (`deploy/auto_deploy.py`) then checks that the commit is the PR's
+   squash merge on `origin/main`, waits for the six checks on that exact commit, takes a backup and reads it back
+   with the repository key, builds `releases\live-<short sha>` from the commit's `dashboard\` folder and verifies it
+   on port 18765, then cuts over: the project root is checked out detached at the commit, the supervisor promotes
+   the release, and the watcher restarts between jobs when `resume_bot` changed. It then runs the smoke checks and
+   the full acceptance (two live AI-to-PDF jobs on the fictional candidates in `examples\` and `tests\fixtures\`,
+   never candidate data, never MongoDB), and rolls the code, release and watcher back on any failure.
+   Follow `deploy\logs\<short sha>-<time>.log` until its RESULT line: `RESULT: deployed`, or
+   `failed before cutover; production unchanged`, `rolled back to <release>`, or `interrupted` (a run cut off by a
+   restart is never resumed: check production, then stage again). `deploy\history\` keeps every result.
+   It refuses, before changing anything, a commit that changes `dashboard_supervisor.py` (install that first with
+   `Install-ResumeOpsBoot.ps1 -Start` as administrator) or needs packages a Python environment lacks.
 5. Verify the signed-in public site in the operator's browser (the pipeline holds no Access credentials, so its
    `authenticated_https_session` item is always BLOCKED by design).
+
+The pipeline's source is `deploy\` in this repository. Install or update it from a normal (not elevated) PowerShell,
+and only while `deploy\pending` is empty; it runs only while the operator is signed in:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\Install-ResumeOpsAutoDeploy.ps1
+```
 
 ## Rules
 
