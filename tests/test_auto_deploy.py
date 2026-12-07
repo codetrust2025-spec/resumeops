@@ -12,7 +12,9 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -409,6 +411,118 @@ class DeployTests(unittest.TestCase):
                                                         encoding='utf-8')
         self.assertEqual(laptop.deploy_new(), 'already deployed')
         self.assertEqual(laptop.host.events, [])
+
+
+def history(folder):
+    """The one history record of a run, with every documented field present."""
+    records = list((Path(folder) / 'history').glob('*.json'))
+    assert len(records) == 1, records
+    record = json.loads(records[0].read_text(encoding='utf-8'))
+    missing = set(auto_deploy.HISTORY_FIELDS) - set(record)
+    assert not missing, missing
+    return record
+
+
+class HistoryTests(unittest.TestCase):
+    """deploy\\history\\ is the record of every release: when it ran, how long, how it ended, and what a rollback
+    returned to. The first records (7 Dec 2026) had no start time: process_stage wrote it only to the pending file."""
+
+    def assert_timed(self, record, at_least=0):
+        started = datetime.fromisoformat(record['started_at'])
+        finished = datetime.fromisoformat(record['finished_at'])
+        self.assertLessEqual(started, finished)
+        self.assertIsInstance(record['duration_seconds'], int)
+        self.assertGreaterEqual(record['duration_seconds'], at_least)
+        self.assertLessEqual(abs(record['duration_seconds'] - (finished - started).total_seconds()), 1)
+
+    def test_a_deployment_records_its_start_duration_and_what_it_replaced(self):
+        class Slow(Host):
+            def acceptance_job(self, source, output):
+                time.sleep(1.1)  # real time passes, so the duration is measured, not assumed
+                return super().acceptance_job(source, output)
+
+        laptop = Laptop(self)
+        self.assertEqual(laptop.deploy_new(Slow), 'deployed', laptop.log)
+        record = history(laptop.deploy)
+        self.assert_timed(record, at_least=2)
+        self.assertEqual(
+            {key: record[key] for key in ('sha', 'pr', 'status', 'result', 'release', 'previous_release',
+                                          'previous_commit', 'failure', 'rollback')},
+            {'sha': laptop.new, 'pr': 7, 'status': 'deployed', 'result': 'deployed',
+             'release': 'live-' + laptop.new[:7], 'previous_release': laptop.active, 'previous_commit': laptop.old,
+             'failure': None, 'rollback': None})
+        self.assertIn(f'Deploying {laptop.new}', (laptop.deploy / 'logs' / record['log']).read_text(encoding='utf-8'))
+
+    def test_a_failure_before_the_cutover_records_why_and_no_rollback(self):
+        class FailedCheck(Host):
+            checks = {**Host.checks, 'checks (unit-a)': 'cancelled'}
+
+        laptop = Laptop(self)
+        laptop.deploy_new(FailedCheck)
+        record = history(laptop.deploy)
+        self.assert_timed(record)
+        self.assertEqual(record['status'], 'failed_before_cutover')
+        self.assertEqual(record['failure'], 'CI failed on this commit: checks (unit-a) (cancelled)')
+        self.assertIsNone(record['rollback'])
+
+    def test_a_rollback_records_what_it_returned_to_and_why(self):
+        class FailedAcceptance(Host):
+            acceptance_fails = True
+
+        laptop = Laptop(self)
+        laptop.deploy_new(FailedAcceptance)
+        record = history(laptop.deploy)
+        self.assert_timed(record)
+        self.assertEqual(record['status'], 'rolled_back')
+        self.assertEqual(record['result'], f'rolled back to {laptop.active}')
+        self.assertTrue(record['failure'].startswith('Acceptance job 1 (examples/sample_candidate.json) failed'))
+        self.assertEqual(record['rollback'], {'to_release': laptop.active, 'to_commit': laptop.old, 'error': None})
+
+    def test_an_incomplete_rollback_records_its_error(self):
+        class BrokenRollback(Host):
+            acceptance_fails = True
+
+            def supervisor(self, *args, env=None, timeout=None):
+                if args[0] == 'check' and 'acceptance' in self.events:  # healthy until the rollback
+                    self.events.append('check')
+                    return subprocess.CompletedProcess([], 1, 'origin down', '')
+                return super().supervisor(*args, env=env, timeout=timeout)
+
+        laptop = Laptop(self)
+        laptop.deploy_new(BrokenRollback)
+        record = history(laptop.deploy)
+        self.assertEqual(record['status'], 'rollback_incomplete')
+        self.assertTrue(record['result'].startswith('FAILED and the rollback is incomplete'))
+        self.assertEqual(record['rollback']['to_release'], laptop.active)
+        self.assertEqual(record['rollback']['error'], 'Smoke local_dashboard failed after the rollback: origin down')
+
+    def test_interrupted_rejected_and_repeated_runs_are_recorded(self):
+        laptop = Laptop(self)
+        staged = stager.stage(laptop.new, 7, laptop.deploy)
+        staged.write_text(json.dumps({**json.loads(staged.read_text(encoding='utf-8')),
+                                      'started_at': '2026-12-07T10:00:00', 'log': 'earlier.log'}), encoding='utf-8')
+        auto_deploy.process_stage(laptop.deploy, staged, pipeline=Host)
+        record = history(laptop.deploy)
+        self.assertEqual((record['status'], record['started_at'], record['interrupted_log'], record['duration_seconds']),
+                         ('interrupted', '2026-12-07T10:00:00', 'earlier.log', None))
+
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(remove, folder)
+        (folder / 'pending').mkdir()
+        (folder / 'pending' / 'bad.json').write_text('{"sha": "4900b99", "pr": 1}', encoding='utf-8')
+        auto_deploy.process_stage(folder, folder / 'pending' / 'bad.json')
+        record = history(folder)
+        self.assertEqual((record['status'], record['started_at'], record['duration_seconds']), ('rejected', None, None))
+
+        laptop = Laptop(self)
+        git(laptop.project, 'fetch', '--quiet', 'origin')
+        git(laptop.project, 'checkout', '--quiet', '--detach', laptop.new)
+        (laptop.home / 'release-state.json').write_text(json.dumps({'active': 'live-' + laptop.new[:7]}),
+                                                        encoding='utf-8')
+        laptop.deploy_new()
+        record = history(laptop.deploy)
+        self.assert_timed(record)
+        self.assertEqual((record['status'], record['failure'], record['rollback']), ('already_deployed', None, None))
 
 
 class AcceptanceTests(unittest.TestCase):

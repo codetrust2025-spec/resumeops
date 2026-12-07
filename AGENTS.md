@@ -35,7 +35,9 @@ cannot reach the host: no SSH, and the dashboard listens on 127.0.0.1 only.
    never candidate data, never MongoDB), and rolls the code, release and watcher back on any failure.
    Follow `deploy\logs\<short sha>-<time>.log` until its RESULT line: `RESULT: deployed`, or
    `failed before cutover; production unchanged`, `rolled back to <release>`, or `interrupted` (a run cut off by a
-   restart is never resumed: check production, then stage again). `deploy\history\` keeps every result.
+   restart is never resumed: check production, then stage again). `deploy\history\<log name>.json` keeps one
+   record per run: `status`, `started_at`, `finished_at`, `duration_seconds`, the release and what it replaced,
+   the `failure`, and for a rollback what it returned to (`rollback.error` is null when the rollback completed).
    It refuses, before changing anything, a commit that changes `dashboard_supervisor.py` (install that first with
    `Install-ResumeOpsBoot.ps1 -Start` as administrator) or needs packages a Python environment lacks.
 5. Verify the signed-in public site in the operator's browser (the pipeline holds no Access credentials, so its

@@ -72,6 +72,26 @@ class Before:
         self.head, self.release, self.code, self.branch = head, release, code, branch
 
 
+# Every history\<log>.json record has these fields (None when they do not apply):
+#   sha, pr, staged_at             from stage.py
+#   started_at, finished_at        this run (an interrupted record keeps the interrupted run's started_at)
+#   duration_seconds               finished_at - started_at (None when rejected or interrupted)
+#   status                         deployed | already_deployed | failed_before_cutover | rolled_back |
+#                                  rollback_incomplete | interrupted | rejected
+#   result, log                    the log's RESULT text and the log file
+#   release                        live-<short sha> this run deployed
+#   previous_release/_commit       what ran before the cutover (what a rollback returns to)
+#   failure                        why the run failed, as logged
+#   rollback                       {to_release, to_commit, error}: error None when the rollback completed
+#   interrupted_log                the log of the run an interrupted record reports
+HISTORY_FIELDS = ('sha', 'pr', 'staged_at', 'started_at', 'finished_at', 'duration_seconds', 'status', 'result', 'log',
+                  'release', 'previous_release', 'previous_commit', 'failure', 'rollback', 'interrupted_log')
+
+
+def describe(error):
+    return str(error) if isinstance(error, Failed) else f'{type(error).__name__}: {error}'
+
+
 def read_json(path):
     return json.loads(Path(path).read_text(encoding='utf-8-sig'))
 
@@ -145,6 +165,8 @@ class Pipeline:
         self.project_python = self.project / '.venv' / 'Scripts' / 'python.exe'
         self.cut = False  # set before the first change to production
         self.selected = False  # set before the new release is selected
+        # For the history record: see record().
+        self.status = self.release = self.failure = self.before = self.rolled_back = None
 
     # ---- the pipeline -------------------------------------------------------------------------------------------
 
@@ -152,11 +174,14 @@ class Pipeline:
         """Deploy ``sha``; returns the RESULT text."""
         name = 'live-' + sha[:7]
         self.say(f'Deploying {sha} (pull request #{pr}) as {name}')
+        self.release = name
         before = None
         try:
             before = self.preflight(sha, pr, name)
             if before is None:
+                self.status = 'already_deployed'
                 return 'already deployed'
+            self.before = before
             self.wait_for_ci(sha)
             self.backup()
             source = self.build(sha, name)
@@ -167,15 +192,28 @@ class Pipeline:
             self.acceptance(sha)
         except Exception as error:  # noqa: BLE001 - every failure is reported, and after the cutover rolled back
             self.report(error)
+            self.failure = describe(error)
             if not self.cut:
+                self.status = 'failed_before_cutover'
                 return 'failed before cutover; production unchanged'
+            self.rolled_back = {'to_release': before.release, 'to_commit': before.head, 'error': None}
             try:
                 self.rollback(name, before)
             except Exception as again:  # noqa: BLE001
                 self.report(again)
+                self.rolled_back['error'] = describe(again)
+                self.status = 'rollback_incomplete'
                 return 'FAILED and the rollback is incomplete: operator action needed (see this log)'
+            self.status = 'rolled_back'
             return f'rolled back to {before.release}'
+        self.status = 'deployed'
         return 'deployed'
+
+    def record(self):
+        """This run's part of its history record (HISTORY_FIELDS)."""
+        return {'status': self.status, 'release': self.release, 'failure': self.failure,
+                'previous_release': self.before.release if self.before else None,
+                'previous_commit': self.before.head if self.before else None, 'rollback': self.rolled_back}
 
     def preflight(self, sha, pr, name):
         state = self.release_state()
@@ -716,32 +754,44 @@ def process_stage(deploy, path, pipeline=Pipeline):
         stage, sha = {'file': Path(path).name}, None
     log = deploy / 'logs' / f'{sha[:7] if sha else "invalid"}-{stamp}.log'
 
-    def finish(result):
+    def finish(result, details, started=None):
+        """Append the RESULT line and write history\\<log>.json (see HISTORY_FIELDS)."""
+        finished = datetime.now()
         with open(log, 'a', encoding='utf-8') as stream:
-            stream.write(f'{datetime.now().isoformat(timespec="seconds")} RESULT: {result}\n')
-        write_json(deploy / 'history' / f'{log.stem}.json',
-                   {**stage, 'log': log.name, 'result': result,
-                    'finished_at': datetime.now().isoformat(timespec='seconds')})
+            stream.write(f'{finished.isoformat(timespec="seconds")} RESULT: {result}\n')
+        record = {field: None for field in HISTORY_FIELDS}
+        record.update(stage, **details, result=result, log=log.name,
+                      finished_at=finished.isoformat(timespec='seconds'),
+                      duration_seconds=round((finished - started).total_seconds()) if started else None)
+        write_json(deploy / 'history' / f'{log.stem}.json', record)
         Path(path).unlink(missing_ok=True)
         return result
 
     if sha is None:
-        return finish(f'rejected: {Path(path).name} is not a valid stage record (run stage.py)')
+        return finish(f'rejected: {Path(path).name} is not a valid stage record (run stage.py)',
+                      {'status': 'rejected'})
     if stage.get('started_at'):
         with open(log, 'a', encoding='utf-8') as stream:
             stream.write(f'{datetime.now().isoformat(timespec="seconds")} The run that started at '
                          f'{stage["started_at"]} ({stage.get("log")}) never finished: the laptop restarted or the run '
                          'was stopped. It is not resumed automatically. Check release-state.json, the project root '
                          'and the watcher, then stage the release again.\n')
-        return finish('interrupted: operator must check production, then stage again')
-    write_json(path, {**stage, 'started_at': datetime.now().isoformat(timespec='seconds'), 'log': log.name})
+        # started_at stays the interrupted run's; its log is named in interrupted_log. No duration: it never ended.
+        return finish('interrupted: operator must check production, then stage again',
+                      {'status': 'interrupted', 'interrupted_log': stage.get('log')})
+    started = datetime.now()
+    stage = {**stage, 'started_at': started.isoformat(timespec='seconds'), 'log': log.name}
+    write_json(path, stage)  # an interrupted run is recognised by this on the next run
     try:
-        result = pipeline(deploy, log).run(sha, pr)
-    except Exception:  # noqa: BLE001 - e.g. an unreadable dashboard-config.json, before anything changed
+        runner = pipeline(deploy, log)
+        result = runner.run(sha, pr)
+        details = runner.record()
+    except Exception as error:  # noqa: BLE001 - e.g. an unreadable dashboard-config.json, before anything changed
         with open(log, 'a', encoding='utf-8') as stream:
             stream.write('ERROR: ' + traceback.format_exc())
         result = 'failed before cutover; production unchanged'
-    return finish(result)
+        details = {'status': 'failed_before_cutover', 'failure': describe(error)}
+    return finish(result, details, started)
 
 
 def main(deploy=HERE):
