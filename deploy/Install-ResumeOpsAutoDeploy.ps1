@@ -10,8 +10,10 @@
 
   The task runs as you, only while you are signed in (the way agents ship from this laptop). That is what lets it
   read the backup key (DPAPI) and use your signed-in GitHub CLI, and it needs neither administrator rights nor
-  your password. Run this from a normal PowerShell; re-run it to update the pipeline after a change to deploy\.
-  Refused while a release is pending, so a running deploy is never replaced.
+  your password. Run this from a normal PowerShell; re-run it to update the pipeline after a change to deploy\:
+  that copies the three files and leaves the task alone when it is already registered as required (the task is
+  registered only when it is missing or differs). Refused while a release is pending, so a running deploy is never
+  replaced.
 
   Uninstall: Unregister-ScheduledTask -TaskName 'ResumeOps Auto Deploy' -Confirm:$false
 #>
@@ -36,8 +38,27 @@ foreach ($file in 'auto_deploy.py', 'stage.py', 'Invoke-Restic.ps1') {
 }
 
 $account = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$action = New-ScheduledTaskAction -Execute $python -WorkingDirectory $target `
-    -Argument ('"' + (Join-Path $target 'auto_deploy.py') + '"')
+$argument = '"' + (Join-Path $target 'auto_deploy.py') + '"'
+# An update of deploy\ changes only the three files: a task already registered as below is left as it is.
+$existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+if ($existing) {
+    $current = @($existing.Actions)[0]
+    $repeat = @($existing.Triggers)[0]
+    $registered = @($existing.Actions).Count -eq 1 -and @($existing.Triggers).Count -eq 1 -and
+        $current.Execute -eq $python -and $current.Arguments -eq $argument -and $current.WorkingDirectory -eq $target -and
+        $repeat.Enabled -and $repeat.Repetition.Interval -eq 'PT1M' -and -not $repeat.Repetition.Duration -and
+        ($existing.Principal.UserId -split '\\')[-1] -eq ($account -split '\\')[-1] -and
+        "$($existing.Principal.LogonType)" -eq 'Interactive' -and "$($existing.Principal.RunLevel)" -eq 'Limited' -and
+        $existing.Settings.ExecutionTimeLimit -eq 'PT8H' -and "$($existing.Settings.MultipleInstances)" -eq 'IgnoreNew' -and
+        $existing.Settings.StartWhenAvailable -and -not $existing.Settings.DisallowStartIfOnBatteries -and
+        -not $existing.Settings.StopIfGoingOnBatteries -and $existing.Settings.Enabled -and "$($existing.State)" -ne 'Disabled'
+    if ($registered) {
+        Write-Host "Updated the release pipeline in $target; '$taskName' was already registered as required and is unchanged."
+        Get-ScheduledTask -TaskName $taskName | Format-Table TaskName, State
+        return
+    }
+}
+$action = New-ScheduledTaskAction -Execute $python -WorkingDirectory $target -Argument $argument
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
 $principal = New-ScheduledTaskPrincipal -UserId $account -LogonType Interactive -RunLevel Limited
 # Longest deploy: CI 90 min + backup 45 + watcher restart 60 + acceptance 80 + the rest. A run cut off by this limit

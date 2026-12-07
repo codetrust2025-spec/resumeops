@@ -30,14 +30,21 @@ cannot reach the host: no SSH, and the dashboard listens on 127.0.0.1 only.
    squash merge on `origin/main`, waits for the six checks on that exact commit, takes a backup and reads it back
    with the repository key, builds `releases\live-<short sha>` from the commit's `dashboard\` folder and verifies it
    on port 18765, then cuts over: the project root is checked out detached at the commit, the supervisor promotes
-   the release, and the watcher restarts between jobs when `resume_bot` changed. It then runs the smoke checks and
+   the release, and the watcher restarts between jobs when any `resume_bot` file changed. A commit that changes
+   neither `dashboard\` nor `resume_bot\` (docs, tests, CI, `deploy\`) keeps the running release, whose files are
+   identical, and restarts nothing. It then runs the smoke checks and
    the full acceptance (two live AI-to-PDF jobs on the fictional candidates in `examples\` and `tests\fixtures\`,
    never candidate data, never MongoDB), and rolls the code, release and watcher back on any failure.
+   No process is stopped from the pipeline and no administrator rights are needed: when the supervisor refused the
+   new release and restarted the old one on the new code, the rollback restarts the dashboard by selecting the same
+   files under a second name, `releases\<release>.restart` (and back to `<release>` the next time).
    Follow `deploy\logs\<short sha>-<time>.log` until its RESULT line: `RESULT: deployed`, or
    `failed before cutover; production unchanged`, `rolled back to <release>`, or `interrupted` (a run cut off by a
    restart is never resumed: check production, then stage again). `deploy\history\<log name>.json` keeps one
    record per run: `status`, `started_at`, `finished_at`, `duration_seconds`, the release and what it replaced,
-   the `failure`, and for a rollback what it returned to (`rollback.error` is null when the rollback completed).
+   the `failure`, `dashboard_restarted` and `watcher_restarted`, and for a rollback what it returned to
+   (`rollback.error` is null when the rollback completed). A `rollback_incomplete` status needs the operator; if the
+   supervisor itself is stopped or hung, an administrator runs `Install-ResumeOpsBoot.ps1 -Start`.
    It refuses, before changing anything, a commit that changes `dashboard_supervisor.py` (install that first with
    `Install-ResumeOpsBoot.ps1 -Start` as administrator) or needs packages a Python environment lacks.
 5. Verify the signed-in public site in the operator's browser (the pipeline holds no Access credentials, so its
