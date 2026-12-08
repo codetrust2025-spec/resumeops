@@ -100,7 +100,7 @@ class WatcherCodeTests(unittest.TestCase):
 
     def bundle(self, name, files):
         folder = self.home / 'releases' / name
-        for file in supervisor.REQUIRED:
+        for file in (*supervisor.REQUIRED, *supervisor.DASHBOARD):  # a complete dashboard release
             (folder / file).parent.mkdir(parents=True, exist_ok=True)
             (folder / file).write_text('x', encoding='utf-8')
         if files is not None:

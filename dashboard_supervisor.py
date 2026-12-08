@@ -1,6 +1,7 @@
 """Supervise the loopback dashboard, validate releases, and promote only healthy upgrades."""
 import argparse
 import hashlib
+import http.client
 import json
 import logging
 import os
@@ -17,8 +18,14 @@ from urllib.request import Request, urlopen
 HOME = Path(__file__).resolve().parent
 CONTROL = HOME / 'release-state.json'
 CONFIG = HOME / 'dashboard-config.json'
-REQUIRED = ('index.html', 'dashboard.js', 'dashboard.css', 'resume_dashboard.py',
-            'cloudflare_access.py', 'check_dashboard.py', 'check_cloudflare_access.py')
+REQUIRED = ('resume_dashboard.py', 'cloudflare_access.py', 'check_cloudflare_access.py')
+# Since December 2026 a release serves one dashboard at / (Create Resume, My Resumes, History, the Candidates tab).
+DASHBOARD = ('automation.html', 'automation.js', 'automation.css', 'automation_jobs.py', 'builder.css', 'auth.js',
+             'auth-renewed.js', 'recovery.js', 'durable_imports.py')
+# Older releases (kept for a rollback) also served the classic builder, the AI builder and Operations.
+CLASSIC = ('index.html', 'dashboard.js', 'dashboard.css', 'check_dashboard.py')
+# The classic pages' addresses: the dashboard redirects each one to /.
+LEGACY_PAGES = ('/automated', '/workflow', '/ai-builder', '/operations')
 PORT = 8765
 # A single slow probe must not kill in-flight uploads and downloads; restart after this many.
 HEALTH_FAILURES = 3
@@ -34,7 +41,7 @@ LOGS = HOME / 'logs'
 # The configuration the running supervisor loaded (it reads dashboard-config.json only when it starts).
 LOADED = HOME / 'supervisor-state.json'
 # Keys production needs; deploy/dashboard-config.template.json shows each one. Without operator_accounts nobody sees
-# Candidates, the shared History or Operations (resumeops.tech, 4-7 Dec 2026).
+# Candidates or the shared History (resumeops.tech, 4-7 Dec 2026).
 REQUIRED_CONFIG = ('project_root', 'tool_paths', 'model', 'web_url', 'team', 'audience', 'operator_accounts')
 
 
@@ -46,9 +53,10 @@ def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 def automation_first(config):
-    """The automated dashboard (My Resumes; also at /automated) is the production homepage unless the configuration
-    says "automation_first": false. It used to be on only when the key was present: the dashboard-config.json rebuilt
-    after the 3 Dec 2026 reset lacked it, and resumeops.tech opened the classic nine-step builder from 4 to 8 Dec."""
+    """Releases from before December 2026 serve the automated dashboard at / only with RESUMEOPS_AUTOMATION_FIRST=1
+    (otherwise the classic nine-step builder), so a rollback to one still needs this. It is on unless the configuration
+    says "automation_first": false: the dashboard-config.json rebuilt after the 3 Dec 2026 reset lacked the key, and
+    resumeops.tech opened the classic builder from 4 to 8 Dec. Newer releases have only the dashboard."""
     return config.get('automation_first', True) is not False
 
 def config_problems(config):
@@ -58,14 +66,16 @@ def config_problems(config):
     if 'operator_accounts' in config and (not isinstance(operators, list) or not operators or any(
             not isinstance(email, str) or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email.strip())
             for email in operators)):
-        problems.append('"operator_accounts" must list the administrator\'s email: without it nobody sees Candidates, '
-                        'History or Operations')
-    for key in ('automation_first', 'ai_first'):
-        if key in config and not isinstance(config[key], bool):
-            problems.append(f'"{key}" must be true or false')
+        problems.append('"operator_accounts" must list the administrator\'s email: without it nobody sees Candidates '
+                        'or History')
+    if 'automation_first' in config and not isinstance(config['automation_first'], bool):
+        problems.append('"automation_first" must be true or false')
+    if 'ai_first' in config:
+        problems.append('"ai_first" is obsolete: the AI builder is part of the dashboard since December 2026, so '
+                        'remove the setting')
     if config.get('automation_first') is False:
-        problems.append('"automation_first" is false: resumeops.tech would open the classic builder instead of the '
-                        'automated dashboard')
+        problems.append('"automation_first" is false: a rollback to a release from before December 2026 would open the '
+                        'classic builder instead of the dashboard')
     if 'web_url' in config and not re.fullmatch(r'https://[a-z0-9.-]+', str(config['web_url'])):
         problems.append('"web_url" must be the site\'s https origin, with no path')
     if 'tool_paths' in config and not isinstance(config['tool_paths'], list):
@@ -106,13 +116,18 @@ def release(name):
         raise ValueError('Invalid release name')
     folder = HOME / 'releases' / name
     files = REQUIRED
-    if (folder / 'index.html').is_file() and '/builder.js' in (folder / 'index.html').read_text(encoding='utf-8'):
-        files += ('builder.js', 'builder.css', 'operations.html')
-    if (folder / 'ai-builder.html').is_file():
-        files += ('ai-builder.html', 'ai-builder.js', 'ai-builder.css', 'recovery.js',
-                  'auth.js', 'auth-renewed.js', 'durable_imports.py')
-    if (folder / 'automation.html').is_file():
-        files += ('automation.js', 'automation.css', 'automation_jobs.py')
+    if (folder / 'index.html').is_file():
+        # An older release, kept for a rollback: the classic builder and whatever else it shipped.
+        files += CLASSIC
+        if '/builder.js' in (folder / 'index.html').read_text(encoding='utf-8'):
+            files += ('builder.js', 'builder.css', 'operations.html')
+        if (folder / 'ai-builder.html').is_file():
+            files += ('ai-builder.html', 'ai-builder.js', 'ai-builder.css', 'recovery.js',
+                      'auth.js', 'auth-renewed.js', 'durable_imports.py')
+        if (folder / 'automation.html').is_file():
+            files += ('automation.js', 'automation.css', 'automation_jobs.py')
+    else:
+        files += DASHBOARD
     missing = [file for file in files
                if not (folder / file).is_file() or not (folder / file).stat().st_size]
     if missing:
@@ -125,8 +140,45 @@ def fetch(port, path, host=None):
         assert response.status == 200, f'{path}: HTTP {response.status}'
         return response.headers.get_content_type(), response.read()
 
+def probe(port, path):
+    """The status and Location header of one request, without following a redirect."""
+    connection = http.client.HTTPConnection('127.0.0.1', port, timeout=5)
+    try:
+        connection.request('GET', path)
+        response = connection.getresponse()
+        response.read()
+        return response.status, response.getheader('Location')
+    finally:
+        connection.close()
+
 def health(port, config):
     mime, homepage = fetch(port, '/')
+    if probe(port, '/workflow')[0] == 302:
+        dashboard_health(port, mime, homepage)
+    else:
+        classic_health(port, config, mime, homepage)  # an older release, kept for a rollback
+    origin_health(port, config)
+
+def dashboard_health(port, mime, homepage):
+    """The dashboard: one page at / with its files, and every classic address leading to it."""
+    if mime != 'text/html' or b'/automation.js' not in homepage or b'id="auto-jobs"' not in homepage:
+        raise RuntimeError('/: the dashboard is not the homepage')
+    for route, content_type, marker in (
+            ('/automation.js', 'text/javascript', b'function'),
+            ('/automation.css', 'text/css', b'.auto-page'),
+            ('/builder.css', 'text/css', b'{'),
+            ('/auth.js', 'text/javascript', b'ResumeAuth'),
+            ('/recovery.js', 'text/javascript', b'indexedDB'),
+            ('/auth-renewed.js', 'text/javascript', b'BroadcastChannel')):
+        actual_type, body = fetch(port, route)
+        if actual_type != content_type or marker not in body:
+            raise RuntimeError(f'{route}: missing expected application content')
+    for route in LEGACY_PAGES:
+        status, location = probe(port, route)
+        if status != 302 or location != '/':
+            raise RuntimeError(f'{route}: does not lead to the dashboard (HTTP {status})')
+
+def classic_health(port, config, mime, homepage):
     if automation_first(config) and b'/automation.js' not in homepage:
         # A release that has the automated dashboard must open it at /. (One without it keeps its own homepage, so
         # older releases still start for a rollback.)
@@ -182,6 +234,9 @@ def health(port, config):
         actual_type, body = fetch(port, route)
         if actual_type != content_type or marker not in body:
             raise RuntimeError(f'{route}: missing expected application content')
+
+def origin_health(port, config):
+    """Every release: the status API, and the public host refused without a Cloudflare Access token."""
     mime, body = fetch(port, '/api/status')
     status = json.loads(body)
     if (mime != 'application/json' or not isinstance(status.get('healthy'), bool)
@@ -204,10 +259,9 @@ def spawn(name, port, config, output):
     if config.get('code_root'):
         env['RESUMEOPS_CODE_ROOT'] = config['code_root']
     env['PATH'] = os.pathsep.join([*config['tool_paths'], env['PATH']])
-    # An environment variable, not a flag: releases that predate it ignore it, so rollback still works.
+    # Environment variables, not flags: releases that predate them ignore them, so rollback still works. Older
+    # releases read RESUMEOPS_AUTOMATION_FIRST; RESUMEOPS_AI_FIRST (the removed AI builder at /) is never passed on.
     env.pop('RESUMEOPS_AI_FIRST', None)
-    if config.get('ai_first') is True:
-        env['RESUMEOPS_AI_FIRST'] = '1'
     env.pop('RESUMEOPS_AUTOMATION_FIRST', None)
     if automation_first(config):
         env['RESUMEOPS_AUTOMATION_FIRST'] = '1'
@@ -459,8 +513,8 @@ def main():
             print('dashboard-config.json has every required setting, and the running supervisor uses it.')
             return
         health(args.port, config)
-        print('Home (the automated dashboard), JavaScript, CSS, status, the origin JWT gate and the configuration '
-              'passed.')
+        print('Home (the dashboard), JavaScript, CSS, the classic addresses, status, the origin JWT gate and the '
+              'configuration passed.')
     elif args.command in ('rollback', 'select'):
         state = read(CONTROL)
         name = args.release if args.command == 'select' else state.get('previous')

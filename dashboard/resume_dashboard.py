@@ -30,6 +30,29 @@ APPLY_ASSETS = {'apply.js': 'text/javascript', 'apply.css': 'text/css', 'apply-s
                 'candidate.js': 'text/javascript',
                 'candidate.css': 'text/css', 'automation.js': 'text/javascript', 'automation.css': 'text/css',
                 'builder.css': 'text/css', 'recovery.js': 'text/javascript', 'favicon.svg': 'image/svg+xml'}
+# The signed-in site: one dashboard at / (Create Resume, My Resumes, and History for operators), the operator's
+# Candidates and role catalog pages, and their files.
+PAGES = {'/': ('automation.html', 'text/html'),
+         '/automation.js': ('automation.js', 'text/javascript'),
+         '/automation.css': ('automation.css', 'text/css'),
+         '/candidates': ('candidates.html', 'text/html'),
+         '/candidates.js': ('candidates.js', 'text/javascript'),
+         '/candidates.css': ('candidates.css', 'text/css'),
+         '/roles': ('roles.html', 'text/html'),
+         '/roles.js': ('roles.js', 'text/javascript'),
+         '/builder.css': ('builder.css', 'text/css'),
+         '/auth.js': ('auth.js', 'text/javascript'),
+         '/auth-renewed.js': ('auth-renewed.js', 'text/javascript'),
+         '/recovery.js': ('recovery.js', 'text/javascript'),
+         '/favicon.svg': ('favicon.svg', 'image/svg+xml')}
+# Addresses of the pages folded into the dashboard in December 2026 (the classic nine-step builder, the AI builder,
+# Operations, and the dashboard's own second address): each redirects to /.
+LEGACY_PAGES = ('/automated', '/workflow', '/ai-builder', '/operations')
+# Every signed-in POST: the account's own resumes, and the operator's Candidates and role catalog.
+POST_ROUTES = ('/api/automation', '/api/automation/answer', '/api/automation/projects', '/api/automation/regenerate',
+               '/api/automation/delete', '/api/automation/edit-preview', '/api/automation/edit-apply',
+               '/api/automation/compare', '/api/intake/key', '/api/intake/queue', '/api/intake/human-check',
+               '/api/intake/start', '/api/intake/delete', '/api/roles')
 PREFILL_BODY = 6 * 1024 * 1024 * 4 // 3 + 4096
 TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com'
 ARTIFACTS = ('resume.pdf', 'overleaf.pdf', 'main.tex', 'overleaf-project.zip',
@@ -37,8 +60,6 @@ ARTIFACTS = ('resume.pdf', 'overleaf.pdf', 'main.tex', 'overleaf-project.zip',
 LOGS = ('watcher.log', 'alerts.log', 'current-alert.txt', 'windows-suite-final.log',
         'operations-check-final.log', 'unattended-revision.json')
 MAX_INPUT = 1024 * 1024
-MAX_DOCUMENT = 12 * MAX_INPUT
-DOCUMENTS = {'.docx', '.pdf', '.txt', '.md'}
 OFFICE = {'.doc', '.odt', '.rtf'}
 IMAGES = {'.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp', '.webp'}
 
@@ -412,25 +433,6 @@ class Workspace:
                 'overleaf': report.get('overleaf'),
                 'experience': report.get('experience')}
 
-    def keywords(self, role):
-        from resume_bot.workflow import ROLES
-        if not isinstance(role, str) or role not in ROLES:
-            raise ValueError('Select a supported role')
-        extras = (read_json(self.root / 'role-keywords.json') or {}).get(role, [])
-        return {'role': role, 'catalog': ROLES[role]['keywords'], 'additional': extras}
-
-    def save_keywords(self, role, extras):
-        from resume_bot.storage import workspace_lock, write_json
-        from resume_bot.workflow import validate_keywords
-        self.keywords(role)
-        extras = validate_keywords(extras)
-        path = self.root / 'role-keywords.json'
-        with workspace_lock(self.root, '.resumeops-keywords.sqlite3'):
-            data = read_json(path) or {}
-            data[role] = extras
-            write_json(path, data)
-        return self.keywords(role)
-
     def artifact(self, key, name):
         if name not in ARTIFACTS or not re.fullmatch(r'[^/\\]+/[^/\\]+', key):
             return None
@@ -453,45 +455,15 @@ class DashboardServer(ThreadingHTTPServer):
 
 
 def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
-            web_origin=None, access_verifier=None, ai_first=False, automation_first=False):
+            web_origin=None, access_verifier=None):
     host = urlsplit(origin).netloc
     phone_host = urlsplit(phone_origin).netloc if phone_origin else None
     web_host = urlsplit(web_origin).netloc if web_origin else None
 
-    import_stages = {}
-    import_lock = Lock()
-    def process_draft(extension, data, report):
-        if extension != '.ai':
-            return workspace.draft(extension, data, report)
-        from resume_bot.ai_first import suggest_sections
-        from resume_bot.ai_review import claims_for_review, role_intelligence
-        from resume_bot.ollama import Ollama
-        request = json.loads(data)
-        candidate = request['candidate']
-        evidence = request['source']
-        report('Preparing role intelligence')
-        intelligence = role_intelligence(candidate['role'], workspace.root)
-        report('Drafting suggestions with Ollama')
-        model = Ollama(model=workspace.model)  # OLLAMA_URL or the local service, as above
-
-        def measured(metrics):
-            payload = {'phase': metrics['phase'], 'chars': metrics['chars'],
-                       'tokens': metrics['chunks'], 'fields_emitted': metrics.get('fields_emitted', 0),
-                       'fields_total': 8, 'elapsed': round(metrics.get('elapsed', 0), 1)}
-            report('Ollama output received' if metrics['phase'] == 'done' else
-                   'Ollama retrying without streaming' if metrics['phase'] == 'fallback' else
-                   'Drafting suggestions with Ollama', payload)
-
-        draft = suggest_sections(candidate, model, evidence=evidence, market_terms=intelligence['terms'],
-                                 requirements=[line for item in intelligence['sources']
-                                               for line in item.get('responsibilities', [])],
-                                 on_progress=measured)
-        draft.update(source=evidence, intelligence=intelligence)
-        claims = claims_for_review(draft)
-        report('AI suggestions validated')
-        return {**draft, 'claims': claims}
-
-    durable = DurableImports(workspace.root, process_draft)
+    # Durable document imports: the public form's prefill (/apply/api/prefill) reads an uploaded resume with Ollama.
+    # The reader is looked up on every import, not bound here, so a reader set on the workspace later is the one used
+    # (as with the AI builder's dispatcher this replaced in December 2026).
+    durable = DurableImports(workspace.root, lambda extension, data, report: workspace.draft(extension, data, report))
     automation = AutomationJobs(workspace)
     intake = IntakeDesk(workspace, automation)
     # The form's optional Naukri section hands the login to Daybreak like the Operations Data Room does.
@@ -602,19 +574,10 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.send_json({'ok': True, 'token': token, 'owner': owner, 'expires': expires, 'now': time.time()})
             if url.path == '/auth/renewed':
                 return self.send_content(RENEWED_PAGE, 'text/html; charset=utf-8')
-            if url.path == '/api/import-progress':
-                if not secrets.compare_digest(self.headers.get('X-Dashboard-Token', ''), token):
-                    return self.send_json({'error': 'Request not authorized.'}, 403)
-                owner = self.session_owner(request_origin)
-                if not owner:
-                    return self.send_json({'error': 'Dashboard access denied for this session.'}, 403)
-                identifier = query.get('id', [''])[0]
-                response = durable.get(owner, identifier)
-                if response is None:
-                    with import_lock:
-                        stage = import_stages.get((owner, identifier))
-                    response = {'stage': stage, 'status': 'processing' if stage else 'unknown'}
-                return self.send_json(response)
+            if url.path in LEGACY_PAGES:
+                # The classic builder, the AI builder and Operations were folded into this dashboard: their
+                # bookmarks open it (the browser keeps a fragment, so /workflow#history opens History).
+                return self.redirect('/')
             if url.path == '/api/roles':
                 if not self.is_operator(request_origin):
                     return self.send_json({'error': 'An operator account is required for this route.'}, 403)
@@ -636,11 +599,6 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                                                      for r in ROLES.values() if not r.get('hidden')],
                                            'templates': TEMPLATES})
                 return self.send_json({'roles': list(ROLES.values()), 'templates': TEMPLATES})
-            if url.path == '/api/keywords':
-                try:
-                    return self.send_json(workspace.keywords(query.get('role', [''])[0]))
-                except ValueError as error:
-                    return self.send_json({'error': str(error)}, 400)
             if url.path == '/api/automation':
                 owner = self.session_owner(request_origin)
                 if not owner:
@@ -708,50 +666,22 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                         mimetypes.guess_type(path)[0] or 'application/octet-stream')
                     return self.send_content(path.read_bytes(), mime,
                                              filename=path.name if path.suffix != '.pdf' or query.get('download') == ['1'] else None)
-            if url.path == '/api/log':
-                name = query.get('name', [''])[0]
-                path = workspace.logs / name
-                if request_origin == origin and name in LOGS and contained(path, workspace.logs) and path.is_file():
-                    with path.open('rb') as stream:
-                        stream.seek(max(0, path.stat().st_size - 65536))
-                        data = stream.read()
-                    return self.send_content(data.decode('utf-8-sig', errors='replace').encode('utf-8'), 'text/plain; charset=utf-8')
-            homepage = 'automation.html' if automation_first else 'ai-builder.html' if ai_first else 'index.html'
-            assets = {'/': (homepage, 'text/html'),
-                      '/automated': ('automation.html', 'text/html'),
-                      '/automation.js': ('automation.js', 'text/javascript'),
-                      '/automation.css': ('automation.css', 'text/css'),
-                      '/candidates': ('candidates.html', 'text/html'),
-                      '/candidates.js': ('candidates.js', 'text/javascript'),
-                      '/candidates.css': ('candidates.css', 'text/css'),
-                      '/workflow': ('index.html', 'text/html'),
-                      '/roles': ('roles.html', 'text/html'),
-                      '/roles.js': ('roles.js', 'text/javascript'),
-                      '/ai-builder': ('ai-builder.html', 'text/html'),
-                      '/ai-builder.js': ('ai-builder.js', 'text/javascript'),
-                      '/ai-builder.css': ('ai-builder.css', 'text/css'),
-                      '/operations': ('operations.html', 'text/html'),
-                      '/builder.css': ('builder.css', 'text/css'),
-                      '/builder.js': ('builder.js', 'text/javascript'),
-                      '/live.js': ('live.js', 'text/javascript'),
-                      '/import.js': ('import.js', 'text/javascript'),
-                      '/auth.js': ('auth.js', 'text/javascript'),
-                      '/auth-renewed.js': ('auth-renewed.js', 'text/javascript'),
-                      '/recovery.js': ('recovery.js', 'text/javascript'),
-                      '/dashboard.css': ('dashboard.css', 'text/css'),
-                      '/dashboard.js': ('dashboard.js', 'text/javascript'),
-                      '/workflow.js': ('workflow.js', 'text/javascript'),
-                      '/favicon.svg': ('favicon.svg', 'image/svg+xml')}
-            if url.path in assets:
-                name, mime = assets[url.path]
-                path = Path(__file__).with_name(name)
-                data = path.read_bytes()
+            if url.path in PAGES:
+                name, mime = PAGES[url.path]
+                data = Path(__file__).with_name(name).read_bytes()
                 if url.path == '/candidates' and not self.is_operator(request_origin):
                     return self.send_json({'error': 'An operator account is required for this page.'}, 403)
-                if url.path in ('/', '/automated', '/operations', '/ai-builder', '/workflow', '/roles', '/candidates'):
+                if mime == 'text/html':
                     data = data.replace(b'__TOKEN__', token.encode('ascii'))
                 return self.send_content(data, mime + '; charset=utf-8')
             return self.send_json({'error': 'File unavailable.'}, 404)
+
+        def redirect(self, location):
+            self.send_response(302)
+            self.send_header('Location', location)
+            self.send_header('Content-Length', '0')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
 
         def submit_automation(self, request_origin):
             owner = self.session_owner(request_origin)
@@ -1244,10 +1174,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
             if self.path.startswith('/apply/'):
                 return self.apply_post()
             request_origin = self.request_origin()
-            if (self.path not in ('/api/automation', '/api/automation/answer', '/api/automation/projects',
-                                  '/api/automation/regenerate', '/api/automation/delete', '/api/automation/edit-preview',
-                                  '/api/automation/edit-apply', '/api/automation/compare', '/api/intake/key',
-                                  '/api/intake/queue', '/api/intake/human-check', '/api/intake/start', '/api/intake/delete', '/api/roles', '/api/queue', '/api/draft', '/api/preview', '/api/keywords/update', '/api/keywords/extract', '/api/retry', '/api/ai-draft', '/api/ai-review', '/api/ai-queue') or request_origin is None
+            if (self.path not in POST_ROUTES or request_origin is None
                     or self.headers.get('Origin') != request_origin
                     or not secrets.compare_digest(self.headers.get('X-Dashboard-Token', ''), token)):
                 return self.reject_post('Request not authorized.')
@@ -1259,157 +1186,11 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.automation_action(request_origin, self.path.rsplit('/', 1)[1])
             if self.path in ('/api/automation/edit-preview', '/api/automation/edit-apply', '/api/automation/compare'):
                 return self.automation_edit(request_origin, self.path.rsplit('/', 1)[1])
-            if self.path in ('/api/intake/key', '/api/intake/queue', '/api/intake/human-check', '/api/intake/start',
-                             '/api/intake/delete'):
-                if not self.is_operator(request_origin):
-                    return self.reject_post('An operator account is required for this route.')
-                return self.intake_operator_post(request_origin)
-            if self.path == '/api/roles':
-                if not self.is_operator(request_origin):
-                    return self.reject_post('An operator account is required for this route.')
-                return self.save_roles()
-            if self.path in ('/api/queue', '/api/retry', '/api/ai-queue', '/api/keywords/update') and not self.is_operator(request_origin):
+            if not self.is_operator(request_origin):
                 return self.reject_post('An operator account is required for this route.')
-            drafting = self.path == '/api/draft'
-            from resume_bot.ollama import OllamaError
-            extension = self.headers.get('X-Resume-Extension', '').lower()
-            if drafting and extension not in DOCUMENTS | OFFICE | IMAGES:
-                return self.send_json({'error': 'Unsupported résumé format. Try DOCX, PDF, TXT, Markdown, DOC, ODT, RTF, or an image.'}, 415)
-            if not drafting and self.headers.get_content_type() != 'application/json':
-                return self.send_json({'error': 'Choose a verified candidate JSON file.'}, 415)
-            import_id = self.headers.get('X-Resume-Import-ID', '') if drafting else ''
-            asynchronous = drafting and self.headers.get('X-Resume-Async') == '1'
-            if import_id and not re.fullmatch(r'[0-9a-f]{32}', import_id):
-                return self.send_json({'error': 'Invalid import identifier.'}, 400)
-            if asynchronous and not import_id:
-                return self.send_json({'error': 'An import identifier is required.'}, 400)
-
-            owner = self.session_owner(request_origin) if drafting and import_id else None
-            if drafting and import_id and not owner:
-                return self.send_json({'error': 'Dashboard access denied for this session.'}, 403)
-            import_key = (owner, import_id)
-            draft_stage = None
-
-            def report(stage, metrics=None):
-                nonlocal draft_stage
-                draft_stage = stage
-                if import_id:
-                    with import_lock:
-                        import_stages[import_key] = stage
-
-            limit = MAX_DOCUMENT if drafting else MAX_INPUT
-            try:
-                length = int(self.headers.get('Content-Length', 0))
-                if not 0 < length <= limit:
-                    return self.send_json({'error': f'Choose a file up to {limit // MAX_INPUT} MB.'}, 413)
-                data = self.rfile.read(length)
-                if len(data) != length:
-                    return self.send_json({'error': 'Upload incomplete; retry using the same import identifier.'}, 400)
-                if asynchronous:
-                    try:
-                        item = durable.enqueue(owner, import_id, extension, data)
-                    except ImportConflict as exc:
-                        return self.send_json({'error': str(exc)}, 409)
-                    except ImportCapacity as exc:
-                        return self.send_json({'error': str(exc)}, 429)
-                    return self.send_json({'id': import_id, **item}, 202)
-                if drafting:
-                    if not import_id:
-                        return self.send_json(workspace.draft(extension, data))
-                    with import_lock:
-                        if import_key in import_stages:
-                            return self.send_json({'error': 'This import is already processing.'}, 409)
-                        import_stages[import_key] = 'Reading document'
-                    try:
-                        draft = workspace.draft(extension, data, report)
-                    finally:
-                        with import_lock:
-                            import_stages.pop(import_key, None)
-                    return self.send_json(draft)
-                if self.path.startswith('/api/ai-'):
-                    from resume_bot.ai_first import validate_intake
-                    from resume_bot.ai_review import approved_resume, role_intelligence
-                    account = self.session_owner(request_origin)
-                    request = json.loads(data)
-                    if not account or not isinstance(request, dict):
-                        return self.send_json({'error': 'Expected an authenticated review request.'}, 400)
-                    operation = request.get('id')
-                    if not isinstance(operation, str) or not re.fullmatch(r'[0-9a-f]{32}', operation):
-                        raise ValueError('Invalid draft identifier')
-                    if self.path == '/api/ai-draft':
-                        candidate = validate_intake(request.get('candidate'))
-                        role_intelligence(candidate['role'])
-                        source = ''
-                        evidence_id = request.get('import_id')
-                        if evidence_id:
-                            if not isinstance(evidence_id, str) or not re.fullmatch(r'[0-9a-f]{32}', evidence_id):
-                                raise ValueError('Invalid source import identifier')
-                            source_draft = durable.get(account, evidence_id)
-                            if not source_draft or source_draft['status'] != 'complete' or 'profile' not in source_draft:
-                                raise ValueError('The source import expired or is unavailable. Import the file again.')
-                            source = source_draft['source']
-                        try:
-                            item = durable.enqueue(account, operation, '.ai',
-                                                   json.dumps({'candidate': candidate, 'source': source}).encode())
-                        except ImportConflict as exc:
-                            return self.send_json({'error': str(exc)}, 409)
-                        except ImportCapacity as exc:
-                            return self.send_json({'error': str(exc)}, 429)
-                        return self.send_json({'id': operation, **item}, 202)
-                    draft = durable.get(account, operation)
-                    if not draft or draft['status'] != 'complete' or 'suggestions' not in draft:
-                        return self.send_json({'error': 'AI draft is incomplete, expired, or unavailable.'}, 404)
-                    reviewed = approved_resume(draft, request.get('approval'))
-                    if self.path == '/api/ai-review':
-                        return self.send_json(reviewed)
-                    payload = {key: reviewed[key] for key in ('profile', 'target')}
-                    try:
-                        durable.freeze_review(account, operation, {'resume': payload, 'claims': reviewed['approved_claims']})
-                    except ImportConflict as exc:
-                        return self.send_json({'error': str(exc)}, 409)
-                    result = workspace.enqueue(json.dumps(payload).encode(), approval={
-                        'operation': operation, 'approved_by': account, 'claims': reviewed['approved_claims'],
-                        'project_names': reviewed['project_names'],
-                        'market_sources': draft.get('intelligence', {}).get('sources', [])})
-                    return self.send_json(result, 201 if result['created'] else 200)
-                if self.path == '/api/retry':
-                    from resume_bot.pipeline import request_retry
-                    request = json.loads(data.decode('utf-8-sig'))
-                    name = request.get('name', '') if isinstance(request, dict) else ''
-                    job = next((item for item in workspace.status()['jobs'] if item['name'] == name), None)
-                    if not job or job['status'] != 'failed' or not self.can_read_job(name, request_origin):
-                        raise ValueError('Only a failed job can be retried')
-                    request_retry(workspace.inbox, name)
-                    return self.send_json({'name': name, 'retry': 'requested'})
-                if self.path.startswith('/api/keywords/'):
-                    from resume_bot.workflow import matched_terms
-                    request = json.loads(data.decode('utf-8-sig'))
-                    if not isinstance(request, dict):
-                        raise ValueError('Expected keyword settings')
-                    role = request.get('role')
-                    if self.path.endswith('/update'):
-                        return self.send_json(workspace.save_keywords(role, request.get('keywords')))
-                    description = request.get('description', '')
-                    if not isinstance(description, str) or len(description) > 15000:
-                        raise ValueError('Job description must be text under 15,000 characters')
-                    terms = workspace.keywords(role)['catalog']
-                    return self.send_json({'keywords': matched_terms(terms, description) if description.strip() else terms})
-                if self.path == '/api/preview':
-                    from resume_bot.workflow import analyze
-                    profile, target = workspace.normalize(json.loads(data.decode('utf-8-sig')))
-                    if target is None:
-                        raise ValueError('Select a target role and template')
-                    return self.send_json({'profile': profile, 'ats': analyze(profile, target)})
-                result = workspace.enqueue(data)
-            except (ValueError, UnicodeError) as exc:
-                return self.send_json({'error': str(exc), 'stage': draft_stage}, 400)
-            except OllamaError:
-                return self.send_json({'error': 'Local Ollama extraction failed. Check that the configured model is running and retry.',
-                                       'stage': draft_stage}, 503)
-            except OSError:
-                return self.send_json({'error': 'Could not read the document or write to the watcher inbox.',
-                                       'stage': draft_stage}, 500)
-            return self.send_json(result, 201 if result['created'] else 200)
+            if self.path == '/api/roles':
+                return self.save_roles()
+            return self.intake_operator_post(request_origin)
 
     return DashboardHandler
 
@@ -1427,9 +1208,6 @@ def main():
     parser.add_argument('--web-url', help='Dashboard HTTPS origin on Cloudflare')
     parser.add_argument('--access-team', help='Cloudflare Zero Trust team name')
     parser.add_argument('--access-audience', help='Cloudflare Access application AUD tag')
-    parser.add_argument('--ai-first', action='store_true',
-                        help='Serve the AI builder at / (the classic builder stays at /workflow); '
-                             'the supervisor sets RESUMEOPS_AI_FIRST=1 instead')
     args = parser.parse_args()
     # One GPU gate for this dashboard and the resume watcher: a folder in the shared workspace.
     os.environ.setdefault('RESUMEOPS_GPU_GATE', str(Path(args.root).resolve() / '.resumeops-gpu'))
@@ -1459,9 +1237,7 @@ def main():
     origin = f'http://127.0.0.1:{args.port}'
     request_handler = handler(
         Workspace(args.root, args.model, args.code_root), origin, secrets.token_hex(32), phone_url, args.phone_user,
-        web_origin=web_url, access_verifier=verifier, ai_first=args.ai_first or os.environ.get('RESUMEOPS_AI_FIRST') == '1',
-        automation_first=os.environ.get('RESUMEOPS_AUTOMATION_FIRST') == '1',
-    )
+        web_origin=web_url, access_verifier=verifier)
     request_handler.resume_imports()
     server = DashboardServer(('127.0.0.1', args.port), request_handler)
     print(f'Resume Builder dashboard: {origin}', flush=True)

@@ -8,30 +8,30 @@ from threading import Event, Lock, Thread
 
 RETENTION = 24 * 60 * 60
 
-def measured_progress(status, stage, metrics=None, extension=''):
+def measured_progress(status, stage, metrics=None):
     """Report completed milestones and emitted JSON fields, not predicted elapsed time.
 
     A percentage means fraction of explicit work checkpoints and JSON fields emitted.
     It never means an ETA or an estimated percentage of wall-clock time.
     """
     metrics = metrics if isinstance(metrics, dict) else {}
-    total = 8 if extension == '.ai' else 15
+    total = 15
     emitted = metrics.get('fields_emitted', 0)
     emitted = min(total, max(0, emitted)) if type(emitted) is int else 0
     if status == 'complete':
         percent, completed = 100, 5
     elif status == 'queued':
         percent, completed = 15, 1
-    elif stage in ('Candidate fields validated', 'AI suggestions validated'):
+    elif stage == 'Candidate fields validated':
         percent, completed = 95, 4
     elif stage == 'Ollama output received':
         percent, completed = 85, 3
-    elif stage in ('Extracting candidate details with Ollama', 'Drafting suggestions with Ollama'):
+    elif stage == 'Extracting candidate details with Ollama':
         percent = min(79, 35 + (44 * emitted // total))
         completed = 2
     elif stage == 'Document text ready':
         percent, completed = 35, 2
-    elif stage in ('Reading document', 'Preparing role intelligence', 'Ollama retrying without streaming'):
+    elif stage in ('Reading document', 'Ollama retrying without streaming'):
         percent, completed = 15 if stage == 'Reading document' else 30, 1
     else:
         percent, completed = 0, 0
@@ -66,21 +66,6 @@ class DurableImports:
                 owner TEXT, id TEXT, extension TEXT, digest TEXT, document BLOB,
                 status TEXT, stage TEXT, created REAL, started REAL, activity REAL,
                 metrics TEXT, result TEXT, PRIMARY KEY(owner,id))''')
-
-    def freeze_review(self, owner, identifier, payload):
-        with closing(self.connection()) as db, db:
-            db.execute('BEGIN IMMEDIATE')
-            job = db.execute("SELECT result FROM imports WHERE owner=? AND id=? AND extension='.ai' AND status='complete'",
-                             (owner, identifier)).fetchone()
-            if not job:
-                raise ImportConflict('The draft is no longer available')
-            result = json.loads(job['result'])
-            previous = result.get('_queued_review')
-            if previous is not None and previous != payload:
-                raise ImportConflict('This draft already has a different approved resume')
-            result['_queued_review'] = payload
-            db.execute('UPDATE imports SET result=? WHERE owner=? AND id=?',
-                       (json.dumps(result), owner, identifier))
 
     def connection(self):
         db = sqlite3.connect(self.path, timeout=10)
@@ -130,12 +115,11 @@ class DurableImports:
         if not item or (item['status'] in ('complete','error') and item['activity'] < now - RETENTION):
             return None
         data = json.loads(item['result']) if item['result'] else {}
-        data.pop('_queued_review', None)
+        data.pop('_queued_review', None)  # left in rows saved by the AI builder before it was removed (Dec 2026)
         metrics = json.loads(item['metrics']) if item['metrics'] else None
         data.update(status=item['status'], stage=item['stage'], started=item['started'],
                     activity=item['activity'], now=now)
-        data.update(progress=measured_progress(
-            item['status'], item['stage'], metrics, item['extension']))
+        data.update(progress=measured_progress(item['status'], item['stage'], metrics))
         if metrics:
             data['metrics'] = metrics
         return data

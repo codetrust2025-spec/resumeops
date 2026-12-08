@@ -49,7 +49,8 @@
   <div class="auto-bar">
     <a class="auto-brand" href="/"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>ResumeOps</a>
     <div class="auto-navs">
-      <a class="auto-navlink" href="#auto-jobs" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>My Resumes</a>
+      <a class="auto-navlink" id="auto-jobs-link" href="#auto-jobs" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>My Resumes</a>
+      <a class="auto-navlink auto-navlink-other" id="auto-history-link" href="#history" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>History</a>
       <a class="auto-navlink auto-navlink-other" id="auto-candidates-link" href="/candidates" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Candidates<span class="auto-badge" id="auto-candidates-badge" hidden></span></a>
     </div>
   </div>
@@ -215,6 +216,26 @@
         <button type="button" id="auto-next" aria-label="Next page"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
       </nav>
     </div>
+  </section>
+  <section id="history" class="auto-panel auto-history-panel" aria-labelledby="history-title" hidden>
+    <div class="auto-history-head">
+      <div>
+        <h2 id="history-title">History</h2>
+      </div>
+    </div>
+    <div class="auto-toolbar" role="search">
+      <label class="auto-search"><span class="auto-sr">Search history</span>
+        <span class="auto-input auto-input-search">
+          <svg class="ic auto-lead" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="history-search" placeholder="Search history (candidate name)" autocomplete="off">
+        </span>
+      </label>
+    </div>
+    <div class="auto-history" id="history-scroll">
+      <p id="history-empty">No resumes in the shared history yet.</p>
+      <ul id="history-list"></ul>
+    </div>
+    <div class="auto-footer"><span id="history-count" aria-live="polite"></span></div>
   </section>
 </main>
 </body>

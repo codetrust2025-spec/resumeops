@@ -53,13 +53,5 @@ const ResumeRecovery = (() => {
     setTimeout(() => URL.revokeObjectURL(url),15000);
     await remove(key);
   }
-  function protectDownload(link,name) {
-    link.addEventListener('click',async event => {
-      event.preventDefault();
-      const action={url:link.getAttribute('href'),name};
-      try { await put('download',action); await download(action); }
-      catch(error) { document.getElementById('result-name').textContent=error.message; }
-    });
-  }
-  return {read,put,remove,download,protectDownload};
+  return {read,put,remove,download};
 })();

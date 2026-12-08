@@ -67,7 +67,7 @@ class ApplyPrefillMerge(unittest.TestCase):
         workspace = Workspace(Path(cls.temp.name), code_root=ROOT)
         cls.server = DashboardServer(('127.0.0.1', 0), handler(workspace, '', 't'))
         cls.origin = f'http://127.0.0.1:{cls.server.server_port}'
-        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't', automation_first=True)
+        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't')
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     @classmethod

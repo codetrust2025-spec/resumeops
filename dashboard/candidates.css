@@ -8,12 +8,14 @@ body { margin: 0; min-height: 100vh; color: var(--ink); font: 15px/1.45 system-u
   background: linear-gradient(180deg, #e4eefc 0%, #cfe0f8 55%, #aecaf0 100%) fixed; }
 .cd-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
   stroke-linejoin: round; }
-.cd-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; padding: 0 2.5vw;
-  background: linear-gradient(90deg, #0a2352 0%, #0f306b 55%, #0c2a5f 100%); }
+/* One 56px row; where the brand and the three tabs do not fit (a narrow phone, a wide font) the tabs wrap below the
+   brand instead of making the page scroll sideways. */
+.cd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
+  min-height: 56px; padding: 0 2.5vw; background: linear-gradient(90deg, #0a2352 0%, #0f306b 55%, #0c2a5f 100%); }
 .cd-bar a { color: #fff; text-decoration: none; font-weight: 600; }
-.cd-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; }
+.cd-brand { display: inline-flex; flex: none; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; }
 .cd-brand .cd-ic { width: 24px; height: 24px; }
-.cd-bar nav { display: flex; gap: 26px; }
+.cd-bar nav { display: flex; flex-wrap: wrap; min-width: 0; gap: 4px 26px; }
 .cd-bar nav [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
 /* About 95% of the screen width on a computer, with balanced margins. */
 .cd-main { width: 95%; margin: 0 auto; padding: 14px 0 24px; display: grid; gap: 12px; }
@@ -122,8 +124,9 @@ tr.cd-focus > td { background: #fff7e0; }
 }
 /* Phones: stacked sections, each application a card, actions are full-size touch targets. */
 @media (max-width: 760px) {
-  .cd-bar { padding: 0 12px; }
-  .cd-bar nav { gap: 14px; }
+  .cd-bar { padding: 6px 12px; }
+  .cd-brand { font-size: 1.1rem; gap: 8px; }
+  .cd-bar nav { gap: 4px 14px; font-size: .92rem; }
   .cd-main { width: 100%; padding: 10px; gap: 10px; }
   .cd-card { padding: 14px; border-radius: 12px; }
   .cd-head h1 { font-size: 1.25rem; }

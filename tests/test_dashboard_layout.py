@@ -59,14 +59,27 @@ class DashboardLayoutTests(unittest.TestCase):
         for width in (390, 1440):
             page = self.browser.new_page(viewport={'width': width, 'height': 900})
             try:
-                for route in ('/', '/ai-builder', '/workflow', '/operations', '/candidates',
-                              '/roles', '/apply', '/apply/status'):
+                # The classic addresses (/workflow, /ai-builder, /operations) redirect to / (test_one_dashboard).
+                for route in ('/', '/candidates', '/roles', '/apply', '/apply/status'):
                     with self.subTest(width=width, route=route):
                         response = page.goto(self.origin + route)
                         self.assertEqual(response.status, 200)
                         if route == '/roles':
                             page.locator('#roles-list li').first.wait_for()
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+            finally:
+                page.close()
+
+    def test_the_candidates_header_fits_a_phone_in_a_wide_font(self):
+        # Its header (brand, My Resumes, History, Candidates) fit Windows' Segoe UI but not the Linux CI's wider
+        # fallback font at 390px (December 2026). A wide font on every platform: Verdana, else DejaVu Sans.
+        for width in (320, 390):
+            page = self.browser.new_page(viewport={'width': width, 'height': 900}, bypass_csp=True)
+            try:
+                page.goto(self.origin + '/candidates')
+                page.add_style_tag(content='* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }')
+                with self.subTest(width=width):
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
             finally:
                 page.close()
 
@@ -80,7 +93,7 @@ class DashboardLayoutTests(unittest.TestCase):
         write_json(workspace.inbox / '.resume-bot-health.json', {'last_scan': time.time(), 'code': CODE})
         cls.server = ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 't'))
         cls.origin = f'http://127.0.0.1:{cls.server.server_port}'
-        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't', automation_first=True)
+        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't')
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     @classmethod

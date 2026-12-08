@@ -326,7 +326,7 @@ class DeleteEndpointTests(unittest.TestCase):
         self.f = Fixture(self.temp.name)
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), handler(self.f.workspace, '', 'token'))
         self.origin = f'http://127.0.0.1:{self.server.server_port}'
-        self.server.RequestHandlerClass = handler(self.f.workspace, self.origin, 'token', automation_first=True)
+        self.server.RequestHandlerClass = handler(self.f.workspace, self.origin, 'token')
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.me = hashlib.sha256((self.origin + '\0loopback').encode()).hexdigest()
 

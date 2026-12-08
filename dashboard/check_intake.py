@@ -87,7 +87,7 @@ def main():
         workspace = Workspace(Path(temp), code_root=ROOT)
         server = DashboardServer(('127.0.0.1', 0), handler(workspace, '', 'token'))
         origin = f'http://127.0.0.1:{server.server_port}'
-        server.RequestHandlerClass = handler(workspace, origin, 'token', automation_first=True)
+        server.RequestHandlerClass = handler(workspace, origin, 'token')
         (workspace.root / '.resumeops-queue-paused').write_text('{}', encoding='utf-8')  # saved, not prepared
         reading = threading.Event()
 

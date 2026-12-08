@@ -289,7 +289,8 @@ function controlFor(message) {
 }
 
 // A download link with the short visible text of the design and a full accessible name ("Download LaTeX").
-function downloadLink(job, text, label, filename, iconName, className) {
+// A failed download is reported in the My Resumes banner, or by `failed` (History).
+function downloadLink(job, text, label, filename, iconName, className, failed = message => progress(job.stage, 100, message)) {
   const link = iconControl('a', iconName, text, className);
   link.setAttribute('aria-label', label);
   link.href = '/api/artifact?' + new URLSearchParams({key: job.revision, name: filename, download: '1'});
@@ -300,8 +301,20 @@ function downloadLink(job, text, label, filename, iconName, className) {
       const action = {url: link.getAttribute('href'), name: filename};
       await ResumeRecovery.put('automation-download', action);
       await ResumeRecovery.download(action, 'automation-download');
-    } catch (error) { progress(job.stage, 100, error.message); }
+    } catch (error) { failed(error.message); }
   });
+  return link;
+}
+
+// The resume's Overleaf project, when the watcher published one (only an overleaf.com project address is linked).
+function overleafLink(url) {
+  if (!/^https:\/\/www\.overleaf\.com\/project\/[A-Za-z0-9_-]+$/.test(url || '')) return null;
+  const link = iconControl('a', 'external', 'Open Overleaf', '');
+  link.setAttribute('aria-label', 'Open Overleaf project');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.addEventListener('click', () => setTimeout(closeMenus));
   return link;
 }
 
@@ -596,15 +609,8 @@ function menuItems(job, regenerate, remove) {
   if (job.status === 'complete') {
     items.push(downloadLink(job, 'LaTeX', 'Download LaTeX', 'main.tex', 'latex', ''),
       downloadLink(job, 'Overleaf PDF', 'Download Overleaf PDF', 'overleaf.pdf', 'file-down', ''));
-    if (job.overleaf && /^https:\/\/www\.overleaf\.com\/project\/[A-Za-z0-9_-]+$/.test(job.overleaf)) {
-      const link = iconControl('a', 'external', 'Open Overleaf', '');
-      link.setAttribute('aria-label', 'Open Overleaf project');
-      link.href = job.overleaf;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.addEventListener('click', () => setTimeout(closeMenus));
-      items.push(link);
-    }
+    const overleaf = overleafLink(job.overleaf);
+    if (overleaf) items.push(overleaf);
     if (regenerate) items.push(regenerate);
     if (job.edited_from) {
       const compare = iconControl('button', 'layers', 'Compare with original', '');
@@ -1268,6 +1274,7 @@ let fitted = {key: '', size: 0};
 // appears later never changes how many cards a page holds (seen in CI: 4 cards on page 1, then 3 on page 2).
 function fittedPageSize() {
   if (!matchMedia('(min-width: 901px)').matches) return PHONE_PAGE_SIZE;
+  if (byId('auto-jobs').hidden) return pageSize;  // History is shown in its place: nothing to measure until it returns
   const list = byId('auto-job-list');
   const key = list.clientWidth + 'x' + innerHeight;
   if (fitted.key === key) return fitted.size;
@@ -1412,10 +1419,149 @@ async function refresh() {
   focusResume(jobs);
 }
 
-// The Candidates tab (operators only) with the number of applications waiting to be started.
+// History (operators only): every resume the shared watcher published (output\<candidate>\<revision>), including the
+// versions recovered after the December 2026 reset; it replaced the classic builder's Generation history. Each card is
+// My Resumes' card, read-only: download, preview, LaTeX, the Overleaf PDF and project, and the ATS details when the
+// watcher saved them. Nothing here changes or deletes a shared resume.
+let operator = false;
+let revisions = [];
+let revisionsSeen = '';
+let historyCards = 0;
+
+function revisionItem(revision) {
+  const files = new Set(revision.files || []);
+  const job = {revision: revision.key, candidate: revision.candidate};
+  const failed = message => setText(byId('history-count'), message);
+  const item = element('li');
+  item.dataset.status = 'complete';
+  item.dataset.key = revision.key;
+  const main = element('div');
+  main.className = 'auto-main';
+  const avatar = element('span', initials(revision.candidate));
+  avatar.className = 'auto-avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  const who = element('div');
+  who.className = 'auto-meta';
+  const name = element('span', revision.candidate || 'Candidate');
+  name.className = 'auto-name';
+  name.title = revision.candidate || '';
+  who.append(name);
+  if (revision.modified) {
+    const date = element('span');
+    date.className = 'auto-date';
+    date.append(icon('calendar'), createdAt({created: revision.modified}));
+    who.append(date);
+  }
+  const state = element('div');
+  state.className = 'auto-state';
+  const done = element('strong');
+  done.append(icon('check'), 'Complete');
+  state.append(done);
+  // Older revisions saved the ATS categories as "breakdown".
+  const ats = revision.ats && typeof revision.ats.ats_readiness === 'number'
+    ? {...revision.ats, categories: revision.ats.categories || revision.ats.breakdown} : null;
+  if (ats) {
+    const separator = element('span');
+    separator.className = 'auto-sep';
+    const score = element('span', 'ATS ' + ats.ats_readiness);
+    score.className = 'auto-score';
+    score.title = 'ATS readiness out of 100';
+    state.append(separator, score);
+  }
+  main.append(avatar, who, state);
+  const actions = element('div');
+  actions.className = 'auto-actions';
+  if (files.has('resume.pdf')) {
+    const preview = iconControl('a', 'eye', 'Preview', 'auto-btn');
+    preview.setAttribute('aria-label', 'Preview PDF');
+    preview.href = '/api/artifact?' + new URLSearchParams({key: revision.key, name: 'resume.pdf'});
+    preview.target = '_blank';
+    preview.rel = 'noopener';
+    actions.append(downloadLink(job, 'Download PDF', 'Download PDF', 'resume.pdf', 'download', 'auto-btn auto-primary',
+      failed), preview);
+  }
+  let body = null;
+  if (ats) {
+    body = element('div');
+    body.className = 'auto-body';
+    body.id = 'history-body-' + (++historyCards);
+    body.hidden = true;
+    body.append(atsDetails(ats));
+    const details = iconControl('button', 'info', 'Details', 'auto-btn');
+    details.setAttribute('aria-controls', body.id);
+    details.setAttribute('aria-expanded', 'false');
+    details.addEventListener('click', () => {
+      body.hidden = !body.hidden;
+      details.setAttribute('aria-expanded', String(!body.hidden));
+      details.lastChild.textContent = body.hidden ? 'Details' : 'Hide details';
+    });
+    actions.append(details);
+  }
+  if (actions.children.length) main.append(actions);
+  const items = [];
+  if (files.has('main.tex')) items.push(downloadLink(job, 'LaTeX', 'Download LaTeX', 'main.tex', 'latex', '', failed));
+  if (files.has('overleaf.pdf')) {
+    items.push(downloadLink(job, 'Overleaf PDF', 'Download Overleaf PDF', 'overleaf.pdf', 'file-down', '', failed));
+  }
+  const overleaf = overleafLink(revision.url);
+  if (overleaf) items.push(overleaf);
+  if (items.length) main.append(...moreMenu(job, items));
+  item.append(main);
+  if (body) item.append(body);
+  return item;
+}
+
+function renderHistory() {
+  const query = byId('history-search').value.trim().toLowerCase();
+  const shown = revisions.filter(item => (item.candidate || '').toLowerCase().includes(query));
+  closeMenus();
+  byId('history-list').replaceChildren(...shown.map(revisionItem));
+  byId('history-empty').hidden = revisions.length > 0;
+  setText(byId('history-count'), !revisions.length ? '' : !shown.length ? 'No resumes match the search'
+    : shown.length + (query ? ' of ' + revisions.length : '') + (revisions.length === 1 ? ' resume' : ' resumes'));
+}
+
+async function loadHistory() {
+  const response = await ResumeAuth.call('/api/status');
+  if (!response.ok) throw new Error('Could not load the history. Retrying.');
+  const list = (await response.json()).revisions || [];
+  const seen = JSON.stringify(list);
+  if (seen === revisionsSeen) return;
+  revisionsSeen = seen;
+  revisions = list;
+  renderHistory();
+}
+
+// My Resumes and History share the right-hand panel. #history (also /workflow#history, the classic builder's address,
+// which redirects here) shows History to an operator; any other address shows My Resumes.
+function showView() {
+  const showHistory = operator && location.hash === '#history';
+  const changed = byId('history').hidden === showHistory;
+  byId('auto-jobs').hidden = showHistory;
+  byId('history').hidden = !showHistory;
+  for (const [link, current] of [[byId('auto-jobs-link'), !showHistory], [byId('auto-history-link'), showHistory]]) {
+    link.classList.toggle('auto-navlink-other', !current);
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (changed) closeMenus();
+  if (showHistory) {
+    loadHistory().catch(error => { revisionsSeen = ''; setText(byId('history-count'), error.message); });
+  } else if (changed) {
+    renderJobs(allJobs);  // refit My Resumes to its panel
+  }
+  // On a phone the panels are stacked: bring the one just shown into view (a desktop page does not scroll).
+  if (changed) byId(showHistory ? 'history' : 'auto-jobs').scrollIntoView({block: 'start'});
+}
+
+// The operator's tabs: Candidates, with the number of applications waiting to be started, and History. The summary
+// answers only for operator accounts, so everyone else sees neither.
 async function candidatesTab() {
   const response = await ResumeAuth.call('/api/intake/summary');
+  operator = response.ok;
   byId('auto-candidates-link').hidden = !response.ok;
+  byId('auto-history-link').hidden = !response.ok;
+  showView();
   if (!response.ok) return;
   const waiting = (await response.json()).not_started || 0;
   const badge = byId('auto-candidates-badge');
@@ -1446,6 +1592,8 @@ async function init() {
   }
   byId('auto-prev').addEventListener('click', () => turnPage(-1));
   byId('auto-next').addEventListener('click', () => turnPage(1));
+  byId('history-search').addEventListener('input', renderHistory);
+  addEventListener('hashchange', showView);
   // An open menu stays with its button while the page or list scrolls (or the window resizes, as phone toolbars do),
   // and closes once the button leaves the visible part of the list. Resizing also refits the page.
   document.addEventListener('scroll', followMenus, {capture: true, passive: true});
