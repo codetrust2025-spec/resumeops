@@ -70,6 +70,19 @@ class DashboardLayoutTests(unittest.TestCase):
             finally:
                 page.close()
 
+    def test_the_candidates_header_fits_a_phone_in_a_wide_font(self):
+        # Its header (brand, My Resumes, History, Candidates) fit Windows' Segoe UI but not the Linux CI's wider
+        # fallback font at 390px (December 2026). A wide font on every platform: Verdana, else DejaVu Sans.
+        for width in (320, 390):
+            page = self.browser.new_page(viewport={'width': width, 'height': 900}, bypass_csp=True)
+            try:
+                page.goto(self.origin + '/candidates')
+                page.add_style_tag(content='* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }')
+                with self.subTest(width=width):
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+            finally:
+                page.close()
+
     @classmethod
     def setUpClass(cls):
         from resume_bot.pipeline import CODE
