@@ -154,19 +154,22 @@
 /* Resume cards */
 .auto-history{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;container:auto-list/inline-size;margin:0 -4px;padding:2px 4px 4px}
 #auto-empty,#history-empty{margin:18px 2px;color:var(--a-muted)}
-#auto-job-list,#history-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
-#auto-job-list > li,#history-list > li{display:grid;gap:12px;min-width:0;padding:14px 16px;border:1px solid var(--a-line);border-radius:12px;background:#fff;
-  box-shadow:0 1px 2px rgba(15,31,61,.04),0 4px 14px rgba(15,31,61,.05)}
-.auto-main{position:relative;display:flex;align-items:center;gap:16px;min-width:0;min-height:52px}
-.auto-avatar{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--a-tint);color:var(--a-blue);
-  font-weight:700;font-size:1.12rem;letter-spacing:.02em}
-.auto-meta{flex:1 1 160px;min-width:0;display:grid;gap:2px;margin-left:-6px;padding-left:15px;border-left:1px solid var(--a-line)}
-.auto-name{font-weight:700;font-size:1.04rem;color:var(--a-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.auto-role{color:var(--a-muted);font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.auto-date{display:flex;align-items:center;gap:7px;color:var(--a-text);font-size:.88rem;white-space:nowrap;overflow:hidden}
-.auto-page .auto-date .ic{width:15px;height:15px;color:var(--a-muted)}
-.auto-state{flex:none;display:flex;align-items:center;gap:14px}
-.auto-sep{width:1px;height:30px;background:var(--a-line)}
+#auto-job-list,#history-list{list-style:none;margin:0;padding:0;display:grid;align-content:start;gap:12px}
+#auto-job-list > li,#history-list > li{display:grid;align-content:start;gap:9px;min-width:0;padding:12px 14px;border:1px solid var(--a-line);
+  border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(15,31,61,.04),0 4px 14px rgba(15,31,61,.05)}
+/* Reserve a readable identity column. Status and actions keep their natural sizes and flow
+   onto another line when they cannot share the row, regardless of viewport or zoom. */
+.auto-main{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0}
+.auto-identity{display:flex;align-items:center;gap:10px;flex:1 0 min(100%,15rem);min-width:0}
+.auto-avatar{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--a-tint);color:var(--a-blue);
+  font-weight:700;font-size:1rem;letter-spacing:.02em}
+.auto-meta{display:grid;grid-template-columns:minmax(0,1fr);flex:1;gap:2px;min-width:0;padding-inline-start:10px;border-inline-start:1px solid var(--a-line)}
+.auto-name{font-weight:700;font-size:1.04rem;color:var(--a-ink);overflow-wrap:anywhere}
+.auto-role{color:var(--a-muted);font-size:.93rem;overflow-wrap:anywhere}
+.auto-date{display:flex;align-items:baseline;gap:6px;color:var(--a-text);font-size:.88rem;min-width:0}
+.auto-date time{min-width:0;overflow-wrap:anywhere}
+.auto-page .auto-date .ic{width:15px;height:15px;color:var(--a-muted);align-self:flex-start;margin-block-start:2px}
+.auto-state{flex:0 1 auto;min-width:0;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .auto-page .auto-state strong{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;font-size:.88rem;font-weight:600;
   background:var(--a-tint);color:var(--a-blue);white-space:nowrap}
 .auto-page .auto-state strong .ic{width:16px;height:16px;stroke-width:2.4}
@@ -176,12 +179,14 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-score{padding:6px 14px;border-radius:999px;background:var(--a-tint);color:var(--a-ink);font-size:.95rem;font-weight:700;
   white-space:nowrap;font-variant-numeric:tabular-nums}
 .auto-score.auto-score-todo{background:var(--a-amber-bg);color:var(--a-amber)}
-.auto-actions{flex:none;display:flex;align-items:center;gap:10px;margin-left:auto}
+.auto-actions{flex:0 1 auto;min-width:0;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto}
+.auto-actions > :is(a,button){max-width:100%}
+.auto-actions > .auto-btn:not(.auto-kebab){white-space:normal;overflow-wrap:anywhere;text-align:center}
 .auto-page .auto-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;
   border:1px solid var(--a-field);border-radius:8px;background:#fff;color:var(--a-text);font-size:.93rem;font-weight:600;
   text-decoration:none;white-space:nowrap;cursor:pointer}
 .auto-page .auto-btn:hover{background:#f3f7fd;border-color:#b9c6d9}
-.auto-page .auto-btn.auto-primary{background:var(--a-blue);border-color:var(--a-blue);color:#fff}
+.auto-page .auto-btn.auto-primary{background:var(--a-blue);border-color:var(--a-blue);color:#fff;padding:0 12px}
 .auto-page .auto-btn.auto-primary:hover{background:var(--a-blue-dark);border-color:var(--a-blue-dark)}
 .auto-page .auto-btn .ic{width:17px;height:17px}
 .auto-page .auto-kebab{flex:none;width:42px;padding:0}
@@ -189,7 +194,7 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-page .auto-kebab[aria-expanded=true]{background:var(--a-tint);border-color:#9fb6de}
 .auto-detail{display:grid;gap:4px;color:var(--a-muted);font-size:.88rem}
 .auto-detail progress{width:min(280px,100%);accent-color:var(--a-blue)}
-.auto-body{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--a-line)}
+.auto-body{display:grid;align-content:start;min-width:0;gap:10px;padding-top:12px;border-top:1px solid var(--a-line)}
 .auto-body > span{color:var(--a-muted);font-size:.88rem}
 
 /* Three-dot menu: opens under the button, right-aligned, above the page (or upward near the bottom). */
@@ -308,36 +313,11 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
   /* Full name and Phone stack so each field (and its placeholder) has the full width. */
   .auto-grid.auto-basics{grid-template-columns:minmax(0,1fr);gap:12px}
 }
-/* Narrower lists: the status and ATS score stack so every action keeps its label on one line. */
-@container auto-list (max-width:900px){
-  .auto-state{flex-direction:column;align-items:flex-start;gap:6px}
-  .auto-sep{display:none}
-  .auto-main{gap:12px}
-  .auto-avatar{width:46px;height:46px;font-size:1rem}
-  .auto-meta{margin-left:-2px;padding-left:12px}
-  .auto-name{font-size:1rem;letter-spacing:-.005em}
-  .auto-actions{gap:8px}
-  .auto-page .auto-btn{gap:7px;padding:0 10px}
-  .auto-page .auto-kebab{width:40px}
-}
-/* When a single row cannot fit the name, status and actions, give actions their own row. */
-@container auto-list (max-width:780px){
-  .auto-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"avatar meta meta" "state state kebab" "actions actions actions";
-    align-items:center;gap:12px}
-  .auto-avatar{grid-area:avatar;width:46px;height:46px;font-size:1rem}
-  .auto-meta{grid-area:meta;margin-left:0;padding-left:12px}
-  .auto-name,.auto-role{white-space:normal;overflow-wrap:anywhere}
-  .auto-date{white-space:normal;align-items:flex-start}
-  .auto-page .auto-date .ic{margin-top:2px}
-  .auto-page .auto-kebab{grid-area:kebab}
-  .auto-state{grid-area:state;flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px}
-  .auto-sep{display:block;height:24px}
-  .auto-actions{grid-area:actions;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0}
-  .auto-page .auto-btn{padding:0 10px}
-}
-@container auto-list (max-width:380px){
-  .auto-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .auto-actions .auto-primary{grid-column:1/-1}
+@container auto-list (max-width:580px){
+  .auto-main{column-gap:8px}
+  .auto-actions:not(.auto-actions-menu){flex-basis:100%;margin-inline-start:0}
+  .auto-actions .auto-kebab{margin-inline-start:auto}
+  .auto-page .auto-actions .auto-btn:not(.auto-kebab){gap:6px;padding:0 9px}
 }
 
 /* Desktop: the dashboard fills the viewport; only the panels' own content scrolls. */
@@ -379,7 +359,6 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
   .auto-stat-value{font-size:1rem}#auto-count span{font-size:1.35rem}
   #auto-job-list,#history-list{gap:10px}
   #auto-job-list > li,#history-list > li{padding:11px 14px}
-  .auto-avatar{width:46px;height:46px;font-size:1rem}
   .auto-footer{min-height:46px;padding-top:10px}
 }
 /* Touch screens keep 44px targets. */
@@ -522,8 +501,6 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-compare-table td:nth-child(3){color:#9a2b2b}.auto-compare-table td:nth-child(4){color:#1c6b3c}
 @media (max-width:760px){.auto-compare-table{font-size:.82rem}.auto-compare-table th,.auto-compare-table td{padding:6px 3px}}
 
-.auto-name,.auto-role{white-space:normal;overflow-wrap:anywhere}
-.auto-history{overflow-x:clip}
 .auto-page .auto-review-trigger{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border:0;border-radius:999px;
   background:var(--a-amber-bg);color:var(--a-amber);font:inherit;font-size:.88rem;font-weight:650;cursor:pointer}
 .auto-page .auto-review-trigger .ic{width:16px;height:16px}

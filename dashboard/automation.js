@@ -1409,15 +1409,22 @@ function coverageLabel(samples, requests) {
   return samples && samples < requests ? ' (' + samples + ' of ' + requests + ' requests reported)' : '';
 }
 
+function resumeIdentity(candidate, details) {
+  const identity = element('div');
+  identity.className = 'auto-identity';
+  const avatar = element('span', initials(candidate));
+  avatar.className = 'auto-avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  identity.append(avatar, details);
+  return identity;
+}
+
 function jobItem(job, expanded) {
   const item = element('li');
   item.dataset.status = job.status;
   item.dataset.id = job.id;
   const main = element('div');
   main.className = 'auto-main';
-  const avatar = element('span', initials(job.candidate));
-  avatar.className = 'auto-avatar';
-  avatar.setAttribute('aria-hidden', 'true');
   const who = element('div');
   who.className = 'auto-meta';
   const name = element('span', job.candidate || 'Candidate');
@@ -1433,7 +1440,9 @@ function jobItem(job, expanded) {
   if (job.created) {
     const date = element('span');
     date.className = 'auto-date';
-    date.append(icon('calendar'), createdAt(job));
+    const time = element('time', createdAt(job));
+    time.dateTime = new Date(job.created * 1000).toISOString();
+    date.append(icon('calendar'), time);
     who.append(date);
   }
   if (job.application) {
@@ -1477,12 +1486,10 @@ function jobItem(job, expanded) {
   } else if (job.status === 'complete') {
     state.append(pill('Complete'));
     if (job.ats) {
-      const separator = element('span');
-      separator.className = 'auto-sep';
       const score = element('span', 'ATS ' + job.ats.ats_readiness);
       score.className = 'auto-score';
       score.title = 'ATS readiness out of 100';
-      state.append(separator, score);
+      state.append(score);
       const standards = job.ats.standards;
       if (standards && standards.applicable) {
         const met = element('span', 'Standards ' + standards.met + '/' + standards.applicable);
@@ -1511,7 +1518,7 @@ function jobItem(job, expanded) {
     }
     if (job.status === 'retrying') detail.append(element('span', retryText(job)));
   }
-  main.append(avatar, who, state);
+  main.append(resumeIdentity(job.candidate, who), state);
   // Delete: stopped, waiting for answers, queued or complete. One being prepared right now is kept.
   let remove = null;
   if (job.status !== 'processing') {
@@ -1528,11 +1535,12 @@ function jobItem(job, expanded) {
     body.append(log);
   }
   let again = null;
+  let actions = null;
   if (job.status === 'complete') {
     if (job.ats) body.append(atsDetails(job.ats));
     const regenerate = job.regenerable ? regenerateForm(job) : null;
     if (regenerate) body.append(regenerate);
-    const actions = primaryActions(job);
+    actions = primaryActions(job);
     const details = iconControl('button', 'info', 'Details', 'auto-btn');
     const open = show => {
       body.hidden = !show;
@@ -1547,11 +1555,17 @@ function jobItem(job, expanded) {
       again.addEventListener('click', () => { closeMenus(); open(true); regenerate.querySelector('input').focus(); });
     }
     if (body.children.length) actions.append(details);
-    main.append(actions);
     open(false);
   }
   const items = menuItems(job, again, remove);
-  if (items.length) main.append(...moreMenu(job, items));
+  if (items.length) {
+    if (!actions) {
+      actions = element('div');
+      actions.className = 'auto-actions auto-actions-menu';
+    }
+    actions.append(...moreMenu(job, items));
+  }
+  if (actions) main.append(actions);
   item.append(main);
   if (detail.children.length) item.append(detail);
   item.append(executionFlow(job, expanded, hasReview ? body : null));
@@ -1577,8 +1591,8 @@ function cardHeight() {
   const key = list.clientWidth + 'x' + innerHeight;
   if (reference.key === key) return reference.row;
   const probe = jobItem({id: 'reference'.padEnd(64, '0'), candidate: 'Reference Candidate', role: 'Reference role',
-    created: 1, status: 'complete', stage: '', percent: 100, revision: 'reference/0', overleaf: '', regenerable: false,
-    notice: [], ats: {ats_readiness: 99}});
+    created: 1, status: 'complete', stage: '', percent: 100, revision: 'reference/0', overleaf: '', regenerable: true,
+    notice: [], ats: {ats_readiness: 99, standards: {applicable: 6, met: 6, verified: true}}});
   probe.style.visibility = 'hidden';
   probe.style.position = 'absolute';
   probe.style.width = list.clientWidth + 'px';
@@ -1767,9 +1781,6 @@ function revisionItem(revision) {
   item.dataset.key = revision.key;
   const main = element('div');
   main.className = 'auto-main';
-  const avatar = element('span', initials(revision.candidate));
-  avatar.className = 'auto-avatar';
-  avatar.setAttribute('aria-hidden', 'true');
   const who = element('div');
   who.className = 'auto-meta';
   const name = element('span', revision.candidate || 'Candidate');
@@ -1779,7 +1790,9 @@ function revisionItem(revision) {
   if (revision.modified) {
     const date = element('span');
     date.className = 'auto-date';
-    date.append(icon('calendar'), createdAt({created: revision.modified}));
+    const time = element('time', createdAt({created: revision.modified}));
+    time.dateTime = new Date(revision.modified * 1000).toISOString();
+    date.append(icon('calendar'), time);
     who.append(date);
   }
   const state = element('div');
@@ -1791,14 +1804,12 @@ function revisionItem(revision) {
   const ats = revision.ats && typeof revision.ats.ats_readiness === 'number'
     ? {...revision.ats, categories: revision.ats.categories || revision.ats.breakdown} : null;
   if (ats) {
-    const separator = element('span');
-    separator.className = 'auto-sep';
     const score = element('span', 'ATS ' + ats.ats_readiness);
     score.className = 'auto-score';
     score.title = 'ATS readiness out of 100';
-    state.append(separator, score);
+    state.append(score);
   }
-  main.append(avatar, who, state);
+  main.append(resumeIdentity(revision.candidate, who), state);
   const actions = element('div');
   actions.className = 'auto-actions';
   if (files.has('resume.pdf')) {
@@ -1827,7 +1838,6 @@ function revisionItem(revision) {
     });
     actions.append(details);
   }
-  if (actions.children.length) main.append(actions);
   const items = [];
   if (files.has('main.tex')) items.push(downloadLink(job, 'LaTeX', 'Download LaTeX', 'main.tex', 'latex', '', failed));
   if (files.has('overleaf.pdf')) {
@@ -1835,7 +1845,8 @@ function revisionItem(revision) {
   }
   const overleaf = overleafLink(revision.url);
   if (overleaf) items.push(overleaf);
-  if (items.length) main.append(...moreMenu(job, items));
+  if (items.length) actions.append(...moreMenu(job, items));
+  if (actions.children.length) main.append(actions);
   item.append(main);
   const execution = executionFlow({execution: revision.execution, status: 'complete'},
     historyExecutionOpen.get(revision.key));
