@@ -44,3 +44,31 @@ class PublishRetryTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PublishArtifactTests(unittest.TestCase):
+    def test_publication_renames_from_the_destination_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            worker = root / 'isolated-worker'
+            worker.mkdir()
+            destination = root / 'accessible-revision'
+            destination.mkdir()
+            verified = worker / 'resume.pdf'
+            verified.write_bytes(b'verified build')
+            published = destination / 'resume.pdf'
+
+            def replace(source, target):
+                self.assertEqual(source.parent, destination)
+                self.assertEqual(source.read_bytes(), verified.read_bytes())
+                os.replace(source, target)
+
+            with patch.object(pipeline, '_replace', side_effect=replace):
+                pipeline._publish_artifact(verified, published)
+            self.assertEqual(published.read_bytes(), b'verified build')
+
+            with patch.object(pipeline, '_replace', side_effect=PermissionError('busy')):
+                with self.assertRaises(PermissionError):
+                    pipeline._publish_artifact(verified, published)
+            self.assertEqual(list(destination.iterdir()), [published])
+            self.assertEqual(verified.read_bytes(), b'verified build')
