@@ -57,6 +57,10 @@ and only while `deploy\pending` is empty; it runs only while the operator is sig
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\Install-ResumeOpsAutoDeploy.ps1
 ```
 
+The hourly encrypted data backup (mirrored to OneDrive) has its source in `deploy\backup`; install or update it the same
+way with `deploy\backup\Install-ResumeOpsBackup.ps1`. `docs\DISASTER_RECOVERY.md` says what it holds, how to run the
+monthly restore drill, and how to bring production back after a Windows reset.
+
 ## Rules
 
 - Never delete or rewrite candidate data, restore a backup, start processing an application, or change Cloudflare
