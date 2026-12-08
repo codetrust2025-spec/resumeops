@@ -83,8 +83,10 @@ def main():
                                                     'buffer': (text + ' ') .encode() * 12})
         page.locator('#auto-consent').check()
 
-    def pending(page):
-        return page.evaluate("ResumeRecovery.read('automation-pending')")
+    def kept(page):
+        """Wait until this browser keeps the submission. The sign-in banner is no proof of that: the page's own refresh
+        (every 1.3 s) can meet the expired session before Generate has read the file and saved it."""
+        page.wait_for_function("ResumeRecovery.read('automation-pending').then(Boolean)", timeout=10000)
 
     results = {}
     csp = []
@@ -111,7 +113,7 @@ def main():
         expect(page.locator('#auth-banner')).to_be_visible(timeout=10000)
         expect(page.locator('#auth-banner')).to_contain_text('resume your saved work')
         assert jobs() == 0, 'queued while signed out'
-        assert pending(page), 'the submission is kept while signed out'
+        kept(page)  # the submission is kept while signed out
         with context.expect_page() as popup:
             page.get_by_role('button', name='Sign in again').click()
         popup.value.wait_for_load_state()
@@ -125,6 +127,7 @@ def main():
         expired['mode'] = 'redirect'
         page.get_by_role('button', name=GENERATE).click()
         expect(page.locator('#auth-banner')).to_be_visible(timeout=10000)
+        kept(page)
         assert jobs() == 1, 'queued while signed out'
         with context.expect_page():
             page.get_by_role('button', name='Sign in again').click()
@@ -144,7 +147,8 @@ def main():
         expired['mode'] = '401'
         page.get_by_role('button', name=GENERATE).click()
         expect(page.locator('#auth-banner')).to_be_visible(timeout=10000)
-        assert pending(page) and jobs() == 3
+        kept(page)
+        assert jobs() == 3, 'queued while signed out'
         expired['mode'] = None  # signed in elsewhere; this tab is reloaded
         page.reload()
         wait_for_jobs(4, page)
@@ -202,6 +206,7 @@ def main():
         expired['mode'] = '401'
         same.get_by_role('button', name=GENERATE).click()
         expect(same.locator('#auth-banner')).to_be_visible(timeout=10000)
+        kept(same)  # before this tab leaves for the sign-in page
         assert jobs() == 0
         same.get_by_role('button', name='Sign in again').click()
         same.wait_for_url(url + '/', timeout=20000)
