@@ -96,7 +96,7 @@ def _sync_overleaf(folder, report, profile, browser_profile, max_pages, refresh,
         t.units_done(OVERLEAF_STEP_COUNT, total, 'Verifying the Overleaf PDF against the local build')
         proof['pdf_checks'] = verify_remote_pdf(candidate, folder / 'resume.pdf', profile, max_pages)
         proof['pdf_sha256'] = _source_digest(candidate)
-        os.replace(candidate, destination)
+        _publish_artifact(candidate, destination)
     report['overleaf'] = proof
     write_json(folder / 'result.json', report)
     t.units_done(total, total, 'Overleaf PDF verified against the local build')
@@ -375,7 +375,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
         # Move only published outputs; TeX temporary build files are deliberately omitted.
         folder.mkdir(parents=True,exist_ok=True)
         for item in ('main.tex','profile.json','resume.pdf','overleaf-project.zip','audit.json','result.json'):
-            _replace(working/item,folder/item)
+            _publish_artifact(working / item, folder / item)
     _verify_upload_source(folder, profile, template, years, **layout)
     if overleaf:
         report = _sync_overleaf(folder, report, profile, browser_profile, max_pages, refresh_overleaf, t)
@@ -398,6 +398,23 @@ def _timed_compile(folder):
         total(row, 'compile_seconds', time.monotonic() - started)
         row['compile_runs'] = row.get('compile_runs', 0) + 1
         execution.publish()
+
+
+def _publish_artifact(source, target):
+    """Stage the verified bytes beside their final path to inherit the revision folder's access.
+
+    Windows preserves the source ACL on a same-volume rename. A file moved out of a private
+    TemporaryDirectory can otherwise stay readable by the watcher alone, blocking dashboard
+    downloads and encrypted backups when those services run under a separate Windows account.
+    """
+    descriptor, name = tempfile.mkstemp(dir=target.parent, prefix='.publish-')
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, 'wb') as output, source.open('rb') as verified:
+            shutil.copyfileobj(verified, output)
+        _replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _replace(source, target, attempts=8, delay=0.25):
