@@ -362,7 +362,11 @@ def source_profile(source, ai, on_progress=None, notices=None, identity=None, ev
         for field in ('degree', 'details'):
             if entry.get(field):
                 entry[field] = without_note(entry[field]) or entry[field]
+    from .execution import stage
+
+    stage('certifications')
     draft['certifications'] = from_section(draft.get('certifications', []), r'certifications?')
+    stage('facts')
     if draft.get('projects'):
         draft['projects'] = from_section(draft['projects'], r'(?:completed )?projects')
     if evidence_documents and not typed_entries and not draft['experience'] and not draft['education']:
@@ -571,7 +575,11 @@ def tailor_role(facts, title, years, intelligence, ai, ranking_progress=None, su
     from .generate import relevant_skills, resume_title, skill_groups, write_summary
     from .workflow import ROLES
 
+    from .execution import stage
+
+    stage('ranking')
     profile = tailor_facts(facts, title, years, intelligence, ai, ranking_progress)
+    stage('summary')
     profile['headline'] = title
     summary, how = write_summary(profile, title, years, intelligence['terms'], ai, summary_progress,
                                  emphasis=intelligence.get('jd_strengths'))

@@ -164,7 +164,11 @@ def _ask(ai, prompt, schema, on_progress, check, attempts=2):
     the problems named, so the model can correct exactly them."""
     problems = ['no answer']
     feedback = ''
-    for _ in range(attempts):
+    from .execution import ai_retry
+
+    for attempt in range(attempts):
+        if attempt:
+            ai_retry('The previous answer did not pass section validation.')
         try:
             # Through resume_bot.generate's binding, the one every other drafting step (and every test) uses.
             from . import generate as drafting
@@ -726,6 +730,12 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
 
     step = lambda label: (lambda metrics: on_progress(label, metrics)) if on_progress else None
 
+    from .execution import skip, stage
+
+    if out['experience']:
+        stage('experience')
+    else:
+        skip('experience', 'The verified profile has no work experience.')
     project_text = [p for project in out.get('projects') or [] for p in split_project(project)[2]]
     for index, job in enumerate(out['experience']):
         before = [_clean(line) for line in job['bullets']]
@@ -741,6 +751,10 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
 
     work = [line for job in out['experience'] for line in job['bullets']]
     projects = []
+    if out.get('projects'):
+        stage('projects')
+    else:
+        skip('projects', 'The verified profile has no projects.')
     for index, project in enumerate(out.get('projects') or []):
         written, problems = write_project(project, work, role_title, ai, step(f'project {index + 1}'))
         projects.append(written if written and not problems else project)
@@ -748,6 +762,7 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
     if 'projects' in out:
         out['projects'] = projects
 
+    stage('skills')
     # A role with recruiter-style categories (resumeGroups) uses only those; others use their broad groups.
     catalog = role.get('resumeGroups') or role.get('groups') or {}
     groups, problems = write_skill_groups(out.get('skills') or [], list(catalog), role_title, ai, step('skills'),
@@ -760,12 +775,17 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
         out['skill_groups'] = compact_groups(out['skill_groups'], catalog)
     note('skills', problems, bool(out.get('skills')))
 
+    if out.get('education'):
+        stage('education')
+    else:
+        skip('education', 'The verified profile has no education entries.')
     education, problems = write_education(out.get('education') or [], ai, step('education'))
     if education and not problems:
         out['education'] = education
     note('education', problems, bool(out.get('education')))
 
     if objective:
+        stage('objective')
         text, problems = write_objective(out, role_title, objective, ai, step('career objective'))
         if text and not problems:
             out['summary'] = text

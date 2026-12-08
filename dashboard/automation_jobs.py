@@ -331,7 +331,7 @@ class AutomationJobs:
             # drafts, so a role resume never presents drafted target-role work as employment.
             # source: 'intake' for public candidate submissions, NULL for an account's own (see enqueue).
             # client: a hashed network tag of a public submission, for the per-network limit and fair order.
-            for column in ('notice', 'role', 'candidate', 'facts', 'origin', 'source', 'client'):
+            for column in ('notice', 'role', 'candidate', 'facts', 'origin', 'source', 'client', 'execution'):
                 if column not in columns:
                     db.execute(f'ALTER TABLE automation ADD COLUMN {column} TEXT')
             # Who deleted what, and when: one row per Delete or Delete all request, kept when the resumes go (it
@@ -366,10 +366,15 @@ class AutomationJobs:
         return db
 
     def enqueue(self, owner, payload):
+        from resume_bot.execution import Execution
+
+        execution = Execution()
+        execution.start('submission')
         request = submission(payload)
+        execution.finish()
         with closing(self.connection()) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            identifier = self.insert(db, owner, request)
+            identifier = self.insert(db, owner, request, execution=execution)
         self.start()
         self.wake.set()
         return identifier
@@ -379,7 +384,7 @@ class AutomationJobs:
         raw = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
         return hashlib.sha256(raw.encode()).hexdigest(), raw
 
-    def insert(self, db, owner, request, source=None, candidate=None, client=None, per_owner=True, identifier=None):
+    def insert(self, db, owner, request, source=None, candidate=None, client=None, per_owner=True, identifier=None, execution=None):
         """Save a validated request inside the caller's transaction (``BEGIN IMMEDIATE``); the same request from
         the same owner is the same job (never processed twice). Account submissions keep their limits (four in
         progress per account, 24 waiting overall); intake submissions have their own, larger limit, and at most
@@ -409,9 +414,10 @@ class AutomationJobs:
             if pending >= 4 or global_pending >= 24:
                 raise AutomationCapacity('The automation queue is busy. Try again shortly.')
         now = time.time()
-        db.execute('INSERT INTO automation(owner,id,payload,created,updated,role,source,candidate,client) '
-                   'VALUES (?,?,?,?,?,?,?,?,?)',
-                   (owner, identifier, raw, now, now, request['role'], source, candidate, client))
+        db.execute('INSERT INTO automation(owner,id,payload,created,updated,role,source,candidate,client,execution) '
+                   'VALUES (?,?,?,?,?,?,?,?,?,?)',
+                   (owner, identifier, raw, now, now, request['role'], source, candidate, client,
+                    json.dumps(execution.events) if execution else None))
         return identifier
 
     # Preparation order: an account's own submissions first, then public intake, each oldest first (a job that
@@ -465,8 +471,17 @@ class AutomationJobs:
         return low + round(fraction * (high - low))
 
     def _status(self, row, state, owner):
+        from resume_bot.execution import BUILD, PREPARATION
+
         current = dict(row)
         name = current.pop('job')
+        prep = json.loads(current.pop('execution', None) or '[]')
+        build = state.get(name, {}).get('execution', [])
+        events = prep + build
+        current['execution'] = events or None
+        if events and current['status'] != 'blocked':
+            observed = {row['key'] for row in events}
+            current['pending_stages'] = [key for key in (*PREPARATION, *BUILD) if key not in observed]
         if not name:
             return current
         task = state.get(name, {})
@@ -483,9 +498,13 @@ class AutomationJobs:
                 if re.fullmatch(r'https://www\.overleaf\.com/project/[A-Za-z0-9_-]+', url) and remote.get('pdf_sha256'):
                     current.update(status='complete', stage='Verified resume ready', percent=100,
                                    revision=key, ats=revision.get('ats'), overleaf=url)
+                    current.pop('pending_stages', None)
                     return current
             current.update(status='blocked', stage='Checking verified outputs', percent=99,
                            error='Verified outputs are missing. Contact the ResumeOps operator.')
+            if events:
+                current['execution'] = [row for row in events if row['key'] != 'delivery'] + [
+                    {'key': 'delivery', 'status': 'failed', 'reason': current['error']}]
             return current
         current['status'] = 'processing'
         if state_name == 'failed':
@@ -500,7 +519,8 @@ class AutomationJobs:
         return current
 
     def list(self, owner, identity=None):
-        fields = 'id, status, stage, percent, attempts, next_retry, error, created, updated, job, notice, role, candidate'
+        fields = ('id, status, stage, percent, attempts, next_retry, error, created, updated, job, notice, role, '
+                  'candidate, execution')
         with closing(self.connection()) as db:
             rows = db.execute(f"SELECT {fields}, CASE status WHEN 'needs_input' THEN checkpoints END AS waiting, "
                               "facts IS NOT NULL AS regenerable, CASE WHEN json_valid(payload) THEN json_extract(payload, '$.edited_from') END AS edited_from "
@@ -800,7 +820,7 @@ class AutomationJobs:
 
         with closing(self.connection()) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT status, checkpoints, notice FROM automation WHERE owner=? AND id=?',
+            row = db.execute('SELECT status, checkpoints, notice, execution FROM automation WHERE owner=? AND id=?',
                              (owner, identifier)).fetchone()
             checkpoints = json.loads(row['checkpoints']) if row else {}
             if not row or row['status'] != 'needs_input' or 'proposals' not in checkpoints:
@@ -810,9 +830,10 @@ class AutomationJobs:
             notes = json.loads(row['notice'] or '[]')
             self._project_choices(checkpoints, notes, decisions)
             self._certification_choices(checkpoints, notes, certifications)
+            execution = self._finish_confirmation(row)
             db.execute("UPDATE automation SET status='queued',stage='Project choices saved; continuing',percent=max(percent,62),"
-                       'error=NULL,next_retry=0,checkpoints=?,notice=?,updated=? WHERE owner=? AND id=?',
-                       (json.dumps(checkpoints), json.dumps(notes), time.time(), owner, identifier))
+                       'error=NULL,next_retry=0,checkpoints=?,notice=?,updated=?,execution=? WHERE owner=? AND id=?',
+                       (json.dumps(checkpoints), json.dumps(notes), time.time(), execution, owner, identifier))
         self.start()
         self.wake.set()
 
@@ -964,7 +985,7 @@ class AutomationJobs:
 
         with closing(self.connection()) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT status, checkpoints, notice, origin FROM automation WHERE owner=? AND id=?',
+            row = db.execute('SELECT status, checkpoints, notice, origin, execution FROM automation WHERE owner=? AND id=?',
                              (owner, identifier)).fetchone()
             if not row or row['status'] != 'needs_input':
                 raise AnswerError('This resume is not waiting for your answers.')
@@ -1023,11 +1044,23 @@ class AutomationJobs:
                               'Confirmed by you: ') + re.sub(r' \((?:AI draft|with AI suggestions)\)$', '',
                                                             question['label']) + '.'
                              for question in questions]
+            execution = self._finish_confirmation(row)
             db.execute("UPDATE automation SET status='queued',stage='Answers saved; continuing',error=NULL,"
-                       'next_retry=0,checkpoints=?,notice=?,updated=? WHERE owner=? AND id=?',
-                       (json.dumps(checkpoints), json.dumps(confirmed + project_notes), time.time(), owner, identifier))
+                       'next_retry=0,checkpoints=?,notice=?,updated=?,execution=? WHERE owner=? AND id=?',
+                       (json.dumps(checkpoints), json.dumps(confirmed + project_notes), time.time(),
+                        execution, owner, identifier))
         self.start()
         self.wake.set()
+
+    @staticmethod
+    def _finish_confirmation(row):
+        from resume_bot.execution import Execution
+
+        if not row['execution']:
+            return None
+        execution = Execution(json.loads(row['execution']))
+        execution.finish()
+        return json.dumps(execution.events)
 
     def start(self):
         with self.lock:
@@ -1078,9 +1111,10 @@ class AutomationJobs:
         upload: an extraction fix must not leave a user answering for facts the resume already states.
         Unanswered jobs only; the candidate's answers and confirmed choices are never discarded."""
         from resume_bot.automation import EXTRACTION_VERSION
+        from resume_bot.execution import Execution
 
         with closing(self.connection()) as db, db:
-            rows = db.execute("SELECT owner, id, checkpoints FROM automation WHERE status='needs_input'").fetchall()
+            rows = db.execute("SELECT owner, id, checkpoints, execution FROM automation WHERE status='needs_input'").fetchall()
             for row in rows:
                 checkpoints = json.loads(row['checkpoints'] or '{}')
                 if ('questions' not in checkpoints or not isinstance(checkpoints.get('source'), str)
@@ -1088,9 +1122,12 @@ class AutomationJobs:
                     continue
                 for key in ('questions', 'draft', 'extraction'):
                     checkpoints.pop(key, None)
+                execution = Execution(json.loads(row['execution'] or '[]'))
+                execution.finish('cancelled', 'This question was replaced by updated extraction.')
                 db.execute("UPDATE automation SET status='queued',stage='Reading the resume again with improved extraction',"
-                           'error=NULL,next_retry=0,checkpoints=?,updated=? WHERE owner=? AND id=?',
-                           (json.dumps(checkpoints), time.time(), row['owner'], row['id']))
+                           'error=NULL,next_retry=0,checkpoints=?,updated=?,execution=? WHERE owner=? AND id=?',
+                           (json.dumps(checkpoints), time.time(), json.dumps(execution.events) if execution.events else None,
+                            row['owner'], row['id']))
 
     def _backfill_labels(self):
         """History labels (role, candidate) for jobs handed off before they were recorded, read from the job's
@@ -1114,6 +1151,22 @@ class AutomationJobs:
                            'WHERE owner=? AND id=?', (role, candidate, row['owner'], row['id']))
 
     def _prepare(self, job):
+        from resume_bot.execution import Execution, observe
+
+        key = (job['owner'], job['id'])
+
+        def save(events):
+            with closing(self.connection()) as db, db:
+                db.execute('UPDATE automation SET execution=? WHERE owner=? AND id=?',
+                           (json.dumps(events), *key))
+
+        execution = Execution(json.loads(job['execution'] or '[]') if 'execution' in job.keys() else [], save)
+        if execution.current:
+            execution.finish('interrupted', 'Preparation restarted before this stage finished.')
+        with observe(execution):
+            self._prepare_observed(job, execution)
+
+    def _prepare_observed(self, job, execution):
         from resume_bot.automation import (EXTRACTION_VERSION, NeedsInput, inferred_years, merge_attested,
                                            role_intelligence, source_profile, tailor_role, verified_request)
         from resume_bot.generate import (GENERIC_TOOLS, content_problems, draft_role_content, is_job_title,
@@ -1124,6 +1177,7 @@ class AutomationJobs:
                                          SKILL_SUGGESTIONS)
         from resume_bot.workflow import ROLES
         from resume_bot.workflow import matched_terms
+        from resume_bot.execution import skip, stage
         from resume_bot.facts_quality import normalize_facts
         from resume_bot.ollama import Ollama, OllamaError
 
@@ -1143,11 +1197,17 @@ class AutomationJobs:
         model = Ollama(model=self.workspace.model)
         request = json.loads(job['payload'])
         updated = lambda: time.time()
+        previous_progress, previous_write = None, 0.0
 
         def progress(percent, stage):
+            nonlocal previous_progress, previous_write
+            now = time.monotonic()
+            if previous_progress == (percent, stage) and now - previous_write < 1:
+                return  # Streaming chunks often carry the same visible progress; keep one heartbeat per second.
             with closing(self.connection()) as db, db:
                 db.execute('UPDATE automation SET percent=max(percent,?),stage=?,updated=? WHERE owner=? AND id=?',
                            (percent, stage, updated(), *key))
+            previous_progress, previous_write = (percent, stage), now
 
         def checkpoint(name, value):
             checkpoints[name] = value
@@ -1206,7 +1266,17 @@ class AutomationJobs:
                     {'role': intelligence['role'], 'keywords': intelligence['terms'], 'role_title': intelligence['label']},
                     facts.get('certifications') or [])
 
+        def wait_for_confirmation(db, label, message, percent):
+            execution.start('confirmation', status='awaiting_confirmation', publish=False)
+            db.execute("UPDATE automation SET status='needs_input',stage=?,error=?,percent=COALESCE(?,percent),"
+                       "checkpoints=?,updated=?,execution=? WHERE owner=? AND id=?",
+                       (label, message, percent, json.dumps(checkpoints), updated(), json.dumps(execution.events), *key))
+
         try:
+            if 'regenerated_from' in request:
+                skip('submission', 'This version used the previously validated submission.')
+            if not ('extension' in request or 'documents' in request):
+                skip('files', 'This request uses typed or previously verified facts.')
             source = checkpoints.get('source')
             if source is None and 'identity' in request and 'documents' not in request:
                 identity = request['identity']
@@ -1227,28 +1297,32 @@ class AutomationJobs:
                                                                 'but cannot discover your career from a phone number.',
                                                  'value': ''}]
                     with closing(self.connection()) as db, db:
-                        db.execute("UPDATE automation SET status='needs_input',stage='Awaiting real work or education facts',"
-                                   "percent=20,error=?,checkpoints=?,updated=? WHERE owner=? AND id=?",
-                                   ('A name and phone cannot establish work history or education. '
-                                    'Add a short factual note or upload an existing resume.',
-                                    json.dumps(checkpoints), updated(), *key))
+                        wait_for_confirmation(db, 'Awaiting real work or education facts',
+                                              'A name and phone cannot establish work history or education. '
+                                              'Add a short factual note or upload an existing resume.', 20)
                     return
             if source is None:
+                if 'profile' not in request:
+                    stage('files')
                 source = checkpoint('source', extract())
             facts = checkpoints.get('facts')
             if facts is None:
+                stage('facts')
                 progress(20, 'Candidate fact validation')
                 facts = checkpoint('facts', source if isinstance(source, dict) else
                                    source_profile(source, model, extraction_progress,
                                                   identity=request.get('identity'),
                                                   evidence_documents='documents' in request,
                                                   attested=request.get('attested')))
+            elif request.get('regenerated_from'):
+                skip('facts', 'Verified candidate facts reused from the previous resume.')
             if request.get('attested'):
                 facts = merge_attested(facts, request['attested'])  # idempotent: safe after answers and retries
             # The same facts, tidied: skills typed without commas split into their technologies with proper names,
             # lower-case titles and institutions title-cased, a sentence typed as both work and project kept once
             # (with the project), placeholders dropped. Only spelling and case change (resume_bot.facts_quality).
             facts = normalize_facts(facts)
+            execution.finish()
             with closing(self.connection()) as db, db:
                 db.execute('UPDATE automation SET candidate=? WHERE owner=? AND id=?', (facts.get('full_name'), *key))
             role = request['role']
@@ -1257,6 +1331,7 @@ class AutomationJobs:
                 years = inferred_years(facts)
             intelligence = checkpoints.get('role')
             if intelligence is None:
+                stage('role')
                 progress(26, f'Selected role analysis: {role}')
                 intelligence = checkpoint('role', role_intelligence(role, self.workspace.root))
             if request.get('jd_keywords'):
@@ -1321,6 +1396,7 @@ class AutomationJobs:
                        and checkpoints.get('skills_reviewed') != label)
             questions = []
             if missing or need_skills or breadth:
+                stage('draft')
                 progress(28, f'AI drafting {label} content for your review')
                 # Drafts may use the role's catalog tools: a line naming a tool the candidate has not listed is never
                 # pre-filled, it arrives as an unticked suggestion (_draft_question), so it is printed only when ticked.
@@ -1359,6 +1435,7 @@ class AutomationJobs:
                 if not enough_projects(facts) and not checkpoints.get('projects_reviewed'):
                     proposals = checkpoints.get('proposals_made')
                     if proposals is None:
+                        stage('draft')
                         progress(29, 'Project selection: proposing role-specific projects')
                         # Grounded: the candidate's own facts only (suggested skills are a question until confirmed).
                         proposals = checkpoint('proposals_made', propose_projects(
@@ -1392,10 +1469,7 @@ class AutomationJobs:
                 if proposals:
                     message += ' Suggested projects are included as drafts: skip any you have not built.'
                 with closing(self.connection()) as db, db:
-                    db.execute("UPDATE automation SET status='needs_input',stage=?,percent=30,error=?,checkpoints=?,"
-                               'updated=? WHERE owner=? AND id=?',
-                               (f'Review AI drafts for {intelligence["label"]}', message, json.dumps(checkpoints),
-                                updated(), *key))
+                    wait_for_confirmation(db, f'Review AI drafts for {intelligence["label"]}', message, 30)
                 return
             progress(30, 'Candidate facts validated')
             progress(40, 'Role keywords and skill areas prepared')
@@ -1414,6 +1488,7 @@ class AutomationJobs:
             if not enough_projects(facts) and not checkpoints.get('projects_reviewed'):
                 proposals = checkpoints.get('proposals_made')
                 if proposals is None:
+                    stage('draft')
                     progress(56, 'Project selection: proposing role-specific projects')
                     proposals = checkpoint('proposals_made', propose_projects(
                         facts, {'role': intelligence['role'], 'keywords': intelligence['terms']},
@@ -1424,11 +1499,12 @@ class AutomationJobs:
                     checkpoints['proposals'] = proposals
                     offer_certifications(facts)
                     with closing(self.connection()) as db, db:
-                        db.execute("UPDATE automation SET status='needs_input',stage='Review suggested projects',percent=60,"
-                                   'error=?,checkpoints=?,updated=? WHERE owner=? AND id=?',
-                                   (f'{len(proposals)} suggested projects are included as drafts. Edit them, skip any '
-                                    'you have not built, then save.', json.dumps(checkpoints), updated(), *key))
+                        wait_for_confirmation(db, 'Review suggested projects',
+                                              f'{len(proposals)} suggested projects are included as drafts. Edit them, '
+                                              'skip any you have not built, then save.', 60)
                     return
+            skip('draft', 'The verified facts did not require review drafts.')
+            skip('confirmation', 'No additional confirmation was required.')
             confirmed = checkpoints.get('confirmed_projects') or []
             # Stored facts stay complete (a later resume for another role starts from them); the approval records
             # exactly the facts this role's resume presents, which the builder checks the PDF against.
@@ -1468,11 +1544,14 @@ class AutomationJobs:
                            'experience': [dict(job) for job in profile['experience']],
                            **({'projects': list(profile['projects'])} if profile.get('projects') else {}),
                            'education': [dict(entry) for entry in profile['education']]}
+            skip('certifications', 'No document evidence to check. Any credentials were candidate-attested.')
+            stage('ai_verify')
             problems = content_problems(profile, label)
             if problems:
                 # Never marked verified: the candidate sees exactly what failed.
                 raise ValueError('Content validation failed: ' + '; '.join(problems) + '.')
             packet, claims = verified_request(profile, role, years, intelligence)
+            stage('handoff')
             progress(65, 'Projects confirmed; facts and claims verified')
             source_kind = request.get('extension', 'attested form')
             if 'documents' in request:
@@ -1498,39 +1577,50 @@ class AutomationJobs:
             if left_out:
                 notes.append(f'Not shown on this {label} resume ({len(left_out)}): ' + '; '.join(left_out[:4])
                              + ('; and more.' if len(left_out) > 4 else '.') + ' Your facts are kept for other roles.')
+            execution.finish(publish=False)
             with closing(self.connection()) as db, db:
                 db.execute("UPDATE automation SET status='handed_off',stage='Waiting for the resume builder',percent=65,"
-                           "payload=NULL,checkpoints='{}',error=NULL,updated=?,job=?,facts=?,notice=? WHERE owner=? AND id=?",
-                           (updated(), match['name'], json.dumps(final_facts), json.dumps(notes), *key))
+                           "payload=NULL,checkpoints='{}',error=NULL,updated=?,job=?,facts=?,notice=?,execution=? "
+                           "WHERE owner=? AND id=?",
+                           (updated(), match['name'], json.dumps(final_facts), json.dumps(notes),
+                            json.dumps(execution.events), *key))
         except NeedsInput as gap:
             # Keep the submission and everything already done; ask only for what the resume lacks.
             checkpoints.update(draft=gap.draft, questions=gap.questions, extraction=EXTRACTION_VERSION)
             if 'documents' in request and any(question.get('field') == 'source_text' for question in gap.questions):
                 checkpoints['document_intake'] = True
             with closing(self.connection()) as db, db:
-                db.execute("UPDATE automation SET status='needs_input',stage='Needs your input',error=?,checkpoints=?,"
-                           'updated=? WHERE owner=? AND id=?', (str(gap), json.dumps(checkpoints), updated(), *key))
+                execution.finish('needs_input', 'The submitted evidence requires clarification.', publish=False)
+                wait_for_confirmation(db, 'Needs your input', str(gap), None)
         except (OllamaError, OSError, sqlite3.Error):
             # Temporary: keep the submission and every checkpoint, so the retry resumes where it stopped.
             count = job['attempts'] + 1
             available = count < RETRY_LIMIT
+            execution.finish('retrying' if available else 'failed',
+                             'A temporary Ollama or storage problem interrupted preparation.', publish=False)
             with closing(self.connection()) as db, db:
-                db.execute("UPDATE automation SET status=?,stage=?,error=?,attempts=?,next_retry=?,updated=? WHERE owner=? AND id=?",
+                db.execute("UPDATE automation SET status=?,stage=?,error=?,attempts=?,next_retry=?,updated=?,execution=? "
+                           "WHERE owner=? AND id=?",
                            ('retrying' if available else 'blocked',
                             'Retrying automatically' if available else 'Needs operator attention',
                             'A temporary Ollama or storage problem interrupted preparation.' if available else
                             'Ollama or local storage needs attention.',
-                            count, updated() + min(3600, 30 * 2 ** count) if available else 0, updated(), *key))
+                            count, updated() + min(3600, 30 * 2 ** count) if available else 0, updated(),
+                            json.dumps(execution.events), *key))
         except ValueError as error:
             # The resume itself lacks mandatory facts, or its content failed validation: say exactly what, and stop.
             # Never stay "in progress", and never reach 100%.
-            stage = 'Content validation failed' if str(error).startswith('Content validation failed') else 'Needs your input'
+            execution.finish('failed', str(error), publish=False)
+            label = 'Content validation failed' if str(error).startswith('Content validation failed') else 'Needs your input'
             with closing(self.connection()) as db, db:
                 db.execute("UPDATE automation SET status='blocked',stage=?,error=?,payload=NULL,"
-                           "checkpoints='{}',updated=? WHERE owner=? AND id=?", (stage, str(error), updated(), *key))
+                           "checkpoints='{}',updated=?,execution=? WHERE owner=? AND id=?",
+                           (label, str(error), updated(), json.dumps(execution.events), *key))
         except Exception:
+            execution.finish('failed', 'Unexpected preparation failure. Contact the ResumeOps operator.', publish=False)
             logging.getLogger('resumeops.automation').exception('Unexpected preparation failure for %s', job['id'][:12])
             with closing(self.connection()) as db, db:
                 db.execute("UPDATE automation SET status='blocked',stage='Needs operator attention',error=?,payload=NULL,"
-                           "checkpoints='{}',updated=? WHERE owner=? AND id=?",
-                           ('Unexpected preparation failure. Contact the ResumeOps operator.', updated(), *key))
+                           "checkpoints='{}',updated=?,execution=? WHERE owner=? AND id=?",
+                           ('Unexpected preparation failure. Contact the ResumeOps operator.', updated(),
+                            json.dumps(execution.events), *key))

@@ -320,8 +320,8 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
   .auto-page .auto-btn{gap:7px;padding:0 10px}
   .auto-page .auto-kebab{width:40px}
 }
-/* Phone-width lists: name and menu on top, status below, actions in their own row. */
-@container auto-list (max-width:640px){
+/* When a single row cannot fit the name, status and actions, give actions their own row. */
+@container auto-list (max-width:780px){
   .auto-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"avatar meta meta" "state state kebab" "actions actions actions";
     align-items:center;gap:12px}
   .auto-avatar{grid-area:avatar;width:46px;height:46px;font-size:1rem}
@@ -521,3 +521,21 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-compare-table input[type=checkbox]{width:20px;height:20px}
 .auto-compare-table td:nth-child(3){color:#9a2b2b}.auto-compare-table td:nth-child(4){color:#1c6b3c}
 @media (max-width:760px){.auto-compare-table{font-size:.82rem}.auto-compare-table th,.auto-compare-table td{padding:6px 3px}}
+
+.auto-name,.auto-role{white-space:normal;overflow-wrap:anywhere}
+.auto-history{overflow-x:clip}
+.auto-execution{min-width:0;font-size:.87rem;overflow-wrap:anywhere}
+.auto-execution[open]{padding-top:8px;border-top:1px solid var(--a-line)}
+.auto-execution summary{cursor:pointer;font-weight:650;color:var(--a-blue)}
+.auto-execution p{margin:8px 0;color:var(--a-muted)}
+.auto-execution ol{list-style:none;display:grid;gap:8px;margin:10px 0;padding:0}
+.auto-execution li{padding:9px 12px;border-inline-start:2px solid var(--a-line);background:var(--a-blue-bg,#f5f8fd)}
+.auto-execution-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.auto-execution-heading span{color:var(--a-muted)}
+.auto-execution-heading [data-stage-status=failed]{color:var(--a-red)}
+.auto-execution-heading [data-stage-status=completed]{color:var(--a-green)}
+.auto-execution-heading [data-stage-status=awaiting_confirmation],
+.auto-execution-heading [data-stage-status=retrying]{color:var(--a-amber)}
+.auto-execution-metrics{margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:6px 14px}
+.auto-execution-metrics dt{color:var(--a-muted)}
+.auto-execution-metrics dd{margin:0;font-variant-numeric:tabular-nums}

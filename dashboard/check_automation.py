@@ -154,12 +154,18 @@ class AutomationContract(unittest.TestCase):
                 self.assertEqual(retry['attempts'], 1)
                 self.assertGreater(retry['next_retry'], time.time())
                 self.assertEqual(reader.call_count, 1)
+                failed = json.loads(retry['execution'])[-1]
+                self.assertEqual((failed['key'], failed['status']), ('ranking', 'retrying'))
+                self.assertIsNotNone(failed['ended'])
                 jobs._prepare(retry)
                 self.assertEqual(reader.call_count, 1)
             with closing(jobs.connection()) as db:
                 final = db.execute('SELECT * FROM automation').fetchone()
             self.assertEqual(final['status'], 'handed_off')
             self.assertIsNone(final['payload'])
+            ranking = [event for event in json.loads(final['execution']) if event['key'] == 'ranking']
+            self.assertEqual([event['status'] for event in ranking], ['retrying', 'completed'])
+            self.assertEqual(ranking[-1]['retries'], 1)
             self.assertEqual(len(list(workspace.private_inbox.glob('private-*.json'))), 1)
 
     def test_cross_employer_title_is_confirmed_never_assumed(self):
@@ -338,6 +344,16 @@ def check():
                     assert len(results) == 3 and all(item['status'] == 'complete' and item['percent'] == 100
                                                      for item in results), results
                     result = results[0]
+                    timeline = result['execution']
+                    keys = [row['key'] for row in timeline]
+                    ordered = ['submission', 'files', 'facts', 'role', 'confirmation', 'experience',
+                               'skills', 'education', 'objective', 'ai_verify', 'ats', 'latex', 'pdf',
+                               'overleaf', 'remote_verify', 'verify', 'delivery']
+                    assert [keys.index(key) for key in ordered] == sorted(keys.index(key) for key in ordered), keys
+                    assert all(row['started'] <= row['ended'] and row['seconds'] >= 0
+                               for row in timeline if row['status'] == 'completed'), timeline
+                    assert result['execution'] == request('/api/automation', 'alice')['jobs'][0]['execution']
+                    assert 'pending_stages' not in result
                     artifact = '/api/revision?' + urlencode({'key': result['revision']})
                     assert request(artifact, 'alice')['profile']['experience'][0]['position'] == 'UI Developer'
                     for path in (artifact, '/api/artifact?' + urlencode({
@@ -350,6 +366,33 @@ def check():
                             raise AssertionError('Cross-account artifact was readable')
                     assert not request('/api/status', 'alice')['revisions']
                     assert not list(workspace.output.glob('*/*/result.json'))
+
+                    # Model a refresh of one owner-scoped card without creating another build.
+                    long_name = 'Synthetic Applicant With a Long Name Used for Responsive Layout Verification'
+                    card_job = {**result, 'candidate': long_name}
+                    view = browser.new_page(viewport={'width': 390, 'height': 840})
+                    view.route('**/api/automation', lambda route: route.fulfill(json={'jobs': [card_job], 'ready': True}))
+                    view.goto(origin)
+                    card = view.locator('#auto-job-list > li').first
+                    expect(card.get_by_text(long_name, exact=True)).to_be_visible()
+                    card.get_by_text('Live Execution Flow').click()
+                    expect(card.locator('.auto-execution')).to_have_attribute('open', '')
+                    expect(card.get_by_text('ATS validation', exact=True)).to_be_visible()
+                    expect(card.get_by_text('IST', exact=False).first).to_be_visible()
+                    card_job['execution'] = [dict(event) for event in timeline]
+                    card_job['execution'][-1]['reason'] = 'Refreshed verification fixture'
+                    expect(card.get_by_text('Refreshed verification fixture', exact=True)).to_be_visible()
+                    expect(card.locator('.auto-execution')).to_have_attribute('open', '')
+                    for width in (390, 768, 1280):
+                        view.set_viewport_size({'width': width, 'height': 840})
+                        assert view.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+                        assert card.evaluate('node => node.scrollWidth <= node.clientWidth + 1'), (
+                            width, card.evaluate('''node => {
+                              const right = node.getBoundingClientRect().right;
+                              return [...node.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > right + 1)
+                                .map(el => [el.className, Math.round(el.getBoundingClientRect().right - right)]);
+                            }'''))
+                        assert card.locator('.auto-name').evaluate('node => node.scrollWidth <= node.clientWidth + 1'), width
                     browser.close()
             finally:
                 server.shutdown()

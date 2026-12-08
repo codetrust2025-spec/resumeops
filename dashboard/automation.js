@@ -1108,7 +1108,155 @@ async function confirmDeleteAll(event) {
 // <strong>: its status.
 const STATUS_ICONS = {complete: 'check', needs_input: 'alert', blocked: 'stop'};
 
-function jobItem(job) {
+
+const executionLabels = {
+  submission: 'Submission validation', files: 'File extraction', facts: 'Candidate fact extraction and validation',
+  role: 'Target role analysis', draft: 'AI content drafting', confirmation: 'Candidate confirmation',
+  ranking: 'Evidence ranking', summary: 'Role summary draft', experience: 'Professional Work Experience',
+  projects: 'Projects', skills: 'Technical Skills', education: 'Education', objective: 'Career Objective',
+  certifications: 'Certification evidence check', ai_verify: 'AI content verification',
+  handoff: 'Queue verified build', packet: 'Validate approved build input', build_claims: 'Verify candidate claims',
+  ats: 'ATS validation', latex: 'LaTeX generation', pdf: 'Local PDF compilation and checks',
+  ats_standards: 'ATS standards review', publish: 'Save build artifacts', overleaf: 'Overleaf upload and compilation',
+  remote_verify: 'Verify Overleaf PDF', verify: 'Final output verification', delivery: 'Resume ready for download',
+  verify_cached: 'Verify cached build'
+};
+const executionStatuses = {
+  completed: 'Completed', processing: 'Processing', pending: 'Pending', skipped: 'Skipped',
+  retrying: 'Retrying', awaiting_confirmation: 'Awaiting confirmation', needs_input: 'Needs confirmation',
+  failed: 'Failed', interrupted: 'Interrupted', cancelled: 'Cancelled'
+};
+const executionClock = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+});
+const unavailable = 'Unavailable';
+const timeInIST = seconds => Number.isFinite(seconds) ? executionClock.format(seconds * 1000) + ' IST' : unavailable;
+const duration = seconds => {
+  if (!Number.isFinite(seconds)) return unavailable;
+  if (seconds < 60) return seconds.toFixed(seconds < 1 ? 2 : 1) + ' s';
+  const whole = Math.floor(seconds);
+  return Math.floor(whole / 60) + ' min ' + whole % 60 + ' s';
+};
+
+function executionMetric(list, label, value, since) {
+  const metric = element('div');
+  const data = element('dd', value);
+  if (Number.isFinite(since)) data.dataset.since = since;
+  metric.append(element('dt', label), data);
+  list.append(metric);
+}
+
+function refreshExecutionClocks() {
+  for (const clock of byId('auto-job-list').querySelectorAll('details[open] [data-since]')) {
+    clock.textContent = duration(Math.max(0, Date.now() / 1000 - Number(clock.dataset.since)));
+  }
+}
+
+function executionFlow(job, open) {
+  const panel = element('details');
+  panel.className = 'auto-execution';
+  panel.open = open;
+  panel.append(element('summary', 'Live Execution Flow'));
+  if (!job.execution?.length) {
+    panel.append(element('p', 'Execution metrics unavailable for this resume.'));
+    return panel;
+  }
+  const rows = job.execution;
+  const first = rows.find(row => row.key === 'submission' && Number.isFinite(row.started));
+  const last = rows.at(-1);
+  const review = rows.filter(row => row.key === 'confirmation' && Number.isFinite(row.seconds));
+  const summary = element('dl');
+  summary.className = 'auto-execution-metrics';
+  const ongoing = ['queued', 'processing', 'retrying', 'needs_input'].includes(job.status);
+  const totalEnd = ongoing ? null : last.ended;
+  executionMetric(summary, 'End to end', duration(first && Number.isFinite(totalEnd) ? totalEnd - first.started : null),
+    ongoing ? first?.started : null);
+  executionMetric(summary, 'Time awaiting confirmation', duration(review.length ?
+    review.reduce((sum, row) => sum + row.seconds, 0) : null));
+  const modelStats = rows.flatMap(row => Object.values(row.models || {}));
+  for (const [label, values] of [
+    ['AI inference time', modelStats.map(model => model.inference_seconds)],
+    ['Ollama model load time', modelStats.map(model => model.load_seconds)],
+    ['GPU slot wait', rows.map(row => row.gpu_queue_seconds)]
+  ]) {
+    const recorded = values.filter(Number.isFinite);
+    if (recorded.length) executionMetric(summary, label, duration(recorded.reduce((a, b) => a + b, 0)));
+  }
+  const measured = [...rows].filter(row => Number.isFinite(row.seconds) && row.key !== 'confirmation')
+    .sort((a, b) => b.seconds - a.seconds).slice(0, 3);
+  if (measured.length) {
+    executionMetric(summary, 'Slowest recorded stages',
+      measured.map(row => executionLabels[row.key] + ' (' + duration(row.seconds) + ')').join(', '));
+  }
+  panel.append(summary);
+
+  const timeline = element('ol');
+  for (const row of rows) {
+    const item = element('li');
+    const active = ['processing', 'awaiting_confirmation'].includes(row.status);
+    const heading = element('div');
+    heading.className = 'auto-execution-heading';
+    const status = element('span', executionStatuses[row.status]);
+    status.dataset.stageStatus = row.status;
+    heading.append(element('strong', executionLabels[row.key]), status);
+    item.append(heading);
+    const metrics = element('dl');
+    metrics.className = 'auto-execution-metrics';
+    executionMetric(metrics, 'Started', timeInIST(row.started));
+    executionMetric(metrics, row.status === 'completed' ? 'Completed' : 'Ended', timeInIST(row.ended));
+    if (row.interruption_detected) {
+      executionMetric(metrics, 'Interruption detected', timeInIST(row.interruption_detected));
+    }
+    executionMetric(metrics, 'Elapsed', duration(row.seconds), active ? row.started : null);
+    executionMetric(metrics, 'AI requests', row.ai_requests ?? unavailable);
+    executionMetric(metrics, 'Stage retries', row.retries ?? unavailable);
+    if (Number.isFinite(row.ai_retries)) executionMetric(metrics, 'AI retries', row.ai_retries);
+    if (Number.isFinite(row.compile_seconds)) {
+      executionMetric(metrics, 'pdfLaTeX (' + row.compile_runs + ' runs)', duration(row.compile_seconds));
+    }
+    if (Number.isFinite(row.overleaf_compile_seconds)) {
+      executionMetric(metrics, 'Overleaf compile and download', duration(row.overleaf_compile_seconds));
+    }
+    if (Number.isFinite(row.gpu_queue_seconds) || row.gpu_queue_started) {
+      executionMetric(metrics, 'GPU slot wait', duration(row.gpu_queue_seconds));
+      if (row.gpu_queue_started) executionMetric(metrics, 'Waiting for GPU slot', duration(null), row.gpu_queue_started);
+    }
+    const models = Object.entries(row.models || {});
+    if (!models.length && row.ai_requests !== 0) executionMetric(metrics, 'Ollama model', unavailable);
+    for (const [name, model] of models) {
+      executionMetric(metrics, 'Ollama model', name + ' · ' + model.requests + ' requests');
+      executionMetric(metrics, 'Ollama request time', duration(model.request_seconds));
+      executionMetric(metrics, 'AI inference time', duration(model.inference_seconds) +
+        coverageLabel(model.inference_samples, model.requests));
+      executionMetric(metrics, 'Ollama load time', duration(model.load_seconds) +
+        coverageLabel(model.load_samples, model.requests));
+      if (model.switches) {
+        executionMetric(metrics, 'Model switches', model.switches);
+        executionMetric(metrics, 'Load time on switches', duration(model.switch_load_seconds));
+      }
+      executionMetric(metrics, 'Model in VRAM', model.placement ? model.placement.gpu_percent + '%' : unavailable);
+      executionMetric(metrics, 'GPU utilization (device sample)', model.gpu_samples?.map(gpu =>
+        'GPU ' + gpu.index + ' · ' + gpu.utilization + '% · ' + gpu.memory_mib + ' MiB').join(', ') || unavailable);
+    }
+    if (row.ai_retry_reason) executionMetric(metrics, 'Last AI retry', row.ai_retry_reason);
+    if (row.reason) executionMetric(metrics, 'Reason', row.reason);
+    item.append(metrics);
+    timeline.append(item);
+  }
+  panel.append(timeline);
+  if (job.pending_stages?.length) {
+    const pending = element('p', 'Pending · ' + job.pending_stages.map(key => executionLabels[key]).join(', '));
+    panel.append(pending);
+  }
+  return panel;
+}
+
+function coverageLabel(samples, requests) {
+  return samples && samples < requests ? ' (' + samples + ' of ' + requests + ' requests reported)' : '';
+}
+
+function jobItem(job, executionOpen = false) {
   const item = element('li');
   item.dataset.status = job.status;
   item.dataset.id = job.id;
@@ -1234,6 +1382,7 @@ function jobItem(job) {
   if (items.length) main.append(...moreMenu(job, items));
   item.append(main);
   if (detail.children.length) item.append(detail);
+  item.append(executionFlow(job, executionOpen));
   if (body.children.length) item.append(body);
   return item;
 }
@@ -1281,7 +1430,9 @@ function fittedPageSize() {
   const row = cardHeight();
   const gap = parseFloat(getComputedStyle(list).rowGap) || 12;
   const space = byId('auto-history').clientHeight - 8;
-  const size = Math.max(3, Math.min(12, Math.floor((space + gap) / (row + gap))));
+  // On taller desktops keep room in the page for completed resumes alongside the three live-status cards.
+  const minimum = innerHeight >= 840 ? 4 : 3;
+  const size = Math.max(minimum, Math.min(12, Math.floor((space + gap) / (row + gap))));
   if (list.clientWidth && space > row) fitted = {key, size};  // only once the panel is laid out
   return size;
 }
@@ -1362,7 +1513,8 @@ function renderJobs(jobs) {
     const json = JSON.stringify(job);
     const known = rendered.get(job.id);
     if (known && known.json === json) return known.item;
-    const item = jobItem(job);
+    const executionOpen = known?.item.querySelector('.auto-execution')?.open;
+    const item = jobItem(job, executionOpen);
     rendered.set(job.id, {json, item});
     return item;
   });
@@ -1374,6 +1526,7 @@ function renderJobs(jobs) {
   byId('auto-delete-all').hidden = jobs.length === 0;
   byId('auto-ai-edit').hidden = !jobs.some(job => job.status === 'complete');
   renderStats(jobs);
+  refreshExecutionClocks();
   // Which cards this page holds, e.g. "Showing 1 – 6 of 15 resumes".
   const first = page * pageSize + 1;
   const last = Math.min(shown.length, (page + 1) * pageSize);
@@ -1427,6 +1580,7 @@ let operator = false;
 let revisions = [];
 let revisionsSeen = '';
 let historyCards = 0;
+const historyExecutionOpen = new Set();
 
 function revisionItem(revision) {
   const files = new Set(revision.files || []);
@@ -1507,6 +1661,12 @@ function revisionItem(revision) {
   if (overleaf) items.push(overleaf);
   if (items.length) main.append(...moreMenu(job, items));
   item.append(main);
+  const execution = executionFlow({execution: revision.execution}, historyExecutionOpen.has(revision.key));
+  execution.addEventListener('toggle', () => {
+    if (execution.open) historyExecutionOpen.add(revision.key);
+    else historyExecutionOpen.delete(revision.key);
+  });
+  item.append(execution);
   if (body) item.append(body);
   return item;
 }
