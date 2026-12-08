@@ -43,6 +43,18 @@ Example College, Bengaluru
 Education Passing Year
 2015
 """
+# The AI reading of the upload (the import queue) is a stand-in: the real one is the Ollama that serves production on
+# this PC, and when its reading landed decided whether this check passed there (never on CI, which has no Ollama). This
+# is what a model reads from TEXT: the same two employers without job titles (TEXT states none), the college without
+# its city. It is held until the candidate has typed the job titles, the moment that once added both jobs again.
+AI_READING = {
+    'full_name': 'Kiran Example', 'email': 'kiran.example@example.com', 'phone': '+91 90000 77777',
+    'skills': ['Java', 'Spring Boot', 'MySQL', 'Docker'],
+    'experience': [{'company': 'Example Health Services Pvt Ltd', 'position': '', 'start': '11 Jul 2022',
+                    'end': '08 Apr 2025'},
+                   {'company': 'Demo Software Pvt Ltd', 'position': '', 'start': '23 Aug 2021', 'end': '22 Apr 2022'}],
+    'education': [{'degree': 'B.Tech', 'institution': 'Example College', 'location': 'Bengaluru', 'end': '2015'}],
+}
 
 
 def png(width=60, height=80):
@@ -77,6 +89,13 @@ def main():
         origin = f'http://127.0.0.1:{server.server_port}'
         server.RequestHandlerClass = handler(workspace, origin, 'token', automation_first=True)
         (workspace.root / '.resumeops-queue-paused').write_text('{}', encoding='utf-8')  # saved, not prepared
+        reading = threading.Event()
+
+        def ai_reading(extension, data, report):
+            report('Extracting candidate details with Ollama')
+            reading.wait(60)
+            return {'profile': AI_READING, 'source': TEXT}
+        workspace.draft = ai_reading
         threading.Thread(target=server.serve_forever, daemon=True).start()
         database = workspace.root / '.resumeops-automation.sqlite3'
         # Daybreak (a local stand-in with real worker keys) and the operator's approval of its computers' keys.
@@ -124,6 +143,17 @@ def main():
                     field(f'work_experience.{index}.responsibilities').fill(
                         'Built Spring Boot REST APIs for appointment booking with Java and MySQL.')
                 field('education.0.degree').fill('B.Tech')
+                # The AI reading lands after the candidate typed: it completes the entries the form has and never adds
+                # them again (an untitled third job once blocked the application: "Job 3: enter job title").
+                expect(page.locator('#ap-prefill')).to_contain_text('AI')
+                reading.set()
+                expect(page.locator('#ap-prefill')).to_have_text('Import complete. Review before submitting.',
+                                                                  timeout=20000)
+                expect(page.locator('[data-list="work_experience"] > fieldset')).to_have_count(2)
+                expect(page.locator('[data-list="education"] > fieldset')).to_have_count(1)
+                expect(field('work_experience.0.position')).to_have_value('Software Engineer')
+                expect(field('work_experience.1.position')).to_have_value('Associate Engineer')
+                expect(field('education.0.university')).to_have_value('Example College, Bengaluru')
                 # Details for recruiters (never on the resume): all mandatory; the photo is scaled in the browser.
                 page.locator('#ap-consent').check()
                 page.locator('#ap-submit').click()
