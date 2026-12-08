@@ -3,7 +3,9 @@ import json
 import os
 import shutil
 import subprocess
+import threading
 import time
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import URLError
 
@@ -35,6 +37,9 @@ STREAM_DEADLINE = 600
 NUM_CTX = 8192
 MAX_NUM_CTX = 16384
 CHARS_PER_TOKEN = 3  # conservative for English and JSON; real prompts tokenize to more chars per token
+GPU_SAMPLE_INTERVAL = 2.5
+# Let the first inference begin before reading a device utilization window.
+GPU_FIRST_SAMPLE_DELAY = 0.5
 
 
 class _TopLevelJsonFields:
@@ -170,44 +175,72 @@ class Ollama:
         row['last_model'] = self.model
         if switched:
             total(model, 'switches', 1)
+        request = {'model': self.model, 'started': execution.clock(), 'state': 'unavailable'}
+        row['ai_request'] = request
         execution.publish()
         final = {}
-        sampler = None
-
-        def measure(metrics):
-            nonlocal sampler
-            if not metrics and sampler is None and 'gpu_samples' not in model:
-                sampler = _start_gpu_sample(self.url)
-            final.update(metrics)
-
-        started = time.monotonic()
+        stop = threading.Event()
+        sampler = threading.Thread(target=self._watch_gpu, args=(execution, row, request, model, stop),
+                                   name='ollama-telemetry', daemon=True)
         try:
-            result = self._response(prompt, schema, on_progress, final_counters=measure)
-        except Exception:
-            total(model, 'failed_requests', 1)
-            raise
-        else:
-            if model.get('context') != final.get('num_ctx') or not model.get('placement'):
-                runtime = self.runtime()
-                if runtime and runtime['size'] > 0:
-                    model['placement'] = runtime
-                    model['context'] = final.get('num_ctx')
+            sampler.start()
+        except RuntimeError:
+            pass  # A thread allocation failure leaves telemetry unavailable.
+        started = time.monotonic()
+        failed = True
+        try:
+            result = self._response(prompt, schema, on_progress, final_counters=final.update)
+            failed = False
             return result
         finally:
-            total(model, 'request_seconds', final.get('request_seconds', time.monotonic() - started))
-            if 'eval_duration' in final and 'prompt_eval_duration' in final:
-                total(model, 'inference_seconds', (final['prompt_eval_duration'] + final['eval_duration']) / 1e9)
-                total(model, 'inference_samples', 1)
-            if 'load_duration' in final:
-                total(model, 'load_seconds', final['load_duration'] / 1e9)
-                total(model, 'load_samples', 1)
-                if switched:
-                    total(model, 'switch_load_seconds', final['load_duration'] / 1e9)
-            if sampler:
-                samples = _read_gpu_sample(sampler)
-                if samples:
-                    model['gpu_samples'] = samples
-            execution.publish()
+            stop.set()
+            # Never wait for NVIDIA or /api/ps. A read that finishes after the request is discarded.
+            with execution.publish_lock:
+                row.pop('ai_request', None)
+                if failed:
+                    total(model, 'failed_requests', 1)
+                total(model, 'request_seconds', final.get('request_seconds', time.monotonic() - started))
+                if 'eval_duration' in final and 'prompt_eval_duration' in final:
+                    total(model, 'inference_seconds', (final['prompt_eval_duration'] + final['eval_duration']) / 1e9)
+                    total(model, 'inference_samples', 1)
+                if 'load_duration' in final:
+                    total(model, 'load_seconds', final['load_duration'] / 1e9)
+                    total(model, 'load_samples', 1)
+                    if switched:
+                        total(model, 'switch_load_seconds', final['load_duration'] / 1e9)
+                execution.publish()
+
+    def _watch_gpu(self, execution, row, request, model, stop):
+        if stop.wait(GPU_FIRST_SAMPLE_DELAY):
+            return
+        while not stop.is_set():
+            tick = time.monotonic()
+            placement = None
+            try:
+                placement = self._placement(timeout=1)
+                state = ('loading' if placement is None else
+                         'gpu' if placement['size_vram'] > 0 else 'cpu')
+            except (OSError, ValueError):
+                state = 'unavailable'
+            checked = execution.clock()
+            if stop.is_set():
+                return
+            devices = _gpu_devices(self.url)
+            with execution.publish_lock:
+                if stop.is_set() or execution.current is not row:
+                    return
+                request.update(state=state, checked=checked, device_available=bool(devices))
+                if placement is not None:
+                    model['placement'] = dict(placement, sampled_at=checked)
+                if devices:
+                    model['gpu_samples'] = devices
+                    model['gpu_sampled_at'] = execution.clock()
+                try:
+                    execution.publish()
+                except Exception:
+                    # Telemetry is best effort, including persistence. The main request owns its result.
+                    pass
+            stop.wait(max(0, GPU_SAMPLE_INTERVAL - (time.monotonic() - tick)))
 
     def _response(self, prompt, schema=None, on_progress=None, final_counters=None):
         """Return the model's JSON object.
@@ -253,8 +286,6 @@ class Ollama:
                     capture(body)
                     check_budget(body)
                 else:
-                    if final_counters:
-                        final_counters({})
                     on_progress({'phase': 'waiting', 'chars': 0, 'chunks': 0, 'elapsed': 0.0})
                     parts, chunks, final = [], 0, {}
                     emitted, fields = 0, _TopLevelJsonFields()
@@ -306,58 +337,53 @@ class Ollama:
         """What Ollama reports for this model right now (/api/ps): bytes in VRAM vs total.
         Returns None when the model is not loaded or Ollama cannot be reached."""
         try:
-            with urlopen(self.url + '/api/ps', timeout=3) as resp:
-                models = json.load(resp).get('models', [])
-        except (URLError, TimeoutError, OSError, ValueError):
+            return self._placement(timeout=3)
+        except (OSError, ValueError):
             return None
+
+    def _placement(self, timeout):
+        with urlopen(self.url + '/api/ps', timeout=timeout) as resp:
+            body = json.load(resp)
+        models = body.get('models') if isinstance(body, dict) else None
+        if not isinstance(models, list) or any(not isinstance(item, dict) for item in models):
+            raise ValueError('Invalid Ollama model inventory')
+        aliases = (self.model, self.model + ':latest')
         for item in models:
-            if item.get('name') in (self.model, self.model + ':latest') or item.get('model') == self.model:
-                try:
-                    size, vram = int(item['size']), int(item['size_vram'])
-                except (KeyError, TypeError, ValueError):
-                    return None
-                return {'model': item.get('name'), 'size': size, 'size_vram': vram,
-                        'gpu_percent': round(100 * vram / size) if size else 0,
+            if item.get('name') in aliases or item.get('model') in aliases:
+                size, vram = item.get('size'), item.get('size_vram')
+                if type(size) is not int or type(vram) is not int or not 0 <= vram <= size or size == 0:
+                    raise ValueError('Invalid Ollama placement counters')
+                return {'model': item.get('name') or self.model, 'size': size, 'size_vram': vram,
+                        'gpu_percent': round(100 * vram / size),
                         'context_length': item.get('context_length')}
         return None
 
 
-def _start_gpu_sample(url):
+def _gpu_devices(url):
     # This is a device-wide snapshot while the local request is active, not process attribution.
     from urllib.parse import urlsplit
     if urlsplit(url).hostname not in ('localhost', '127.0.0.1', '::1'):
-        return None
+        return []
     executable = shutil.which('nvidia-smi')
     if executable is None:
-        return None
+        return []
     try:
-        return subprocess.Popen([executable, '--query-gpu=index,utilization.gpu,memory.used',
-                                 '--format=csv,noheader,nounits'],
+        result = subprocess.run([executable, '--query-gpu=index,utilization.gpu,memory.used,memory.total',
+                                 '--format=csv,noheader,nounits'], timeout=1,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    except OSError:
-        return None
-
-
-def _read_gpu_sample(process):
-    try:
-        stdout, _ = process.communicate(timeout=0.25)
     except (OSError, UnicodeError, subprocess.TimeoutExpired):
-        try:
-            process.kill()
-            process.communicate()
-        except (OSError, UnicodeError):
-            pass
         return []
     samples = []
-    if process.returncode == 0:
-        for line in stdout.splitlines():
+    if result.returncode == 0:
+        for line in result.stdout.splitlines():
             try:
-                index, utilization, memory = map(int, line.split(','))
+                index, utilization, memory, capacity = map(int, line.split(','))
             except ValueError:
                 continue
-            if 0 <= utilization <= 100 and memory >= 0:
-                samples.append({'index': index, 'utilization': utilization, 'memory_mib': memory})
+            if 0 <= utilization <= 100 and 0 <= memory <= capacity and capacity > 0:
+                samples.append({'index': index, 'utilization': utilization,
+                                'memory_mib': memory, 'capacity_mib': capacity})
     return samples
 
 

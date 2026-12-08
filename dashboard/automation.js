@@ -1204,6 +1204,13 @@ function clockDuration(seconds) {
   return minutes + ':' + String(whole % 60).padStart(2, '0');
 }
 
+function deviceReading(devices) {
+  return devices?.map(gpu => {
+    const used = gpu.memory_mib + (Number.isFinite(gpu.capacity_mib) ? '/' + gpu.capacity_mib : '') + ' MiB';
+    return 'Device GPU ' + gpu.index + ' · ' + gpu.utilization + '% utilization · ' + used + ' VRAM';
+  }).join(', ');
+}
+
 function executionStrip(job, rows, latest) {
   const strip = element('dl');
   strip.className = 'auto-flow-strip';
@@ -1215,8 +1222,28 @@ function executionStrip(job, rows, latest) {
   const readings = rows.flatMap(row => Object.values(row.models || {}));
   const inference = readings.map(model => model.inference_seconds).filter(Number.isFinite);
   const observedModel = [...rows].reverse().find(row => row.last_model && row.models?.[row.last_model]);
-  const name = observedModel?.last_model;
-  const gpu = observedModel?.models[name].placement?.gpu_percent;
+  const activeRow = rows.at(-1);
+  const request = job.status === 'processing' && activeRow?.status === 'processing' ? activeRow.ai_request : null;
+  const name = request?.model || observedModel?.last_model;
+  const now = Date.now() / 1000;
+  const fresh = request && Number.isFinite(request.checked) && now - request.checked <= 8;
+  const gpuState = request ? fresh ? request.state : 'unavailable' : 'idle';
+  const stateLabel = {loading: 'Model loading', gpu: 'GPU processing', cpu: 'CPU processing',
+    unavailable: 'Telemetry unavailable', idle: 'Idle'};
+  const measuredPlacements = readings.map(model => model.placement)
+    .filter(placement => Number.isFinite(placement?.gpu_percent));
+  const placement = measuredPlacements.reduce((last, measured) =>
+    !last || (measured.sampled_at ?? 0) >= (last.sampled_at ?? 0) ? measured : last, null);
+  const device = readings.filter(model => model.gpu_samples?.length)
+    .reduce((last, model) => !last || (model.gpu_sampled_at ?? 0) >= (last.gpu_sampled_at ?? 0) ? model : last, null);
+  const activePlacement = fresh && ['gpu', 'cpu'].includes(gpuState);
+  const placementText = placement ? (activePlacement ? '' : 'Last offload: ') +
+    (placement.model && placement.model !== name ? placement.model + ' · ' : '') +
+    placement.gpu_percent + '% of model in VRAM' +
+    (Number.isFinite(placement.sampled_at) ? ' · ' + timeInIST(placement.sampled_at) : '') : '';
+  const deviceText = device ? (fresh && request.device_available ? '' : 'Last reading: ') +
+    deviceReading(device.gpu_samples) +
+    (Number.isFinite(device.gpu_sampled_at) ? ' · ' + timeInIST(device.gpu_sampled_at) : '') : '';
   const stage = job.status === 'needs_input' ? 'Candidate confirmation'
     : job.stage || executionLabels[latest?.row.key] || unavailable;
   const ring = element('span');
@@ -1227,13 +1254,26 @@ function executionStrip(job, rows, latest) {
     ['Current stage', stage, icon('layers')],
     ['Progress', Number.isFinite(job.percent) ? job.percent + '%' : unavailable, ring],
     ['Elapsed', clockDuration(elapsed), icon('stopwatch')],
-    ['AI time', inference.length ? clockDuration(inference.reduce((a, b) => a + b, 0)) : unavailable, icon('sparkles')],
-    ['Model / GPU', name ? name + ' · ' + (Number.isFinite(gpu) ? gpu + '% GPU' : 'GPU unavailable') : unavailable,
-      icon('chip')]
+    ['AI request', request ? clockDuration(Math.max(0, now - request.started)) : 'Idle', icon('sparkles')],
+    ['Model / GPU', name ? name + ' · ' + stateLabel[gpuState] : stateLabel[gpuState], icon('chip')]
   ]) {
     const metric = element('div');
     metric.append(graphic, element('dt', label), element('dd', value));
     if (label === 'Elapsed' && ongoing && Number.isFinite(started)) metric.lastChild.dataset.since = started;
+    if (label === 'AI request') {
+      const data = metric.lastChild;
+      const liveClock = element('span', value);
+      if (request) liveClock.dataset.since = request.started;
+      const measured = inference.length ? duration(inference.reduce((a, b) => a + b, 0))
+        : request ? 'Pending final Ollama counters' : unavailable;
+      data.replaceChildren(liveClock, element('small', 'Measured inference · ' + measured));
+    }
+    if (label === 'Model / GPU') {
+      const data = metric.lastChild;
+      if (placementText) data.append(element('small', placementText));
+      if (deviceText) data.append(element('small', deviceText));
+      if (request && !(fresh && request.device_available)) data.append(element('small', 'Device readings unavailable'));
+    }
     strip.append(metric);
   }
   const attention = {needs_input: 'Needs your input', retrying: 'Retrying', blocked: 'Needs attention'}[job.status];
@@ -1387,9 +1427,11 @@ function executionFlow(job, expanded, confirmation) {
         executionMetric(metrics, 'Model switches', model.switches);
         executionMetric(metrics, 'Load time on switches', duration(model.switch_load_seconds));
       }
-      executionMetric(metrics, 'Model in VRAM', model.placement ? model.placement.gpu_percent + '%' : unavailable);
-      executionMetric(metrics, 'GPU utilization (device sample)', model.gpu_samples?.map(gpu =>
-        'GPU ' + gpu.index + ' · ' + gpu.utilization + '% · ' + gpu.memory_mib + ' MiB').join(', ') || unavailable);
+      executionMetric(metrics, 'Model in VRAM', model.placement ? model.placement.gpu_percent + '%' +
+        (Number.isFinite(model.placement.sampled_at) ? ' · ' + timeInIST(model.placement.sampled_at) : '') : unavailable);
+      executionMetric(metrics, 'GPU utilization and VRAM (device-wide)', model.gpu_samples?.length ?
+        deviceReading(model.gpu_samples) +
+        (Number.isFinite(model.gpu_sampled_at) ? ' · ' + timeInIST(model.gpu_sampled_at) : '') : unavailable);
     }
     if (row.ai_retry_reason) executionMetric(metrics, 'Last AI retry', row.ai_retry_reason);
     if (row.reason) executionMetric(metrics, 'Reason', row.reason);
