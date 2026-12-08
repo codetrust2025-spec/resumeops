@@ -25,10 +25,72 @@ HEALTH_FAILURES = 3
 # An active release that fails to start is retried this many times before any rollback: these failures have been
 # transient on this host (live-c143842 failed eight starts in a row on 27-28 Nov 2026, then ran normally).
 START_FAILURES = 3
+# After the supervisor stops its own dashboard: how long stop() waits for the dashboard's whole process tree to exit,
+# and how long the next start then waits for the port to be released before it refuses the port as occupied.
+TREE_EXIT_SECONDS = 15
+PORT_RELEASE_SECONDS = 20
 LOGS = HOME / 'logs'
+
+# The configuration the running supervisor loaded (it reads dashboard-config.json only when it starts).
+LOADED = HOME / 'supervisor-state.json'
+# Keys production needs; deploy/dashboard-config.template.json shows each one. Without operator_accounts nobody sees
+# Candidates, the shared History or Operations (resumeops.tech, 4-7 Dec 2026).
+REQUIRED_CONFIG = ('project_root', 'tool_paths', 'model', 'web_url', 'team', 'audience', 'operator_accounts')
+
+
+class PortOccupied(RuntimeError):
+    """Something answers on the dashboard's port. No release can start until it lets go, so this says nothing about
+    the release that was being started."""
 
 def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
+
+def automation_first(config):
+    """The automated dashboard (My Resumes; also at /automated) is the production homepage unless the configuration
+    says "automation_first": false. It used to be on only when the key was present: the dashboard-config.json rebuilt
+    after the 3 Dec 2026 reset lacked it, and resumeops.tech opened the classic nine-step builder from 4 to 8 Dec."""
+    return config.get('automation_first', True) is not False
+
+def config_problems(config):
+    """What is missing or wrong in dashboard-config.json, one sentence each (empty when nothing is)."""
+    problems = [f'"{key}" is missing' for key in REQUIRED_CONFIG if key not in config]
+    operators = config.get('operator_accounts')
+    if 'operator_accounts' in config and (not isinstance(operators, list) or not operators or any(
+            not isinstance(email, str) or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email.strip())
+            for email in operators)):
+        problems.append('"operator_accounts" must list the administrator\'s email: without it nobody sees Candidates, '
+                        'History or Operations')
+    for key in ('automation_first', 'ai_first'):
+        if key in config and not isinstance(config[key], bool):
+            problems.append(f'"{key}" must be true or false')
+    if config.get('automation_first') is False:
+        problems.append('"automation_first" is false: resumeops.tech would open the classic builder instead of the '
+                        'automated dashboard')
+    if 'web_url' in config and not re.fullmatch(r'https://[a-z0-9.-]+', str(config['web_url'])):
+        problems.append('"web_url" must be the site\'s https origin, with no path')
+    if 'tool_paths' in config and not isinstance(config['tool_paths'], list):
+        problems.append('"tool_paths" must be a list of folders')
+    if 'team' in config and not re.fullmatch(r'[a-z0-9-]+', str(config['team'])):
+        problems.append('"team" must be the Cloudflare Zero Trust team name')
+    if 'audience' in config and not re.fullmatch(r'[0-9a-f]{64}', str(config['audience'])):
+        problems.append('"audience" must be the Cloudflare Access application\'s AUD tag')
+    return problems
+
+def config_fingerprint():
+    return hashlib.sha256(CONFIG.read_bytes()).hexdigest()
+
+def loaded_problems():
+    """Whether the running supervisor uses dashboard-config.json as it is now. It reads the file only when it starts,
+    so an edit takes effect only after an administrator restarts it (the 7 Dec 2026 operator change waited 14 hours)."""
+    try:
+        loaded = read(LOADED)
+    except (OSError, ValueError):
+        return ['The running supervisor has not reported the configuration it loaded: an administrator restarts it '
+                'with Install-ResumeOpsBoot.ps1 -Start']
+    if loaded.get('config_sha256') != config_fingerprint():
+        return [f'dashboard-config.json changed after the supervisor started ({loaded.get("started_text")}): an '
+                'administrator restarts it with Install-ResumeOpsBoot.ps1 -Start']
+    return []
 
 def write(path, value):
     fd, temporary = tempfile.mkstemp(dir=HOME, suffix='.json')
@@ -65,6 +127,17 @@ def fetch(port, path, host=None):
 
 def health(port, config):
     mime, homepage = fetch(port, '/')
+    if automation_first(config) and b'/automation.js' not in homepage:
+        # A release that has the automated dashboard must open it at /. (One without it keeps its own homepage, so
+        # older releases still start for a rollback.)
+        try:
+            automated = fetch(port, '/automated')[1]
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            automated = b''
+        if b'/automation.js' in automated:
+            raise RuntimeError('/: the classic builder is the homepage instead of the automated dashboard')
     ai_homepage = b'id="ai-form"' in homepage
     if b'/automation.js' in homepage:
         for route, content_type in (('/automation.js', 'text/javascript'), ('/automation.css', 'text/css')):
@@ -136,7 +209,7 @@ def spawn(name, port, config, output):
     if config.get('ai_first') is True:
         env['RESUMEOPS_AI_FIRST'] = '1'
     env.pop('RESUMEOPS_AUTOMATION_FIRST', None)
-    if config.get('automation_first') is True:
+    if automation_first(config):
         env['RESUMEOPS_AUTOMATION_FIRST'] = '1'
     operators = config.get('operator_accounts', [])
     if not isinstance(operators, list) or any(not isinstance(email, str) or '@' not in email for email in operators):
@@ -149,25 +222,125 @@ def spawn(name, port, config, output):
         '--access-team', config['team'], '--access-audience', config['audience'],
     ], cwd=folder, stdout=output, stderr=subprocess.STDOUT, env=env)
 
-def stop(process):
-    if process and process.poll() is None:
-        if os.name == 'nt':
-            # A Windows venv launcher can own a separate Python server process.
-            subprocess.run(['taskkill.exe', '/PID', str(process.pid), '/T', '/F'],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        if process.poll() is None:
-            process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=10)
+class ProcessTree:
+    """Process ``pid`` and every process below it, from one snapshot of the Windows process table. Each member is
+    opened before anything is killed, which pins it: waiting on it later cannot mistake a new process that reuses
+    its id for it."""
+    SYNCHRONIZE = 0x00100000
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    TH32CS_SNAPPROCESS = 0x2
 
-def listen(name, port, config, output):
+    def __init__(self, pid):
+        import ctypes
+        from ctypes import wintypes
+
+        class Entry(ctypes.Structure):  # PROCESSENTRY32W
+            _fields_ = [('dwSize', wintypes.DWORD), ('cntUsage', wintypes.DWORD),
+                        ('th32ProcessID', wintypes.DWORD), ('th32DefaultHeapID', ctypes.c_size_t),
+                        ('th32ModuleID', wintypes.DWORD), ('cntThreads', wintypes.DWORD),
+                        ('th32ParentProcessID', wintypes.DWORD), ('pcPriClassBase', wintypes.LONG),
+                        ('dwFlags', wintypes.DWORD), ('szExeFile', wintypes.WCHAR * 260)]
+
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.CreateToolhelp32Snapshot.argtypes = (wintypes.DWORD, wintypes.DWORD)
+        kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        kernel32.Process32FirstW.argtypes = (wintypes.HANDLE, ctypes.POINTER(Entry))
+        kernel32.Process32NextW.argtypes = (wintypes.HANDLE, ctypes.POINTER(Entry))
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        self.kernel32 = kernel32
+        self.handles = []
+        children = {}
+        snapshot = kernel32.CreateToolhelp32Snapshot(self.TH32CS_SNAPPROCESS, 0)
+        if snapshot in (None, wintypes.HANDLE(-1).value):
+            return
+        try:
+            entry = Entry(dwSize=ctypes.sizeof(Entry))
+            found = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+            while found:
+                children.setdefault(entry.th32ParentProcessID, []).append(entry.th32ProcessID)
+                found = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+        finally:
+            kernel32.CloseHandle(snapshot)
+        members, index = [pid], 0
+        while index < len(members):
+            members.extend(child for child in children.get(members[index], ()) if child not in members)
+            index += 1
+        for member in members:
+            handle = kernel32.OpenProcess(self.SYNCHRONIZE | self.PROCESS_QUERY_LIMITED_INFORMATION, False, member)
+            if handle:  # a member that has already exited cannot be opened, and needs no wait
+                self.handles.append(handle)
+
+    def wait(self, seconds):
+        """True once every member has exited; False if one is still running after ``seconds``."""
+        deadline = time.monotonic() + seconds
+        for handle in self.handles:
+            remaining = max(0, int((deadline - time.monotonic()) * 1000))
+            if self.kernel32.WaitForSingleObject(handle, remaining) != 0:  # WAIT_OBJECT_0
+                return False
+        return True
+
+    def close(self):
+        for handle in self.handles:
+            self.kernel32.CloseHandle(handle)
+        self.handles = []
+
+def stop(process):
+    """Stop ``process`` and every process it started, and return once all of them have exited (or after
+    TREE_EXIT_SECONDS). On Windows the venv launcher runs the dashboard's server as a separate child, and taskkill only
+    starts the tree's termination: waiting for the launcher alone returned while the server still held its port, and
+    the next start found the port occupied (sandbox drill, 7 Dec 2026)."""
+    if process and process.poll() is None:
+        tree = None
+        if os.name == 'nt':
+            try:
+                tree = ProcessTree(process.pid)
+            except Exception:  # never a reason not to stop the dashboard
+                logging.exception('Could not list dashboard pid %s\'s process tree', process.pid)
+        try:
+            if os.name == 'nt':
+                subprocess.run(['taskkill.exe', '/PID', str(process.pid), '/T', '/F'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=10)
+            if tree and not tree.wait(TREE_EXIT_SECONDS):
+                logging.warning('Part of dashboard pid %s\'s process tree was still running %ss after it was stopped',
+                                process.pid, TREE_EXIT_SECONDS)
+        finally:
+            if tree:
+                tree.close()
+
+def port_free(port, seconds=0):
+    """True once nothing answers on loopback ``port``; False if something still does after ``seconds``."""
+    started = time.monotonic()
+    waited = False
+    while True:
+        with socket.socket() as probe:
+            if probe.connect_ex(('127.0.0.1', port)) != 0:
+                if waited:
+                    logging.info('Loopback port %s was released after %.1fs', port, time.monotonic() - started)
+                return True
+        if time.monotonic() - started >= seconds:
+            return False
+        waited = True
+        time.sleep(0.25)
+
+def listen(name, port, config, output, port_wait=0):
+    """Start release ``name`` on ``port`` and return its process once it passes the health checks. ``port_wait`` is
+    how long the port may take to be released first: the supervisor passes PORT_RELEASE_SECONDS right after it stopped
+    its own dashboard, which can answer for a moment longer. Whatever still answers after that is refused, so a
+    release never starts on top of a listener that is not its own."""
     release(name)
-    with socket.socket() as probe:
-        if probe.connect_ex(('127.0.0.1', port)) == 0:
-            raise RuntimeError(f'Loopback port {port} is already occupied')
+    if not port_free(port, port_wait):
+        raise PortOccupied(f'Loopback port {port} is already occupied')
     process = spawn(name, port, config, output)
     deadline = time.monotonic() + 30
     last_error = None
@@ -218,13 +391,17 @@ def service(port, config, output):
             if not process or process.poll() is not None or running != selected:
                 if process and process.poll() is not None:
                     logging.warning('Dashboard exited with code %s; restarting', process.returncode)
+                ours = process is not None  # the port may still be held by the dashboard stopped here
                 stop(process)
                 process = None
                 try:
-                    process = listen(selected, port, config, output)
-                except Exception:
+                    process = listen(selected, port, config, output,
+                                     port_wait=PORT_RELEASE_SECONDS if ours else 0)
+                except Exception as error:
                     logging.exception('Dashboard failed to start')
-                    start_failures += 1
+                    # Every release fails while something else holds the port: no reason to roll the active one back.
+                    if not isinstance(error, PortOccupied):
+                        start_failures += 1
                     previous = state.get('previous')
                     if requested:
                         write(CONTROL, {'active': state['active'], 'previous': previous})
@@ -264,16 +441,26 @@ def service(port, config, output):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=('run', 'check', 'verify', 'select', 'rollback'))
+    parser.add_argument('command', choices=('run', 'check', 'verify', 'select', 'rollback', 'config'))
     parser.add_argument('release', nargs='?')
     parser.add_argument('--port', type=int, default=PORT)
     args = parser.parse_args()
     logging.basicConfig(filename=LOGS / 'supervisor.log', level=logging.INFO,
                         format='%(asctime)s %(levelname)s %(message)s', encoding='utf-8')
-    config = read(CONFIG)
-    if args.command == 'check':
+    raw = CONFIG.read_bytes()
+    config = json.loads(raw.decode('utf-8-sig'))
+    problems = config_problems(config)
+    if args.command in ('check', 'config'):
+        # Production as configured: every required setting, and the running supervisor started with this file.
+        problems += loaded_problems()
+        if problems:
+            raise RuntimeError('dashboard-config.json: ' + '; '.join(problems))
+        if args.command == 'config':
+            print('dashboard-config.json has every required setting, and the running supervisor uses it.')
+            return
         health(args.port, config)
-        print('Home, JavaScript, CSS, status, and the origin JWT gate passed.')
+        print('Home (the automated dashboard), JavaScript, CSS, status, the origin JWT gate and the configuration '
+              'passed.')
     elif args.command in ('rollback', 'select'):
         state = read(CONTROL)
         name = args.release if args.command == 'select' else state.get('previous')
@@ -287,6 +474,8 @@ def main():
             if args.command == 'verify':
                 if args.port == PORT:
                     parser.error('Choose an alternate loopback port for preflight')
+                if problems:  # a release is never verified, installed or deployed on an incomplete configuration
+                    raise RuntimeError('dashboard-config.json: ' + '; '.join(problems))
                 process = listen(args.release, args.port, config, output)
                 try:
                     time.sleep(1)
@@ -295,6 +484,12 @@ def main():
                 finally:
                     stop(process)
             else:
+                for problem in problems:  # keep the site up, and say what is wrong at every start
+                    logging.error('dashboard-config.json: %s', problem)
+                write(LOADED, {'config_sha256': hashlib.sha256(raw).hexdigest(), 'pid': os.getpid(),
+                               'started': time.time(), 'started_text': time.strftime('%Y-%m-%d %H:%M:%S'),
+                               'automation_first': automation_first(config),
+                               'operators': len(config.get('operator_accounts') or [])})
                 service(args.port, config, output)
 
 if __name__ == '__main__':

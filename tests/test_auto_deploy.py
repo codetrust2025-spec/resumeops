@@ -246,7 +246,7 @@ class DeployTests(unittest.TestCase):
         events = laptop.host.events
         # CI on that exact commit, then a verified backup, then the release verified on the alternate port, all
         # before anything changes; the smoke checks and both acceptance jobs after the cutover.
-        order = ['pull request', 'ci', 'backup', 'restic snapshots', 'restic ls', 'verify ' + name, 'select ' + name,
+        order = ['pull request', 'config', 'ci', 'backup', 'restic snapshots', 'restic ls', 'verify ' + name, 'select ' + name,
                  'watcher restarted', 'check', 'public gate', 'acceptance', 'acceptance']
         positions = [events.index(event) for event in order[:-1]] + [len(events) - 1 - events[::-1].index('acceptance')]
         self.assertEqual(positions, sorted(positions), events)
@@ -330,6 +330,24 @@ class DeployTests(unittest.TestCase):
         laptop.deploy_new(ShortSnapshot)
         self.assertIn('holds 4 files and 2 database copies; the backup reported 5 and 2', laptop.log)
         self.assertNotIn('verify', ' '.join(laptop.host.events))
+        self.assert_unchanged(laptop)
+
+    def test_an_incomplete_production_configuration_stops_the_release_before_anything_changes(self):
+        # After the 3 Dec 2026 reset, dashboard-config.json had no operator_accounts and no automation_first, and
+        # every deploy passed while resumeops.tech opened the classic builder.
+        class Unconfigured(Host):
+            def supervisor(self, *args, env=None, timeout=None):
+                if args[0] == 'config':
+                    self.events.append('config')
+                    return subprocess.CompletedProcess(
+                        [], 1, '', 'RuntimeError: dashboard-config.json: "operator_accounts" is missing')
+                return super().supervisor(*args, env=env, timeout=timeout)
+
+        laptop = Laptop(self)
+        laptop.deploy_new(Unconfigured)
+        self.assertIn('The production configuration is incomplete or not in use: RuntimeError: dashboard-config.json: '
+                      '"operator_accounts" is missing', laptop.log)
+        self.assertNotIn('backup', laptop.host.events)
         self.assert_unchanged(laptop)
 
     def test_a_release_that_fails_its_preflight_is_never_selected(self):
