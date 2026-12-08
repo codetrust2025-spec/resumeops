@@ -206,7 +206,7 @@ def check():
         with ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 'test')) as server:
             origin = f'http://127.0.0.1:{server.server_port}'
             server.RequestHandlerClass = handler(workspace, origin, 'test', web_origin=PUBLIC,
-                                                 access_verifier=AccessFixture(), automation_first=True)
+                                                 access_verifier=AccessFixture())
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 with patch('resume_bot.automation.generate', side_effect=evidence_model),                         patch('resume_bot.generate.generate', side_effect=evidence_model), \

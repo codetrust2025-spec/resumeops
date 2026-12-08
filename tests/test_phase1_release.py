@@ -1,12 +1,11 @@
-"""Phase 1 release: AI builder beside the classic homepage, permanent approval records,
-verbatim rendering of approved resumes, and an exhaustive PDF claim audit."""
+"""Phase 1 release: permanent approval records, verbatim rendering of approved resumes, and an exhaustive PDF claim
+audit. (Its AI builder page and the classic homepage were folded into the dashboard in December 2026: see
+tests/test_one_dashboard.py.)"""
 import json
 import tempfile
-import threading
 import time
 import unittest
 from contextlib import closing
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,9 +13,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
-import dashboard_supervisor  # noqa: E402
 from durable_imports import RETENTION, DurableImports  # noqa: E402
-from resume_dashboard import Workspace, handler  # noqa: E402
+from resume_dashboard import Workspace  # noqa: E402
 from resume_bot.claim_audit import claim_violations, matches_pdf_text
 from resume_bot.profile import ProfileError
 from resume_bot.workflow import normalize_request
@@ -92,7 +90,7 @@ class ApprovalRecordTests(unittest.TestCase):
             workspace = Workspace(Path(directory), code_root=ROOT)
             durable = DurableImports(Path(directory), draft=lambda *args: {})
             with patch.object(durable, 'start'):  # keep the row; no background worker in this test
-                durable.enqueue('owner', 'b' * 32, '.ai', b'{}')
+                durable.enqueue('owner', 'b' * 32, '.pdf', b'{}')
             result = workspace.enqueue(json.dumps(REQUEST).encode(), approval=approval())
             self.assertTrue(result['created'])
             job = json.loads((workspace.inbox / result['name']).read_text())
@@ -155,72 +153,9 @@ class ClaimAuditTests(unittest.TestCase):
 
 
 
-class AccessStub:
-    def accepts(self, token):
-        return False
-
-    def claims(self, token):
-        return None
-
-
-class SupervisorHealthTests(unittest.TestCase):
-    def serve(self, ai_first):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        workspace = Workspace(Path(directory.name), code_root=ROOT)
-        server = ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 'token'))
-        origin = f'http://127.0.0.1:{server.server_port}'
-        server.RequestHandlerClass = handler(workspace, origin, 'token', web_origin='https://resumeops.tech',
-                                             access_verifier=AccessStub(), ai_first=ai_first)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-        return server.server_port
-
-    def test_both_homepage_modes_pass(self):
-        # A configuration that turns the automated homepage off (tests/test_production_homepage.py covers it).
-        for ai_first in (False, True):
-            with self.subTest(ai_first=ai_first):
-                dashboard_supervisor.health(self.serve(ai_first), {'web_url': 'https://resumeops.tech',
-                                                                   'automation_first': False})
-
-    def test_classic_homepage_with_broken_ai_builder_fails(self):
-        port = self.serve(False)
-        real = dashboard_supervisor.fetch
-
-        def broken(port_, path, host=None):
-            mime, body = real(port_, path, host)
-            return (mime, body.replace(b'id="ai-form"', b'')) if path == '/ai-builder' else (mime, body)
-
-        with patch.object(dashboard_supervisor, 'fetch', side_effect=broken):
-            with self.assertRaisesRegex(RuntimeError, '/ai-builder'):
-                dashboard_supervisor.health(port, {'web_url': 'https://resumeops.tech', 'automation_first': False})
-
-    def test_ai_first_is_opt_in_through_an_environment_variable_old_releases_ignore(self):
-        captured = []
-
-        class Popen:
-            def __init__(self, arguments, **kwargs):
-                captured.append((arguments, kwargs['env']))
-
-        config = {'project_root': str(ROOT), 'tool_paths': [], 'model': 'm', 'web_url': 'https://resumeops.tech',
-                  'team': 't', 'audience': 'a'}
-        with patch.object(dashboard_supervisor, 'release', return_value=ROOT / 'dashboard'), \
-                patch.object(dashboard_supervisor.subprocess, 'Popen', Popen), \
-                patch.dict(dashboard_supervisor.os.environ, {'RESUMEOPS_AI_FIRST': '1'}):
-            dashboard_supervisor.spawn('x', 1, config, None)
-            dashboard_supervisor.spawn('x', 1, {**config, 'ai_first': True}, None)
-        (classic_args, classic_env), (ai_args, ai_env) = captured
-        self.assertNotIn('RESUMEOPS_AI_FIRST', classic_env)
-        self.assertEqual(ai_env['RESUMEOPS_AI_FIRST'], '1')
-        # No new command-line flag: an older release (rollback target) must still start.
-        self.assertEqual(classic_args, ai_args)
-        self.assertFalse(any(argument.startswith('--ai') for argument in ai_args))
-
-
 class ShippedPageTests(unittest.TestCase):
     def test_pages_have_no_double_encoded_characters(self):
-        for name in ('index.html', 'ai-builder.html', 'operations.html'):
+        for name in ('automation.html', 'candidates.html', 'roles.html', 'apply.html', 'apply-status.html'):
             with self.subTest(name=name):
                 text = (ROOT / 'dashboard' / name).read_text(encoding='utf-8')
                 self.assertNotRegex(text, 'Â|â€')

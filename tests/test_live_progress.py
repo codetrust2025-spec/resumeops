@@ -10,8 +10,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 
 from resume_bot import pipeline
 from resume_bot.ollama import Ollama
@@ -318,37 +317,28 @@ class DashboardLiveApiTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         shutil.copytree(ROOT / 'resume_bot', self.root / 'resume_bot', ignore=shutil.ignore_patterns('__pycache__'))
-        workspace = Workspace(self.root)
+        workspace = self.workspace = Workspace(self.root)
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 't'))
         self.origin = f'http://127.0.0.1:{self.server.server_port}'
         self.server.RequestHandlerClass = handler(workspace, self.origin, 't')
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.headers = {'Origin': self.origin, 'X-Dashboard-Token': 't', 'Content-Type': 'application/json'}
 
     def tearDown(self):
         self.server.shutdown()
         self.server.server_close()
         self.temp.cleanup()
 
-    def post(self, path, body, headers=None):
-        with urlopen(Request(self.origin + path, data=json.dumps(body).encode(),
-                             headers=headers or self.headers), timeout=5) as response:
-            return json.load(response)
-
     def status(self):
         with urlopen(self.origin + '/api/status', timeout=5) as response:
             return json.load(response)
 
-    def test_live_fields_queue_position_and_retry_endpoint(self):
-        first = self.post('/api/queue', SAMPLE)['name']
-        second = self.post('/api/queue', {**SAMPLE, 'headline': 'Second revision'})['name']
+    def test_live_fields_queue_position_and_worker(self):
+        first = self.workspace.enqueue(json.dumps(SAMPLE).encode())['name']
+        second = self.workspace.enqueue(json.dumps({**SAMPLE, 'headline': 'Second revision'}).encode())['name']
         snapshot = self.status()
         self.assertIsInstance(snapshot['now'], float)
         positions = {job['name']: job['queue_position'] for job in snapshot['jobs']}
         self.assertEqual(sorted(positions.values()), [1, 2])
-        with self.assertRaises(HTTPError) as not_failed:
-            self.post('/api/retry', {'name': first})
-        self.assertEqual(not_failed.exception.code, 400)
         state = {first: {'status': 'failed', 'last_attempt': 4102444800, 'failures': 1, 'attempt': 1,
                          'percent': 84, 'stage_key': 'overleaf', 'stage_label': 'Upload and compile on Overleaf',
                          'measured': False, 'next_retry': 4102444900, 'heartbeat': 1.0,
@@ -357,14 +347,7 @@ class DashboardLiveApiTests(unittest.TestCase):
         job = next(item for item in self.status()['jobs'] if item['name'] == first)
         for field in ('stage_key', 'stage_label', 'measured', 'next_retry', 'attempt', 'completed_stages'):
             self.assertEqual(job[field], state[first][field])
-        with self.assertRaises(HTTPError) as no_token:
-            self.post('/api/retry', {'name': first}, {'Content-Type': 'application/json'})
-        self.assertEqual(no_token.exception.code, 403)
-        self.assertEqual(self.post('/api/retry', {'name': first})['retry'], 'requested')
-        self.assertTrue((self.root / 'inbox/.resume-bot-retry' / first).is_file())
         self.assertTrue((self.root / 'inbox' / second).is_file())
-        with urlopen(self.origin + '/live.js', timeout=5) as response:
-            self.assertIn(b'ResumeLive', response.read())
         runtime = {'model': 'qwen2.5:7b', 'size': 10, 'size_vram': 10, 'gpu_percent': 100, 'checked': 5.0}
         (self.root / 'inbox/.resume-bot-health.json').write_text(json.dumps(
             {'last_scan': 4102444800, 'pid': 42, 'started': 1.0, 'ollama': runtime, 'code': {'x': 'y'}}))

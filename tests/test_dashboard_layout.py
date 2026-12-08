@@ -59,8 +59,8 @@ class DashboardLayoutTests(unittest.TestCase):
         for width in (390, 1440):
             page = self.browser.new_page(viewport={'width': width, 'height': 900})
             try:
-                for route in ('/', '/ai-builder', '/workflow', '/operations', '/candidates',
-                              '/roles', '/apply', '/apply/status'):
+                # The classic addresses (/workflow, /ai-builder, /operations) redirect to / (test_one_dashboard).
+                for route in ('/', '/candidates', '/roles', '/apply', '/apply/status'):
                     with self.subTest(width=width, route=route):
                         response = page.goto(self.origin + route)
                         self.assertEqual(response.status, 200)
@@ -80,7 +80,7 @@ class DashboardLayoutTests(unittest.TestCase):
         write_json(workspace.inbox / '.resume-bot-health.json', {'last_scan': time.time(), 'code': CODE})
         cls.server = ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 't'))
         cls.origin = f'http://127.0.0.1:{cls.server.server_port}'
-        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't', automation_first=True)
+        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't')
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     @classmethod

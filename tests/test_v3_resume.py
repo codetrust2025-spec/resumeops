@@ -368,7 +368,7 @@ class PageTests(unittest.TestCase):
             jobs = AutomationJobs(workspace)
             server = ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 't'))
             origin = f'http://127.0.0.1:{server.server_port}'
-            server.RequestHandlerClass = handler(workspace, origin, 't', automation_first=True)
+            server.RequestHandlerClass = handler(workspace, origin, 't')
             threading.Thread(target=server.serve_forever, daemon=True).start()
             owner = hashlib.sha256((origin + '\0loopback').encode()).hexdigest()
             proposals = [WorkflowTests.proposal(None, 'Order Service'), WorkflowTests.proposal(None, 'Inventory Service')]

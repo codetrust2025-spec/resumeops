@@ -15,14 +15,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Checks never reach a real Ollama: CI runs on the same PC as production, whose GPU serves resumes. A model call a
 # test forgot to stub fails fast here (connection refused) instead of generating on the shared GPU. Checks that
-# need a model start their own fake server and pass its URL explicitly (dashboard/check_live.py).
+# need a model start their own fake server and pass its URL explicitly (dashboard/check_automation.py).
 import os  # noqa: E402
 os.environ['OLLAMA_URL'] = 'http://127.0.0.1:9'
 SLOW_UNIT_MODULES = {'test_live_progress', 'test_acceptance'}
+# 'live' is the dashboard's live progress end to end: one submit, a real watcher, a stand-in model. (Until December
+# 2026 it was check_live.py on the classic builder, which the one dashboard replaced.)
 CHECKS = {
-    'live': [['check_live.py']],
-    'browser': [['check_dashboard.py', '.'], ['check_builder.py'], ['check_cloudflare_access.py'],
-                ['check_session.py'], ['check_ai_builder.py'], ['check_automation.py'], ['check_intake.py']],
+    'live': [['check_automation.py']],
+    'browser': [['check_dashboard.py', '.'], ['check_cloudflare_access.py'], ['check_session.py'],
+                ['check_intake.py']],
 }
 PARTS = ('unit-a', 'unit-b', 'live', 'browser')
 
@@ -77,8 +79,9 @@ def main(part):
         ok = unit_tests(part)
     else:
         results = [run([sys.executable, str(Path('dashboard') / cmd[0]), *cmd[1:]]) for cmd in CHECKS[part]]
-        if part == 'browser':
-            results.append(run(['node', '--test', *sorted(glob.glob('tests/js/*.test.js', root_dir=ROOT))]))
+        scripts = sorted(glob.glob('tests/js/*.test.js', root_dir=ROOT))
+        if part == 'browser' and scripts:  # bare `node --test` would search the whole tree instead
+            results.append(run(['node', '--test', *scripts]))
         ok = all(results)
     print(f'\n{part}: {"passed" if ok else "FAILED"} in {time.monotonic() - started:.1f}s', flush=True)
     return ok

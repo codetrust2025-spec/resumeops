@@ -64,11 +64,8 @@
         status.textContent = 'Saving your work before signing in...';
         try {
           if (owner) await checkpoint();
-          const path = root.location.pathname;
-          const destination = path === '/automated' ? 'automated' :
-            document.body.hasAttribute('data-ai-builder') ? 'ai-builder' :
-            path === '/workflow' ? 'workflow' : 'builder';
-          root.location.assign('/auth/renewed?return=' + destination);
+          // Back to the dashboard after signing in; its saved work (IndexedDB) continues there.
+          root.location.assign('/auth/renewed?return=dashboard');
         } catch {
           status.textContent = 'Could not save your work. Allow pop-ups and try again.';
           button.disabled = false;

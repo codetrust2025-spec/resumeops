@@ -1,5 +1,5 @@
-"""Server side of session resilience: token refresh endpoint, sign-in return page, and import
-drafts that survive a lost reply."""
+"""Server side of session resilience: token refresh endpoint, sign-in return page, and imports that survive a lost
+reply (the public form's resume prefill)."""
 import json
 import sys
 import tempfile
@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
+from durable_imports import DurableImports, ImportConflict  # noqa: E402
 from resume_dashboard import Workspace, handler  # noqa: E402
 
 
@@ -65,36 +66,33 @@ class SessionApiTests(unittest.TestCase):
         for marker in (b"BroadcastChannel('resumeops-auth')", b'resumeops.authRenewed', b'window.close()',
                        b"location.replace('/')"):
             self.assertIn(marker, script)
+        # Every page returns to the dashboard, including pages opened before the legacy pages were removed.
+        self.assertNotIn(b"location.replace('/workflow')", script)
+        self.assertNotIn(b"location.replace('/ai-builder')", script)
 
     def test_finished_import_can_be_fetched_again_if_the_reply_was_lost(self):
-        original = self.workspace.draft
-        self.workspace.draft = lambda extension, data, report=None: {'profile': {'full_name': 'Lost Reply Example'},
-                                                                     'source': 'text'}
+        imports = DurableImports(Path(self.temp.name), lambda extension, data, report=None: {
+            'profile': {'full_name': 'Lost Reply Example'}, 'source': 'text'})
         try:
-            headers = {'Origin': self.origin, 'X-Dashboard-Token': 'first-token', 'X-Resume-Extension': '.txt',
-                       'X-Resume-Import-ID': 'a' * 32, 'X-Resume-Async': '1'}
-            with urlopen(Request(self.origin + '/api/draft', data=b'x' * 200, headers=headers), timeout=5) as r:
-                self.assertEqual(r.status, 202)
-            url = '/api/import-progress?id=' + 'a' * 32
-            auth = {'X-Dashboard-Token': 'first-token'}
-            for _ in range(50):
-                result = json.loads(self.get(url, auth)[1])
-                if result['status'] == 'complete':
-                    break
-                time.sleep(0.05)
-            self.assertEqual(result['profile']['full_name'], 'Lost Reply Example')
-            again = json.loads(self.get(url, auth)[1])          # first reply lost in transit
-            self.assertEqual(again['profile']['full_name'], 'Lost Reply Example')
-            self.assertNotIn('delivered', again)
-            # The same upload re-sent after a sign-in is not processed twice.
-            with urlopen(Request(self.origin + '/api/draft', data=b'x' * 200, headers=headers), timeout=5) as duplicate:
-                self.assertEqual(duplicate.status, 202)
-                self.assertEqual(json.load(duplicate)['status'], 'complete')
-            with self.assertRaises(HTTPError) as conflict:
-                urlopen(Request(self.origin + '/api/draft', data=b'y' * 200, headers=headers), timeout=5)
-            self.assertEqual(conflict.exception.code, 409)
+            self.check_import(imports)
         finally:
-            self.workspace.draft = original
+            imports.stop()  # before tearDown removes the folder: Windows keeps an open database's folder
+
+    def check_import(self, imports):
+        self.assertIn(imports.enqueue('owner', 'a' * 32, '.txt', b'x' * 200)['status'], ('queued', 'processing', 'complete'))
+        for _ in range(100):
+            result = imports.get('owner', 'a' * 32)
+            if result['status'] == 'complete':
+                break
+            time.sleep(0.05)
+        self.assertEqual(result['profile']['full_name'], 'Lost Reply Example')
+        again = imports.get('owner', 'a' * 32)  # the first reply was lost in transit
+        self.assertEqual(again['profile']['full_name'], 'Lost Reply Example')
+        # The same upload re-sent after a sign-in is not processed twice; different data under its id is refused.
+        self.assertEqual(imports.enqueue('owner', 'a' * 32, '.txt', b'x' * 200)['status'], 'complete')
+        with self.assertRaises(ImportConflict):
+            imports.enqueue('owner', 'a' * 32, '.txt', b'y' * 200)
+        self.assertIsNone(imports.get('another owner', 'a' * 32))
 
 
 if __name__ == '__main__':

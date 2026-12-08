@@ -3,7 +3,9 @@
 After the 3 Dec 2026 laptop reset, dashboard-config.json was rebuilt without "automation_first" and with no
 "operator_accounts". From 4 to 8 Dec, resumeops.tech opened the classic nine-step builder instead of the automated
 dashboard (My Resumes, still at /automated). Nobody saw the Candidates tab or the shared History, and every deploy
-passed. These tests pin the production defaults and the checks that now refuse that state.
+passed. These tests pin the production defaults and the checks that now refuse that state. Since the consolidation
+(tests/test_one_dashboard.py) a release has only the dashboard; the setting still matters for a rollback to an older
+release.
 """
 import hashlib
 import io
@@ -65,7 +67,7 @@ class Access:
 class Dashboard:
     """A real dashboard on a loopback port, started the way the supervisor starts a release."""
 
-    def __init__(self, test, automation_first=True, ai_first=False, operators=OPERATOR):
+    def __init__(self, test, operators=OPERATOR):
         directory = tempfile.TemporaryDirectory()
         test.addCleanup(directory.cleanup)
         self.workspace = Workspace(Path(directory.name), code_root=ROOT)
@@ -75,8 +77,7 @@ class Dashboard:
         # The handler reads the operator accounts from the environment the supervisor's spawn() sets.
         with patch.dict('os.environ', {'RESUMEOPS_OPERATOR_ACCOUNTS': operators}):
             self.server.RequestHandlerClass = handler(self.workspace, self.origin, 'token', web_origin=WEB,
-                                                      access_verifier=Access(), ai_first=ai_first,
-                                                      automation_first=automation_first)
+                                                      access_verifier=Access())
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         test.addCleanup(self.server.RequestHandlerClass.stop_imports)
         test.addCleanup(self.server.server_close)
@@ -84,7 +85,8 @@ class Dashboard:
         self.port = self.server.server_port
 
     def call(self, path, account=None):
-        """GET through the public hostname, as Cloudflare forwards it; signed in as ``account`` when given."""
+        """GET through the public hostname, as Cloudflare forwards it; signed in as ``account`` when given. A redirect
+        is followed, as a browser does."""
         headers = {'Host': 'resumeops.test', 'X-Forwarded-Proto': 'https'}
         if account:
             headers['Cf-Access-Jwt-Assertion'] = account
@@ -140,6 +142,7 @@ class ConfigurationTests(unittest.TestCase):
                                  ({'operator_accounts': ['not an email']}, 'operator_accounts'),
                                  ({'automation_first': False}, 'classic builder'),
                                  ({'automation_first': 'true'}, 'true or false'),
+                                 ({'ai_first': True}, 'obsolete'),
                                  ({'web_url': 'https://resumeops.tech/automated'}, 'no path'),
                                  ({'audience': 'aud'}, 'AUD tag')):
             with self.subTest(change=change):
@@ -201,29 +204,9 @@ class LoadedConfigurationTests(unittest.TestCase):
 
 
 class HomepageHealthTests(unittest.TestCase):
-    def test_the_automated_dashboard_passes_the_supervisors_health_check(self):
+    # Older releases (the classic builder at /, a rollback target) are covered in tests/test_one_dashboard.py.
+    def test_the_dashboard_passes_the_supervisors_health_check(self):
         dashboard_supervisor.health(Dashboard(self).port, production_config())
-
-    def test_a_release_serving_the_classic_or_ai_builder_at_the_root_fails_it(self):
-        for modes in ({'automation_first': False}, {'automation_first': False, 'ai_first': True}):
-            with self.subTest(**modes):
-                port = Dashboard(self, **modes).port
-                with self.assertRaisesRegex(RuntimeError, 'classic builder is the homepage'):
-                    dashboard_supervisor.health(port, production_config())
-                # Only a configuration that asks for the classic homepage accepts it.
-                dashboard_supervisor.health(port, production_config(automation_first=False))
-
-    def test_an_older_release_without_the_automated_dashboard_still_passes_for_a_rollback(self):
-        port = Dashboard(self, automation_first=False).port
-        real = dashboard_supervisor.fetch
-
-        def older(port_, path, host=None):
-            if path == '/automated':
-                raise HTTPError(f'http://127.0.0.1:{port_}{path}', 404, 'Not Found', {}, None)
-            return real(port_, path, host)
-
-        with patch.object(dashboard_supervisor, 'fetch', side_effect=older):
-            dashboard_supervisor.health(port, production_config())
 
 
 class DataVisibilityTests(unittest.TestCase):
@@ -231,7 +214,7 @@ class DataVisibilityTests(unittest.TestCase):
         dashboard = Dashboard(self)
         status, page = dashboard.call('/', OPERATOR)
         self.assertEqual(status, 200)
-        self.assertEqual(page, dashboard.call('/automated', OPERATOR)[1])
+        self.assertEqual(page, dashboard.call('/automated', OPERATOR)[1])  # the dashboard's old second address
         for marker in (b'/automation.js', b'My Resumes', b'id="auto-candidates-link"'):
             self.assertIn(marker, page)
         self.assertNotIn(b'id="candidate"', page)  # the classic builder's form
