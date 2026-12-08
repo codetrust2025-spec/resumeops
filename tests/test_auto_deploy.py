@@ -4,6 +4,7 @@ it or changes nothing.
 Lost in the Dec 2026 Windows reset because it lived only on the laptop. These tests run it against real git
 repositories in a temporary folder, with the host (CI, backup, supervisor, watcher, public site, model) replaced."""
 import hashlib
+import io
 import json
 import os
 import re
@@ -11,8 +12,11 @@ import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
+import time
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,6 +66,7 @@ class Host(auto_deploy.Pipeline):
         self.clock = 1_000_000.0
         self.events = []
         self.watcher_code = auto_deploy.code_fingerprint(self.project / 'resume_bot')
+        self.watcher_pid, self.watcher_started = 1, 900_000.0
 
     def now(self):
         return self.clock
@@ -111,14 +116,13 @@ class Host(auto_deploy.Pipeline):
             self.verified_code_root = env['RESUMEOPS_CODE_ROOT']
             return subprocess.CompletedProcess([], int(self.verify_fails), 'verify output', '')
         if args[0] == 'select':
+            assert args[1] != state['active']  # dashboard_supervisor.py select refuses the active release
+            # The supervisor stops the dashboard and starts the selected release (or, if it fails, the active one
+            # again) on the resume_bot on disk.
             self.started_on = auto_deploy.code_fingerprint(self.project / 'resume_bot')
-            if self.promote_fails and args[1] != state['active']:  # the supervisor keeps the previous release
+            if self.promote_fails and args[1] == 'live-' + self.sha[:7]:  # it keeps the previous release
                 return subprocess.CompletedProcess([], 0, '', '')
             auto_deploy.write_json(self.home / 'release-state.json', {'active': args[1], 'previous': state['active']})
-        return subprocess.CompletedProcess([], 0, '', '')
-
-    def stop_dashboard(self):
-        self.events.append('restart dashboard')
         return subprocess.CompletedProcess([], 0, '', '')
 
     def watcher_health(self):
@@ -126,8 +130,10 @@ class Host(auto_deploy.Pipeline):
         if marker.exists():  # the watcher finishes its job, exits, and its launcher starts it on the code on disk
             marker.unlink()
             self.watcher_code = auto_deploy.code_fingerprint(self.project / 'resume_bot')
+            self.watcher_pid, self.watcher_started = self.watcher_pid + 1, self.clock
             self.events.append('watcher restarted')
-        return {'code': self.watcher_code, 'last_scan': self.clock, 'pid': 1}
+        return {'code': self.watcher_code, 'last_scan': self.clock, 'pid': self.watcher_pid,
+                'started': self.watcher_started}
 
     def public_gate(self, url):
         self.events.append('public gate')
@@ -150,7 +156,7 @@ class Laptop:
     """GitHub (an upstream repository) and the laptop: the project root cloned from it, at the commit that runs, and
     the dashboard folder with the active release."""
 
-    def __init__(self, test, detached=True, **changes):
+    def __init__(self, test, detached=True, new=None, **changes):
         self.folder = Path(tempfile.mkdtemp())
         test.addCleanup(remove, self.folder)
         upstream = self.folder / 'upstream'
@@ -169,8 +175,9 @@ class Laptop:
             git(self.project, 'checkout', '--quiet', '--detach', self.old)
         (self.project / 'inbox').mkdir()
         (self.project / 'inbox' / 'candidate.json').write_text('{"private": true}', encoding='utf-8')
-        self.new = commit(upstream, {'dashboard/index.html': '<p>new</p>\n', 'resume_bot/pipeline.py': 'NEW = 1\n',
-                                     **changes}, 'new')
+        # The new commit changes the dashboard and resume_bot, unless a test gives its files (``new``).
+        self.new = commit(upstream, new or {'dashboard/index.html': '<p>new</p>\n', 'resume_bot/pipeline.py': 'NEW = 1\n',
+                                            **changes}, 'new')
         self.home = self.folder / 'ResumeOpsDashboard'
         self.deploy = self.home / 'deploy'
         self.deploy.mkdir(parents=True)
@@ -179,10 +186,23 @@ class Laptop:
             {'project_root': str(self.project), 'model': 'qwen2.5:7b', 'web_url': 'https://resumeops.example'}),
             encoding='utf-8')
         self.active = 'live-' + self.old[:7]
-        (self.home / 'releases' / self.active).mkdir(parents=True)
-        (self.home / 'releases' / self.active / 'index.html').write_text('<p>old</p>\n', encoding='utf-8')
+        self.release_from(self.old, self.active)
         self.state = {'active': self.active, 'previous': None}
         (self.home / 'release-state.json').write_text(json.dumps(self.state), encoding='utf-8')
+
+    def release_from(self, sha, name):
+        """releases\\<name> as the pipeline builds it: git archive (with this git's line-ending settings), plus the
+        Python cache a running dashboard writes."""
+        archive = subprocess.run(['git', '-C', str(self.project), 'archive', '--format=tar', sha, 'dashboard'],
+                                 check=True, capture_output=True).stdout
+        export = self.folder / 'export' / name
+        with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
+            bundle.extractall(export, filter='data')
+        folder = self.home / 'releases' / name
+        shutil.copytree(export / 'dashboard', folder)
+        (folder / '__pycache__').mkdir()
+        (folder / '__pycache__' / 'resume_dashboard.cpython-312.pyc').write_bytes(b'cache')
+        return folder
 
     def deploy_new(self, host=Host, pr=7):
         staged = stager.stage(self.new, pr, self.deploy)
@@ -370,14 +390,105 @@ class DeployTests(unittest.TestCase):
 
         laptop = Laptop(self)
         result = laptop.deploy_new(Refused)
-        self.assertEqual(result, f'rolled back to {laptop.active}', laptop.log)
+        alias = laptop.active + '.restart'
+        self.assertEqual(result, f'rolled back to {laptop.active} (its files run as {alias})', laptop.log)
         self.assertIn('could not start', laptop.log)
         self.assertEqual(laptop.head(), laptop.old)
+        old_code = auto_deploy.code_fingerprint(laptop.project / 'resume_bot')
+        # The supervisor restarted the previous release while the new code was on disk. It is restarted again on the
+        # restored code through the supervisor's control file (a normal account cannot stop the dashboard process):
+        # the previous release's files, selected under a second name. No process was stopped from the pipeline.
         events = laptop.host.events
-        # The supervisor restarted the previous release while the new code was on disk: it is restarted again on the
-        # restored code.
-        self.assertIn('restart dashboard', events)
-        self.assertEqual(laptop.host.watcher_code, auto_deploy.code_fingerprint(laptop.project / 'resume_bot'))
+        self.assertEqual([event for event in events if event.startswith('select')],
+                         ['select live-' + laptop.new[:7], 'select ' + alias])
+        self.assertEqual(laptop.release_state(), {'active': alias, 'previous': laptop.active})
+        self.assertEqual(laptop.host.started_on, old_code)
+        self.assertEqual(auto_deploy.tree_files(laptop.home / 'releases' / alias),
+                         auto_deploy.tree_files(laptop.home / 'releases' / laptop.active))
+        self.assertFalse((laptop.home / 'releases' / alias / '__pycache__').exists())
+        self.assertEqual(laptop.host.watcher_code, old_code)
+        record = history(laptop.deploy)
+        self.assertEqual(record['rollback'], {'to_release': laptop.active, 'to_commit': laptop.old,
+                                              'restarted_as': alias, 'error': None})
+        self.assertTrue(record['dashboard_restarted'])
+
+    def test_a_dashboard_restart_toggles_between_two_names_for_the_same_files(self):
+        laptop = Laptop(self)
+        host = Host(laptop.deploy, laptop.deploy / 'test.log')
+        host.sha = laptop.new
+        alias = laptop.active + '.restart'
+        self.assertEqual(host.restart_dashboard(laptop.active), alias)
+        self.assertEqual(laptop.release_state(), {'active': alias, 'previous': laptop.active})
+        self.assertEqual(host.restart_dashboard(alias), laptop.active)  # back to the original name, no new folder
+        self.assertEqual(laptop.release_state(), {'active': laptop.active, 'previous': alias})
+        self.assertEqual(host.restart_dashboard(laptop.active), alias)  # the existing copy is reused
+        self.assertEqual(sorted(path.name for path in (laptop.home / 'releases').iterdir()), sorted([laptop.active, alias]))
+        # A folder of that name with other files is never selected or replaced.
+        (laptop.home / 'releases' / laptop.active / 'index.html').write_text('<p>edited</p>\n', encoding='utf-8')
+        with self.assertRaises(auto_deploy.Failed) as refused:
+            host.restart_dashboard(alias)
+        self.assertIn('Install-ResumeOpsBoot.ps1 -Start', str(refused.exception))
+        self.assertEqual(laptop.release_state()['active'], alias)
+
+    def test_a_commit_that_changes_nothing_that_runs_restarts_nothing(self):
+        laptop = Laptop(self, new={'docs/notes.md': 'Only documentation changes.\n', 'deploy/tool.py': 'X = 1\n'})
+        self.assertEqual(laptop.deploy_new(), 'deployed', laptop.log)
+        self.assertEqual(laptop.head(), laptop.new)
+        self.assertEqual(laptop.release_state(), laptop.state)  # still the same release: never selected
+        self.assertFalse((laptop.home / 'releases' / ('live-' + laptop.new[:7])).exists())
+        events = laptop.host.events
+        self.assertNotIn('select', ' '.join(events))
+        self.assertNotIn('watcher restarted', events)
+        self.assertEqual(laptop.host.watcher_pid, 1)
+        # It is still verified against the commit, then smoke-checked and accepted like any release.
+        self.assertIn('verify ' + laptop.active, events)
+        self.assertEqual(events.count('acceptance'), 2)
+        self.assertIn('keeps running and nothing restarts', laptop.log)
+        record = history(laptop.deploy)
+        self.assertEqual((record['status'], record['release'], record['previous_release'], record['dashboard_restarted'],
+                          record['watcher_restarted']), ('deployed', laptop.active, laptop.active, False, False))
+
+    def test_a_rollback_of_a_commit_that_changed_nothing_that_runs_restarts_nothing(self):
+        class FailedAcceptance(Host):
+            acceptance_fails = True
+
+        laptop = Laptop(self, new={'docs/notes.md': 'Only documentation changes.\n'})
+        self.assertEqual(laptop.deploy_new(FailedAcceptance), f'rolled back to {laptop.active}', laptop.log)
+        self.assertEqual(laptop.head(), laptop.old)
+        self.assertEqual(laptop.release_state(), laptop.state)
+        self.assertNotIn('select', ' '.join(laptop.host.events))
+        self.assertNotIn('watcher restarted', laptop.host.events)
+        record = history(laptop.deploy)
+        self.assertEqual((record['dashboard_restarted'], record['watcher_restarted']), (False, False))
+        self.assertEqual(record['rollback']['restarted_as'], None)
+
+    def test_a_watcher_caught_restarting_during_a_rollback_is_restarted_on_the_restored_code(self):
+        # Its next process may have loaded the code before the rollback restored it: it is restarted once more.
+        class Restarting(Host):
+            acceptance_fails = True
+
+            def watcher_health(self):
+                health = super().watcher_health()
+                if 'acceptance' in self.events and self.watcher_pid == 1:
+                    health['restarting'] = True
+                return health
+
+        laptop = Laptop(self, new={'docs/notes.md': 'Only documentation changes.\n'})
+        self.assertEqual(laptop.deploy_new(Restarting), f'rolled back to {laptop.active}', laptop.log)
+        self.assertIn('watcher restarted', laptop.host.events)
+        self.assertEqual(history(laptop.deploy)['watcher_restarted'], True)
+
+    def test_a_change_to_any_resume_bot_file_restarts_the_dashboard_and_the_watcher(self):
+        # roles.json is data the watcher reads, not a module: the code fingerprint does not change, but the watcher
+        # and the dashboard (which imports resume_bot from the project root) must still restart on it.
+        laptop = Laptop(self, new={'resume_bot/roles.json': '{"roles": ["Data Engineer"]}\n'})
+        self.assertEqual(laptop.deploy_new(), 'deployed', laptop.log)
+        name = 'live-' + laptop.new[:7]
+        self.assertEqual(laptop.release_state(), {'active': name, 'previous': laptop.active})
+        self.assertIn('watcher restarted', laptop.host.events)
+        self.assertEqual(laptop.host.watcher_pid, 2)
+        record = history(laptop.deploy)
+        self.assertEqual((record['dashboard_restarted'], record['watcher_restarted']), (True, True))
 
     def test_an_open_public_site_fails_the_smoke_checks(self):
         class Open(Host):
@@ -409,6 +520,123 @@ class DeployTests(unittest.TestCase):
                                                         encoding='utf-8')
         self.assertEqual(laptop.deploy_new(), 'already deployed')
         self.assertEqual(laptop.host.events, [])
+
+
+def history(folder):
+    """The one history record of a run, with every documented field present."""
+    records = list((Path(folder) / 'history').glob('*.json'))
+    assert len(records) == 1, records
+    record = json.loads(records[0].read_text(encoding='utf-8'))
+    missing = set(auto_deploy.HISTORY_FIELDS) - set(record)
+    assert not missing, missing
+    return record
+
+
+class HistoryTests(unittest.TestCase):
+    """deploy\\history\\ is the record of every release: when it ran, how long, how it ended, and what a rollback
+    returned to. The first records (7 Dec 2026) had no start time: process_stage wrote it only to the pending file."""
+
+    def assert_timed(self, record, at_least=0):
+        started = datetime.fromisoformat(record['started_at'])
+        finished = datetime.fromisoformat(record['finished_at'])
+        self.assertLessEqual(started, finished)
+        self.assertIsInstance(record['duration_seconds'], int)
+        self.assertGreaterEqual(record['duration_seconds'], at_least)
+        self.assertLessEqual(abs(record['duration_seconds'] - (finished - started).total_seconds()), 1)
+
+    def test_a_deployment_records_its_start_duration_and_what_it_replaced(self):
+        class Slow(Host):
+            def acceptance_job(self, source, output):
+                time.sleep(1.1)  # real time passes, so the duration is measured, not assumed
+                return super().acceptance_job(source, output)
+
+        laptop = Laptop(self)
+        self.assertEqual(laptop.deploy_new(Slow), 'deployed', laptop.log)
+        record = history(laptop.deploy)
+        self.assert_timed(record, at_least=2)
+        self.assertEqual(
+            {key: record[key] for key in ('sha', 'pr', 'status', 'result', 'release', 'previous_release',
+                                          'previous_commit', 'failure', 'rollback')},
+            {'sha': laptop.new, 'pr': 7, 'status': 'deployed', 'result': 'deployed',
+             'release': 'live-' + laptop.new[:7], 'previous_release': laptop.active, 'previous_commit': laptop.old,
+             'failure': None, 'rollback': None})
+        self.assertEqual((record['dashboard_restarted'], record['watcher_restarted']), (True, True))
+        self.assertIn(f'Deploying {laptop.new}', (laptop.deploy / 'logs' / record['log']).read_text(encoding='utf-8'))
+
+    def test_a_failure_before_the_cutover_records_why_and_no_rollback(self):
+        class FailedCheck(Host):
+            checks = {**Host.checks, 'checks (unit-a)': 'cancelled'}
+
+        laptop = Laptop(self)
+        laptop.deploy_new(FailedCheck)
+        record = history(laptop.deploy)
+        self.assert_timed(record)
+        self.assertEqual(record['status'], 'failed_before_cutover')
+        self.assertEqual(record['failure'], 'CI failed on this commit: checks (unit-a) (cancelled)')
+        self.assertIsNone(record['rollback'])
+
+    def test_a_rollback_records_what_it_returned_to_and_why(self):
+        class FailedAcceptance(Host):
+            acceptance_fails = True
+
+        laptop = Laptop(self)
+        laptop.deploy_new(FailedAcceptance)
+        record = history(laptop.deploy)
+        self.assert_timed(record)
+        self.assertEqual(record['status'], 'rolled_back')
+        self.assertEqual(record['result'], f'rolled back to {laptop.active}')
+        self.assertTrue(record['failure'].startswith('Acceptance job 1 (examples/sample_candidate.json) failed'))
+        self.assertEqual(record['rollback'], {'to_release': laptop.active, 'to_commit': laptop.old,
+                                              'restarted_as': None, 'error': None})
+        # Both were restarted on the new code at the cutover and again on the previous code by the rollback.
+        self.assertEqual((record['dashboard_restarted'], record['watcher_restarted']), (True, True))
+        self.assertEqual(laptop.host.watcher_pid, 3)
+
+    def test_an_incomplete_rollback_records_its_error(self):
+        class BrokenRollback(Host):
+            acceptance_fails = True
+
+            def supervisor(self, *args, env=None, timeout=None):
+                if args[0] == 'check' and 'acceptance' in self.events:  # healthy until the rollback
+                    self.events.append('check')
+                    return subprocess.CompletedProcess([], 1, 'origin down', '')
+                return super().supervisor(*args, env=env, timeout=timeout)
+
+        laptop = Laptop(self)
+        laptop.deploy_new(BrokenRollback)
+        record = history(laptop.deploy)
+        self.assertEqual(record['status'], 'rollback_incomplete')
+        self.assertTrue(record['result'].startswith('FAILED and the rollback is incomplete'))
+        self.assertEqual(record['rollback']['to_release'], laptop.active)
+        self.assertEqual(record['rollback']['error'], 'Smoke local_dashboard failed after the rollback: origin down')
+
+    def test_interrupted_rejected_and_repeated_runs_are_recorded(self):
+        laptop = Laptop(self)
+        staged = stager.stage(laptop.new, 7, laptop.deploy)
+        staged.write_text(json.dumps({**json.loads(staged.read_text(encoding='utf-8')),
+                                      'started_at': '2026-12-07T10:00:00', 'log': 'earlier.log'}), encoding='utf-8')
+        auto_deploy.process_stage(laptop.deploy, staged, pipeline=Host)
+        record = history(laptop.deploy)
+        self.assertEqual((record['status'], record['started_at'], record['interrupted_log'], record['duration_seconds']),
+                         ('interrupted', '2026-12-07T10:00:00', 'earlier.log', None))
+
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(remove, folder)
+        (folder / 'pending').mkdir()
+        (folder / 'pending' / 'bad.json').write_text('{"sha": "4900b99", "pr": 1}', encoding='utf-8')
+        auto_deploy.process_stage(folder, folder / 'pending' / 'bad.json')
+        record = history(folder)
+        self.assertEqual((record['status'], record['started_at'], record['duration_seconds']), ('rejected', None, None))
+
+        laptop = Laptop(self)
+        git(laptop.project, 'fetch', '--quiet', 'origin')
+        git(laptop.project, 'checkout', '--quiet', '--detach', laptop.new)
+        (laptop.home / 'release-state.json').write_text(json.dumps({'active': 'live-' + laptop.new[:7]}),
+                                                        encoding='utf-8')
+        laptop.deploy_new()
+        record = history(laptop.deploy)
+        self.assert_timed(record)
+        self.assertEqual((record['status'], record['failure'], record['rollback']), ('already_deployed', None, None))
 
 
 class AcceptanceTests(unittest.TestCase):
@@ -471,8 +699,11 @@ class WorkflowTests(unittest.TestCase):
 
     def test_agents_md_describes_the_installed_pipeline(self):
         agents = (ROOT / 'AGENTS.md').read_text(encoding='utf-8')
-        for name in ('stage.py', 'Install-ResumeOpsAutoDeploy.ps1', 'RESULT: deployed', 'ResumeOps Auto Deploy'):
+        for name in ('stage.py', 'Install-ResumeOpsAutoDeploy.ps1', 'RESULT: deployed', 'ResumeOps Auto Deploy',
+                     'dashboard_restarted', 'watcher_restarted', '.restart'):
             self.assertIn(name, agents)
+        source = (ROOT / 'deploy' / 'auto_deploy.py').read_text(encoding='utf-8')
+        self.assertNotIn('Stop-Process', source)  # no process is stopped from the pipeline (see restart_dashboard)
         for name in ('stage.py', 'auto_deploy.py', 'Invoke-Restic.ps1', 'Install-ResumeOpsAutoDeploy.ps1'):
             self.assertTrue((ROOT / 'deploy' / name).is_file(), name)
 

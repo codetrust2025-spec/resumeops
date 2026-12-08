@@ -11,19 +11,22 @@ it, logs every step to logs\<short sha>-<time>.log and ends that log with one RE
   2. CI: waits for the six GitHub checks on that exact commit. Any failure stops here.
   3. Backup: runs the "ResumeOps Data Backup" task and reads the new snapshot back with the repository key.
   4. Release: exports the commit, builds releases\live-<short sha> from its dashboard\ folder and verifies it on port
-     18765 against the commit's own resume_bot (dashboard_supervisor.py verify).
+     18765 against the commit's own resume_bot (dashboard_supervisor.py verify). When the commit changes neither
+     dashboard\ nor resume_bot\ (docs, tests, CI, this pipeline), the running release already has its exact files:
+     it is verified the same way and kept, so nothing restarts.
   5. Cutover: checks the project root out at the commit (detached, as the laptop runs), selects the release (the
-     supervisor promotes it after its health checks) and, when resume_bot changed, restarts the watcher between
-     jobs so the dashboard and the watcher run the same code.
+     supervisor promotes it after its health checks) and, when any resume_bot file changed, restarts the watcher
+     between jobs so the dashboard and the watcher run the same code.
   6. Smoke checks, then the acceptance: two live AI-to-PDF jobs on the fictional candidates the commit ships
      (examples\sample_candidate.json, tests\fixtures\java_backend_fictional.json), never on candidate data.
   Any failure from step 5 on rolls the project root, the release and the watcher back to what ran before.
 
 Candidate data is never changed, deleted or restored. The only things this changes are the project root's tracked
 code (git checkout, which refuses to overwrite untracked or modified files; no branch is moved), releases\, the
-release selection (through dashboard_supervisor.py), the watcher's restart marker and this folder; and, only in a
-rollback after the supervisor refused the new release, it restarts the dashboard process so it reloads the restored
-code.
+release selection (through dashboard_supervisor.py), the watcher's restart marker and this folder. No process is
+stopped from here: the dashboard runs in the supervisor's own logon session, which a normal account cannot touch, so
+every dashboard restart, including the one a rollback needs after the supervisor refused the new release while the new
+resume_bot was on disk, goes through the supervisor's control file (see restart_dashboard).
 """
 import hashlib
 import http.client
@@ -66,10 +69,39 @@ class Failed(Exception):
 
 
 class Before:
-    """What ran before the cutover, and so what a rollback returns to."""
+    """What ran before the cutover, and so what a rollback returns to. ``watcher`` is the watcher process's start time
+    (its heartbeat's ``started``): a different one later means the watcher restarted."""
 
-    def __init__(self, head, release, code, branch=''):
-        self.head, self.release, self.code, self.branch = head, release, code, branch
+    def __init__(self, head, release, code, branch='', watcher=None):
+        self.head, self.release, self.code, self.branch, self.watcher = head, release, code, branch, watcher
+
+
+# Every history\<log>.json record has these fields (None when they do not apply):
+#   sha, pr, staged_at             from stage.py
+#   started_at, finished_at        this run (an interrupted record keeps the interrupted run's started_at)
+#   duration_seconds               finished_at - started_at (None when rejected or interrupted)
+#   status                         deployed | already_deployed | failed_before_cutover | rolled_back |
+#                                  rollback_incomplete | interrupted | rejected
+#   result, log                    the log's RESULT text and the log file
+#   release                        the release that runs after this run: live-<short sha>, or the running release
+#                                  kept as it is when the commit changes neither dashboard\ nor resume_bot\
+#   previous_release/_commit       what ran before the cutover (what a rollback returns to)
+#   failure                        why the run failed, as logged
+#   rollback                       {to_release, to_commit, restarted_as, error}: error None when the rollback completed;
+#                                  restarted_as the alias the dashboard was restarted under (see restart_dashboard)
+#   dashboard_restarted            the supervisor was asked to switch the dashboard process (False: it kept running)
+#   watcher_restarted              the watcher process is not the one that ran before (False: it kept running)
+#   interrupted_log                the log of the run an interrupted record reports
+HISTORY_FIELDS = ('sha', 'pr', 'staged_at', 'started_at', 'finished_at', 'duration_seconds', 'status', 'result', 'log',
+                  'release', 'previous_release', 'previous_commit', 'failure', 'rollback', 'dashboard_restarted',
+                  'watcher_restarted', 'interrupted_log')
+RESTART_SUFFIX = '.restart'  # releases\<release>.restart: the same files under a second name (see restart_dashboard)
+SUPERVISOR_HELP = ('if the supervisor is stopped or hung, an administrator restarts the "ResumeOps Dashboard" task '
+                   '(elevated PowerShell: Install-ResumeOpsBoot.ps1 -Start)')
+
+
+def describe(error):
+    return str(error) if isinstance(error, Failed) else f'{type(error).__name__}: {error}'
 
 
 def read_json(path):
@@ -145,6 +177,10 @@ class Pipeline:
         self.project_python = self.project / '.venv' / 'Scripts' / 'python.exe'
         self.cut = False  # set before the first change to production
         self.selected = False  # set before the new release is selected
+        # For the history record: see record().
+        self.status = self.release = self.failure = self.before = self.rolled_back = None
+        self.dashboard_restarted = False
+        self.bot_changed = False  # some resume_bot file differs between the running commit and this one
 
     # ---- the pipeline -------------------------------------------------------------------------------------------
 
@@ -152,30 +188,58 @@ class Pipeline:
         """Deploy ``sha``; returns the RESULT text."""
         name = 'live-' + sha[:7]
         self.say(f'Deploying {sha} (pull request #{pr}) as {name}')
+        self.release = name
         before = None
         try:
             before = self.preflight(sha, pr, name)
             if before is None:
+                self.status = 'already_deployed'
                 return 'already deployed'
+            self.before = before
             self.wait_for_ci(sha)
             self.backup()
-            source = self.build(sha, name)
+            source = self.export(sha)
+            self.bot_changed = self.changed(before.head, sha, 'resume_bot')
+            name = self.build(sha, name, source, before, self.bot_changed)
+            self.release = name
             self.verify(name, source)
             code = code_fingerprint(source / 'resume_bot')
-            self.cutover(sha, name, before, code)
+            self.cutover(sha, name, before, code, self.bot_changed)
             self.smoke(name, code)
             self.acceptance(sha)
         except Exception as error:  # noqa: BLE001 - every failure is reported, and after the cutover rolled back
             self.report(error)
+            self.failure = describe(error)
             if not self.cut:
+                self.status = 'failed_before_cutover'
                 return 'failed before cutover; production unchanged'
+            self.rolled_back = {'to_release': before.release, 'to_commit': before.head, 'restarted_as': None,
+                                'error': None}
             try:
-                self.rollback(name, before)
+                self.rollback(before)
             except Exception as again:  # noqa: BLE001
                 self.report(again)
+                self.rolled_back['error'] = describe(again)
+                self.status = 'rollback_incomplete'
                 return 'FAILED and the rollback is incomplete: operator action needed (see this log)'
-            return f'rolled back to {before.release}'
+            self.status = 'rolled_back'
+            alias = self.rolled_back['restarted_as']
+            return f'rolled back to {before.release}' + (f' (its files run as {alias})' if alias else '')
+        self.status = 'deployed'
         return 'deployed'
+
+    def record(self):
+        """This run's part of its history record (HISTORY_FIELDS)."""
+        watcher = None
+        if self.before and self.before.watcher is not None:
+            try:  # observed, not assumed: is the watcher still the process that ran before?
+                watcher = float(self.watcher_health().get('started') or 0) != self.before.watcher
+            except (OSError, ValueError):
+                pass
+        return {'status': self.status, 'release': self.release, 'failure': self.failure,
+                'previous_release': self.before.release if self.before else None,
+                'previous_commit': self.before.head if self.before else None, 'rollback': self.rolled_back,
+                'dashboard_restarted': self.dashboard_restarted, 'watcher_restarted': watcher}
 
     def preflight(self, sha, pr, name):
         state = self.release_state()
@@ -209,11 +273,12 @@ class Pipeline:
             if result.returncode:
                 raise Failed(f'{python} does not satisfy the commit\'s requirements.txt: {tail(result)}')
         code = code_fingerprint(self.project / 'resume_bot')
-        if self.fresh_health().get('code') != code:
+        health = self.fresh_health()
+        if health.get('code') != code:
             raise Failed('The watcher does not run the project root\'s resume_bot code; let it restart first')
         self.say(f'Preflight passed: #{pr} merged as {sha[:7]} on origin/main; the project root moves forward '
                  f'from {head[:7]}; supervisor and Python packages match; the watcher is online')
-        return Before(head, state['active'], code, branch)
+        return Before(head, state['active'], code, branch, float(health.get('started') or 0))
 
     def wait_for_ci(self, sha):
         deadline = self.now() + self.ci_timeout
@@ -309,29 +374,49 @@ class Pipeline:
         self.say(f'Backup {snapshot} verified: read back with the repository key, {files} files and {databases} '
                  'database copies')
 
-    def build(self, sha, name):
-        work = self.deploy / 'work' / sha[:7]
-        source = work / 'source'
+    def export(self, sha):
+        """The whole commit, as git archive writes it, in work\\<short sha>\\source."""
+        source = self.deploy / 'work' / sha[:7] / 'source'
         if source.exists():
             shutil.rmtree(source)
         source.mkdir(parents=True)
         archive = self.git('archive', '--format=tar', sha, binary=True)
         with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
             bundle.extractall(source, filter='data')
+        return source
+
+    def changed(self, old, new, path):
+        """True when ``path`` differs between two commits (every file, as git compares them)."""
+        result = self.command(['git', '-C', str(self.project), 'diff', '--quiet', old, new, '--', path])
+        if result.returncode not in (0, 1):
+            raise Failed(f'git diff failed: {tail(result)}')
+        return result.returncode == 1
+
+    def build(self, sha, name, source, before, bot_changed):
+        """The release to run: ``before.release`` itself when the commit changes neither its files nor resume_bot
+        (nothing that runs changes, so nothing restarts), else releases\\<name> built from the commit."""
         built = source / 'dashboard'
+        files = tree_files(built)
+        if not bot_changed and tree_files(self.releases / before.release) == files:
+            self.say(f'{sha[:7]} changes neither dashboard\\ nor resume_bot\\: {before.release} already has its exact '
+                     f'files ({len(files)}), so it keeps running and nothing restarts')
+            return before.release
         folder = self.releases / name
         if folder.exists():
-            if tree_files(folder) != tree_files(built):
+            if tree_files(folder) != files:
                 raise Failed(f'releases\\{name} already exists with different files; it was left untouched')
             self.say(f'releases\\{name} already exists with the same files; reusing it')
-            return source
+            return name
+        self.copy_release(built, name)
+        self.say(f'Built releases\\{name} from the commit\'s dashboard folder ({len(files)} files)')
+        return name
+
+    def copy_release(self, folder, name):
         partial = self.releases / f'.{name}.partial'  # not a valid release name, so it can never be selected
         if partial.exists():
             shutil.rmtree(partial)
-        shutil.copytree(built, partial)
-        os.replace(partial, folder)
-        self.say(f'Built releases\\{name} from the commit\'s dashboard folder ({len(tree_files(folder))} files)')
-        return source
+        shutil.copytree(folder, partial, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+        os.replace(partial, self.releases / name)
 
     def verify(self, name, source):
         # The release runs against the commit's resume_bot here, not the project root's (still the old code).
@@ -341,7 +426,7 @@ class Pipeline:
             raise Failed(f'{name} failed its preflight on port {VERIFY_PORT}: {tail(result)}')
         self.say(f'{name} passed the supervisor\'s health checks on port {VERIFY_PORT}')
 
-    def cutover(self, sha, name, before, code):
+    def cutover(self, sha, name, before, code, bot_changed):
         self.cut = True
         # Detached at the exact commit, as the laptop runs: no branch moves, and git refuses rather than overwrite an
         # untracked or modified file.
@@ -349,12 +434,14 @@ class Pipeline:
         if code_fingerprint(self.project / 'resume_bot') != code:
             raise Failed('The project root\'s resume_bot differs from the commit after the checkout')
         self.say(f'Cutover: project root checked out at {sha[:7]} (was {before.head[:7]})')
-        restart = code != before.code
-        marked = self.request_watcher_restart() if restart else None
+        # Any resume_bot file (roles.json too), not only its modules: the watcher reads them all.
+        marked = self.request_watcher_restart() if bot_changed else None
         if self.release_state().get('active') != name:
             self.selected = True  # from here on the dashboard may restart on the new code
             self.select(name)
-        if restart:
+        else:
+            self.say(f'{name} stays active; the dashboard keeps running')
+        if bot_changed:
             self.wait_for_watcher(code, marked)
         else:
             self.say('resume_bot is unchanged; the watcher keeps running')
@@ -425,7 +512,7 @@ class Pipeline:
                      f'{checks.get("pages")}-page PDF with every required fact, '
                      f'{(self.now() - started) / MINUTE:.1f} min)')
 
-    def rollback(self, name, before):
+    def rollback(self, before):
         self.say(f'Rolling back to {before.release} at {before.head[:7]}')
         # Code first: the previous release imports resume_bot from the project root when it starts.
         self.git('checkout', '--quiet', *([before.branch] if before.branch else ['--detach', before.head]))
@@ -443,16 +530,21 @@ class Pipeline:
             state = self.release_state()
         if state.get('active') != before.release:
             self.select(before.release)
+            self.say(f'Release {before.release} is active')
+        elif self.selected and self.bot_changed:
+            # The supervisor refused the new release (or gave up on it) and started the previous one again while the
+            # new resume_bot was on disk, so that process may hold the new code: restart it on the code just restored.
+            self.rolled_back['restarted_as'] = self.restart_dashboard(state['active'])
         elif self.selected:
-            # The supervisor refused the new release and restarted the previous one while the new resume_bot was on
-            # disk, so that process may hold the new code: restart it on the code just restored.
-            self.restart_dashboard()
-        self.say(f'Release {before.release} is active')
+            self.say(f'Release {before.release} is active again (it restarted on the same resume_bot)')
+        else:
+            self.say(f'Release {before.release} is active; it never stopped')
         marker = self.project / RESTART_MARKER
         health = self.fresh_health()
-        if health.get('code') == before.code:
-            marker.unlink(missing_ok=True)  # it never left the previous code: no restart is needed any more
-            self.say('The watcher runs the previous code')
+        if (health.get('code') == before.code and float(health.get('started') or 0) == before.watcher
+                and not health.get('restarting')):
+            marker.unlink(missing_ok=True)  # the watcher never restarted: it still runs the previous code
+            self.say('The watcher never restarted: it still runs the previous code')
         else:
             self.wait_for_watcher(before.code, self.request_watcher_restart())
         result = self.supervisor('check', timeout=2 * MINUTE)
@@ -463,6 +555,7 @@ class Pipeline:
     # ---- steps shared by the cutover and the rollback ----------------------------------------------------------------
 
     def select(self, name):
+        self.dashboard_restarted = True  # the supervisor stops the running dashboard as soon as it sees the request
         result = self.supervisor('select', name, timeout=MINUTE)
         if result.returncode:
             raise Failed(f'dashboard_supervisor.py select {name} failed: {tail(result)}')
@@ -476,21 +569,26 @@ class Pipeline:
                     return
                 raise Failed(f'The supervisor could not start {name} and kept {state.get("active")}')
             if self.now() >= deadline:
-                raise Failed(f'The supervisor did not promote {name} within {self.promote_timeout // MINUTE} minutes')
+                raise Failed(f'The supervisor did not promote {name} within {self.promote_timeout // MINUTE} minutes; '
+                             + SUPERVISOR_HELP)
 
-    def restart_dashboard(self):
-        result = self.stop_dashboard()
-        if result.returncode:
-            raise Failed(f'Could not restart the dashboard on port 8765: {tail(result)}')
-        self.say('Stopped the dashboard process; the supervisor restarts it')
-        deadline = self.now() + self.promote_timeout
-        while True:
-            self.sleep(10)
-            if not self.supervisor('check', timeout=2 * MINUTE).returncode:
-                self.say('The dashboard restarted and passed its health checks')
-                return
-            if self.now() >= deadline:
-                raise Failed(f'The dashboard did not come back within {self.promote_timeout // MINUTE} minutes')
+    def restart_dashboard(self, release):
+        """Restart the dashboard on ``release``'s files through the supervisor's own control file: select the same
+        files under a second name, <release>.restart (or <release> again from <release>.restart), and the supervisor
+        stops its child and starts that one after its health checks, keeping the old one if it fails. Nothing is
+        stopped from here: the dashboard runs in the supervisor's S4U logon session, which this account cannot
+        touch, and no administrator rights are needed. Returns the name now active."""
+        alias = release[:-len(RESTART_SUFFIX)] if release.endswith(RESTART_SUFFIX) else release + RESTART_SUFFIX
+        files = tree_files(self.releases / release)
+        if (self.releases / alias).exists():
+            if tree_files(self.releases / alias) != files:
+                raise Failed(f'releases\\{alias} exists with files other than {release}\'s, so the dashboard was not '
+                             f'restarted on the restored code; ' + SUPERVISOR_HELP)
+        else:
+            self.copy_release(self.releases / release, alias)
+        self.say(f'Restarting the dashboard on the restored code: selecting {alias}, a copy of {release}')
+        self.select(alias)
+        return alias
 
     def request_watcher_restart(self):
         marked = self.now()
@@ -500,6 +598,7 @@ class Pipeline:
         return marked
 
     def wait_for_watcher(self, code, since):
+        """Until a watcher process started after ``since`` runs ``code``."""
         deadline = self.now() + self.watcher_timeout
         note = self.now() + 5 * MINUTE
         while True:
@@ -508,8 +607,8 @@ class Pipeline:
                 health = self.watcher_health()
             except (OSError, ValueError):  # being rewritten
                 health = {}
-            if (health.get('code') == code and float(health.get('last_scan') or 0) > since
-                    and not health.get('restarting')):
+            if (health.get('code') == code and float(health.get('started') or 0) > since
+                    and float(health.get('last_scan') or 0) > since and not health.get('restarting')):
                 self.say(f'The watcher restarted on that code (process {health.get("pid")})')
                 return
             if self.now() >= deadline:
@@ -597,12 +696,6 @@ class Pipeline:
         with urlopen(request, timeout=30) as response:
             return json.load(response)
 
-    def stop_dashboard(self):
-        """Stop the one process listening on the dashboard port, after checking that it is resume_dashboard.py; the
-        supervisor sees it exit and starts the selected release again."""
-        return self.command(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', STOP_DASHBOARD],
-                            timeout=MINUTE)
-
     def start_backup(self):
         return self.command(['schtasks.exe', '/Run', '/TN', BACKUP_TASK], timeout=MINUTE)
 
@@ -660,26 +753,6 @@ sys.exit(1 if problems else 0)
 '''
 
 
-# Install-ResumeOpsBoot.ps1's identity check before it stops the origin process. The dashboard runs in the supervisor's
-# own (S4U) logon session, whose command lines a normal account cannot read: then it is identified as the one
-# python.exe listening on 127.0.0.1:8765, the port the supervisor binds only after checking it is free.
-STOP_DASHBOARD = '''
-$ErrorActionPreference = 'Stop'
-$listeners = @(Get-NetTCPConnection -State Listen -LocalPort 8765 -ErrorAction SilentlyContinue)
-$ids = @($listeners | Select-Object -ExpandProperty OwningProcess -Unique)
-if ($ids.Count -ne 1) { Write-Output "Expected one listener on port 8765, found $($ids.Count)."; exit 2 }
-if (@($listeners | Where-Object { $_.LocalAddress -ne '127.0.0.1' }).Count) {
-    Write-Output 'Port 8765 is not a loopback listener; nothing was stopped.'; exit 3
-}
-$process = Get-CimInstance Win32_Process -Filter "ProcessId=$($ids[0])"
-if ($process.Name -ne 'python.exe' -or ($process.CommandLine -and $process.CommandLine -notlike '*resume_dashboard.py*')) {
-    Write-Output 'Unexpected process on port 8765; nothing was stopped.'; exit 3
-}
-try { Stop-Process -Id $ids[0] -Force }
-catch { Write-Output "Could not stop the dashboard ($($_.Exception.Message)): restart the 'ResumeOps Dashboard' task."; exit 4 }
-'''
-
-
 @contextmanager
 def exclusive(path):
     """Yields True while this process holds the deploy lock, False if another run holds it."""
@@ -716,32 +789,44 @@ def process_stage(deploy, path, pipeline=Pipeline):
         stage, sha = {'file': Path(path).name}, None
     log = deploy / 'logs' / f'{sha[:7] if sha else "invalid"}-{stamp}.log'
 
-    def finish(result):
+    def finish(result, details, started=None):
+        """Append the RESULT line and write history\\<log>.json (see HISTORY_FIELDS)."""
+        finished = datetime.now()
         with open(log, 'a', encoding='utf-8') as stream:
-            stream.write(f'{datetime.now().isoformat(timespec="seconds")} RESULT: {result}\n')
-        write_json(deploy / 'history' / f'{log.stem}.json',
-                   {**stage, 'log': log.name, 'result': result,
-                    'finished_at': datetime.now().isoformat(timespec='seconds')})
+            stream.write(f'{finished.isoformat(timespec="seconds")} RESULT: {result}\n')
+        record = {field: None for field in HISTORY_FIELDS}
+        record.update(stage, **details, result=result, log=log.name,
+                      finished_at=finished.isoformat(timespec='seconds'),
+                      duration_seconds=round((finished - started).total_seconds()) if started else None)
+        write_json(deploy / 'history' / f'{log.stem}.json', record)
         Path(path).unlink(missing_ok=True)
         return result
 
     if sha is None:
-        return finish(f'rejected: {Path(path).name} is not a valid stage record (run stage.py)')
+        return finish(f'rejected: {Path(path).name} is not a valid stage record (run stage.py)',
+                      {'status': 'rejected'})
     if stage.get('started_at'):
         with open(log, 'a', encoding='utf-8') as stream:
             stream.write(f'{datetime.now().isoformat(timespec="seconds")} The run that started at '
                          f'{stage["started_at"]} ({stage.get("log")}) never finished: the laptop restarted or the run '
                          'was stopped. It is not resumed automatically. Check release-state.json, the project root '
                          'and the watcher, then stage the release again.\n')
-        return finish('interrupted: operator must check production, then stage again')
-    write_json(path, {**stage, 'started_at': datetime.now().isoformat(timespec='seconds'), 'log': log.name})
+        # started_at stays the interrupted run's; its log is named in interrupted_log. No duration: it never ended.
+        return finish('interrupted: operator must check production, then stage again',
+                      {'status': 'interrupted', 'interrupted_log': stage.get('log')})
+    started = datetime.now()
+    stage = {**stage, 'started_at': started.isoformat(timespec='seconds'), 'log': log.name}
+    write_json(path, stage)  # an interrupted run is recognised by this on the next run
     try:
-        result = pipeline(deploy, log).run(sha, pr)
-    except Exception:  # noqa: BLE001 - e.g. an unreadable dashboard-config.json, before anything changed
+        runner = pipeline(deploy, log)
+        result = runner.run(sha, pr)
+        details = runner.record()
+    except Exception as error:  # noqa: BLE001 - e.g. an unreadable dashboard-config.json, before anything changed
         with open(log, 'a', encoding='utf-8') as stream:
             stream.write('ERROR: ' + traceback.format_exc())
         result = 'failed before cutover; production unchanged'
-    return finish(result)
+        details = {'status': 'failed_before_cutover', 'failure': describe(error)}
+    return finish(result, details, started)
 
 
 def main(deploy=HERE):
