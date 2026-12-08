@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
+from threading import RLock
 import time
 
 _active = ContextVar('resume_execution', default=None)
@@ -24,6 +25,7 @@ class Execution:
         self.clock = clock
         self.monotonic = monotonic
         self.tick = None
+        self.publish_lock = RLock()
 
     @property
     def current(self):
@@ -32,13 +34,15 @@ class Execution:
         return None
 
     def publish(self):
-        if self.save:
-            self.save(deepcopy(self.events))
+        with self.publish_lock:
+            if self.save:
+                self.save(deepcopy(self.events))
 
     def finish(self, status='completed', reason=None, *, publish=True):
         row = self.current
         if row is None:
             return
+        row.pop('ai_request', None)
         row['status'] = status
         if status == 'interrupted':
             row['interruption_detected'] = self.clock()

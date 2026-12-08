@@ -292,6 +292,52 @@ class DashboardLayoutTests(unittest.TestCase):
         finally:
             page.close()
 
+    def test_live_gpu_reading_and_inference_are_distinct_and_survive_refresh(self):
+        from playwright.sync_api import expect
+
+        job = fake_jobs(2)[1]
+        now = time.time()
+        model = {'requests': 1, 'placement': {'model': 'fixture-model', 'gpu_percent': 71, 'sampled_at': now},
+                 'gpu_samples': [{'index': 0, 'utilization': 87, 'memory_mib': 5512, 'capacity_mib': 8188}],
+                 'gpu_sampled_at': now}
+        request = {'model': 'fixture-model', 'started': now - 3, 'checked': now,
+                   'state': 'gpu', 'device_available': True}
+        draft = {'key': 'draft', 'status': 'processing', 'started': now - 3, 'ai_requests': 1,
+                 'last_model': 'fixture-model', 'ai_request': request, 'models': {'fixture-model': model}}
+        job.update(stage='AI resume generation', execution=[draft])
+        page = self.open(jobs=[job], viewport={'width': 390, 'height': 844})
+        try:
+            flow = page.locator('.auto-execution')
+            flow.locator(':scope > summary').click()
+            strip = flow.locator('.auto-flow-strip')
+            expect(strip).to_contain_text('GPU processing')
+            expect(strip).to_contain_text('71% of model in VRAM')
+            expect(strip).to_contain_text('87% utilization')
+            expect(strip).to_contain_text('5512/8188 MiB VRAM')
+            expect(strip).to_contain_text('Measured inference · Pending final Ollama counters')
+            clock = strip.locator('span[data-since]')
+            expect(clock).to_have_text(re.compile(r'^00:0[3-9]$'))
+            first = clock.inner_text()
+            expect(clock).not_to_have_text(first)
+            for state, label in (('loading', 'Model loading'), ('unavailable', 'Telemetry unavailable'),
+                                 ('cpu', 'CPU processing')):
+                request.update(state=state, checked=time.time(), device_available=False)
+                if state == 'cpu':
+                    model['placement'].update(gpu_percent=0, sampled_at=time.time())
+                expect(strip).to_contain_text(label)
+                expect(strip).to_contain_text('Last reading:')
+                expect(strip).to_contain_text('IST')
+            draft.pop('ai_request')
+            draft.update(status='completed', ended=time.time())
+            model['inference_seconds'] = 2.42
+            expect(strip).to_contain_text('Idle')
+            expect(strip).to_contain_text('Measured inference · 2.4 s')
+            expect(strip).to_contain_text('Last offload: 0%')
+            expect(clock).to_have_count(0)
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        finally:
+            page.close()
+
     def test_three_dot_menu_holds_the_other_actions_and_opens_and_closes(self):
         from playwright.sync_api import expect
         page = self.open(viewport={'width': 1440, 'height': 900})
