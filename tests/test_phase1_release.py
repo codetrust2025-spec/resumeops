@@ -178,9 +178,11 @@ class SupervisorHealthTests(unittest.TestCase):
         return server.server_port
 
     def test_both_homepage_modes_pass(self):
+        # A configuration that turns the automated homepage off (tests/test_production_homepage.py covers it).
         for ai_first in (False, True):
             with self.subTest(ai_first=ai_first):
-                dashboard_supervisor.health(self.serve(ai_first), {'web_url': 'https://resumeops.tech'})
+                dashboard_supervisor.health(self.serve(ai_first), {'web_url': 'https://resumeops.tech',
+                                                                   'automation_first': False})
 
     def test_classic_homepage_with_broken_ai_builder_fails(self):
         port = self.serve(False)
@@ -192,7 +194,7 @@ class SupervisorHealthTests(unittest.TestCase):
 
         with patch.object(dashboard_supervisor, 'fetch', side_effect=broken):
             with self.assertRaisesRegex(RuntimeError, '/ai-builder'):
-                dashboard_supervisor.health(port, {'web_url': 'https://resumeops.tech'})
+                dashboard_supervisor.health(port, {'web_url': 'https://resumeops.tech', 'automation_first': False})
 
     def test_ai_first_is_opt_in_through_an_environment_variable_old_releases_ignore(self):
         captured = []

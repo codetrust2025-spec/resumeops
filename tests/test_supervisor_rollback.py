@@ -33,7 +33,7 @@ def run_service(state, starts, sleeps, matches=True):
     writes = []
     slept = []
 
-    def listen(name, port, config, output):
+    def listen(name, port, config, output, port_wait=0):
         outcome = next(outcomes, None)
         if isinstance(outcome, Exception):
             raise outcome
