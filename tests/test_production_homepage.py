@@ -38,9 +38,11 @@ RESET_CONFIG = {'project_root': str(ROOT), 'tool_paths': [], 'model': 'qwen2.5:7
 
 
 def production_config(**changes):
-    """The template with its three placeholders filled in, as dashboard-config.json is on the laptop."""
+    """The template with its three placeholders filled in, as dashboard-config.json is on the laptop. The project root
+    is this checkout: spawn() refuses one without resume_bot, and the laptop's path does not exist on the CI runner."""
     config = json.loads(TEMPLATE.read_text(encoding='utf-8'))
-    config.update(team='example-team', audience='0123456789abcdef' * 4, operator_accounts=[OPERATOR])
+    config.update(project_root=str(ROOT), team='example-team', audience='0123456789abcdef' * 4,
+                  operator_accounts=[OPERATOR])
     config.update(changes)
     return config
 
