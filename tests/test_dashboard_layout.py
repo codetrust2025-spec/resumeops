@@ -205,7 +205,7 @@ class DashboardLayoutTests(unittest.TestCase):
                 # Every control of a complete card stays inside the card: nothing overlaps or spills sideways.
                 row = page.locator('#auto-job-list > li[data-status="complete"]').first
                 outside = row.evaluate('''li => { const card = li.getBoundingClientRect();
-                    return [...li.querySelectorAll('.auto-main > *:not(.auto-menu), .auto-actions > *')].filter(el => {
+                    return [...li.querySelectorAll('.auto-main > *, .auto-actions > :is(a, button)')].filter(el => {
                         const box = el.getBoundingClientRect();
                         return box.left < card.left - 0.5 || box.right > card.right + 0.5; }).length; }''')
                 self.assertEqual(outside, 0)
@@ -226,6 +226,71 @@ class DashboardLayoutTests(unittest.TestCase):
                 self.assertAlmostEqual(box['x'] + box['width'], kebab['x'] + kebab['width'], delta=1.5)
                 self.assertTrue(abs(box['y'] - (kebab['y'] + kebab['height'])) < 12 or box['y'] + box['height'] < kebab['y'] + 1)
                 page.close()
+
+    def test_resume_cards_keep_the_identity_and_actions_visible_at_wrap_widths(self):
+        from playwright.sync_api import expect
+
+        jobs = [job for job in fake_jobs(4) if job['status'] != 'blocked']
+        for job in jobs:
+            job.update(candidate='Samantha Elizabeth Robertson-Washington',
+                       role='Senior Enterprise Application and Platform Engineering Specialist')
+            submitted = {'key': 'submission', 'status': 'completed', 'started': job['created'],
+                         'ended': job['created'] + 1, 'seconds': 1, 'ai_requests': 0}
+            status = job['status']
+            current = {'key': 'confirmation' if status == 'needs_input' else 'draft',
+                       'status': 'awaiting_confirmation' if status == 'needs_input' else 'processing',
+                       'started': job['created'] + 1, 'ai_requests': 0}
+            if status == 'complete':
+                job['ats']['standards'] = {'applicable': 6, 'met': 5, 'verified': False}
+                current.update(key='delivery', status='completed', ended=job['created'] + 2, seconds=1)
+            job['execution'] = [submitted, current]
+
+        page = self.open(jobs=jobs, viewport={'width': 1366, 'height': 768})
+        try:
+            # These widths include the CSS viewports reached by browser zoom changes on desktop.
+            for width, height in ((1366, 768), (1518, 854), (1920, 1080), (2560, 1440), (768, 1024), (390, 844)):
+                with self.subTest(width=width):
+                    page.set_viewport_size({'width': width, 'height': height})
+                    cards = page.locator('#auto-job-list > li')
+                    expect(cards).to_have_count(3)
+                    self.assertEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+                    for card in cards.all():
+                        status = card.get_attribute('data-status')
+                        geometry = card.evaluate('''card => {
+                            const rect = node => node.getBoundingClientRect();
+                            const outer = rect(card), head = rect(card.querySelector('.auto-main'));
+                            const meta = card.querySelector('.auto-meta');
+                            const identity = rect(meta);
+                            const targets = [...card.querySelectorAll('.auto-main a, .auto-main button')]
+                                .filter(control => rect(control).width > 0);
+                            const clipped = [...meta.querySelectorAll('.auto-name,.auto-role,time')].some(node => {
+                                const range = document.createRange();
+                                range.selectNodeContents(node);
+                                const bounds = rect(node);
+                                return Array.from(range.getClientRects()).some(line =>
+                                    line.left < bounds.left - 1 || line.right > bounds.right + 1);
+                            });
+                            return {clipped, metadataWidth: identity.width,
+                                    actionsOutside: targets.some(control =>
+                                        rect(control).left < outer.left - 1 || rect(control).right > outer.right + 1),
+                                    actionsBelow: targets.every(control => rect(control).top >= identity.bottom - 1),
+                                    timelineGap: rect(card.querySelector('.auto-execution')).top - head.bottom,
+                                    hasCardScroll: card.scrollWidth > card.clientWidth + 1};
+                        }''')
+                        self.assertFalse(geometry['clipped'], (status, geometry))
+                        self.assertFalse(geometry['actionsOutside'], (status, geometry))
+                        self.assertFalse(geometry['hasCardScroll'], (status, geometry))
+                        self.assertGreaterEqual(geometry['metadataWidth'], 150)
+                        self.assertLessEqual(geometry['timelineGap'], 68)
+                        if status == 'complete':
+                            self.assertLessEqual(geometry['timelineGap'], 16)
+                            if width in (1366, 768, 390):
+                                self.assertTrue(geometry['actionsBelow'], (width, geometry))
+                            expect(card.get_by_text('ATS 63', exact=True)).to_be_visible()
+                        expect(card.locator('.auto-milestones > li')).to_have_count(6)
+                        expect(card.locator('.auto-execution-advanced')).not_to_have_attribute('open', '')
+        finally:
+            page.close()
 
     def test_three_dot_menu_holds_the_other_actions_and_opens_and_closes(self):
         from playwright.sync_api import expect
