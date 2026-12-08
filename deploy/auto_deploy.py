@@ -6,8 +6,9 @@ it, logs every step to logs\<short sha>-<time>.log and ends that log with one RE
 
   1. Preflight (changes nothing): the commit is the squash merge of the named pull request and is on origin/main;
      the project root has no edits to tracked files and its commit is an ancestor of this one; the live
-     dashboard_supervisor.py and both Python environments already match the commit; the watcher is online and runs
-     the project root's resume_bot.
+     dashboard_supervisor.py and both Python environments already match the commit; dashboard-config.json has every
+     required setting (`dashboard_supervisor.py config`: operator accounts, the automated homepage) and the running
+     supervisor started with it; the watcher is online and runs the project root's resume_bot.
   2. CI: waits for the six GitHub checks on that exact commit. Any failure stops here.
   3. Backup: runs the "ResumeOps Data Backup" task and reads the new snapshot back with the repository key.
   4. Release: exports the commit, builds releases\live-<short sha> from its dashboard\ folder and verifies it on port
@@ -267,6 +268,11 @@ class Pipeline:
         if self.git('show', f'{sha}:dashboard_supervisor.py', strip=False).replace('\r\n', '\n') != live:
             raise Failed('dashboard_supervisor.py changes in this commit: copy it to the dashboard folder and run '
                          'Install-ResumeOpsBoot.ps1 -Start as administrator first, then stage again')
+        # Every required setting (operator_accounts, the automated homepage...) and a supervisor that runs with the
+        # file as it is now. The 3 Dec 2026 reset left a dashboard-config.json without them, and every deploy passed.
+        result = self.supervisor('config', timeout=MINUTE)
+        if result.returncode:
+            raise Failed(f'The production configuration is incomplete or not in use: {tail(result)}')
         requirements = self.git('show', f'{sha}:requirements.txt', strip=False)
         for python in (self.dashboard_python, self.project_python):
             result = self.requirements_check(python, requirements)
@@ -450,7 +456,8 @@ class Pipeline:
         result = self.supervisor('check', timeout=2 * MINUTE)
         if result.returncode:
             raise Failed(f'Smoke local_dashboard failed: {tail(result)}')
-        self.say('Smoke local_dashboard: PASS (pages, assets, status API and the origin JWT gate on port 8765)')
+        self.say('Smoke local_dashboard: PASS (the automated dashboard at /, pages, assets, status API, the origin JWT '
+                 'gate and the configuration in use on port 8765)')
         state = self.release_state()
         if state.get('active') != name or state.get('pending'):
             raise Failed(f'Smoke release_state failed: {state}')
