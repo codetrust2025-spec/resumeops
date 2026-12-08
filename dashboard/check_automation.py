@@ -265,6 +265,7 @@ def check():
                     assert accepted.value.status == 202, accepted.value.text()
                     # SQL and JavaScript are none of Full Stack Developer's own stack: the role's skills are confirmed
                     # once (here the fake model suggests nothing, so the candidate's own skills are kept as listed).
+                    page.locator('#auto-job-list').get_by_role('button', name='Needs your input', exact=True).click()
                     skills = page.get_by_label(re.compile(r'^Skills for Full Stack Developer'))
                     expect(skills).to_have_value('SQL, JavaScript')
                     # A ticked Udemy course asks for its title exactly as on the certificate (titles change with
@@ -377,12 +378,17 @@ def check():
                     expect(card.get_by_text(long_name, exact=True)).to_be_visible()
                     card.get_by_text('Live Execution Flow').click()
                     expect(card.locator('.auto-execution')).to_have_attribute('open', '')
+                    expect(card.locator('.auto-milestones > li')).to_have_count(6)
+                    expect(card.locator('.auto-milestones > li').last).to_have_attribute('data-state', 'completed')
+                    expect(card.get_by_text('ATS validation', exact=True)).to_be_hidden()
+                    card.get_by_text('Advanced Details', exact=True).click()
                     expect(card.get_by_text('ATS validation', exact=True)).to_be_visible()
                     expect(card.get_by_text('IST', exact=False).first).to_be_visible()
                     card_job['execution'] = [dict(event) for event in timeline]
                     card_job['execution'][-1]['reason'] = 'Refreshed verification fixture'
                     expect(card.get_by_text('Refreshed verification fixture', exact=True)).to_be_visible()
                     expect(card.locator('.auto-execution')).to_have_attribute('open', '')
+                    expect(card.locator('.auto-execution-advanced')).to_have_attribute('open', '')
                     for width in (390, 768, 1280):
                         view.set_viewport_size({'width': width, 'height': 840})
                         assert view.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
@@ -393,6 +399,38 @@ def check():
                                 .map(el => [el.className, Math.round(el.getBoundingClientRect().right - right)]);
                             }'''))
                         assert card.locator('.auto-name').evaluate('node => node.scrollWidth <= node.clientWidth + 1'), width
+                    # Current job state supersedes outdated processing on a review or retry.
+                    first = timeline[0]['started']
+                    running = {'key': 'files', 'status': 'processing', 'started': first + .1}
+                    card_job.update(status='needs_input', stage='Needs your input', percent=20, execution=[
+                        timeline[0], running, {'key': 'confirmation', 'status': 'awaiting_confirmation',
+                                               'started': first + .2}],
+                        questions=[{'id': 'source_text', 'field': 'source_text', 'label': 'Confirm the missing fact'}])
+                    milestones = card.locator('.auto-milestones > li')
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'awaiting_confirmation')
+                    expect(card.locator('.auto-milestone[data-state=processing]')).to_have_count(0)
+                    expect(card.get_by_label('Confirm the missing fact')).to_be_hidden()
+                    card.get_by_role('button', name='Review and confirm').click()
+                    expect(card.get_by_label('Confirm the missing fact')).to_be_focused()
+                    card.get_by_text('Live Execution Flow', exact=True).click()
+                    card.get_by_role('button', name='Needs your input', exact=True).click()
+                    expect(card.get_by_label('Confirm the missing fact')).to_be_focused()
+                    card_job.update(status='retrying', stage='Reading candidate evidence', error='Temporary service failure',
+                                    execution=[timeline[0], {**running, 'status': 'retrying'}])
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'retrying')
+                    expect(card.locator('.auto-execution')).not_to_have_attribute('open', '')
+                    card.get_by_text('Live Execution Flow', exact=True).click()
+                    expect(card.locator('.auto-flow-next')).to_contain_text('Temporary service failure')
+                    card_job.update(status='blocked', execution=[timeline[0], {**running, 'status': 'failed'}])
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'failed')
+                    card_job.update(status='processing', execution=[
+                        timeline[0], {'key': 'draft', 'status': 'completed', 'started': first + .1,
+                                      'ended': first + .2, 'seconds': .1},
+                        {**running, 'started': first + .3}])
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'processing')
+                    expect(milestones.nth(2)).to_have_attribute('data-state', 'pending')
+                    card_job.update(status='complete', execution=None)
+                    expect(card.get_by_text('Execution metrics unavailable for this resume.')).to_be_visible()
                     browser.close()
             finally:
                 server.shutdown()

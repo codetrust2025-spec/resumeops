@@ -1149,29 +1149,180 @@ function executionMetric(list, label, value, since) {
 
 function refreshExecutionClocks() {
   for (const clock of byId('auto-job-list').querySelectorAll('details[open] [data-since]')) {
-    clock.textContent = duration(Math.max(0, Date.now() / 1000 - Number(clock.dataset.since)));
+    const format = clock.closest('.auto-flow-strip') ? clockDuration : duration;
+    clock.textContent = format(Math.max(0, Date.now() / 1000 - Number(clock.dataset.since)));
   }
 }
 
-function executionFlow(job, open) {
+const milestones = [
+  ['Submission', ['submission']],
+  ['Extraction', ['files', 'facts', 'certifications']],
+  ['AI Drafting', ['role', 'draft', 'ranking', 'summary', 'experience', 'projects', 'skills', 'education', 'objective']],
+  ['Verification', ['ai_verify', 'handoff', 'packet', 'build_claims', 'ats', 'verify_cached']],
+  ['PDF / Overleaf', ['latex', 'pdf', 'ats_standards', 'publish', 'overleaf', 'remote_verify']],
+  ['Final Output', ['verify', 'delivery']]
+];
+const milestoneLabels = {
+  completed: 'Completed', processing: 'In progress', pending: 'Pending', skipped: 'Skipped',
+  awaiting_confirmation: 'Needs confirmation', retrying: 'Retrying', failed: 'Failed',
+  interrupted: 'Interrupted', unknown: 'Unavailable'
+};
+
+function milestoneTrace(rows) {
+  let previousGroup = 0;
+  return rows.map(row => {
+    const known = milestones.findIndex(([, keys]) => keys.includes(row.key));
+    // Review can pause extraction or drafting. Keep it at the work that asked for input.
+    const group = row.key === 'confirmation' ? Math.max(1, Math.min(previousGroup, 2)) : known;
+    if (group !== -1 && row.status !== 'skipped') previousGroup = group;
+    return {row, group};
+  });
+}
+
+function milestoneState(trace, index, latest, status) {
+  // A retry can restart earlier work. Subsequent milestones must await the new attempt.
+  if (status !== 'complete' && latest && index > latest.group) return 'pending';
+  const records = trace.filter(entry => entry.group === index).map(entry => entry.row);
+  const worked = records.filter(row => row.status !== 'skipped');
+  if (latest?.group === index) {
+    if (status === 'needs_input') return 'awaiting_confirmation';
+    if (status === 'retrying') return 'retrying';
+    const state = latest.row.status;
+    if (state === 'processing' && status === 'processing') return state;
+    if (state === 'failed' || state === 'interrupted') return state;
+    if (['needs_input', 'awaiting_confirmation', 'retrying'].includes(state) && status !== 'complete') return 'pending';
+  }
+  if (worked.some(row => row.status === 'completed')) return 'completed';
+  if (records.length && !worked.length) return 'skipped';
+  return status === 'complete' || latest?.group > index && !records.length ? 'unknown' : 'pending';
+}
+
+function clockDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return unavailable;
+  const whole = Math.floor(seconds);
+  const minutes = String(Math.floor(whole / 60)).padStart(2, '0');
+  return minutes + ':' + String(whole % 60).padStart(2, '0');
+}
+
+function executionStrip(job, rows, latest) {
+  const strip = element('dl');
+  strip.className = 'auto-flow-strip';
+  const trackedStart = rows.find(row => row.key === 'submission' && Number.isFinite(row.started))?.started;
+  const started = trackedStart ?? job.created;
+  const ended = [...rows].reverse().find(row => Number.isFinite(row.ended))?.ended;
+  const ongoing = ['queued', 'processing', 'retrying', 'needs_input'].includes(job.status);
+  const elapsed = ongoing ? Date.now() / 1000 - started : ended - started;
+  const readings = rows.flatMap(row => Object.values(row.models || {}));
+  const inference = readings.map(model => model.inference_seconds).filter(Number.isFinite);
+  const observedModel = [...rows].reverse().find(row => row.last_model && row.models?.[row.last_model]);
+  const name = observedModel?.last_model;
+  const gpu = observedModel?.models[name].placement?.gpu_percent;
+  const stage = job.status === 'needs_input' ? 'Candidate confirmation'
+    : job.stage || executionLabels[latest?.row.key] || unavailable;
+  const ring = element('span');
+  ring.className = 'auto-flow-ring';
+  ring.style.setProperty('--flow-percent', Number.isFinite(job.percent) ? job.percent + '%' : '0%');
+  ring.setAttribute('aria-hidden', 'true');
+  for (const [label, value, graphic] of [
+    ['Current stage', stage, icon('layers')],
+    ['Progress', Number.isFinite(job.percent) ? job.percent + '%' : unavailable, ring],
+    ['Elapsed', clockDuration(elapsed), icon('stopwatch')],
+    ['AI time', inference.length ? clockDuration(inference.reduce((a, b) => a + b, 0)) : unavailable, icon('sparkles')],
+    ['Model / GPU', name ? name + ' · ' + (Number.isFinite(gpu) ? gpu + '% GPU' : 'GPU unavailable') : unavailable,
+      icon('chip')]
+  ]) {
+    const metric = element('div');
+    metric.append(graphic, element('dt', label), element('dd', value));
+    if (label === 'Elapsed' && ongoing && Number.isFinite(started)) metric.lastChild.dataset.since = started;
+    strip.append(metric);
+  }
+  const attention = {needs_input: 'Needs your input', retrying: 'Retrying', blocked: 'Needs attention'}[job.status];
+  if (attention) {
+    const state = element('div');
+    state.className = 'auto-flow-attention';
+    state.dataset.state = job.status;
+    const term = element('dt', 'Status');
+    term.className = 'auto-sr';
+    const value = element('dd');
+    value.append(icon(job.status === 'blocked' ? 'stop' : 'alert'), attention);
+    state.append(term, value);
+    strip.append(state);
+  }
+  return strip;
+}
+
+function executionNextAction(job, confirmation) {
+  const next = element('div');
+  next.className = 'auto-flow-next';
+  const message = job.status === 'needs_input' ? 'Waiting for confirmation to continue.'
+    : job.status === 'retrying' ? retryText(job)
+      : job.status === 'blocked' ? explain(job.error)
+        : job.status === 'complete' ? 'Your verified resume is ready to download.'
+          : stageText(job);
+  if (!message) return null;
+  const sentence = element('span');
+  sentence.append(element('strong', 'Next action'), ' ' + message);
+  next.append(icon('info'), sentence);
+  if (confirmation) {
+    const button = element('button', 'Review and confirm');
+    button.type = 'button';
+    button.setAttribute('aria-controls', confirmation.id);
+    button.setAttribute('aria-expanded', String(!confirmation.hidden));
+    button.addEventListener('click', () => {
+      confirmation.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      const first = confirmation.querySelector('textarea, input, button');
+      (first || confirmation).focus();
+    });
+    next.append(button);
+  }
+  return next;
+}
+
+function executionFlow(job, expanded, confirmation) {
   const panel = element('details');
   panel.className = 'auto-execution';
-  panel.open = open;
+  panel.open = expanded?.flow ?? (job.status === 'needs_input' && Boolean(job.execution?.length));
   panel.append(element('summary', 'Live Execution Flow'));
   if (!job.execution?.length) {
     panel.append(element('p', 'Execution metrics unavailable for this resume.'));
     return panel;
   }
   const rows = job.execution;
-  const first = rows.find(row => row.key === 'submission' && Number.isFinite(row.started));
-  const last = rows.at(-1);
+  const trace = milestoneTrace(rows);
+  const latest = [...trace].reverse().find(({row, group}) => group !== -1 && row.status !== 'skipped');
+  panel.append(executionStrip(job, rows, latest));
+  const workflow = element('ol');
+  workflow.className = 'auto-milestones';
+  workflow.setAttribute('aria-label', 'Execution milestones');
+  milestones.forEach(([label], index) => {
+    const state = milestoneState(trace, index, latest, job.status);
+    const item = element('li');
+    item.className = 'auto-milestone';
+    item.dataset.state = state;
+    if (latest?.group === index && !['complete', 'blocked'].includes(job.status)) item.setAttribute('aria-current', 'step');
+    const marker = element('span');
+    marker.className = 'auto-milestone-marker';
+    marker.setAttribute('aria-hidden', 'true');
+    if (state === 'completed') marker.append(icon('check'));
+    if (state === 'awaiting_confirmation') marker.append(icon('alert'));
+    if (state === 'failed' || state === 'interrupted') marker.append(icon('stop'));
+    const chip = element('span', milestoneLabels[state]);
+    chip.className = 'auto-milestone-chip';
+    item.append(marker, element('strong', label), chip);
+    workflow.append(item);
+  });
+  panel.append(workflow);
+  const next = executionNextAction(job, confirmation);
+  if (next) panel.append(next);
+
+  const advanced = element('details');
+  advanced.className = 'auto-execution-advanced';
+  advanced.open = Boolean(expanded?.advanced);
+  advanced.append(element('summary', 'Advanced Details'));
   const review = rows.filter(row => row.key === 'confirmation' && Number.isFinite(row.seconds));
   const summary = element('dl');
   summary.className = 'auto-execution-metrics';
-  const ongoing = ['queued', 'processing', 'retrying', 'needs_input'].includes(job.status);
-  const totalEnd = ongoing ? null : last.ended;
-  executionMetric(summary, 'End to end', duration(first && Number.isFinite(totalEnd) ? totalEnd - first.started : null),
-    ongoing ? first?.started : null);
   executionMetric(summary, 'Time awaiting confirmation', duration(review.length ?
     review.reduce((sum, row) => sum + row.seconds, 0) : null));
   const modelStats = rows.flatMap(row => Object.values(row.models || {}));
@@ -1189,9 +1340,10 @@ function executionFlow(job, open) {
     executionMetric(summary, 'Slowest recorded stages',
       measured.map(row => executionLabels[row.key] + ' (' + duration(row.seconds) + ')').join(', '));
   }
-  panel.append(summary);
+  advanced.append(summary);
 
   const timeline = element('ol');
+  timeline.className = 'auto-execution-log';
   for (const row of rows) {
     const item = element('li');
     const active = ['processing', 'awaiting_confirmation'].includes(row.status);
@@ -1244,11 +1396,12 @@ function executionFlow(job, open) {
     item.append(metrics);
     timeline.append(item);
   }
-  panel.append(timeline);
+  advanced.append(timeline);
   if (job.pending_stages?.length) {
     const pending = element('p', 'Pending · ' + job.pending_stages.map(key => executionLabels[key]).join(', '));
-    panel.append(pending);
+    advanced.append(pending);
   }
+  panel.append(advanced);
   return panel;
 }
 
@@ -1256,7 +1409,7 @@ function coverageLabel(samples, requests) {
   return samples && samples < requests ? ' (' + samples + ' of ' + requests + ' requests reported)' : '';
 }
 
-function jobItem(job, executionOpen = false) {
+function jobItem(job, expanded) {
   const item = element('li');
   item.dataset.status = job.status;
   item.dataset.id = job.id;
@@ -1303,8 +1456,17 @@ function jobItem(job, executionOpen = false) {
     node.append(icon(STATUS_ICONS[job.status] || 'clock'), text);
     return node;
   };
+  const hasReview = job.status === 'needs_input' && Boolean(job.execution?.length);
   if (job.status === 'needs_input') {
-    state.append(pill('Needs your input'));
+    body.hidden = hasReview && !expanded?.review;
+    if (hasReview) {
+      const review = iconControl('button', 'alert', 'Needs your input', 'auto-review-trigger');
+      review.setAttribute('aria-controls', body.id);
+      review.addEventListener('click', () => item.querySelector('.auto-flow-next button')?.click());
+      state.append(review);
+    } else {
+      state.append(pill('Needs your input'));
+    }
     body.append((job.questions || []).length ? answerForm(job) : proposalsForm(job));  // drafts and projects: one card
   } else if (job.status === 'blocked') {
     state.append(pill('Needs attention'));
@@ -1331,12 +1493,22 @@ function jobItem(job, executionOpen = false) {
       }
     }
   } else {
+    state.append(pill(job.status === 'retrying' ? 'Retrying' : job.status === 'queued' ? 'Queued' : 'In progress'));
+  }
+  if (['queued', 'processing', 'retrying', 'needs_input'].includes(job.status) && Number.isFinite(job.percent)) {
+    const row = element('div');
+    row.className = 'auto-card-progress';
     const bar = element('progress');
     bar.max = 100;
     bar.value = job.percent;
     bar.setAttribute('aria-label', 'Progress ' + job.percent + '%');
-    state.append(pill(job.status === 'retrying' ? 'Retrying' : 'In progress'));
-    detail.append(bar, element('span', stageText(job) + ' · ' + job.percent + '%'));
+    row.append(bar, element('strong', job.percent + '%'));
+    detail.append(row);
+    if (job.status !== 'needs_input') {
+      const caption = element('span', stageText(job) + ' · ' + job.percent + '%');
+      caption.className = 'auto-flow-caption';
+      detail.append(caption);
+    }
     if (job.status === 'retrying') detail.append(element('span', retryText(job)));
   }
   main.append(avatar, who, state);
@@ -1382,7 +1554,7 @@ function jobItem(job, executionOpen = false) {
   if (items.length) main.append(...moreMenu(job, items));
   item.append(main);
   if (detail.children.length) item.append(detail);
-  item.append(executionFlow(job, executionOpen));
+  item.append(executionFlow(job, expanded, hasReview ? body : null));
   if (body.children.length) item.append(body);
   return item;
 }
@@ -1513,8 +1685,12 @@ function renderJobs(jobs) {
     const json = JSON.stringify(job);
     const known = rendered.get(job.id);
     if (known && known.json === json) return known.item;
-    const executionOpen = known?.item.querySelector('.auto-execution')?.open;
-    const item = jobItem(job, executionOpen);
+    const saved = known?.item;
+    const item = jobItem(job, saved ? {
+      flow: saved.querySelector('.auto-execution')?.open,
+      advanced: saved.querySelector('.auto-execution-advanced')?.open,
+      review: saved.dataset.status === 'needs_input' && !saved.querySelector('.auto-body')?.hidden
+    } : null);
     rendered.set(job.id, {json, item});
     return item;
   });
@@ -1580,7 +1756,7 @@ let operator = false;
 let revisions = [];
 let revisionsSeen = '';
 let historyCards = 0;
-const historyExecutionOpen = new Set();
+const historyExecutionOpen = new Map();
 
 function revisionItem(revision) {
   const files = new Set(revision.files || []);
@@ -1661,11 +1837,14 @@ function revisionItem(revision) {
   if (overleaf) items.push(overleaf);
   if (items.length) main.append(...moreMenu(job, items));
   item.append(main);
-  const execution = executionFlow({execution: revision.execution}, historyExecutionOpen.has(revision.key));
-  execution.addEventListener('toggle', () => {
-    if (execution.open) historyExecutionOpen.add(revision.key);
-    else historyExecutionOpen.delete(revision.key);
-  });
+  const execution = executionFlow({execution: revision.execution, status: 'complete'},
+    historyExecutionOpen.get(revision.key));
+  for (const disclosure of [execution, execution.querySelector('.auto-execution-advanced')]) {
+    disclosure?.addEventListener('toggle', () => historyExecutionOpen.set(revision.key, {
+      flow: execution.open,
+      advanced: execution.querySelector('.auto-execution-advanced')?.open
+    }));
+  }
   item.append(execution);
   if (body) item.append(body);
   return item;
