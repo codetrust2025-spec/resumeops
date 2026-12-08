@@ -498,6 +498,10 @@ class IntakeDesk:
         to the application; the earlier versions stay. Refused while a version is still being prepared.
         Returns {'candidate', 'job', 'owner', 'created'}."""
         from resume_bot.automation import CONSENT_VERSION
+        from resume_bot.execution import Execution
+
+        execution = Execution()
+        execution.start('submission')
         with closing(self.automation.connection()) as db:
             row = db.execute('SELECT form, name, role, digest, client, scrubbed FROM intake WHERE candidate=?',
                              (candidate,)).fetchone()
@@ -509,6 +513,7 @@ class IntakeDesk:
         # typed them (the workflow keeps them as stated facts). Seen live: a Word resume made from the form and read
         # back lost structure (every line of Projects became a separate project; a year of completion was dropped).
         request = submission({'consent': CONSENT_VERSION, 'role': row['role'] or role, 'candidate': details})
+        execution.finish()
         identifier = self.automation.request_id(request)[0]
         with closing(self.automation.connection()) as db, db:
             db.execute('BEGIN IMMEDIATE')
@@ -529,7 +534,7 @@ class IntakeDesk:
             created = not db.execute('SELECT 1 FROM automation WHERE owner=? AND id=?',
                                      (operator_owner, identifier)).fetchone()
             job = self.automation.insert(db, operator_owner, request, INTAKE_SOURCE, row['name'], row['client'],
-                                         per_owner=False, identifier=identifier)
+                                         per_owner=False, identifier=identifier, execution=execution)
             # A new job always becomes the latest version. Seen live: after Delete all in My resumes, the link of the
             # deleted job stayed; Start then made a job with the same id, the link kept its old time, and an older
             # version from another account was shown as the latest.

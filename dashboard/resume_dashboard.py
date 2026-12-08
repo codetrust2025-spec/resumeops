@@ -157,6 +157,13 @@ class Workspace:
                         job['candidate'] = name[:120]
         with self._revision_lock:
             revisions = self._revisions()
+        execution = {
+            self.revision_key(record.get('output')): record['execution']
+            for record in (state or {}).values() if record.get('status') == 'ok' and record.get('execution')
+        }
+        for revision in revisions:
+            if revision['key'] in execution:
+                revision['execution'] = execution[revision['key']]
         alert = self.logs / 'current-alert.txt'
         last_scan = (health or {}).get('last_scan')
         return {'jobs': jobs, 'revisions': revisions,

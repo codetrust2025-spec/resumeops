@@ -1151,6 +1151,7 @@ def write_summary(profile, role_title, years, keywords, ai, on_progress=None, em
     """Use Ollama to select two role-wide priorities, then render checked prose. ``emphasis``: the priorities a job
     description asks for (AI Edit, tailored to a JD), in its order; when two of them are the role's, they are used."""
     from itertools import permutations
+    from .execution import ai_retry
 
     allowed = _objective_strengths(role_title)
     wanted = [item for item in dict.fromkeys(emphasis or []) if item in allowed]
@@ -1169,7 +1170,9 @@ def write_summary(profile, role_title, years, keywords, ai, on_progress=None, em
     pairs = sorted(permutations(allowed, 2), key=lambda pair: hashlib.sha256(
         f'{seed}{pair}'.encode()).hexdigest())
     feedback = ''
-    for _ in range(2):
+    for attempt in range(2):
+        if attempt:
+            ai_retry('The first pair of priorities did not pass validation.')
         try:
             draft = generate(ai, rules + feedback, schema=schema, on_progress=on_progress)
         except RuntimeError:
@@ -1340,11 +1343,15 @@ def _top_up_projects(proposals, profile, role_title, ai, avoid=(), on_progress=N
     """A proposal kept with fewer than PROJECT_BULLETS bullets is asked for the missing ones (up to three rounds while
     one has fewer than PROJECT_MIN_BULLETS), about parts of the project its bullets do not cover yet. Every added bullet passes the same checks as the first ones; when the
     model gives nothing usable the proposal keeps its bullets (never fewer: a proposal is never lost to this)."""
+    from .execution import ai_retry
+
     for turn in range(3):
         short = [i for i, p in enumerate(proposals) if len(p['bullets']) < PROJECT_BULLETS]
         # A project is shown with 4-5 points (the resume standard): asked again while one has fewer than four.
         if not short or (turn and all(len(proposals[i]['bullets']) >= PROJECT_MIN_BULLETS for i in short)):
             return
+        if turn:
+            ai_retry('More usable details were needed for the project draft.')
         before = sum(len(p['bullets']) for p in proposals)
         _top_up_round(proposals, short, profile, role_title, ai, avoid, on_progress)
         if sum(len(p['bullets']) for p in proposals) == before:
@@ -1604,9 +1611,13 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
     failed = False
     # Then two more, one job per request, for a job still short of its lines (seen: three of seven after three
     # shared attempts): asked alone, the model writes for that job's own focus instead of the other job's.
+    from .execution import ai_retry
+
     for attempt in range(5):
         if failed or (not pending and not (need_skills and not skills)):
             break
+        if attempt:
+            ai_retry('The previous round did not produce enough usable work lines or skills.')
         rejected = set()
         # At most two jobs per request: asked for four jobs (about 29 lines) at once, the local model left the oldest
         # job without a single usable line. (Shown the other jobs' lines, it copied them, so it is not.)
