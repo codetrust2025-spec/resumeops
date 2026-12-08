@@ -157,14 +157,10 @@ function fill(data, onlyEmpty = false) {
   for (const list of Object.keys(LISTS)) {
     const incoming = Array.isArray(data[list]) ? data[list] : [];
     if (!incoming.length) continue;
-    const have = rowsOf(list);
-    if (!onlyEmpty) form.querySelector(`[data-list="${list}"]`).replaceChildren();
-    const first = LISTS[list][0][0];
-    const second = LISTS[list][1][0];
-    for (const row of incoming) {
-      const same = onlyEmpty && have.some(item => (item[first] || '').trim().toLowerCase() === (row[first] || '').trim().toLowerCase()
-        && (item[second] || '').trim().toLowerCase() === (row[second] || '').trim().toLowerCase());
-      if (!same) addRow(list, row);
+    if (onlyEmpty) merge(list, incoming);
+    else {
+      form.querySelector(`[data-list="${list}"]`).replaceChildren();
+      for (const row of incoming) addRow(list, row);
     }
     // A blank first row left from the start is replaced by the document's rows.
     const rows = [...form.querySelector(`[data-list="${list}"]`).children];
@@ -176,6 +172,46 @@ function fill(data, onlyEmpty = false) {
     }
   }
   fresherChanged();
+}
+
+// A later reading of the upload (the AI reading arrives after the quick one, often after the candidate has typed) adds
+// the entries the form does not have and only fills the empty fields of those it has: the same employer, the same
+// degree or institution, the same project. Whatever the candidate typed meanwhile never makes an entry look new (a
+// typed job title once made every job appear twice, and the untitled copies blocked the application).
+const SAME_ENTRY = {work_experience: ['company'], education: ['degree', 'university'], projects: ['name']};
+const plain = text => String(text || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function merge(list, incoming) {
+  const rows = [...form.querySelector(`[data-list="${list}"]`).children];
+  const have = rows.map(row => Object.fromEntries([...row.querySelectorAll('[data-field]')]
+    .map(control => [control.name, plain(control.value)])));
+  const pairs = [];
+  incoming.forEach((entry, i) => have.forEach((values, j) => {
+    const stated = LISTS[list].map(([key]) => key).filter(key => plain(entry[key]));
+    const agree = stated.filter(key => plain(entry[key]) === values[key]).length;
+    const named = SAME_ENTRY[list].filter(key => plain(entry[key]));
+    // An entry that names none of these (a job title alone) is the same only as a row that says everything it says.
+    if (named.length ? named.some(key => plain(entry[key]) === values[key]) : agree && agree === stated.length) {
+      pairs.push([agree, i, j]);
+    }
+  }));
+  // The closest pairs first, one row per entry: two jobs at one employer stay two jobs.
+  pairs.sort((a, b) => b[0] - a[0] || a[1] - b[1] || a[2] - b[2]);
+  const matched = new Map();
+  const taken = new Set();
+  for (const [, i, j] of pairs) {
+    if (matched.has(i) || taken.has(j)) continue;
+    matched.set(i, rows[j]);
+    taken.add(j);
+  }
+  incoming.forEach((entry, i) => {
+    const row = matched.get(i);
+    if (!row) { addRow(list, entry); return; }
+    for (const [key, value] of Object.entries(entry)) {
+      const control = row.querySelector(`[name="${key}"]`);
+      if (control && typeof value === 'string' && value.trim() && !control.value.trim()) control.value = value;
+    }
+  });
 }
 
 let saving = 0;

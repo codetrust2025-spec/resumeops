@@ -207,7 +207,7 @@ class Workspace:
                 raise ValueError('The source needs 120–75,000 characters of readable résumé text.')
             report('Document text ready')
             report('Extracting candidate details with Ollama')
-            model = Ollama(model=self.model, url='http://127.0.0.1:11434')
+            model = Ollama(model=self.model)  # OLLAMA_URL or the local service; checks: a closed port
 
             def measured(metrics):
                 # Count top-level JSON fields as the model actually emits them. This
@@ -472,7 +472,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
         report('Preparing role intelligence')
         intelligence = role_intelligence(candidate['role'], workspace.root)
         report('Drafting suggestions with Ollama')
-        model = Ollama(model=workspace.model, url='http://127.0.0.1:11434')
+        model = Ollama(model=workspace.model)  # OLLAMA_URL or the local service, as above
 
         def measured(metrics):
             payload = {'phase': metrics['phase'], 'chars': metrics['chars'],
