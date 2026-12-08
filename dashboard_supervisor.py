@@ -31,12 +31,66 @@ TREE_EXIT_SECONDS = 15
 PORT_RELEASE_SECONDS = 20
 LOGS = HOME / 'logs'
 
+# The configuration the running supervisor loaded (it reads dashboard-config.json only when it starts).
+LOADED = HOME / 'supervisor-state.json'
+# Keys production needs; deploy/dashboard-config.template.json shows each one. Without operator_accounts nobody sees
+# Candidates, the shared History or Operations (resumeops.tech, 4-7 Dec 2026).
+REQUIRED_CONFIG = ('project_root', 'tool_paths', 'model', 'web_url', 'team', 'audience', 'operator_accounts')
+
+
 class PortOccupied(RuntimeError):
     """Something answers on the dashboard's port. No release can start until it lets go, so this says nothing about
     the release that was being started."""
 
 def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
+
+def automation_first(config):
+    """The automated dashboard (My Resumes; also at /automated) is the production homepage unless the configuration
+    says "automation_first": false. It used to be on only when the key was present: the dashboard-config.json rebuilt
+    after the 3 Dec 2026 reset lacked it, and resumeops.tech opened the classic nine-step builder from 4 to 8 Dec."""
+    return config.get('automation_first', True) is not False
+
+def config_problems(config):
+    """What is missing or wrong in dashboard-config.json, one sentence each (empty when nothing is)."""
+    problems = [f'"{key}" is missing' for key in REQUIRED_CONFIG if key not in config]
+    operators = config.get('operator_accounts')
+    if 'operator_accounts' in config and (not isinstance(operators, list) or not operators or any(
+            not isinstance(email, str) or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email.strip())
+            for email in operators)):
+        problems.append('"operator_accounts" must list the administrator\'s email: without it nobody sees Candidates, '
+                        'History or Operations')
+    for key in ('automation_first', 'ai_first'):
+        if key in config and not isinstance(config[key], bool):
+            problems.append(f'"{key}" must be true or false')
+    if config.get('automation_first') is False:
+        problems.append('"automation_first" is false: resumeops.tech would open the classic builder instead of the '
+                        'automated dashboard')
+    if 'web_url' in config and not re.fullmatch(r'https://[a-z0-9.-]+', str(config['web_url'])):
+        problems.append('"web_url" must be the site\'s https origin, with no path')
+    if 'tool_paths' in config and not isinstance(config['tool_paths'], list):
+        problems.append('"tool_paths" must be a list of folders')
+    if 'team' in config and not re.fullmatch(r'[a-z0-9-]+', str(config['team'])):
+        problems.append('"team" must be the Cloudflare Zero Trust team name')
+    if 'audience' in config and not re.fullmatch(r'[0-9a-f]{64}', str(config['audience'])):
+        problems.append('"audience" must be the Cloudflare Access application\'s AUD tag')
+    return problems
+
+def config_fingerprint():
+    return hashlib.sha256(CONFIG.read_bytes()).hexdigest()
+
+def loaded_problems():
+    """Whether the running supervisor uses dashboard-config.json as it is now. It reads the file only when it starts,
+    so an edit takes effect only after an administrator restarts it (the 7 Dec 2026 operator change waited 14 hours)."""
+    try:
+        loaded = read(LOADED)
+    except (OSError, ValueError):
+        return ['The running supervisor has not reported the configuration it loaded: an administrator restarts it '
+                'with Install-ResumeOpsBoot.ps1 -Start']
+    if loaded.get('config_sha256') != config_fingerprint():
+        return [f'dashboard-config.json changed after the supervisor started ({loaded.get("started_text")}): an '
+                'administrator restarts it with Install-ResumeOpsBoot.ps1 -Start']
+    return []
 
 def write(path, value):
     fd, temporary = tempfile.mkstemp(dir=HOME, suffix='.json')
@@ -73,6 +127,17 @@ def fetch(port, path, host=None):
 
 def health(port, config):
     mime, homepage = fetch(port, '/')
+    if automation_first(config) and b'/automation.js' not in homepage:
+        # A release that has the automated dashboard must open it at /. (One without it keeps its own homepage, so
+        # older releases still start for a rollback.)
+        try:
+            automated = fetch(port, '/automated')[1]
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            automated = b''
+        if b'/automation.js' in automated:
+            raise RuntimeError('/: the classic builder is the homepage instead of the automated dashboard')
     ai_homepage = b'id="ai-form"' in homepage
     if b'/automation.js' in homepage:
         for route, content_type in (('/automation.js', 'text/javascript'), ('/automation.css', 'text/css')):
@@ -144,7 +209,7 @@ def spawn(name, port, config, output):
     if config.get('ai_first') is True:
         env['RESUMEOPS_AI_FIRST'] = '1'
     env.pop('RESUMEOPS_AUTOMATION_FIRST', None)
-    if config.get('automation_first') is True:
+    if automation_first(config):
         env['RESUMEOPS_AUTOMATION_FIRST'] = '1'
     operators = config.get('operator_accounts', [])
     if not isinstance(operators, list) or any(not isinstance(email, str) or '@' not in email for email in operators):
@@ -376,16 +441,26 @@ def service(port, config, output):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=('run', 'check', 'verify', 'select', 'rollback'))
+    parser.add_argument('command', choices=('run', 'check', 'verify', 'select', 'rollback', 'config'))
     parser.add_argument('release', nargs='?')
     parser.add_argument('--port', type=int, default=PORT)
     args = parser.parse_args()
     logging.basicConfig(filename=LOGS / 'supervisor.log', level=logging.INFO,
                         format='%(asctime)s %(levelname)s %(message)s', encoding='utf-8')
-    config = read(CONFIG)
-    if args.command == 'check':
+    raw = CONFIG.read_bytes()
+    config = json.loads(raw.decode('utf-8-sig'))
+    problems = config_problems(config)
+    if args.command in ('check', 'config'):
+        # Production as configured: every required setting, and the running supervisor started with this file.
+        problems += loaded_problems()
+        if problems:
+            raise RuntimeError('dashboard-config.json: ' + '; '.join(problems))
+        if args.command == 'config':
+            print('dashboard-config.json has every required setting, and the running supervisor uses it.')
+            return
         health(args.port, config)
-        print('Home, JavaScript, CSS, status, and the origin JWT gate passed.')
+        print('Home (the automated dashboard), JavaScript, CSS, status, the origin JWT gate and the configuration '
+              'passed.')
     elif args.command in ('rollback', 'select'):
         state = read(CONTROL)
         name = args.release if args.command == 'select' else state.get('previous')
@@ -399,6 +474,8 @@ def main():
             if args.command == 'verify':
                 if args.port == PORT:
                     parser.error('Choose an alternate loopback port for preflight')
+                if problems:  # a release is never verified, installed or deployed on an incomplete configuration
+                    raise RuntimeError('dashboard-config.json: ' + '; '.join(problems))
                 process = listen(args.release, args.port, config, output)
                 try:
                     time.sleep(1)
@@ -407,6 +484,12 @@ def main():
                 finally:
                     stop(process)
             else:
+                for problem in problems:  # keep the site up, and say what is wrong at every start
+                    logging.error('dashboard-config.json: %s', problem)
+                write(LOADED, {'config_sha256': hashlib.sha256(raw).hexdigest(), 'pid': os.getpid(),
+                               'started': time.time(), 'started_text': time.strftime('%Y-%m-%d %H:%M:%S'),
+                               'automation_first': automation_first(config),
+                               'operators': len(config.get('operator_accounts') or [])})
                 service(args.port, config, output)
 
 if __name__ == '__main__':

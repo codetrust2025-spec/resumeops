@@ -46,7 +46,10 @@ cannot reach the host: no SSH, and the dashboard listens on 127.0.0.1 only.
    (`rollback.error` is null when the rollback completed). A `rollback_incomplete` status needs the operator; if the
    supervisor itself is stopped or hung, an administrator runs `Install-ResumeOpsBoot.ps1 -Start`.
    It refuses, before changing anything, a commit that changes `dashboard_supervisor.py` (install that first with
-   `Install-ResumeOpsBoot.ps1 -Start` as administrator) or needs packages a Python environment lacks.
+   `Install-ResumeOpsBoot.ps1 -Start` as administrator) or needs packages a Python environment lacks. It also refuses
+   while `dashboard-config.json` lacks a required setting (`deploy\dashboard-config.template.json` lists them:
+   `operator_accounts`, the automated homepage...) or changed after the supervisor started; see
+   `dashboard_supervisor.py config`.
 5. Verify the signed-in public site in the operator's browser (the pipeline holds no Access credentials, so its
    `authenticated_https_session` item is always BLOCKED by design).
 
