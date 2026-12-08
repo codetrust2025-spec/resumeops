@@ -25,7 +25,15 @@ HEALTH_FAILURES = 3
 # An active release that fails to start is retried this many times before any rollback: these failures have been
 # transient on this host (live-c143842 failed eight starts in a row on 27-28 Nov 2026, then ran normally).
 START_FAILURES = 3
+# After the supervisor stops its own dashboard: how long stop() waits for the dashboard's whole process tree to exit,
+# and how long the next start then waits for the port to be released before it refuses the port as occupied.
+TREE_EXIT_SECONDS = 15
+PORT_RELEASE_SECONDS = 20
 LOGS = HOME / 'logs'
+
+class PortOccupied(RuntimeError):
+    """Something answers on the dashboard's port. No release can start until it lets go, so this says nothing about
+    the release that was being started."""
 
 def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
@@ -149,25 +157,125 @@ def spawn(name, port, config, output):
         '--access-team', config['team'], '--access-audience', config['audience'],
     ], cwd=folder, stdout=output, stderr=subprocess.STDOUT, env=env)
 
-def stop(process):
-    if process and process.poll() is None:
-        if os.name == 'nt':
-            # A Windows venv launcher can own a separate Python server process.
-            subprocess.run(['taskkill.exe', '/PID', str(process.pid), '/T', '/F'],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        if process.poll() is None:
-            process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=10)
+class ProcessTree:
+    """Process ``pid`` and every process below it, from one snapshot of the Windows process table. Each member is
+    opened before anything is killed, which pins it: waiting on it later cannot mistake a new process that reuses
+    its id for it."""
+    SYNCHRONIZE = 0x00100000
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    TH32CS_SNAPPROCESS = 0x2
 
-def listen(name, port, config, output):
+    def __init__(self, pid):
+        import ctypes
+        from ctypes import wintypes
+
+        class Entry(ctypes.Structure):  # PROCESSENTRY32W
+            _fields_ = [('dwSize', wintypes.DWORD), ('cntUsage', wintypes.DWORD),
+                        ('th32ProcessID', wintypes.DWORD), ('th32DefaultHeapID', ctypes.c_size_t),
+                        ('th32ModuleID', wintypes.DWORD), ('cntThreads', wintypes.DWORD),
+                        ('th32ParentProcessID', wintypes.DWORD), ('pcPriClassBase', wintypes.LONG),
+                        ('dwFlags', wintypes.DWORD), ('szExeFile', wintypes.WCHAR * 260)]
+
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.CreateToolhelp32Snapshot.argtypes = (wintypes.DWORD, wintypes.DWORD)
+        kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        kernel32.Process32FirstW.argtypes = (wintypes.HANDLE, ctypes.POINTER(Entry))
+        kernel32.Process32NextW.argtypes = (wintypes.HANDLE, ctypes.POINTER(Entry))
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        self.kernel32 = kernel32
+        self.handles = []
+        children = {}
+        snapshot = kernel32.CreateToolhelp32Snapshot(self.TH32CS_SNAPPROCESS, 0)
+        if snapshot in (None, wintypes.HANDLE(-1).value):
+            return
+        try:
+            entry = Entry(dwSize=ctypes.sizeof(Entry))
+            found = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+            while found:
+                children.setdefault(entry.th32ParentProcessID, []).append(entry.th32ProcessID)
+                found = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+        finally:
+            kernel32.CloseHandle(snapshot)
+        members, index = [pid], 0
+        while index < len(members):
+            members.extend(child for child in children.get(members[index], ()) if child not in members)
+            index += 1
+        for member in members:
+            handle = kernel32.OpenProcess(self.SYNCHRONIZE | self.PROCESS_QUERY_LIMITED_INFORMATION, False, member)
+            if handle:  # a member that has already exited cannot be opened, and needs no wait
+                self.handles.append(handle)
+
+    def wait(self, seconds):
+        """True once every member has exited; False if one is still running after ``seconds``."""
+        deadline = time.monotonic() + seconds
+        for handle in self.handles:
+            remaining = max(0, int((deadline - time.monotonic()) * 1000))
+            if self.kernel32.WaitForSingleObject(handle, remaining) != 0:  # WAIT_OBJECT_0
+                return False
+        return True
+
+    def close(self):
+        for handle in self.handles:
+            self.kernel32.CloseHandle(handle)
+        self.handles = []
+
+def stop(process):
+    """Stop ``process`` and every process it started, and return once all of them have exited (or after
+    TREE_EXIT_SECONDS). On Windows the venv launcher runs the dashboard's server as a separate child, and taskkill only
+    starts the tree's termination: waiting for the launcher alone returned while the server still held its port, and
+    the next start found the port occupied (sandbox drill, 7 Dec 2026)."""
+    if process and process.poll() is None:
+        tree = None
+        if os.name == 'nt':
+            try:
+                tree = ProcessTree(process.pid)
+            except Exception:  # never a reason not to stop the dashboard
+                logging.exception('Could not list dashboard pid %s\'s process tree', process.pid)
+        try:
+            if os.name == 'nt':
+                subprocess.run(['taskkill.exe', '/PID', str(process.pid), '/T', '/F'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=10)
+            if tree and not tree.wait(TREE_EXIT_SECONDS):
+                logging.warning('Part of dashboard pid %s\'s process tree was still running %ss after it was stopped',
+                                process.pid, TREE_EXIT_SECONDS)
+        finally:
+            if tree:
+                tree.close()
+
+def port_free(port, seconds=0):
+    """True once nothing answers on loopback ``port``; False if something still does after ``seconds``."""
+    started = time.monotonic()
+    waited = False
+    while True:
+        with socket.socket() as probe:
+            if probe.connect_ex(('127.0.0.1', port)) != 0:
+                if waited:
+                    logging.info('Loopback port %s was released after %.1fs', port, time.monotonic() - started)
+                return True
+        if time.monotonic() - started >= seconds:
+            return False
+        waited = True
+        time.sleep(0.25)
+
+def listen(name, port, config, output, port_wait=0):
+    """Start release ``name`` on ``port`` and return its process once it passes the health checks. ``port_wait`` is
+    how long the port may take to be released first: the supervisor passes PORT_RELEASE_SECONDS right after it stopped
+    its own dashboard, which can answer for a moment longer. Whatever still answers after that is refused, so a
+    release never starts on top of a listener that is not its own."""
     release(name)
-    with socket.socket() as probe:
-        if probe.connect_ex(('127.0.0.1', port)) == 0:
-            raise RuntimeError(f'Loopback port {port} is already occupied')
+    if not port_free(port, port_wait):
+        raise PortOccupied(f'Loopback port {port} is already occupied')
     process = spawn(name, port, config, output)
     deadline = time.monotonic() + 30
     last_error = None
@@ -218,13 +326,17 @@ def service(port, config, output):
             if not process or process.poll() is not None or running != selected:
                 if process and process.poll() is not None:
                     logging.warning('Dashboard exited with code %s; restarting', process.returncode)
+                ours = process is not None  # the port may still be held by the dashboard stopped here
                 stop(process)
                 process = None
                 try:
-                    process = listen(selected, port, config, output)
-                except Exception:
+                    process = listen(selected, port, config, output,
+                                     port_wait=PORT_RELEASE_SECONDS if ours else 0)
+                except Exception as error:
                     logging.exception('Dashboard failed to start')
-                    start_failures += 1
+                    # Every release fails while something else holds the port: no reason to roll the active one back.
+                    if not isinstance(error, PortOccupied):
+                        start_failures += 1
                     previous = state.get('previous')
                     if requested:
                         write(CONTROL, {'active': state['active'], 'previous': previous})
