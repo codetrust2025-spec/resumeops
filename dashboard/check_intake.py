@@ -435,6 +435,8 @@ def main():
                 folder = workspace.private_output / f'private-{owner}' / 'rev1'
                 folder.mkdir(parents=True)
                 (folder / 'resume.pdf').write_bytes(b'%PDF-1.4 fictional resume')
+                (folder / 'result.json').write_text(json.dumps({'candidate': 'Kiran Example', 'ats': {
+                    'role': 'java-backend-developer', 'template': 'standard'}}), encoding='utf-8')
                 revision = f'private-{owner}/rev1'
                 with patch('intake.IntakeDesk.candidate_jobs', lambda desk, who: [
                         {'id': identifier, 'status': 'complete', 'percent': 100, 'stage': 'Verified resume ready',
@@ -443,7 +445,9 @@ def main():
                     expect(page.locator('#st-state')).to_contain_text('Your resume is ready', timeout=15000)
                     with page.expect_download() as download:
                         page.locator('#st-pdf').click()
-                    assert download.value.suggested_filename == f'{candidate}-resume.pdf'
+                    # Named as on the operator's pages: Candidate_Name_Designation_vN.pdf.
+                    assert download.value.suggested_filename == 'Kiran_Example_Java_Backend_Developer_v1.pdf', (
+                        download.value.suggested_filename)
                     assert Path(download.value.path()).read_bytes() == b'%PDF-1.4 fictional resume'
                 no_sideways_scroll(page)
 

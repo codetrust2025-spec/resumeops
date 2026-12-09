@@ -22,6 +22,7 @@ from durable_imports import DurableImports, ImportCapacity, ImportConflict
 from automation_jobs import AutomationCapacity, AutomationJobs, REQUEST_LIMIT
 from intake import IntakeDesk
 from daybreak_bridge import BridgeError, DaybreakBridge
+from download_names import content_disposition, designation
 from urllib.parse import parse_qs, urlsplit
 from zipfile import BadZipFile, ZipFile
 
@@ -108,6 +109,7 @@ class Workspace:
         self.private_output = self.root / 'output-private'
         self.approvals = self.root / 'approvals'
         self._result_cache = {}
+        self._identity_cache = {}
         self._revision_lock = Lock()
         # The operator-managed role catalog lives with the data, not the code (watcher: cwd is the data root).
         os.environ.setdefault('RESUMEOPS_ROLE_CATALOG', str(self.root / 'role-catalog.json'))
@@ -440,6 +442,70 @@ class Workspace:
                 'overleaf': report.get('overleaf'),
                 'experience': report.get('experience')}
 
+    def _identity(self, folder):
+        """(candidate, designation) of a published revision folder, or None; cached until its result.json changes."""
+        result_path = folder / 'result.json'
+        try:
+            info = result_path.stat()
+        except OSError:
+            return None
+        stamp = (info.st_mtime_ns, info.st_size)
+        cached = self._identity_cache.get(str(result_path))
+        if cached and cached[0] == stamp:
+            return cached[1]
+        result = read_json(result_path)
+        if not isinstance(result, dict):
+            return None
+        profile = read_json(folder / 'profile.json')
+        profile = profile if isinstance(profile, dict) else {}
+        identity = (' '.join(str(result.get('candidate') or profile.get('full_name') or '').split()),
+                    ' '.join(designation(result, profile).split()))
+        self._identity_cache[str(result_path)] = (stamp, identity)
+        return identity
+
+    def download_disposition(self, key, name, disposition='attachment'):
+        """Content-Disposition naming a revision's PDF Candidate_Name_Designation_vN.pdf (download_names), or None
+        for other files and for a revision without a readable result.json. N is the revision's place, oldest first
+        (by its resume.pdf), among the same folder's revisions for the same candidate and designation."""
+        if not name.endswith('.pdf') or not self.artifact(key, name):
+            return None
+        try:
+            return self._download_disposition(key, disposition)
+        except Exception:  # noqa: BLE001 - naming must never stop a download: the file keeps its plain name
+            return None
+
+    def _download_disposition(self, key, disposition):
+        root = self.private_output if private_owner(key) else self.output
+        parent, revision = key.split('/')
+        identity = self._identity(root / key)
+        if identity is None:
+            return None
+        wanted = tuple(part.casefold() for part in identity)
+        versions = []
+        try:
+            with os.scandir(root / parent) as entries:
+                siblings = [entry for entry in entries if entry.is_dir(follow_symlinks=False) and not linked(entry)
+                            and not entry.name.startswith('resume-build-')]
+        except OSError:
+            siblings = []
+        for entry in siblings:
+            folder = Path(entry.path)
+            other = identity if entry.name == revision else self._identity(folder)
+            if other is None or tuple(part.casefold() for part in other) != wanted:
+                continue
+            stamp = None
+            for item in ('resume.pdf', 'result.json'):
+                try:
+                    stamp = (folder / item).stat().st_mtime_ns
+                    break
+                except OSError:
+                    continue
+            versions.append((stamp or 0, entry.name))
+        versions.sort()
+        names = [entry for _, entry in versions]
+        version = names.index(revision) + 1 if revision in names else len(names) + 1
+        return content_disposition(*identity, version, disposition=disposition)
+
     def artifact(self, key, name):
         if name not in ARTIFACTS or not re.fullmatch(r'[^/\\]+/[^/\\]+', key):
             return None
@@ -482,7 +548,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
         def log_message(self, *args):
             pass
 
-        def send_content(self, data, mime, status=200, filename=None, sources=''):
+        def send_content(self, data, mime, status=200, filename=None, sources='', disposition=None):
             self.send_response(status)
             self.send_header('Content-Type', mime)
             self.send_header('Content-Length', str(len(data)))
@@ -494,7 +560,9 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
             self.send_header('Content-Security-Policy',
                              f"default-src 'self';{sources} frame-ancestors {ancestors}; base-uri 'none'; "
                              "form-action 'none'")
-            if filename:
+            if disposition:
+                self.send_header('Content-Disposition', disposition)
+            elif filename:
                 self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
             self.end_headers()
             self.wfile.write(data)
@@ -683,8 +751,10 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if path:
                     mime = 'application/pdf' if path.suffix == '.pdf' else (
                         mimetypes.guess_type(path)[0] or 'application/octet-stream')
-                    return self.send_content(path.read_bytes(), mime,
-                                             filename=path.name if path.suffix != '.pdf' or query.get('download') == ['1'] else None)
+                    download = path.suffix != '.pdf' or query.get('download') == ['1']
+                    return self.send_content(path.read_bytes(), mime, filename=path.name if download else None,
+                                             disposition=workspace.download_disposition(
+                                                 key, name, 'attachment' if download else 'inline'))
             if url.path in PAGES:
                 name, mime = PAGES[url.path]
                 data = Path(__file__).with_name(name).read_bytes()
@@ -820,8 +890,10 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if not path:
                     return self.send_json({'error': 'Resume file unavailable.'}, 404)
                 mime = 'application/pdf' if path.suffix == '.pdf' else 'application/x-tex'
-                return self.send_content(path.read_bytes(), mime, filename=path.name if path.suffix != '.pdf'
-                                         or query.get('download') == ['1'] else None)
+                download = path.suffix != '.pdf' or query.get('download') == ['1']
+                return self.send_content(path.read_bytes(), mime, filename=path.name if download else None,
+                                         disposition=workspace.download_disposition(
+                                             key, name, 'attachment' if download else 'inline'))
             return self.send_json({'error': 'Not found.'}, 404)
 
         def apply_post(self):
