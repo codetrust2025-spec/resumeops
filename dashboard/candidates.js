@@ -1,6 +1,7 @@
 /* Operator view of public-form applications (/candidates): every application with everything the candidate entered,
    Start processing (the operator's own resume workflow on the candidate's typed details), where each resume is,
-   queue control, downloads, new private links and deletion. Reads /api/intake/candidates (operator accounts only). */
+   queue control, downloads, Preview Input and Download Input (the application exactly as submitted), new private
+   links and deletion. Reads /api/intake/candidates (operator accounts only). */
 'use strict';
 const $ = id => document.getElementById(id);
 let data = {candidates: []};
@@ -40,6 +41,7 @@ const ICONS = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
 };
 
 function icon(name) {
@@ -105,6 +107,28 @@ function download(entry, name, text) {
     catch (error) { $('cd-message').textContent = error.message; }
   });
   return link;
+}
+
+// Preview Input and Download Input: what the candidate submitted, exactly as submitted (never the AI drafts or the
+// resume), at every status. The server builds both from the stored application; Download saves the PDF under the name
+// it sends, Candidate_Name_Designation_Input.pdf.
+function inputActions(entry) {
+  const address = download => '/api/intake/input?' + new URLSearchParams({candidate: entry.candidate,
+    ...(download ? {download: '1'} : {})});
+  const preview = el('a', null, 'cd-small cd-input');
+  preview.append(icon('eye'), document.createTextNode('Preview Input'));
+  preview.href = address(false);
+  preview.target = '_blank';
+  preview.rel = 'noopener';
+  const save = iconButton('download', 'Download Input', 'cd-small cd-input');
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      await ResumeRecovery.download({url: address(true), name: `${entry.candidate}-input.pdf`}, 'input-download');
+    } catch (error) { $('cd-message').textContent = error.message; }
+    finally { save.disabled = false; }
+  });
+  return [preview, save];
 }
 
 function row(entry) {
@@ -183,7 +207,7 @@ function row(entry) {
     key.addEventListener('click', () => newLink(entry));
     const drop = iconButton('trash', 'Delete', 'cd-small cd-danger');
     drop.addEventListener('click', () => remove(entry));
-    outputs.append(more, key, drop);
+    outputs.append(...inputActions(entry), more, key, drop);
   }
   // Without a Process again button to carry it, the note on another account's version stays visible.
   if (elsewhere && !outputs.querySelector('[title]')) outputs.append(el('span', elsewhere, 'cd-muted'));

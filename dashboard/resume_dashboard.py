@@ -706,6 +706,23 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if not photo:
                     return self.send_json({'error': 'No photo.'}, 404)
                 return self.send_content(photo[1], photo[0])
+            if url.path == '/api/intake/input':
+                # Preview Input (a page) and Download Input (download=1, a PDF): what the candidate submitted, exactly
+                # as submitted, from the intake's stored form only (never facts, drafts or the resume). Operators only.
+                if not self.is_operator(request_origin):
+                    return self.send_json({'error': 'An operator account is required for this route.'}, 403)
+                from candidate_input import InputPdfError, document, input_disposition, input_pdf
+                record = intake.submitted_input(query.get('candidate', [''])[0])
+                if not record:
+                    return self.send_json({'error': 'Application not found.'}, 404)
+                if query.get('download') == ['1']:
+                    try:
+                        data = input_pdf(record)
+                    except InputPdfError as error:
+                        return self.send_json({'error': str(error)}, 503)
+                    return self.send_content(data, 'application/pdf', disposition=input_disposition(record['form']))
+                return self.send_content(document(record).encode('utf-8'), 'text/html; charset=utf-8',
+                                         sources=" style-src 'unsafe-inline'; img-src data:;")
             if url.path in ('/api/intake/candidates', '/api/intake/summary'):
                 if not self.is_operator(request_origin):
                     return self.send_json({'error': 'An operator account is required for this route.'}, 404)

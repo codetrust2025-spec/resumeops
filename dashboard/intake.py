@@ -444,6 +444,23 @@ class IntakeDesk:
         except ValueError:
             return None
 
+    def submitted_input(self, candidate):
+        """The application exactly as the candidate submitted it, for the operator's Preview Input and Download Input
+        (candidate_input): the form this desk stored at submission (or the candidate's latest correction), photo
+        included, and when it was received. Read only, and never the facts, drafts, resume or profile made from it.
+        None for an unknown ID or a deleted application."""
+        if not isinstance(candidate, str) or not ID_PATTERN.fullmatch(candidate):
+            return None
+        with closing(self.automation.connection()) as db:
+            row = db.execute('SELECT candidate, created, form FROM intake WHERE candidate=? AND scrubbed IS NULL',
+                             (candidate,)).fetchone()
+        try:
+            form = json.loads(row['form']) if row and row['form'] else None
+        except ValueError:
+            return None
+        return {'candidate': row['candidate'], 'created': row['created'], 'form': form} \
+            if isinstance(form, dict) else None
+
     def runs(self, candidate):
         with closing(self.automation.connection()) as db:
             return db.execute('SELECT job_owner, job_id, started, digest FROM intake_runs WHERE candidate=? '
