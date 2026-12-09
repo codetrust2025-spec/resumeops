@@ -313,6 +313,14 @@ def check():
                     with page.expect_download() as downloaded:
                         page.get_by_role('link', name='Download PDF', exact=True).click()
                     assert downloaded.value.path().read_bytes().startswith(b'%PDF')
+                    # Saved as Candidate_Name_Designation_vN.pdf, and the Overleaf PDF under the same name.
+                    expected = 'Fresher_Synthetic_Full_Stack_Developer_v1.pdf'
+                    assert downloaded.value.suggested_filename == expected, downloaded.value.suggested_filename
+                    page.locator('#auto-job-list').get_by_role('button', name=re.compile('^More actions for')).click()
+                    with page.expect_download() as downloaded:
+                        page.get_by_role('link', name='Download Overleaf PDF', exact=True).click()
+                    assert downloaded.value.path().read_bytes().startswith(b'%PDF')
+                    assert downloaded.value.suggested_filename == expected, downloaded.value.suggested_filename
                     assert len(list(workspace.private_inbox.glob('private-*.json'))) == 1
 
                     def request(path, account, payload=None):
