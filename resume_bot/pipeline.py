@@ -499,8 +499,11 @@ def scan(inbox, output_root, *, ai=None, polish_enabled=True, overleaf=False,
     output_root = Path(output_root).resolve()
     private_inbox = inbox.with_name(inbox.name + '-private')
     private_output = output_root.with_name(output_root.name + '-private')
+    watched = [inbox, inbox / RETRY_DIR, *([private_inbox, private_inbox / RETRY_DIR] if automate else [])]
     with workspace_lock(inbox, '.resume-bot-watch.sqlite3'):
         while True:
+            # Taken before the scan: a job that arrives while the inboxes are scanned wakes the next scan at once.
+            arrived = _arrivals(watched)
             known = _scan_once(inbox, output_root, ai=ai, polish_enabled=polish_enabled,
                                overleaf=overleaf, browser_profile=browser_profile,
                                max_pages=max_pages)
@@ -515,9 +518,29 @@ def scan(inbox, output_root, *, ai=None, polish_enabled=True, overleaf=False,
                 return known
             if once:
                 return known
+            # Between scans, a new or replaced job file (a dashboard hand-off, a retry request) starts the next scan
+            # within a second instead of at the end of the interval: a hand-off waited 21.7 s of the 30 s interval
+            # in production (9 Dec 2026). Failed jobs still wait for their backoff (_scan_once).
             deadline = time.time() + max(10, interval)
             while time.time() < deadline and not restart_requested(inbox):
                 time.sleep(1)
+                if _arrivals(watched) != arrived:
+                    break
+
+
+def _arrivals(folders):
+    """The job files waiting in ``folders`` (name, size, modification time): one directory listing each."""
+    seen = []
+    for folder in folders:
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if not entry.name.startswith('.') and entry.is_file():
+                        status = entry.stat()
+                        seen.append((str(folder), entry.name, status.st_size, status.st_mtime_ns))
+        except OSError:
+            continue  # a folder that does not exist (yet) holds no jobs
+    return sorted(seen)
 
 
 def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_profile, max_pages):
