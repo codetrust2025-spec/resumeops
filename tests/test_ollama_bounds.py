@@ -89,14 +89,14 @@ class OllamaBoundsTests(unittest.TestCase):
             client.generate('p')
         self.assertEqual(len(FakeOllama.requests), 4)
         self.assertEqual([r['options']['num_predict'] for r in FakeOllama.requests], [64, 128, 64, 128])
-        # The retry keeps the window: a different num_ctx makes Ollama reload the model.
-        self.assertEqual([r['options']['num_ctx'] for r in FakeOllama.requests], [16384] * 4)
+        # A cap retry keeps the window when the larger cap fits: a different num_ctx makes Ollama reload the model.
+        self.assertEqual([r['options']['num_ctx'] for r in FakeOllama.requests], [8192] * 4)
 
     def test_every_request_is_token_capped_by_default(self):
         FakeOllama.mode = 'length'
         with self.assertRaises(OllamaLimitError):
             Ollama('qwen2.5:7b', self.url, timeout=5).generate('p')
-        self.assertEqual(FakeOllama.requests[0]['options'], {'temperature': 0, 'num_ctx': 16384, 'num_predict': 4096})
+        self.assertEqual(FakeOllama.requests[0]['options'], {'temperature': 0, 'num_ctx': 8192, 'num_predict': 4096})
         self.assertEqual([r['options']['num_predict'] for r in FakeOllama.requests], [4096, 8192])
 
     def test_extraction_asks_for_its_whole_budget_at_once(self):
