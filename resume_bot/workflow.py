@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from .profile import ProfileError, validate_profile
@@ -264,14 +265,35 @@ def role_keywords(target):
 
 def term_pattern(term):
     """A term, its catalog aliases, an optional plural "s", and an optional version ("Java 17")."""
-    spellings = sorted({' '.join(t.split()) for t in [term, *ALIASES.get(term, [])]}, key=len, reverse=True)
+    return _term_pattern(term, tuple(ALIASES.get(term, ())))[0]
+
+
+@lru_cache(maxsize=16384)
+def _term_pattern(term, aliases):
+    """(pattern, lower-case ASCII spellings or None). Built once per term and alias list: the role catalog names
+    more technologies than the regex module's own cache holds (512), so every validation recompiled every pattern
+    (measured: 70% of a Career Objective check; production ran thousands of checks per resume)."""
+    spellings = sorted({' '.join(t.split()) for t in [term, *aliases]}, key=len, reverse=True)
     body = '|'.join(re.escape(spelling) for spelling in spellings)
-    return re.compile(r'(?<![\w.#+])(?:' + body + r')s?(?:\s?v?\d+(?:\.\d+)*\+?)?(?![\w#+])', re.IGNORECASE)
+    pattern = re.compile(r'(?<![\w.#+])(?:' + body + r')s?(?:\s?v?\d+(?:\.\d+)*\+?)?(?![\w#+])', re.IGNORECASE)
+    return pattern, (tuple(spelling.lower() for spelling in spellings)
+                     if all(spelling.isascii() for spelling in spellings) else None)
 
 
 def matched_terms(terms, text):
     normalized = ' '.join(text.split())
-    return [term for term in terms if term_pattern(term).search(normalized)]
+    # In ASCII text, an ASCII term can match only where one of its spellings occurs, ignoring case (its pattern adds
+    # only boundaries, a plural "s" and a version around a spelling): the pattern runs only there. Other text keeps
+    # the pattern alone, because Unicode case-insensitive matching is wider than lower() (the Kelvin sign is a "k").
+    lowered = normalized.lower() if normalized.isascii() else None
+    found = []
+    for term in terms:
+        pattern, spellings = _term_pattern(term, tuple(ALIASES.get(term, ())))
+        if lowered is not None and spellings is not None and not any(s in lowered for s in spellings):
+            continue
+        if pattern.search(normalized):
+            found.append(term)
+    return found
 
 
 def analyze(profile, target, keywords=None, today=None):

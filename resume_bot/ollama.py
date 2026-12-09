@@ -23,7 +23,12 @@ class OllamaLimitError(OllamaError):
 class OllamaBudgetError(OllamaLimitError):
     """The output was cut by the token cap or the context window. When the context fills, Ollama
     silently discards the oldest tokens (the instructions and the source) and keeps generating,
-    so the answer is unreliable even though the request "succeeded". A larger budget can help."""
+    so the answer is unreliable even though the request "succeeded". A larger budget can help:
+    a larger token cap when the cap cut it, a larger window when the window filled (``window``)."""
+
+    def __init__(self, message, window=False):
+        super().__init__(message)
+        self.window = window
 
 
 # A runaway JSON generation streams forever: every chunk resets the socket timeout, and once the
@@ -31,10 +36,15 @@ class OllamaBudgetError(OllamaLimitError):
 # therefore capped in tokens and, while streaming, in wall-clock time, so one request cannot hold
 # the single Ollama slot that every other job is queued behind.
 MAX_TOKENS = 4096
+# One retry after a budget error doubles the token cap, never beyond this (a runaway stays bounded).
+MAX_RETRY_TOKENS = 2 * MAX_TOKENS
 STREAM_DEADLINE = 600
-# Ollama's default window (4096) cannot hold a resume plus its quoted extraction. Every request
-# asks for an explicit window; one budget error retries once in a window twice as large.
-NUM_CTX = 8192
+# Ollama's default window (4096) cannot hold a resume plus its quoted extraction, so every request asks for an
+# explicit window: the same one for every request. Ollama reloads the model whenever num_ctx changes (measured on the
+# RTX 4060: 8.7-12.7 s per change), and a long resume's extraction used 16384 while every later request used 8192:
+# two reloads in each such job, and another in the next job. Measured with qwen2.5:7b at temperature 0: byte-identical
+# answers and the same tokens/s in both windows, about 100 MB more VRAM in the larger one.
+NUM_CTX = 16384
 MAX_NUM_CTX = 16384
 CHARS_PER_TOKEN = 3  # conservative for English and JSON; real prompts tokenize to more chars per token
 GPU_SAMPLE_INTERVAL = 2.5
@@ -134,14 +144,17 @@ class Ollama:
     def _generate_unlimited(self, prompt, schema=None, on_progress=None):
         try:
             return self._generate_once(prompt, schema, on_progress)
-        except OllamaBudgetError:
-            if self.num_ctx >= MAX_NUM_CTX:
+        except OllamaBudgetError as error:
+            larger = Ollama(self.model, self.url, self.timeout,
+                            max(self.max_tokens, min(self.max_tokens * 2, MAX_RETRY_TOKENS)), self.deadline,
+                            min(MAX_NUM_CTX, self.num_ctx * 2))
+            (num_ctx, num_predict), (more_ctx, more_predict) = self.budget(prompt), larger.budget(prompt)
+            # Only a larger budget can do better: a larger window when the window filled, otherwise a larger cap.
+            if more_ctx == num_ctx and (error.window or more_predict == num_predict):
                 raise
-            # Recover the incomplete answer once, in a larger window. The cut answer is discarded,
+            # Recover the incomplete answer once, with the larger budget. The cut answer is discarded,
             # never merged, because text generated after a context shift is not grounded.
             ai_retry('The model reached its token or context limit. Retrying with a larger window.')
-            larger = Ollama(self.model, self.url, self.timeout, self.max_tokens * 2, self.deadline,
-                            min(MAX_NUM_CTX, self.num_ctx * 2))
             return larger._generate_once(prompt, schema, on_progress)
 
     def _generate_once(self, prompt, schema=None, on_progress=None):
@@ -266,7 +279,8 @@ class Ollama:
             # prompt_eval_count omits cached prompt tokens, so never count fewer than a lower bound.
             used = max(int(item.get('prompt_eval_count') or 0), len(prompt) // 4) + int(item.get('eval_count') or 0)
             if used >= num_ctx:
-                raise OllamaBudgetError(f'Ollama context window of {num_ctx} tokens overflowed; output discarded')
+                raise OllamaBudgetError(f'Ollama context window of {num_ctx} tokens overflowed; output discarded',
+                                        window=True)
         req = Request(self.url + '/api/generate',
                       data=json.dumps(payload).encode('utf8'),
                       headers={'Content-Type':'application/json'},method='POST')

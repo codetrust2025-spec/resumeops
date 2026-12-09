@@ -601,8 +601,25 @@ def _placeholder(item, fields):
     return all(empty(item.get(key)) for key in fields) and all(empty(b) for b in item.get('bullets') or [])
 
 
+# The extraction quotes every fact as {"value", "evidence"}, so its answer is longer than the document (measured:
+# 1.2 to 2.5 output tokens per prompt token; a six-year resume of 2408 prompt tokens needed 5950). Under the default
+# 4096-token cap such an answer was cut after 100 s, discarded, and generated again with twice the cap. The extraction
+# asks for that budget at once: the same answer (temperature 0) without the discarded one, and a runaway answer stops
+# after 8192 tokens instead of 4096 plus 8192.
+EXTRACTION_TOKENS = 8192
+
+
+def _extraction_budget(ai):
+    """The same model and server with the extraction's token budget (tests pass their own stand-in, used as it is)."""
+    from .ollama import Ollama
+    if not isinstance(ai, Ollama) or ai.max_tokens >= EXTRACTION_TOKENS:
+        return ai
+    return Ollama(ai.model, ai.url, ai.timeout, EXTRACTION_TOKENS, ai.deadline, ai.num_ctx)
+
+
 def extract_profile(source, ai, *, for_review=False, on_progress=None):
     """The model must quote source spans for every fact. All claims get substring validation."""
+    ai = _extraction_budget(ai)
     prompt = '''Return ONLY a JSON object describing the candidate facts explicitly stated in the supplied evidence document.
 The document may be an education record, certificate, experience letter, project description, candidate notes or a resume.
 Extract only facts about the candidate. A certificate issuer is not an employer; a course is not work experience.

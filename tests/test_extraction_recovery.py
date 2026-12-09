@@ -153,12 +153,19 @@ class OllamaWindowTests(unittest.TestCase):
             Ollama('qwen2.5:7b', url, timeout=5, num_ctx=16384).generate('p')
         self.assertEqual(len(BudgetServer.requests), 1)
 
-    def test_window_is_sized_for_prompt_and_answer(self):
+    def test_overflow_in_a_smaller_window_is_retried_in_a_larger_one(self):
+        url = self.serve(fits=16384)
+        result = Ollama('qwen2.5:7b', url, timeout=5, num_ctx=8192).generate('p')
+        self.assertEqual(result, {'ok': 16384})
+        self.assertEqual([r['num_ctx'] for r in BudgetServer.requests], [8192, 16384])
+
+    def test_one_window_for_every_prompt(self):
+        # Ollama reloads the model whenever num_ctx changes (8.7-12.7 s measured on the RTX 4060). A long resume's
+        # extraction asked for 16384 and every later request for 8192: two reloads per job.
         client = Ollama('qwen2.5:7b', 'http://127.0.0.1:9')
-        self.assertEqual(client.budget('x' * 3000), (8192, 4096))
-        num_ctx, num_predict = client.budget('x' * 15000)  # ~5000 prompt tokens + 4096 answer
-        self.assertEqual(num_ctx, 16384)
-        self.assertEqual(num_predict, 4096)
+        self.assertEqual(client.budget('x' * 3000), (16384, 4096))
+        self.assertEqual(client.budget('x' * 15000), (16384, 4096))  # ~5000 prompt tokens + 4096 answer
+        self.assertEqual(client.budget('x' * 40000), (16384, 16384 - 40000 // 3 - 64))
 
 
 class ExtractionRecoveryTests(unittest.TestCase):
