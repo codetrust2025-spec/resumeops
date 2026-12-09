@@ -81,6 +81,10 @@ progress { width: 140px; height: 8px; }
 .cd-ats { font-weight: 700; color: var(--green); margin-right: 6px; }
 .cd-small, .cd-start { min-height: 36px; font-size: .88rem; padding: 0 14px; }
 .cd-small .cd-ic, .cd-start .cd-ic { width: 16px; height: 16px; }
+/* Preview Input is a link (it opens in a new tab) drawn like the buttons beside it. */
+a.cd-input { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--field);
+  border-radius: 8px; background: #fff; color: var(--blue); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.cd-input:disabled { opacity: .6; cursor: progress; }
 .cd-start { background: var(--blue); color: #fff; border-color: var(--blue); }
 .cd-start .cd-ic { fill: currentColor; }
 .cd-start:disabled { opacity: .6; cursor: progress; }

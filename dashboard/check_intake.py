@@ -151,6 +151,40 @@ def check_previous_visit(browser, origin):
         page.close()
 
 
+def check_input(operator, candidate, status):
+    """Preview Input and Download Input on the candidate's row: what they submitted, exactly as submitted (no AI
+    drafts), as a page in a new tab and as Kiran_Example_Java_Backend_Developer_Input.pdf, at this status."""
+    row = operator.locator(f'#cand-{candidate}')
+    expect(row).to_contain_text(status, timeout=15000)
+    preview = row.get_by_role('link', name='Preview Input')
+    expect(preview).to_be_visible()
+    assert preview.get_attribute('target') == '_blank', 'opens beside the Candidates page'
+    with operator.context.expect_page() as opened:
+        preview.click()
+    page = opened.value
+    page.wait_for_load_state()
+    text = page.locator('body').inner_text()
+    for value in ('Kiran Example', 'Java Backend Developer', 'Associate Engineer', 'Demo Software Pvt Ltd',
+                  'Built Spring Boot REST APIs for appointment booking with Java and MySQL.', 'Clinic Booking API',
+                  '2015', '1996-04-12', 'Bengaluru, Pune', '7.5 LPA', 'Fixed + variable', 'kiran.naukri@example.com',
+                  candidate, 'no AI-generated or AI-modified content'):
+        assert value in text, (status, value)
+    for heading in ('Personal details', 'Recruiter details', 'Target role', 'Skills', 'Work experience', 'Education',
+                    'Projects'):
+        expect(page.get_by_role('heading', name=heading, exact=True)).to_be_visible()
+    photo = page.locator('img.photo')
+    page.wait_for_function('img => img.complete && img.naturalWidth > 0', arg=photo.element_handle())
+    no_sideways_scroll(page)
+    page.close()
+    with operator.expect_download() as download:
+        row.get_by_role('button', name='Download Input').click()
+    assert download.value.suggested_filename == 'Kiran_Example_Java_Backend_Developer_Input.pdf', (
+        download.value.suggested_filename)
+    data = Path(download.value.path()).read_bytes()
+    assert data.startswith(b'%PDF-') and len(data) > 5000, len(data)
+    expect(operator.locator('#cd-message')).not_to_contain_text('unavailable')
+
+
 def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
         workspace = Workspace(Path(temp), code_root=ROOT)
@@ -376,6 +410,7 @@ def main():
                 photo = details.locator('.cand-photo img')
                 expect(photo).to_be_visible()
                 operator.wait_for_function('img => img.complete && img.naturalWidth > 0', arg=photo.element_handle())
+                check_input(operator, candidate, 'Not started')
                 operator.get_by_role('button', name='Start processing').click()
                 expect(operator.locator('#cd-message')).to_contain_text('Processing started', timeout=15000)
                 operator.wait_for_timeout(6000)  # past a list refresh (every 5 s): seen in CI, it erased the message
@@ -428,6 +463,7 @@ def main():
                 assert len(runs) == 2 and runs[0][0] == identifier and runs[1][0] != identifier, runs
                 assert statuses[identifier] == 'complete' and statuses[runs[1][0]] == 'queued', statuses
                 operator.reload()
+                check_input(operator, candidate, 'Waiting in queue')
 
                 # The candidate follows it, and downloads the finished resume; nothing else.
                 page.reload()
@@ -478,7 +514,7 @@ def main():
             server.server_close()
     print('Intake browser acceptance passed: blank new form, draft opt-in, late import isolation, Word prefill, '
           'private link, nothing processed '
-          'before Start, Candidates beside My Resumes with its badge (desktop and phone), Share via WhatsApp with the form link, full details, Start processing '
+          'before Start, Candidates beside My Resumes with its badge (desktop and phone), Share via WhatsApp with the form link, full details, Preview Input and Download Input (the input as submitted, Candidate_Name_Designation_Input.pdf) before and after processing starts, Start processing '
           'and Process again (a new linked version of the typed details), resume and application linked both ways, the candidate '
           'progress and PDF download, corrections flagged for the operator, and the Naukri login sealed in the browser for '
           'Daybreak\'s computers with the sign-in outcome shown and no password kept.')
