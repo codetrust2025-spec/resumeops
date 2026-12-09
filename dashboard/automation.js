@@ -706,6 +706,7 @@ function skillSuggestions(question, field) {
   box.lines = question.field === 'bullets';
   box.append(element('legend', box.lines ? 'AI suggestions using role tools you have not listed (tick only work you did)'
     : 'AI suggestions (tick only tools you have used)'));
+  const confirmation = box.lines ? null : pickControls(box);
   const pick = name => {
     const option = element('label'); const tick = element('input');
     tick.type = 'checkbox'; tick.value = name; tick.name = box.lines ? 'line_suggestion' : 'skill_suggestion';
@@ -724,8 +725,62 @@ function skillSuggestions(question, field) {
   } else {
     box.append(...question.suggestions.map(pick));
   }
+  if (confirmation) {
+    box.append(confirmation);
+    box.updatePicks();
+  }
   box.target = field;
   return box;
+}
+
+// Select all / Deselect all act on every skill category of the box, in view or scrolled away, and each checkbox can
+// still be changed one by one. Ticking (one by one or all at once) is never taken as proof: the ticked skills join the
+// resume only after an explicit confirmation that the candidate has used every selected technology, which is cleared
+// whenever the selection grows. Returns that confirmation, for the end of the box.
+function pickControls(box) {
+  const bar = element('div');
+  bar.className = 'auto-pick-bar';
+  const all = element('button', 'Select all');
+  const none = element('button', 'Deselect all');
+  all.type = none.type = 'button';
+  const count = element('span');
+  count.className = 'auto-pick-count';
+  count.setAttribute('aria-live', 'polite');
+  bar.append(all, none, count);
+  box.append(bar);
+  const confirmation = element('label');
+  confirmation.className = 'auto-pick-confirm';
+  const confirmed = element('input');
+  confirmed.type = 'checkbox';
+  confirmed.className = 'auto-pick-confirmed';
+  confirmation.append(confirmed, ' The candidate has used every selected technology');
+  box.confirmed = confirmed;
+  const ticks = () => [...box.querySelectorAll('input[name=skill_suggestion]')];
+  let shown = 0;
+  box.updatePicks = () => {
+    const total = ticks().length;
+    const chosen = ticks().filter(item => item.checked).length;
+    count.textContent = chosen + ' of ' + total + ' selected';
+    if (chosen > shown || !chosen) confirmed.checked = false;  // a larger selection is confirmed again
+    shown = chosen;
+    confirmation.hidden = !chosen;
+    all.disabled = chosen === total;
+    none.disabled = !chosen;
+  };
+  const tickAll = value => () => {
+    for (const item of ticks()) item.checked = value;
+    box.updatePicks();
+  };
+  all.addEventListener('click', tickAll(true));
+  none.addEventListener('click', tickAll(false));
+  box.addEventListener('change', event => { if (event.target.name === 'skill_suggestion') box.updatePicks(); });
+  return confirmation;
+}
+
+// The first skills box with ticked suggestions that the candidate has not confirmed using, if any.
+function unconfirmedSkills(form) {
+  return [...form.querySelectorAll('.auto-picks')].find(box => box.confirmed && !box.confirmed.checked
+    && box.querySelector('input[name=skill_suggestion]:checked'));
 }
 
 function addTickedSkills(form) {
@@ -739,7 +794,7 @@ function addTickedSkills(form) {
     }
     const typed = box.target.value.split(',').map(item => item.trim()).filter(Boolean);
     const have = new Set(typed.map(item => item.toLowerCase()));
-    const ticked = [...box.querySelectorAll('input[type=checkbox]:checked')].map(item => item.value)
+    const ticked = [...box.querySelectorAll('input[name=skill_suggestion]:checked')].map(item => item.value)
       .filter(item => !have.has(item.toLowerCase()));
     if (ticked.length) box.target.value = [...typed, ...ticked].join(', ');
   }
@@ -982,6 +1037,12 @@ function answerForm(job) {
     clearFieldErrors(box);
     const fields = [...box.querySelectorAll('input, textarea')]
       .filter(field => !field.closest('.auto-proposal') && !field.closest('.auto-certs') && !field.closest('.auto-picks'));
+    const unconfirmed = unconfirmedSkills(box);
+    if (unconfirmed) {
+      fieldError(unconfirmed.confirmed, 'Confirm that the candidate has used every selected technology, or deselect '
+        + 'the ones they have not used.');
+      return;
+    }
     addTickedSkills(box);
     const empty = fields.find(field => field.required && !field.value.trim());
     if (empty) { fieldError(empty, 'Enter this detail to continue.'); return; }

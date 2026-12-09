@@ -299,6 +299,15 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-picks input[type=checkbox]{margin:0!important;flex:none}
 .auto-pick-group{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;width:100%}
 .auto-pick-group>span{width:100%;font-size:.8rem;font-weight:600;color:var(--a-muted);margin-top:4px}
+/* Select all / Deselect all for every skill category, the selected count, and the confirmation of use. */
+.auto-pick-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%}
+.auto-page .auto-answer .auto-pick-bar button{padding:4px 12px;font-size:.84rem;font-weight:600;background:#fff;
+  color:var(--a-blue);border:1px solid var(--a-field);box-shadow:none}
+.auto-page .auto-answer .auto-pick-bar button:hover:not(:disabled){background:#f3f7fd}
+.auto-page .auto-answer .auto-pick-bar button:disabled{opacity:.45;cursor:default}
+.auto-pick-count{font-size:.84rem;color:var(--a-muted);font-variant-numeric:tabular-nums}
+.auto-page .auto-picks label.auto-pick-confirm{width:100%;font-weight:600;margin-top:4px}
+.auto-page .auto-picks label.auto-pick-confirm[hidden]{display:none}
 .auto-regenerate{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .auto-page .auto-regenerate label{flex:1 1 220px;display:grid;gap:4px;margin:0;font-size:.88rem}
 .auto-page .auto-regenerate button{min-height:42px;border-radius:8px}
