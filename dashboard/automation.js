@@ -2007,15 +2007,36 @@ function showView() {
   if (changed) byId(showHistory ? 'history' : 'auto-jobs').scrollIntoView({block: 'start'});
 }
 
-// The operator's tabs: Candidates, with the number of applications waiting to be started, and History. The summary
-// answers only for operator accounts, so everyone else sees neither.
+// The operator's tabs: Candidates, with the number of applications waiting to be started, and History. The server
+// decides (operator accounts only, and it serves neither to anyone else); the page only shows or hides the links.
+function setOperator(value) {
+  operator = value;
+  byId('auto-candidates-link').hidden = !value;
+  byId('auto-history-link').hidden = !value;
+  showView();
+}
+
+// The signed-in account, in the header: an Access sign-in with another address (which sees only its own resumes) is
+// visible at a glance. The session says whether this account is an operator, so the tabs appear with the page.
+function showAccount(session) {
+  if (!session) return;
+  const account = byId('auto-account');
+  if (session.account) {
+    account.textContent = 'Signed in as ' + session.account;
+    account.title = 'Signed in as ' + session.account;
+    account.hidden = false;
+  }
+  if (typeof session.operator === 'boolean') setOperator(session.operator);
+}
+
+// The summary answers 404 only to an account that is not an operator: that alone hides the tabs. Any other failure (a
+// dashboard restart, the tunnel, a timeout) keeps them as they are until the next refresh, so a passing error never
+// hides an operator's tabs.
 async function candidatesTab() {
   const response = await ResumeAuth.call('/api/intake/summary');
-  operator = response.ok;
-  byId('auto-candidates-link').hidden = !response.ok;
-  byId('auto-history-link').hidden = !response.ok;
-  showView();
+  if (response.status === 404) { setOperator(false); return; }
   if (!response.ok) return;
+  if (!operator) setOperator(true);
   const waiting = (await response.json()).not_started || 0;
   const badge = byId('auto-candidates-badge');
   badge.hidden = !waiting;
@@ -2083,7 +2104,7 @@ async function init() {
     event.target.getBoundingClientRect();
   },true);
   mode();
-  await ResumeAuth.ready();
+  showAccount(await ResumeAuth.ready());
   // Operators see the public-form candidates page (the request answers only for operator accounts); the badge counts
   // applications not started yet and is refreshed every 30 seconds.
   candidatesTab().catch(() => {});

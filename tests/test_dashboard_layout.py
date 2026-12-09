@@ -646,6 +646,67 @@ class DashboardLayoutTests(unittest.TestCase):
             'certifications': ['Google Cloud Associate Cloud Engineer', 'Udemy: Cloud Run Fundamentals']})
         page.close()
 
+    def signed_in(self, account, operator, summary_status, **context):
+        """The dashboard as ``account`` sees it: the session answer says whether it is an operator, and the summary
+        (the Candidates badge) answers ``summary_status``. Counts the summary requests in self.summaries."""
+        page = self.browser.new_page(**context)
+        self.summaries = 0
+
+        def session(route):
+            body = route.fetch().json()
+            body.update(account=account, operator=operator)
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(body))
+
+        def summary(route):
+            self.summaries += 1
+            body = {'not_started': 2} if summary_status == 200 else {'error': 'An operator account is required for this route.'}
+            route.fulfill(status=summary_status, content_type='application/json', body=json.dumps(body))
+
+        def jobs(route):
+            if route.request.method != 'GET':
+                return route.continue_()
+            route.fulfill(status=200, content_type='application/json', body=json.dumps({'jobs': fake_jobs(3)}))
+        page.route('**/api/session', session)
+        page.route('**/api/intake/summary', summary)
+        page.route('**/api/automation', jobs)
+        page.goto(self.origin)
+        page.locator('#auto-job-list > li').first.wait_for()
+        deadline = time.monotonic() + 10
+        while not self.summaries and time.monotonic() < deadline:
+            page.wait_for_timeout(100)
+        page.wait_for_timeout(300)
+        return page
+
+    def test_an_operators_tabs_survive_a_failing_summary_and_name_the_account(self):
+        from playwright.sync_api import expect
+        # The summary fails as it does while the dashboard restarts or the tunnel drops: only its 404 (not an operator)
+        # may hide the tabs, so the operator keeps History and Candidates.
+        for status in (502, 503, 500):
+            with self.subTest(status=status):
+                page = self.signed_in('admin@example.com', True, status, viewport={'width': 1366, 'height': 768})
+                self.assertGreaterEqual(self.summaries, 1)
+                expect(page.locator('#auto-history-link')).to_be_visible()
+                expect(page.locator('#auto-candidates-link')).to_be_visible()
+                expect(page.locator('#auto-account')).to_have_text('Signed in as admin@example.com')
+                page.locator('#auto-history-link').click()
+                expect(page.locator('#history')).to_be_visible()
+                expect(page.locator('#auto-jobs')).to_be_hidden()
+                page.close()
+
+    def test_another_account_sees_my_resumes_only_and_which_account_it_is(self):
+        from playwright.sync_api import expect
+        email = 'former.administrator.address@example.com'
+        page = self.signed_in(email, False, 404, **self.playwright.devices['iPhone 13'])
+        expect(page.locator('#auto-account')).to_have_text('Signed in as ' + email)
+        expect(page.locator('#auto-history-link')).to_be_hidden()
+        expect(page.locator('#auto-candidates-link')).to_be_hidden()
+        page.evaluate("location.hash = '#history'")   # History stays closed to it
+        page.wait_for_timeout(200)
+        expect(page.locator('#history')).to_be_hidden()
+        expect(page.locator('#auto-jobs')).to_be_visible()
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
     def test_skill_suggestions_select_all_needs_confirmation_of_use(self):
         """Select all / Deselect all reach every category, also outside the visible area; the count follows; nothing
         is selected by default; and ticked skills are sent only after the candidate's use is confirmed."""
