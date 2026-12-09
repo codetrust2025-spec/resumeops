@@ -148,6 +148,14 @@ class AutomationContract(unittest.TestCase):
                 with closing(jobs.connection()) as db:
                     job = db.execute('SELECT * FROM automation').fetchone()
                 jobs._prepare(job)
+                review = jobs.list('a' * 64)[0]
+                self.assertEqual([q['id'] for q in review['questions']], ['projects.0.details'])
+                self.assertEqual(review['proposals'], [])
+                with patch.object(jobs, 'start'):
+                    jobs.answer('a' * 64, job_id, {'projects.0.details': ''})
+                with closing(jobs.connection()) as db:
+                    job = db.execute('SELECT * FROM automation').fetchone()
+                jobs._prepare(job)
                 with closing(jobs.connection()) as db:
                     retry = db.execute('SELECT * FROM automation').fetchone()
                 self.assertEqual(retry['status'], 'retrying')
@@ -329,12 +337,12 @@ def check():
                             break
                         assert not any(entry['status'] == 'blocked' for entry in entries), entries
                         for entry in entries:
-                            # A UI Developer has none of Azure Data Engineer's own stack: the role's skills are
-                            # confirmed once (kept as listed), the only question these documents raise.
+                            # Review the target-role skills and the supplied project's optional details together.
                             if entry['status'] == 'needs_input' and entry['id'] not in answered:
-                                assert [q['id'] for q in entry['questions']] == ['skills'], entry
+                                assert [q['id'] for q in entry['questions']] == ['skills', 'projects.0.details'], entry
+                                assert not entry['proposals'], entry
                                 request('/api/automation/answer', 'alice', {
-                                    'id': entry['id'], 'answers': {'skills': entry['questions'][0]['value']}})
+                                    'id': entry['id'], 'answers': {q['id']: q['value'] for q in entry['questions']}})
                                 answered.add(entry['id'])
                         time.sleep(.15)
                     else:

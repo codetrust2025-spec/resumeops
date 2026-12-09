@@ -149,7 +149,7 @@ def _review_schema():
 REPAIRABLE = ('full_name', 'email')  # recovered deterministically from the source when the model misses them
 SECTIONS = re.compile(r'^(professional\s+)?(summary|profile|objective|about me|(technical\s+|core\s+|key\s+)?skills|'
                       r'(work\s+|professional\s+)?experience|employment( history)?|education|academic.*|'
-                      r'projects?|personal projects|certifications?|achievements|awards|languages|interests|'
+                      r'(?:(?:personal|completed) )?projects?|certifications?|achievements|awards|languages|interests|'
                       r'contact|references)\s*:?$', re.I)
 EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
 PHONE = re.compile(r'(?<![\w/])\+?\d[\d ().-]{7,}\d(?![\w/])')
@@ -526,7 +526,8 @@ def repair(out, source, name_hint=''):
         if len(out['projects']) >= 30:
             break
         title = _norm(item)
-        if (not 2 <= len(item.split()) <= 16 or len(item) > 130
+        if (not 1 <= len(item.split()) <= 16 or len(item) > 130
+                or (' - ' not in item and item.endswith(('.', '?', '!')))
                 or re.match(r'^(?:tech(?:nologies)?|stack|tools|role|description|features|impact|responsibilities)\s*:', item, re.I)
                 or re.match(r'^(?:built|developed|implemented|created|designed|used|integrated|deployed|achieved|reduced|improved|maintained|worked)\b', item, re.I)):
             continue

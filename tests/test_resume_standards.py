@@ -58,6 +58,40 @@ def resume(**extra):
 
 
 class LayoutTests(unittest.TestCase):
+    def test_no_project_quota_for_standards_or_ats(self):
+        from resume_bot.standards import standards_report
+
+        target = {**role('Java Backend Developer'), 'template': 'standard'}
+        entry = 'Verified contribution - Tech stack: Java | Built a local Java scheduling tool.'
+        for count in (0, 1, 4):
+            with self.subTest(count=count):
+                profile = resume(projects=[entry.replace('Verified contribution', f'Tool {i}') for i in range(count)])
+                checks = {check['id']: check for check in standards_report(profile, target, years=3)['checks']}
+                self.assertTrue(checks['sections']['ok'])
+                self.assertIs(checks['projects']['ok'], True if count else None)
+                report = analyze(profile, target)
+                projects = next(c for c in report['categories'] if c['key'] == 'project_relevance')
+                self.assertEqual(projects['max'], 10 if count else 0)
+                self.assertFalse(any('Add a project' in tip for tip in report['recommendations']))
+
+    def test_project_answers_add_only_attested_details_to_the_existing_project(self):
+        from resume_bot.automation import apply_answers, project_source_details
+
+        text = ('Completed Projects\nStock Report\nTech stack: .NET, PostgreSQL\n'
+                'Built inventory reports with PostgreSQL.\n'
+                'Clinic Portal\nTechnologies: C#, SQLite\nDescription: Tracked patient appointments.\nEducation')
+        recovered = project_source_details(text, ['Stock Report', 'Clinic Portal'])
+        self.assertEqual(recovered, ['Stock Report - Tech stack: .NET, PostgreSQL | Built inventory reports with PostgreSQL.',
+                                     'Clinic Portal - Tech stack: C#, SQLite | Tracked patient appointments.'])
+        draft = resume(projects=recovered)
+        qid = 'projects.0.details'
+        questions = [{'id': qid, 'field': 'project_details', 'section': 'projects', 'entry': 0}]
+        self.assertEqual(apply_answers(draft, questions, {qid: ''})['projects'], recovered)
+        updated = apply_answers(draft, questions, {qid: 'Filtered discontinued products.'})['projects']
+        self.assertEqual(updated, [recovered[0] + ' | Filtered discontinued products.', recovered[1]])
+        with self.assertRaises(AnswerError):
+            apply_answers(draft, questions, {qid: 'Second Name | Unverified feature'})
+
     def test_six_sections_in_order_and_a_freshers_order(self):
         tex = render(resume(), years=3)
         positions = [tex.index(r'\section*{' + name + '}') for name in SECTIONS]
@@ -186,14 +220,16 @@ class ProjectTests(unittest.TestCase):
         self.assertFalse(any('PostgreSQL' in b for b in kept[0]['bullets']))
         self.assertEqual(len(kept[0]['bullets']), 5, 'four to five bullets per project')
 
-    def test_a_project_mostly_about_another_field_is_not_the_roles(self):
-        from resume_bot.generate import named_tools, project_off_role, role_projects
+    def test_a_supplied_project_survives_a_change_of_target_role(self):
+        from resume_bot.generate import present_for_role, propose_projects
         booking = ('Travel Booking API - Tech stack: FastAPI, PostgreSQL, Celery, Docker | Built booking endpoints '
                    'with FastAPI and PostgreSQL. | Packaged the service with Docker.')
-        devops, python = role('DevOps Engineer'), role('Python Backend Developer')
-        self.assertTrue(project_off_role(booking, named_tools(), devops), 'one DevOps tool does not make it DevOps work')
-        self.assertEqual(role_projects({'projects': [booking]}, devops), [])
-        self.assertEqual(role_projects({'projects': [booking]}, python), [booking])
+        target = role('DevOps Engineer')
+        facts = {'projects': [booking], 'experience': [], 'education': [], 'skills': []}
+        shown, notices = present_for_role(facts, target, 'DevOps Engineer')
+        self.assertEqual(shown['projects'], [booking])
+        self.assertEqual(notices, [])
+        self.assertEqual(propose_projects(facts, target, 'DevOps Engineer', 0, object()), [])
 
     def test_project_bullets_never_repeat_the_experience(self):
         line = 'Wrote JUnit tests with Mockito for the order services and the repository query methods.'

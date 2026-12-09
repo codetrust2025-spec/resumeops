@@ -39,6 +39,7 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
     fresher = target.get('experience_years') == 0 or (experience.get('used') == 0 and not profile['experience'])
     skills = profile.get('skills') or []
     projects = profile.get('projects') or []
+    from .generate import split_project
     bullets = [b for job in profile['experience'] for b in job['bullets']]
     matched = matched_terms(keywords, evidence_text)
     missing = [term for term in keywords if term not in matched]
@@ -84,8 +85,11 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
         _check(checks, 5, any(entry.get('end') for entry in profile['education']), 'Add the graduation year.',
                'Graduation year is stated.')
         # A fresher's contributions are the described projects ("Name - what was built") or internship bullets.
-        _check(checks, 5, any(' - ' in p for p in projects) or any(job['bullets'] for job in profile['experience']),
-               'Describe what you built in at least one project.', 'Projects or internships describe hands-on work.')
+        if projects or profile['experience']:
+            _check(checks, 5, any(split_project(p)[2] for p in projects) or any(
+                job['bullets'] for job in profile['experience']),
+                'Describe your verified project or internship contributions.',
+                'Projects or internships describe hands-on work.')
     else:
         _check(checks, 4, bool(profile['experience']) and all(job['start'] for job in profile['experience']),
                'Give every role its start date.', 'Every role has dates.')
@@ -102,12 +106,11 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
     categories.append(_category('experience', 'Professional experience', checks))
 
     checks = []
-    _check(checks, 4, bool(projects), 'Add a project: a real one, or confirm one of the suggested proposals.',
-           f'{len(projects)} project(s) listed.')
-    _check(checks, 4, bool(projects) and bool(matched_terms(keywords, ' '.join(projects))),
-           'Show the role technology used in the projects.', 'Projects use role technology.')
-    _check(checks, 2, bool(projects), 'Only include projects the candidate built or confirmed.',
-           'Projects are candidate-supplied or candidate-confirmed.')
+    if projects:
+        _check(checks, 6, all(split_project(p)[2] for p in projects),
+               'Describe verified contributions to the listed projects.', 'Listed projects describe contributions.')
+        _check(checks, 4, bool(matched_terms(keywords, ' '.join(projects))),
+               'Mention any role technologies actually used in the listed projects.', 'Projects use role technology.')
     categories.append(_category('project_relevance', 'Project relevance', checks))
 
     checks = []
@@ -126,7 +129,7 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
     texts = [*bullets, *projects]
     duplicates = [text for text, count in Counter(t.casefold() for t in bullets).items() if count > 1]
     # The same work said twice in other words, or once in a job and again in a project, is a repeat too.
-    from .generate import _near_duplicate, _same_task, split_project
+    from .generate import _near_duplicate, _same_task
     lines = [*bullets, *(line for project in projects for line in split_project(project)[2])]
     duplicates += [line for index, line in enumerate(lines)
                    if _near_duplicate(line, lines[:index]) or _same_task(line, lines[:index])]
@@ -152,7 +155,7 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
            'Add confirmed certifications, achievements or projects.', 'Supporting evidence present.')
     categories.append(_category('evidence', 'Evidence completeness', checks))
 
-    total = sum(c['points'] for c in categories)
+    total = round(100 * sum(c['points'] for c in categories) / sum(c['max'] for c in categories))
     tips = [c['tip'] for category in categories for c in category['checks'] if c['tip']]
     if missing:
         tips.append('Missing role keywords are suggestions: add one only if the candidate has used it.')
@@ -166,6 +169,7 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
         # Advice only: a certification is printed once the candidate states they have completed it.
         'recommended_certifications': recommended_certifications(target, profile.get('certifications') or []),
         'method': ('ResumeOps explainable rubric: role relevance 15, keyword coverage 20, skills alignment 15, '
-                   'experience 15, projects 10, structure 10, content quality 10, evidence 5. Scores only stated, '
+                   'experience 15, projects 10, structure 10, content quality 10, evidence 5. The score uses applicable '
+                   'checks. Scores only stated, '
                    'candidate-supported content; employer ATS rankings can differ.'),
     }

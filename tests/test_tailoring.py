@@ -142,7 +142,11 @@ class ExperienceTests(unittest.TestCase):
         target = {'role': 'frontend-developer', 'template': 'standard', 'keywords': []}
         honest = analyze(SAMPLE, {**target, 'experience_years': 5}, today=TODAY)
         inflated = analyze(SAMPLE, {**target, 'experience_years': 15}, today=TODAY)
-        self.assertEqual(honest['ats_readiness'] - inflated['ats_readiness'], 4)  # V3 rubric: 4 experience points
+        def experience_points(report):
+            return next(category['points'] for category in report['categories'] if category['key'] == 'experience')
+
+        self.assertEqual(experience_points(honest) - experience_points(inflated), 4)
+        self.assertGreater(honest['ats_readiness'], inflated['ats_readiness'])
         self.assertTrue(any('dated roles show 5 years' in tip for tip in inflated['suggestions']))
         self.assertEqual(inflated['experience']['used'], 5)
 
