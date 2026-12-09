@@ -646,6 +646,62 @@ class DashboardLayoutTests(unittest.TestCase):
             'certifications': ['Google Cloud Associate Cloud Engineer', 'Udemy: Cloud Run Fundamentals']})
         page.close()
 
+    def test_skill_suggestions_select_all_needs_confirmation_of_use(self):
+        """Select all / Deselect all reach every category, also outside the visible area; the count follows; nothing
+        is selected by default; and ticked skills are sent only after the candidate's use is confirmed."""
+        from playwright.sync_api import expect
+        jobs = fake_jobs(4)
+        groups = [{'name': f'Category {n}', 'items': [f'Tool {n}{letter}' for letter in 'ABCDEF']} for n in range(1, 7)]
+        names = [item for group in groups for item in group['items']]
+        jobs[0].update(stage='Review AI drafts for Full Stack Developer', role='Full Stack Developer',
+                       error='Keep what you actually did, then confirm once.',
+                       questions=[{'id': 'skills', 'field': 'skills', 'drafted': True, 'value': 'Python, Django',
+                                   'label': 'Skills for Full Stack Developer (AI draft)',
+                                   'explanation': 'Keep only tools you have used.',
+                                   'suggestions': names, 'suggestion_groups': groups}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 500})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        picks = row.locator('.auto-picks')
+        boxes = picks.locator('input[name=skill_suggestion]')
+        count = picks.locator('.auto-pick-count')
+        confirmed = picks.get_by_label('The candidate has used every selected technology')
+        self.assertEqual(boxes.count(), 36)
+        expect(count).to_have_text('0 of 36 selected')
+        self.assertEqual(sum(boxes.nth(i).is_checked() for i in range(36)), 0, 'no suggestion is preselected')
+        expect(confirmed).to_be_hidden()
+        last = boxes.nth(35)
+        self.assertFalse(page.evaluate('el => el.getBoundingClientRect().top < innerHeight', last.element_handle()),
+                         'the last category starts outside the visible area')
+        picks.get_by_role('button', name='Select all', exact=True).click()
+        expect(count).to_have_text('36 of 36 selected')
+        self.assertTrue(all(boxes.nth(i).is_checked() for i in range(36)), 'every category, in view or not')
+        expect(confirmed).to_be_visible()
+        expect(confirmed).not_to_be_checked()   # selecting is not confirming
+        # Individual choices still work: untick one in the first and one in the last category.
+        boxes.nth(0).uncheck()
+        last.uncheck()
+        expect(count).to_have_text('34 of 36 selected')
+        submit = row.get_by_role('button', name='Confirm and continue')
+        submit.click()
+        expect(row.locator('.field-error')).to_contain_text('has used every selected technology')
+        self.assertEqual(self.posts, [], 'nothing is sent before the use is confirmed')
+        confirmed.check()
+        boxes.nth(0).check()   # a larger selection must be confirmed again
+        expect(count).to_have_text('35 of 36 selected')
+        expect(confirmed).not_to_be_checked()
+        picks.get_by_role('button', name='Deselect all').click()
+        expect(count).to_have_text('0 of 36 selected')
+        self.assertEqual(sum(boxes.nth(i).is_checked() for i in range(36)), 0)
+        expect(confirmed).to_be_hidden()
+        boxes.nth(7).check()
+        last.check()
+        confirmed.check()
+        with page.expect_request('**/api/automation/answer'):
+            submit.click()
+        self.assertEqual(self.posts[-1]['answers'], {'skills': 'Python, Django, Tool 2B, Tool 6F'})
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
     def test_delete_one_and_delete_all_need_explicit_confirmation(self):
         from playwright.sync_api import expect
         page = self.open(viewport={'width': 1366, 'height': 768}, permissions=['clipboard-read', 'clipboard-write'])
