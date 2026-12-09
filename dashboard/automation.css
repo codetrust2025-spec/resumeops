@@ -159,6 +159,8 @@
 .auto-history{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;container:auto-list/inline-size;margin:0 -4px;padding:2px 4px 4px}
 #auto-empty,#history-empty{margin:18px 2px;color:var(--a-muted)}
 #auto-job-list,#history-list{list-style:none;margin:0;padding:0;display:grid;align-content:start;gap:12px}
+/* The refreshing list keeps the reader's place itself (live-update.js), the same way in every browser. */
+#auto-job-list{overflow-anchor:none}
 #auto-job-list > li,#history-list > li{display:grid;align-content:start;gap:9px;min-width:0;padding:12px 14px;border:1px solid var(--a-line);
   border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(15,31,61,.04),0 4px 14px rgba(15,31,61,.05)}
 /* Reserve a readable identity column. Status and actions keep their natural sizes and flow

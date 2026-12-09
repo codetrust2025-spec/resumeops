@@ -6,6 +6,14 @@
 const $ = id => document.getElementById(id);
 let data = {candidates: []};
 const opened = new Set();  // applications whose details are shown (kept across refreshes)
+// The list refreshes every 5 seconds. A row whose application did not change is kept as it is; one whose progress or
+// stage changed is updated in place; any other is rebuilt and takes over what the reader had open, typed or focused.
+// The row the reader is looking at stays where it is on screen (live-update.js).
+const shownRows = new Map();
+const LIVE_JOB_FIELDS = new Set(['stage', 'percent', 'queue_ahead', 'builder_offline']);
+const settledPart = entry => JSON.stringify(entry, function (key, value) {
+  return this === entry.job && LIVE_JOB_FIELDS.has(key) ? undefined : value;
+});
 // /candidates#RO-XXXXXXXXXX (from a resume in My Resumes) opens that application's details once it is listed.
 let linked = (location.hash.match(/^#(RO-[2-9A-HJKMNP-Z]{10})$/) || [])[1] || null;
 
@@ -86,7 +94,7 @@ function stats() {
   const items = [['file', 'Applications', data.candidates.filter(entry => !entry.deleted).length],
     ['check', 'Completed', counts.complete || 0],
     ['chip', 'GPU Usage', `${data.gpu?.busy ?? 0} of ${data.gpu?.slots ?? 1}`]];
-  $('cd-stats').replaceChildren(...items.map(([name, label, value]) => {
+  LiveUpdate.patchChildren($('cd-stats'), items.map(([name, label, value]) => {
     const box = el('div', null, 'cd-stat');
     box.append(icon(name), el('strong', String(value)), el('span', label));
     return box;
@@ -94,7 +102,8 @@ function stats() {
   const paused = data.queue?.paused;
   $('cd-queue-state').textContent = paused ? 'Paused. Applications are saved.' :
     'One AI job at a time. Your resumes have priority.';
-  $('cd-pause').replaceChildren(icon(paused ? 'play' : 'pause'), document.createTextNode(paused ? 'Resume processing' : 'Pause processing'));
+  LiveUpdate.patchChildren($('cd-pause'), [icon(paused ? 'play' : 'pause'),
+    document.createTextNode(paused ? 'Resume processing' : 'Pause processing')]);
   $('cd-pause').dataset.paused = paused ? '1' : '';
 }
 
@@ -214,6 +223,7 @@ function row(entry) {
   tr.append(who, contact, role, state, outputs);
   if (!opened.has(entry.candidate) || !entry.form) return [tr];
   const extra = el('tr', null, 'cd-details-row');
+  extra.dataset.id = 'details-' + entry.candidate;
   const cell = el('td');
   cell.colSpan = 5;
   cell.append(details(entry.form, entry.candidate));
@@ -277,6 +287,7 @@ function details(form, candidate) {
     photo.src = '/api/intake/photo?' + new URLSearchParams({candidate});
     photo.alt = 'Passport photo of ' + (form.full_name || 'the candidate');
     photo.width = 120;
+    photo.height = 160;  // its space is kept while it loads, so nothing below it moves
     photo.loading = 'lazy';
     part.append(photo);
     box.append(part);
@@ -337,7 +348,28 @@ function render() {
   // Applications their candidates deleted keep no details; they are only counted above.
   const shown = data.candidates.filter(entry => !entry.deleted && (!wanted || bucket(entry) === wanted) && (!term ||
     [entry.name, entry.email, entry.phone, entry.candidate, entry.role].some(item => (item || '').toLowerCase().includes(term))));
-  $('cd-rows').replaceChildren(...shown.flatMap(row));
+  LiveUpdate.keepPlace('#cd-rows > tr', () => {
+    const refocus = [];
+    const nodes = shown.flatMap(entry => {
+      const json = JSON.stringify(entry) + (opened.has(entry.candidate) ? '+opened' : '');
+      const settled = settledPart(entry) + (opened.has(entry.candidate) ? '+opened' : '');
+      const known = shownRows.get(entry.candidate);
+      if (known && known.json === json) return known.nodes;
+      const built = row(entry);
+      if (known && known.settled === settled && known.nodes.length === built.length &&
+          known.nodes.every((node, index) => LiveUpdate.patch(node, built[index]))) {
+        shownRows.set(entry.candidate, {json, settled, nodes: known.nodes});
+        return known.nodes;
+      }
+      if (known) known.nodes.forEach((node, index) => built[index] && refocus.push(LiveUpdate.carry(node, built[index])));
+      shownRows.set(entry.candidate, {json, settled, nodes: built});
+      return built;
+    });
+    const present = new Set(shown.map(entry => entry.candidate));
+    for (const key of shownRows.keys()) if (!present.has(key)) shownRows.delete(key);
+    LiveUpdate.place($('cd-rows'), nodes);
+    refocus.forEach(restore => restore());
+  });
   $('cd-empty').hidden = data.candidates.some(entry => !entry.deleted);
 }
 
