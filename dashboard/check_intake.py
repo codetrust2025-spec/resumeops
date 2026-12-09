@@ -82,6 +82,75 @@ def no_sideways_scroll(page):
     assert width <= page.viewport_size['width'], (width, page.viewport_size)
 
 
+def blank_application(page):
+    expect(page.get_by_role('button', name='Start New Application')).to_be_visible()
+    expect(page.locator('#ap-form')).to_have_attribute('autocomplete', 'off')
+    expect(page.locator('[data-field="full_name"]')).to_have_attribute('autocomplete', 'off')
+    expect(page.locator('[data-field="email"]')).to_have_attribute('autocomplete', 'off')
+    expect(page.locator('[data-field="phone"]')).to_have_attribute('autocomplete', 'off')
+    expect(page.locator('#ap-photo-status')).to_be_empty()
+    expect(page.locator('#ap-form')).to_be_visible()
+    assert page.evaluate('''() => [...document.querySelectorAll('#ap-form input, #ap-form textarea, #ap-form select, #ap-file')]
+        .every(field => field.type === 'checkbox' ? !field.checked : field.value === '')''')
+
+
+def check_previous_visit(browser, origin):
+    page = browser.new_page()
+    try:
+        draft = {'full_name': 'Previous Fictional Applicant', 'phone': '+44 7700 900901',
+                 'email': 'previous@example.test', 'photo': 'data:image/jpeg;base64,AA==', 'dob': '1994-12-18'}
+        old_key = 'A' * 43
+        saved = {'resumeops-apply-draft': draft,
+                 'resumeops-apply-pending': {'key': old_key, 'form': draft},
+                 'resumeops-apply-session': 'B' * 32,
+                 'resumeops-applications': [{'c': 'RO-OLD0000000', 'k': old_key, 'name': draft['full_name']}]}
+        page.add_init_script('''(() => {
+            if (sessionStorage.getItem('seeded')) return;
+            const saved = ''' + json.dumps(saved) + ''';
+            for (const [key, data] of Object.entries(saved)) localStorage.setItem(key, JSON.stringify(data));
+            sessionStorage.setItem('seeded', 'yes');
+        })()''')
+        attempts = []
+        page.route('**/apply/api/submit', lambda route: (attempts.append(route.request.post_data_json), route.abort()))
+        page.goto(origin + '/apply')
+        blank_application(page)
+        expect(page.get_by_text(draft['full_name'])).to_have_count(0)
+        expect(page.locator('a[href*="RO-OLD0000000"]')).to_have_count(0)
+        page.get_by_role('button', name='Resume Saved Draft').click()
+        expect(page.locator('[data-field="full_name"]')).to_have_value(draft['full_name'])
+        expect(page.locator('[data-field="photo"]')).to_have_value(draft['photo'])
+        assert page.evaluate("JSON.parse(localStorage.getItem('resumeops-apply-draft')).key") == old_key
+        page.get_by_role('button', name='Start New Application').click()
+        blank_application(page)
+        expect(page.get_by_role('button', name='Resume Saved Draft')).to_be_visible()
+        assert not attempts, 'a saved or interrupted application requires a fresh submit action'
+
+        pending_reads = []
+
+        def hold_or_import(route):
+            if pending_reads:
+                route.fulfill(json={'candidate': {'full_name': 'Next Fictional Applicant'}, 'ai': None})
+            else:
+                pending_reads.append(route)
+
+        page.route('**/apply/api/prefill', hold_or_import)
+        with page.expect_request('**/apply/api/prefill'):
+            page.set_input_files('#ap-file', files=[{'name': 'previous.docx', 'buffer': docx(TEXT),
+                                                     'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}])
+        page.get_by_role('button', name='Start New Application').click()
+        pending_reads[0].fulfill(json={'candidate': draft, 'ai': None})
+        page.set_input_files('#ap-file', files=[{'name': 'next.docx', 'buffer': docx(TEXT),
+                                                 'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}])
+        expect(page.locator('[data-field="full_name"]')).to_have_value('Next Fictional Applicant')
+        expect(page.locator('[data-field="photo"]')).to_have_value('')
+        page.get_by_role('button', name='Start New Application').click()
+        blank_application(page)
+        assert page.evaluate("JSON.parse(localStorage.getItem('resumeops-apply-draft')).key") != old_key
+        assert page.evaluate("JSON.parse(localStorage.getItem('resumeops-applications'))[0].k") == old_key
+    finally:
+        page.close()
+
+
 def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
         workspace = Workspace(Path(temp), code_root=ROOT)
@@ -117,6 +186,7 @@ def main():
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
+                check_previous_visit(browser, origin)
                 phone = browser.new_context(**playwright.devices['iPhone 13'])
                 page = phone.new_page()
                 page.goto(origin + '/apply')
@@ -221,7 +291,9 @@ def main():
                 page.wait_for_timeout(500)  # the draft is saved 300 ms after a change
                 kept = page.evaluate('JSON.stringify(Object.assign({}, localStorage))')
                 assert 'Naukri#Pass1' not in kept and 'Wrong#Pass' not in kept, 'no password in the saved draft'
-                page.reload()  # the draft survives a reload
+                page.reload()
+                blank_application(page)
+                page.get_by_role('button', name='Resume Saved Draft').click()
                 expect(field('projects.0.name')).to_have_value('Clinic Booking API')
                 expect(page.locator('#ap-photo-status')).to_contain_text('Photo added')  # the photo is in the draft
                 expect(field('naukri_email')).to_have_value('kiran.naukri@example.com')
@@ -379,11 +451,18 @@ def main():
                 # that the details changed after processing started.
                 page.get_by_role('link', name='Correct my details').click()
                 expect(field('location')).to_have_value('Pune', timeout=15000)
+                expect(page.locator('#ap-photo-status')).to_contain_text('Your photo is on file')
+                expect(page.locator('[data-field="photo"]')).to_have_value('')
+                expect(page.get_by_role('button', name='Resume Saved Draft')).to_be_hidden()
                 expect(page.locator('#ap-naukri-status')).to_contain_text('connected to Daybreak')  # kept as it is
                 field('location').fill('Mumbai')
                 page.locator('#ap-consent').check()
                 page.locator('#ap-submit').click()
                 expect(page.locator('#ap-done-id')).to_contain_text('corrected details saved', timeout=20000)
+                page.goto(origin + '/apply')
+                blank_application(page)
+                expect(page.get_by_text('Kiran Example', exact=False)).to_have_count(0)
+                expect(page.get_by_role('button', name='Resume Saved Draft')).to_be_hidden()
                 operator.reload()
                 expect(operator.get_by_role('button', name='Start again with new details')).to_be_visible(timeout=15000)
                 browser.close()
@@ -393,7 +472,8 @@ def main():
             server.shutdown()
             server.RequestHandlerClass.stop_imports()
             server.server_close()
-    print('Intake browser acceptance passed: phone form, Word prefill, local draft, private link, nothing processed '
+    print('Intake browser acceptance passed: blank new form, draft opt-in, late import isolation, Word prefill, '
+          'private link, nothing processed '
           'before Start, Candidates beside My Resumes with its badge (desktop and phone), Share via WhatsApp with the form link, full details, Start processing '
           'and Process again (a new linked version of the typed details), resume and application linked both ways, the candidate '
           'progress and PDF download, corrections flagged for the operator, and the Naukri login sealed in the browser for '
