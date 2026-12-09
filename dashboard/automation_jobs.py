@@ -11,6 +11,7 @@ import shutil
 import sqlite3
 import stat
 import time
+from collections import Counter
 from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 from threading import Event, Lock, Thread
@@ -548,7 +549,8 @@ class AutomationJobs:
                                                                         'drafted', 'suggestions',
                                                                         'suggestion_groups')}
                                     for question in waiting.get('questions', [])]
-                job['proposals'] = waiting.get('proposals', [])
+                job['proposals'] = ([] if (waiting.get('facts') or {}).get('projects')
+                                    else waiting.get('proposals', []))
                 job['certifications'] = waiting.get('certification_options', [])
             jobs.append(job)
         return jobs
@@ -764,11 +766,13 @@ class AutomationJobs:
         from resume_bot.generate import confirmed_project
 
         proposals = checkpoints['proposals']
+        if (checkpoints.get('facts') or {}).get('projects'):
+            raise AnswerError('Suggested projects are available only when you have supplied no projects.')
         if not isinstance(decisions, list) or len(decisions) != len(proposals):
             raise AnswerError('Choose include or skip for every suggested project.')
         confirmed = []
         for index, (proposal, decision) in enumerate(zip(proposals, decisions)):
-            if not isinstance(decision, dict) or decision.get('include') not in (True, False):
+            if not isinstance(decision, dict) or type(decision.get('include')) is not bool:
                 raise AnswerError('Choose include or skip for this project.', f'project.{index}')
             if not decision['include']:
                 notes.append(f'Not included: suggested project "{proposal["name"]}".')
@@ -991,6 +995,8 @@ class AutomationJobs:
                 raise AnswerError('This resume is not waiting for your answers.')
             checkpoints = json.loads(row['checkpoints'])
             project_notes = []
+            if (checkpoints.get('facts') or {}).get('projects'):
+                checkpoints.pop('proposals', None)
             if 'proposals' in checkpoints and checkpoints.get('questions'):
                 self._project_choices(checkpoints, project_notes, decisions)
             if checkpoints.get('document_intake'):
@@ -1031,6 +1037,8 @@ class AutomationJobs:
                     checkpoints['drafts_reviewed'] = True  # a job left without lines is not asked about again
                 if any(question['field'] == 'skills' for question in questions):
                     checkpoints['skills_reviewed'] = checkpoints.pop('skills_review_role', True)
+                if any(question['field'] == 'project_details' for question in questions):
+                    checkpoints['project_details_reviewed'] = True
                 # What the candidate confirmed for a job (their own words, or AI drafts they reviewed and kept) is their
                 # attested work. An unconfirmed draft never reaches the resume: it only ever lives in the review card.
                 typed = [line for question in questions if question['field'] == 'bullets'
@@ -1043,7 +1051,8 @@ class AutomationJobs:
                 confirmed = [('Reviewed and confirmed by you (AI draft): ' if question.get('drafted') else
                               'Confirmed by you: ') + re.sub(r' \((?:AI draft|with AI suggestions)\)$', '',
                                                             question['label']) + '.'
-                             for question in questions]
+                             for question in questions
+                             if question['field'] != 'project_details' or (answers.get(question['id']) or '').strip()]
             execution = self._finish_confirmation(row)
             db.execute("UPDATE automation SET status='queued',stage='Answers saved; continuing',error=NULL,"
                        'next_retry=0,checkpoints=?,notice=?,updated=?,execution=? WHERE owner=? AND id=?',
@@ -1117,14 +1126,19 @@ class AutomationJobs:
             rows = db.execute("SELECT owner, id, checkpoints, execution FROM automation WHERE status='needs_input'").fetchall()
             for row in rows:
                 checkpoints = json.loads(row['checkpoints'] or '{}')
-                if ('questions' not in checkpoints or not isinstance(checkpoints.get('source'), str)
-                        or checkpoints.get('extraction') == EXTRACTION_VERSION):
+                obsolete_projects = (checkpoints.get('proposals') and
+                                     (checkpoints.get('facts') or {}).get('projects'))
+                stale_extraction = ('questions' in checkpoints and isinstance(checkpoints.get('source'), str)
+                                    and checkpoints.get('extraction') != EXTRACTION_VERSION)
+                if not obsolete_projects and not stale_extraction:
                     continue
+                if obsolete_projects:
+                    checkpoints.pop('proposals')
                 for key in ('questions', 'draft', 'extraction'):
                     checkpoints.pop(key, None)
                 execution = Execution(json.loads(row['execution'] or '[]'))
-                execution.finish('cancelled', 'This question was replaced by updated extraction.')
-                db.execute("UPDATE automation SET status='queued',stage='Reading the resume again with improved extraction',"
+                execution.finish('cancelled', 'This question was replaced by updated candidate review rules.')
+                db.execute("UPDATE automation SET status='queued',stage='Preparing updated candidate review',"
                            'error=NULL,next_retry=0,checkpoints=?,updated=?,execution=? WHERE owner=? AND id=?',
                            (json.dumps(checkpoints), time.time(), json.dumps(execution.events) if execution.events else None,
                             row['owner'], row['id']))
@@ -1170,7 +1184,7 @@ class AutomationJobs:
         from resume_bot.automation import (EXTRACTION_VERSION, NeedsInput, inferred_years, merge_attested,
                                            role_intelligence, source_profile, tailor_role, verified_request)
         from resume_bot.generate import (GENERIC_TOOLS, content_problems, draft_role_content, is_job_title,
-                                         lacks_role_core, present_for_role, propose_projects, role_projects,
+                                         lacks_role_core, present_for_role, propose_projects,
                                          role_vocabulary, same_field, skill_fits_role, skill_groups, split_project,
                                          technical_job, without_note, work_skills, named_tools, catalog_terms, draft_lines,
                                          other_field_tools, catalog_skill_suggestions, SKILL_BREADTH,
@@ -1185,14 +1199,6 @@ class AutomationJobs:
         # A candidate's application (started by the operator, who confirms the drafts on the candidate's behalf):
         # drafts and proposed projects name only the candidate's own technologies (generate.evidence_tools).
         grounded = 'source' in job.keys() and job['source'] == INTAKE_SOURCE
-        # Projects that make suggestions unnecessary: those about the role, or in an application every project the
-        # candidate entered (all of them are printed, see present_for_role keep_own).
-        all_projects = lambda facts: (facts.get('projects') or []) if grounded else role_projects(facts, target)
-        # Suggestions are offered (unticked, as drafts) until there are two complete projects: a name, its
-        # technologies and at least three points. One weak project used to block every suggestion (seen live: a
-        # resume printed one project with one line). Applications get them too, confirmed in the operator's review.
-        enough_projects = lambda facts: len([p for p in all_projects(facts)
-                                             if split_project(p)[1] and len(split_project(p)[2]) >= 3]) >= 2
         checkpoints = json.loads(job['checkpoints'])
         model = Ollama(model=self.workspace.model)
         request = json.loads(job['payload'])
@@ -1322,6 +1328,10 @@ class AutomationJobs:
             # lower-case titles and institutions title-cased, a sentence typed as both work and project kept once
             # (with the project), placeholders dropped. Only spelling and case change (resume_bot.facts_quality).
             facts = normalize_facts(facts)
+            supplied_projects = facts.get('projects') or []
+            offer_projects = not supplied_projects and not checkpoints.get('projects_reviewed')
+            if supplied_projects:
+                checkpoints.pop('proposals', None)
             execution.finish()
             with closing(self.connection()) as db, db:
                 db.execute('UPDATE automation SET candidate=? WHERE owner=? AND id=?', (facts.get('full_name'), *key))
@@ -1357,9 +1367,8 @@ class AutomationJobs:
                 origin = {'bullets': [line for entry in facts['experience'] for line in entry['bullets']]}
                 with closing(self.connection()) as db, db:
                     db.execute('UPDATE automation SET origin=? WHERE owner=? AND id=?', (json.dumps(origin), *key))
-            # The selected role decides the resume. What the documents do not give for it (the work done in a job, the
-            # skills the role needs, projects in its field) is drafted by AI and shown pre-filled with the project
-            # suggestions, for one confirmation. Drafts never become resume content unconfirmed.
+            # Work and skill drafts are reviewed together. When no projects were supplied, the same review can
+            # offer optional project ideas. Drafts never become resume content unconfirmed.
             # Jobs to draft: those without lines, and technical jobs whose lines barely touch the selected role, when
             # the job is in another field (a career change) or most of its lines are another field's work (a React.js
             # resume regenerated from GCP lines): the selected role decides the experience section.
@@ -1379,7 +1388,7 @@ class AutomationJobs:
                 < draft_lines(index, entry['position']))
             # Every upload gets this, including one that states only employers and dates (a candidate form): the
             # AI drafts the work and skills for the selected role and the candidate confirms them once. A resume
-            # never goes out with jobs, skills or projects left empty because the documents did not describe them.
+            # asks about sparse work and skills. Projects come from candidate evidence or explicit confirmation.
             missing = ([] if checkpoints.get('drafts_reviewed') else
                        [index for index, entry in enumerate(facts['experience'])
                         if not entry['bullets'] or thin(entry) or sparse(index, entry)])
@@ -1395,6 +1404,7 @@ class AutomationJobs:
             breadth = (not need_skills and len(role_skills) < SKILL_BREADTH and bool(catalog)
                        and checkpoints.get('skills_reviewed') != label)
             questions = []
+            work = {}
             if missing or need_skills or breadth:
                 stage('draft')
                 progress(28, f'AI drafting {label} content for your review')
@@ -1430,9 +1440,19 @@ class AutomationJobs:
                         # Skills for other fields stay in the candidate's facts, off this role's resume.
                         'carry': [s for s in facts['skills'] if s not in role_skills]})
                     checkpoints['skills_review_role'] = label
+            if not checkpoints.get('project_details_reviewed'):
+                from resume_bot.ai_sections import needs_points
+                for index, project in enumerate(supplied_projects):
+                    name, _, points = split_project(project)
+                    if len(points) < 2 and not needs_points(project):
+                        questions.append({'id': f'projects.{index}.details', 'section': 'projects', 'entry': index,
+                                          'field': 'project_details', 'label': f'Additional details for {name}',
+                                          'value': '', 'explanation': 'Add any missing facts about what you built, '
+                                          'what you personally did, and the technologies you used. Enter one fact '
+                                          'per line, or leave this blank to keep the details already provided.'})
             if questions:
                 proposals = []
-                if not enough_projects(facts) and not checkpoints.get('projects_reviewed'):
+                if offer_projects:
                     proposals = checkpoints.get('proposals_made')
                     if proposals is None:
                         stage('draft')
@@ -1465,6 +1485,7 @@ class AutomationJobs:
                 message = ' '.join(filter(None, [
                     f'AI drafted {" and ".join(drafted)} for {label}. Keep only what is true for you and edit anything.'
                     if drafted else '', 'Add ' + ' and '.join(asked) + '.' if asked else '',
+                    'Add any details you can verify for your projects.' if has('project_details', False) else '',
                     'Tick any other skills you have used.' if offered else '', 'Then confirm once.']))
                 if proposals:
                     message += ' Suggested projects are included as drafts: skip any you have not built.'
@@ -1475,17 +1496,17 @@ class AutomationJobs:
             progress(40, 'Role keywords and skill areas prepared')
             with closing(self.connection()) as db, db:  # History label for a job submitted before roles were recorded
                 db.execute('UPDATE automation SET role=COALESCE(role,?) WHERE owner=? AND id=?', (intelligence['label'], *key))
-            # The role resume: only what fits the selected role, from the candidate's facts (nothing added). A
-            # candidate's application keeps all of their own facts: they typed them for this role.
+            # Tailor work and skills to the selected role. Every candidate project remains available to the resume.
             presented, left_out = present_for_role(facts, target, label, origin['bullets'], keep_own=grounded)
             tailored = checkpoints.get('broad_objective_tailored')
-            if tailored is None:
+            if tailored is None or Counter(tailored[0].get('projects') or []) != Counter(supplied_projects):
+                checkpoints.pop('ai_sections', None)
                 profile, how = tailor_role(presented, label, years, intelligence, model,
                                            ranking_progress, summary_progress)
                 tailored = checkpoint('broad_objective_tailored', [profile, how])
             profile, how = tailored
             progress(55, 'Role-based summary, skills and evidence order prepared')
-            if not enough_projects(facts) and not checkpoints.get('projects_reviewed'):
+            if offer_projects:
                 proposals = checkpoints.get('proposals_made')
                 if proposals is None:
                     stage('draft')
@@ -1505,7 +1526,7 @@ class AutomationJobs:
                     return
             skip('draft', 'The verified facts did not require review drafts.')
             skip('confirmation', 'No additional confirmation was required.')
-            confirmed = checkpoints.get('confirmed_projects') or []
+            confirmed = [] if supplied_projects else checkpoints.get('confirmed_projects') or []
             # Stored facts stay complete (a later resume for another role starts from them); the approval records
             # exactly the facts this role's resume presents, which the builder checks the PDF against.
             final_facts = {**facts, 'projects': [*(facts.get('projects') or []), *confirmed]}
@@ -1525,8 +1546,8 @@ class AutomationJobs:
             # Ollama writes every section of the role resume from these verified facts: the Career Objective, the
             # Technical Skills categories, each job's lines (rewritten, duplicates merged), the project points and
             # the education wording. Python accepts a section only when it adds no fact, loses none and repeats
-            # nothing; otherwise that section keeps its verified text (resume_bot.ai_sections). The watcher re-checks
-            # the rewrite against these sources without AI (approval v7).
+            # nothing; otherwise that section keeps its verified text (resume_bot.ai_sections). The watcher checks
+            # the rewrite and the approved project inventory without AI.
             from resume_bot.ai_sections import objective_brief, write_sections
             sources = {**shown_facts, 'skills': list(profile.get('skills') or []),
                        'experience': [dict(job, bullets=list(job['bullets'])) for job in profile['experience']],
@@ -1561,12 +1582,13 @@ class AutomationJobs:
             approval = {'operation': job['id'], 'approved_by': job['owner'], 'claims': claims,
                         'project_names': [split_project(p)[0] for p in packet['profile'].get('projects', [])],
                         'market_sources': intelligence['sources'],
-                        'automation': {'v': 7, 'consent': request['consent'], 'submission_sha256': job['id'],
+                        'automation': {'v': 8, 'consent': request['consent'], 'submission_sha256': job['id'],
                                        'source_kind': source_kind,
                                        'source_sha256': hashlib.sha256(
                                            (source if isinstance(source, str) else
                                             json.dumps(source, sort_keys=True)).encode()).hexdigest(),
                                        'facts': shown_facts, 'sources': sources, 'writing': writing,
+                                       'supplied_projects': supplied_projects,
                                        'summary': 'ai' if writing['sections'].get('summary', {}).get('by') == 'ollama'
                                        else how, 'confirmed_projects': confirmed}}
             packet['target']['automation_owner'] = job['owner']

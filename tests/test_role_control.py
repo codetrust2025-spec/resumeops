@@ -126,7 +126,7 @@ class SelectedRoleControlsTheResumeTests(unittest.TestCase):
         self.assertEqual(shown['experience'][0]['bullets'], ['Built React.js components with Redux for the checkout flow.',
                                                             'Integrated REST APIs with the backend team.',
                                                             'Reviewed pull requests and mentored two interns.'])
-        self.assertNotIn('projects', shown, 'a React project is not a Java Backend project')
+        self.assertEqual(shown['projects'], facts['projects'], 'the supplied React project stays on the resume')
         self.assertEqual(shown['experience'][0]['position'], 'React.js UI Developer', 'the designation stays')
         self.assertTrue(lacks_role_core(shown['skills'], target), 'Java and Spring Boot are suggested for confirmation')
         summary = composed_summary(shown, 'Java Backend Developer', 5, target['keywords'])
@@ -260,7 +260,8 @@ class RegenerationTests(unittest.TestCase):
         self.prepare(new)
         job = self.jobs.list(OWNER, new)[0]
         self.assertEqual(job['status'], 'needs_input')
-        self.assertEqual([q['id'] for q in job['questions']], ['skills'], 'one question: the role skills')
+        self.assertEqual([q['id'] for q in job['questions']], ['skills', 'projects.0.details'])
+        self.assertEqual(job['proposals'], [])
         # No AI suggestion is pre-filled: the box holds the candidate's own role skills (none here) and the
         # suggestions start unticked beside it.
         self.assertEqual(job['questions'][0]['value'], '')
@@ -271,7 +272,8 @@ class RegenerationTests(unittest.TestCase):
         self.assertIn('GCP Data Services', [g['name'] for g in job['questions'][0]['suggestion_groups']])
         self.assertNotIn('Data Analyst', job['questions'][0]['suggestions'])
         self.assertEqual(job['error'], 'AI drafted skill suggestions for GCP Data Engineer. Keep only what is true for '
-                                       'you and edit anything. Then confirm once.', 'only what was drafted is named')
+                                       'you and edit anything. Add any details you can verify for your projects. '
+                                       'Then confirm once.', 'only the skills were drafted')
         self.jobs.answer(OWNER, new, {'skills': 'Python, SQL, BigQuery'})
         self.assertIn('Reviewed and confirmed by you (AI draft): Skills for GCP Data Engineer.',
                       json.loads(self.row(new)['notice']))

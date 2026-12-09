@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from resume_bot.automation import CONSENT_VERSION, AnswerError, apply_answers
+from resume_bot.automation import CONSENT_VERSION, AnswerError, apply_answers, verified_automation
 from resume_bot.generate import composed_summary, draft_role_content, propose_projects, write_summary
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -286,6 +286,22 @@ class ReviewOnceTests(unittest.TestCase):
         self.assertNotIn('Practice Planner', printed, 'a skipped project is never published')
         self.assertIn('Practice Catalogue', printed)
         self.assertNotIn('Example Health Pvt Ltd built', printed)
+
+    def test_zero_projects_can_skip_every_suggestion_and_still_reach_the_builder(self):
+        self.prepare()
+        job = self.jobs.list(OWNER)[0]
+        self.assertTrue(job['proposals'])
+        self.jobs.answer(OWNER, self.id, {q['id']: q['value'] for q in job['questions']},
+                         [{'include': False} for _ in job['proposals']])
+        enqueue = self.prepare()
+        row = self.row()
+        self.assertEqual(row['status'], 'handed_off', row['error'])
+        packet = json.loads(enqueue.call_args.args[0])
+        self.assertFalse(packet['profile'].get('projects'))
+        approval = enqueue.call_args.kwargs['approval']
+        self.assertTrue(verified_automation(packet['profile'], packet['target'], approval))
+        approval['automation']['confirmed_projects'] = ['Unconfirmed Example']
+        self.assertFalse(verified_automation(packet['profile'], packet['target'], approval))
 
     def test_operator_drafts_and_projects_do_not_trust_ai_skill_suggestions(self):
         with patch('resume_bot.generate.draft_role_content', return_value=({}, ['Kafka'])) as draft, \

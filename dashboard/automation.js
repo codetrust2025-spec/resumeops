@@ -632,7 +632,8 @@ function atsDetails(ats) {
     const table = element('table');
     for (const category of ats.categories) {
       const row = element('tr');
-      row.append(element('th', category.label), element('td', category.points + ' / ' + category.max));
+      row.append(element('th', category.label), element('td', category.max ?
+        category.points + ' / ' + category.max : 'Not applicable'));
       table.append(row);
     }
     box.append(table);
@@ -841,6 +842,8 @@ function proposalCards(job) {
     const bullets = element('textarea'); bullets.name = 'bullets'; bullets.rows = 4; bullets.maxLength = 1500;
     bullets.value = proposal.bullets.join('\n');
     const bulletsLabel = element('label', 'Bullets (one per line)'); bulletsLabel.append(bullets);
+    const hint = element('p', 'Include this project only if you built it. Verify the name, stack and every bullet.');
+    hint.className = 'field-hint';
     const choice = element('div');
     choice.className = 'auto-choice';
     for (const [value, text] of [['include', 'I built this: include it'], ['skip', 'Skip']]) {
@@ -849,7 +852,7 @@ function proposalCards(job) {
       radio.checked = false;  // no default: each suggested project is included only by an explicit choice
       option.append(radio, ' ' + text); choice.append(option);
     }
-    card.append(nameLabel, stackLabel, bulletsLabel, choice, ...(facts.children.length ? [about] : []));
+    card.append(nameLabel, stackLabel, bulletsLabel, hint, choice, ...(facts.children.length ? [about] : []));
     return card;
   });
 }
@@ -996,7 +999,7 @@ function stageText(job) {
 }
 
 // Work lines and skills arrive as AI drafts for the selected role: several lines, editable, and optional.
-const DRAFTED = new Set(['bullets', 'skills']);
+const DRAFTED = new Set(['bullets', 'skills', 'project_details']);
 
 function answerForm(job) {
   const box = element('form');
@@ -1013,8 +1016,7 @@ function answerForm(job) {
     // Drafted work lines show whole (no scrolling inside the box on a phone), up to eight rows.
     else field.rows = question.field === 'bullets' ? Math.min(8, Math.max(3, (question.value || '').split('\n').length))
       : question.field === 'skills' ? 2 : 3;
-    field.maxLength = question.field === 'source_text' ? 7500 : question.field === 'bullets' ? 2400
-      : question.field === 'skills' ? 3000 : DRAFTED.has(question.field) ? 1500 : 250;
+    field.maxLength = {source_text: 7500, bullets: 2400, skills: 3000, project_details: 1920}[question.field] || 250;
     field.required = !DRAFTED.has(question.field);
     field.value = question.value || '';
     const hint = element('span', question.explanation);

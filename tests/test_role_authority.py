@@ -197,9 +197,14 @@ class AcceptanceCases(unittest.TestCase):
         profile = packet['profile']
         self.assertTrue(re.match(r'I am .*Java Backend Developer.* focused on ', profile['summary']), profile['summary'])
         self.assertEqual(profile['experience'][0]['bullets'], JAVA_DRAFTS[:5])
-        narrative = self.printed(profile)
-        for other in ('BigQuery', 'Dataflow', 'Pub/Sub', 'Cloud Composer', 'Airflow', 'Python', 'GCP', 'Sales Warehouse'):
+        narrative = self.printed({**profile, 'projects': []})
+        for other in ('BigQuery', 'Dataflow', 'Pub/Sub', 'Cloud Composer', 'Airflow', 'Python', 'GCP'):
             self.assertNotIn(other, narrative, f'"{other}" does not belong on a Java Backend resume')
+        self.assertEqual(job['proposals'], [])
+        self.assertTrue(any(q['field'] == 'project_details' for q in job['questions']))
+        self.assertEqual(profile['projects'], [
+            'Sales Warehouse - Tech stack: BigQuery, Dataflow, Python | Built a partitioned BigQuery warehouse loaded by Dataflow jobs.'
+        ])
         for used in ('Java', 'Spring Boot', 'Spring Data JPA', 'Spring Security', 'Hibernate', 'JUnit', 'Mockito', 'Kafka',
                      'MySQL', 'SQL', 'Git'):
             self.assertIn(used, profile['skills'])

@@ -115,7 +115,7 @@ def merge_attested(facts, attested):
 
 def _merge_typed(facts, attested):
     """merge_attested without the final profile check (used while questions may still be open)."""
-    from .generate import split_project
+    from .ai_sections import join_project, split_project
 
     merged = copy.deepcopy(facts)
     norm = lambda text: ' '.join(str(text or '').split()).casefold()
@@ -132,11 +132,18 @@ def _merge_typed(facts, attested):
         if values:
             merged[field] = values
     projects = list(merged.get('projects') or [])
-    names = {norm(split_project(project)[0]) for project in projects}
+    names = {norm(split_project(project)[0]): index for index, project in enumerate(projects)}
     for project in attested.get('projects') or []:
-        if norm(split_project(project)[0]) not in names:
-            names.add(norm(split_project(project)[0]))
+        name, stack, details = split_project(project)
+        key = norm(name)
+        if key not in names:
+            names[key] = len(projects)
             projects.append(project)
+        elif stack or details:
+            index = names[key]
+            original, old_stack, old_details = split_project(projects[index])
+            projects[index] = join_project(original, list(dict.fromkeys([*old_stack, *stack])),
+                                           list(dict.fromkeys([*old_details, *details])))
     if projects:
         merged['projects'] = projects
     for section, keys in (('experience', ('company', 'position')), ('education', ('institution', 'degree'))):
@@ -164,14 +171,14 @@ def select_target(title):
 
 FIELD_NAMES = {'full_name': 'full name', 'email': 'email address', 'phone': 'phone number', 'bullets': 'work activity', 'skills': 'technical skills', 'certifications': 'earned certificates', 'company': 'employer',
                'position': 'job title', 'start': 'start date', 'end': 'end date',
-               'institution': 'institution', 'degree': 'degree'}
+               'institution': 'institution', 'degree': 'degree', 'project_details': 'project details'}
 ANSWER_LIMIT = 250
 # Work lines and skills arrive as AI drafts the candidate keeps, edits or clears: several lines, and optional
 # (an empty answer lists the job without lines, or the resume without a skills section).
 # Max items, item length, total. Seen live: a QA applicant's own list of 40-odd skills could not be confirmed
 # under a limit of 20 ("Use at most 20 skills"), so the review card stopped at Continue; the same applicant's
 # full list is 73 skills.
-DRAFTED_FIELDS = {'bullets': (10, 240, 2400), 'skills': (100, 60, 3000)}
+DRAFTED_FIELDS = {'bullets': (10, 240, 2400), 'skills': (100, 60, 3000), 'project_details': (8, 240, 1920)}
 # A group label typed before a list of skills ("Programming: Java, TypeScript"): the label is not a skill.
 SKILL_GROUP_LABEL = re.compile(r'^[A-Za-z][A-Za-z &/()+.-]{1,40}:\s*(?=\S)')
 # Said under each question, so the answer goes in the right field.
@@ -368,7 +375,8 @@ def source_profile(source, ai, on_progress=None, notices=None, identity=None, ev
     draft['certifications'] = from_section(draft.get('certifications', []), r'certifications?')
     stage('facts')
     if draft.get('projects'):
-        draft['projects'] = from_section(draft['projects'], r'(?:completed )?projects')
+        draft['projects'] = project_source_details(
+            source, from_section(draft['projects'], r'(?:(?:completed|personal) )?projects?'))
     if evidence_documents and not typed_entries and not draft['experience'] and not draft['education']:
         raise NeedsInput(draft, [{'id': 'source_text', 'section': 'profile', 'entry': None,
                                  'field': 'source_text', 'label': 'Additional candidate facts',
@@ -433,6 +441,38 @@ def _ask_what_validation_rejects(draft, questions, ask):
         asked = {question['id'] for question in questions}
 
 
+def project_source_details(source, projects):
+    """Keep verbatim stack labels and activity lines under project names already verified from the upload."""
+    from .ai_sections import join_project, split_project
+
+    # A recognized heading starts a new block. An unfamiliar line ends the block so unrelated text
+    # never supplies facts to the project above it.
+    headings = {phrase(name): index for index, project in enumerate(projects)
+                if (name := split_project(project)[0])}
+    parts = [split_project(project) for project in projects]
+    current = None
+    for line in _section(source, r'(?:(?:completed|personal) )?projects?'):
+        title = phrase(split_project(line)[0])
+        if title in headings:
+            current = headings[title]
+            continue
+        if current is None:
+            continue
+        _, stack, points = parts[current]
+        technology = re.fullmatch(r'(?:tech(?:nologies)?(?: stack)?|stack|tools)\s*:\s*(.+)', line, re.I)
+        detail = re.fullmatch(r'(?:description|features|responsibilities)\s*:\s*(.+)', line, re.I)
+        if technology:
+            stack.extend(item.strip() for item in re.split(r'[,;]', technology[1]) if item.strip())
+        elif detail or re.match(r'^(?:built|developed|implemented|created|designed|used|integrated|deployed|'
+                                r'tested|wrote|maintained|configured|added|documented)\b', line, re.I):
+            points.append(detail[1] if detail else line)
+        else:
+            current = None
+    return [join_project(name, list(dict.fromkeys(stack)), list(dict.fromkeys(points)))
+            if stack or points else original
+            for original, (name, stack, points) in zip(projects, parts)]
+
+
 def apply_answers(draft, questions, answers):
     """Finish a NeedsInput draft with the candidate's answers (their own attested facts)."""
     if not isinstance(answers, dict):
@@ -442,6 +482,17 @@ def apply_answers(draft, questions, answers):
         raise AnswerError('That question is not part of this resume.', unknown)
     for qid, question in known.items():
         name = FIELD_NAMES[question['field']]
+        if question['field'] == 'project_details':
+            from .ai_sections import join_project, split_project
+
+            add = _drafted_answer(answers.get(qid), 'project_details', qid)
+            if any(' | ' in line for line in add):
+                raise AnswerError('Separate project details with line breaks.', qid)
+            if add:
+                index = question['entry']
+                title, stack, points = split_project(draft['projects'][index])
+                draft['projects'][index] = join_project(title, stack, list(dict.fromkeys([*points, *add])))
+            continue
         if question['field'] in DRAFTED_FIELDS:
             target = draft if question['entry'] is None else draft[question['section']][question['entry']]
             target[question['field']] = _drafted_answer(answers.get(qid), question['field'], qid)
@@ -489,15 +540,15 @@ def _drafted_answer(value, field, qid):
     most, longest, total = DRAFTED_FIELDS[field]
     if len(value) > total:
         raise AnswerError(f'Keep the {FIELD_NAMES[field]} under {total} characters.', qid)
-    parts = value.splitlines() if field == 'bullets' else re.split(r'[\n,;]', value)
+    parts = re.split(r'[\n,;]', value) if field == 'skills' else value.splitlines()
     items = (clean_bullet(plain(part)) for part in parts)
     if field == 'skills':
         items = (SKILL_GROUP_LABEL.sub('', item) for item in items)
     items = list(dict.fromkeys(item for item in items if item))
     if len(items) > most:
-        raise AnswerError(f'Use at most {most} {"lines" if field == "bullets" else "skills"}.', qid)
+        raise AnswerError(f'Use at most {most} {"skills" if field == "skills" else "lines"}.', qid)
     if any(len(item) > longest for item in items):
-        raise AnswerError(f'Keep each {"line" if field == "bullets" else "skill"} under {longest} characters.', qid)
+        raise AnswerError(f'Keep each {"skill" if field == "skills" else "line"} under {longest} characters.', qid)
     return items
 
 
@@ -602,7 +653,7 @@ def _verified_role_resume(profile, target, evidence, version):
 
     title, years = role_name(target), target.get('experience_years')
     summary = profile.get('summary', '')
-    if version == 7:  # written by Ollama; checked by the same rules, never matched to a template
+    if version in (7, 8):  # written by Ollama; checked by the same rules, never matched to a template
         problems = objective_problems(summary, evidence, title, 'first')
         fallback = broad_objective_problems(summary, evidence, title, 'first')
         if problems and not fallback:
@@ -648,17 +699,25 @@ def verified_automation(profile, target, approval):
         evidence = validate_profile(proof['facts'])
     except (KeyError, ValueError):
         return False
-    if proof.get('v') == 7:
+    version = proof.get('v')
+    if version in (7, 8):
         # Ollama-written sections: every rewritten line must add nothing to, and lose nothing of, its sources.
         from .ai_sections import rewrite_problems
         try:
             sources = validate_profile(proof['sources'])
         except (KeyError, ValueError):
             return False
-        if rewrite_problems(sources, evidence):
+        if version == 8:
+            supplied, confirmed = proof.get('supplied_projects'), proof.get('confirmed_projects')
+            if (not isinstance(supplied, list) or not isinstance(confirmed, list)
+                    or any(not isinstance(p, str) for p in supplied + confirmed)
+                    or (supplied and confirmed)
+                    or Counter(sources.get('projects') or []) != Counter(supplied or confirmed)):
+                return False
+        if rewrite_problems(sources, evidence, preserve_project_details=version == 8):
             return False
-    if proof.get('v') in (3, 4, 5, 6, 7):
-        return _verified_role_resume(profile, target, evidence, proof['v'])
+    if version in (3, 4, 5, 6, 7, 8):
+        return _verified_role_resume(profile, target, evidence, version)
     # A separate watcher process checks that the submitted profile is exactly the
     # evidence, allowing only ranking and deterministic career-objective framing.
     expected = framing(profile, role_name(target), target['keywords'])
