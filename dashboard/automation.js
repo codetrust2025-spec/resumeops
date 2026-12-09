@@ -1660,7 +1660,7 @@ function jobItem(job, expanded) {
       again.addEventListener('click', () => { closeMenus(); open(true); regenerate.querySelector('input').focus(); });
     }
     if (body.children.length) actions.append(details);
-    open(false);
+    open(Boolean(expanded?.details) && Boolean(body.children.length));
   }
   const items = menuItems(job, again, remove);
   if (items.length) {
@@ -1680,8 +1680,16 @@ function jobItem(job, expanded) {
 
 // History: search, role and status filters, rows needing input first, then pages. On a desktop a page holds as
 // many collapsed cards as fit in the panel (3 to 12), so the list does not scroll; on a phone it holds 6.
-// Each job's element (and anything typed into it) is kept until that job itself changes.
+// Each job's element (and anything typed into it) is kept until that job itself changes. When only its live state
+// changed (progress, stage, the execution flow and GPU reading, queue position), the card is updated in place;
+// otherwise the new card takes over the old one's open sections, typed text, ticks and focus (live-update.js).
 const PHONE_PAGE_SIZE = 6;
+const LIVE_FIELDS = new Set(['percent', 'stage', 'execution', 'queue_ahead', 'builder_offline', 'queue_paused',
+  'updated', 'notice', 'attempts', 'next_retry']);
+const settledPart = job => JSON.stringify(job, (key, value) => LIVE_FIELDS.has(key) ? undefined : value);
+// An open menu's state and place belong to the page, not to the refreshed card.
+const menuState = (node, name) => (node.classList?.contains('auto-menu') && ['id', 'class', 'style'].includes(name)) ||
+  (node.classList?.contains('auto-kebab') && ['aria-expanded', 'aria-controls'].includes(name));
 const rendered = new Map();
 let allJobs = [];
 let page = 0;
@@ -1712,12 +1720,18 @@ let fitted = {key: '', size: 0};
 
 // Cards per page on a computer, from the panel's height. Computed once per window size: a strip or message that
 // appears later never changes how many cards a page holds (seen in CI: 4 cards on page 1, then 3 on page 2).
+// On a touch screen (a tablet wide enough for this layout) the browser's address bar shows and hides while the
+// reader scrolls, changing the height by up to about 120px: that alone never refits the page.
+const TOOLBAR_HEIGHT = 120;
 function fittedPageSize() {
   if (!matchMedia('(min-width: 901px)').matches) return PHONE_PAGE_SIZE;
   if (byId('auto-jobs').hidden) return pageSize;  // History is shown in its place: nothing to measure until it returns
   const list = byId('auto-job-list');
   const key = list.clientWidth + 'x' + innerHeight;
   if (fitted.key === key) return fitted.size;
+  const [width, height] = fitted.key.split('x').map(Number);
+  if (fitted.key && matchMedia('(pointer: coarse)').matches && width === list.clientWidth &&
+      Math.abs(height - innerHeight) <= TOOLBAR_HEIGHT) return fitted.size;
   const row = cardHeight();
   const gap = parseFloat(getComputedStyle(list).rowGap) || 12;
   const space = byId('auto-history').clientHeight - 8;
@@ -1800,23 +1814,30 @@ function renderJobs(jobs) {
   const pages = Math.max(1, Math.ceil(shown.length / pageSize));
   page = Math.min(page, pages - 1);
   const list = byId('auto-job-list');
+  const refocus = [];
   const items = shown.slice(page * pageSize, (page + 1) * pageSize).map(job => {
     const json = JSON.stringify(job);
+    const settled = settledPart(job);
     const known = rendered.get(job.id);
     if (known && known.json === json) return known.item;
     const saved = known?.item;
     const item = jobItem(job, saved ? {
       flow: saved.querySelector('.auto-execution')?.open,
       advanced: saved.querySelector('.auto-execution-advanced')?.open,
-      review: saved.dataset.status === 'needs_input' && !saved.querySelector('.auto-body')?.hidden
+      review: saved.dataset.status === 'needs_input' && !saved.querySelector('.auto-body')?.hidden,
+      details: saved.dataset.status === 'complete' && !saved.querySelector('.auto-body')?.hidden
     } : null);
-    rendered.set(job.id, {json, item});
+    // Only its live state changed: the card on screen is updated in place (nothing is rebuilt or loses focus).
+    if (saved && known.settled === settled && LiveUpdate.patch(saved, item, menuState)) {
+      rendered.set(job.id, {json, settled, item: saved});
+      return saved;
+    }
+    if (saved) refocus.push(LiveUpdate.carry(saved, item));
+    rendered.set(job.id, {json, settled, item});
     return item;
   });
-  items.forEach((item, index) => {
-    if (list.children[index] !== item) list.insertBefore(item, list.children[index] || null);
-  });
-  while (list.children.length > items.length) list.lastElementChild.remove();
+  LiveUpdate.place(list, items);
+  refocus.forEach(restore => restore());
   byId('auto-empty').hidden = jobs.length > 0;
   byId('auto-delete-all').hidden = jobs.length === 0;
   byId('auto-ai-edit').hidden = !jobs.some(job => job.status === 'complete');
@@ -1862,8 +1883,11 @@ async function refresh() {
   const response = await ResumeAuth.call('/api/automation');
   if (!response.ok) throw new Error('Could not refresh your resumes.');
   const {jobs} = await response.json();
-  showCurrent(jobs);
-  renderJobs(jobs);
+  // A background refresh: the card the reader is looking at stays where it is on screen (live-update.js).
+  LiveUpdate.keepPlace('#auto-job-list > li', () => {
+    showCurrent(jobs);
+    renderJobs(jobs);
+  });
   focusResume(jobs);
 }
 
@@ -2077,7 +2101,7 @@ async function init() {
   addEventListener('resize', () => {
     followMenus();
     clearTimeout(resizing);
-    resizing = setTimeout(() => renderJobs(allJobs), 120);
+    resizing = setTimeout(() => LiveUpdate.keepPlace('#auto-job-list > li', () => renderJobs(allJobs)), 120);
   });
   if (!POPOVER) {
     document.addEventListener('click', event => { if (!event.target.closest('.auto-menu, .auto-kebab')) closeMenus(); });

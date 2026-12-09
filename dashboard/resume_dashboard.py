@@ -45,6 +45,7 @@ PAGES = {'/': ('automation.html', 'text/html'),
          '/auth.js': ('auth.js', 'text/javascript'),
          '/auth-renewed.js': ('auth-renewed.js', 'text/javascript'),
          '/recovery.js': ('recovery.js', 'text/javascript'),
+         '/live-update.js': ('live-update.js', 'text/javascript'),
          '/favicon.svg': ('favicon.svg', 'image/svg+xml')}
 # Addresses of the pages folded into the dashboard in December 2026 (the classic nine-step builder, the AI builder,
 # Operations, and the dashboard's own second address): each redirects to /.
