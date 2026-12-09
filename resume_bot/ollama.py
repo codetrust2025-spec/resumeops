@@ -23,12 +23,7 @@ class OllamaLimitError(OllamaError):
 class OllamaBudgetError(OllamaLimitError):
     """The output was cut by the token cap or the context window. When the context fills, Ollama
     silently discards the oldest tokens (the instructions and the source) and keeps generating,
-    so the answer is unreliable even though the request "succeeded". A larger budget can help:
-    a larger token cap when the cap cut it, a larger window when the window filled (``window``)."""
-
-    def __init__(self, message, window=False, num_ctx=None, num_predict=None):
-        super().__init__(message)
-        self.window, self.num_ctx, self.num_predict = window, num_ctx, num_predict
+    so the answer is unreliable even though the request "succeeded". A larger budget can help."""
 
 
 # A runaway JSON generation streams forever: every chunk resets the socket timeout, and once the
@@ -36,17 +31,9 @@ class OllamaBudgetError(OllamaLimitError):
 # therefore capped in tokens and, while streaming, in wall-clock time, so one request cannot hold
 # the single Ollama slot that every other job is queued behind.
 MAX_TOKENS = 4096
-# One retry after a budget error doubles the token cap, never beyond this (a runaway stays bounded).
-MAX_RETRY_TOKENS = 2 * MAX_TOKENS
 STREAM_DEADLINE = 600
-# Ollama's default window (4096) cannot hold a resume plus its quoted extraction. Every request asks for an explicit
-# window, at least NUM_CTX and larger when the prompt and answer need it (up to MAX_NUM_CTX).
-#
-# Ollama reloads the model whenever num_ctx changes (measured on the RTX 4060: 8.7-12.7 s per change). A request
-# therefore keeps the window the loaded model already has whenever its prompt and answer fit there: a long resume's
-# extraction used 16384 and every later request 8192, two reloads per job; and another program chatting with the same
-# model at Ollama's default window (8192) is not made to reload it at every turn. The window does not change answers:
-# measured with qwen2.5:7b at temperature 0, byte-identical answers and the same tokens/s at 8192 and 16384.
+# Ollama's default window (4096) cannot hold a resume plus its quoted extraction. Every request
+# asks for an explicit window; one budget error retries once in a window twice as large.
 NUM_CTX = 8192
 MAX_NUM_CTX = 16384
 CHARS_PER_TOKEN = 3  # conservative for English and JSON; real prompts tokenize to more chars per token
@@ -114,24 +101,13 @@ class Ollama:
         self.deadline = deadline
         self.num_ctx = int(num_ctx or os.environ.get('OLLAMA_NUM_CTX') or NUM_CTX)
 
-    def budget(self, prompt, loaded=None):
-        """(num_ctx, num_predict) that leave room for the prompt plus the whole answer. ``loaded``: the window the
-        model is loaded with now, kept when it is larger than needed (and no larger than MAX_NUM_CTX)."""
+    def budget(self, prompt):
+        """(num_ctx, num_predict) that leave room for the prompt plus the whole answer."""
         prompt_tokens = len(prompt) // CHARS_PER_TOKEN + 64
         num_ctx = self.num_ctx
         while prompt_tokens + self.max_tokens > num_ctx and num_ctx < MAX_NUM_CTX:
             num_ctx = min(MAX_NUM_CTX, num_ctx * 2)
-        if type(loaded) is int and num_ctx < loaded <= MAX_NUM_CTX:
-            num_ctx = loaded
         return num_ctx, min(self.max_tokens, max(256, num_ctx - prompt_tokens))
-
-    def loaded_window(self):
-        """The context window this model is loaded with right now (/api/ps), or None."""
-        try:
-            placement = self._placement(timeout=1)
-        except (OSError, ValueError):
-            return None
-        return placement.get('context_length') if placement else None
 
     def generate(self, prompt, schema=None, on_progress=None):
         from .gpu_gate import gpu_slot
@@ -158,23 +134,14 @@ class Ollama:
     def _generate_unlimited(self, prompt, schema=None, on_progress=None):
         try:
             return self._generate_once(prompt, schema, on_progress)
-        except OllamaBudgetError as error:
-            # Only a larger budget can do better: a larger window when the window filled, otherwise a larger cap
-            # (in a larger window only when the cap needs one).
-            cap = max(self.max_tokens, min(self.max_tokens * 2, MAX_RETRY_TOKENS))
-            if error.window:
-                window = min(MAX_NUM_CTX, 2 * (error.num_ctx or self.num_ctx))
-                if window <= (error.num_ctx or self.num_ctx):
-                    raise
-            else:
-                window = self.num_ctx
-                grown = Ollama(self.model, self.url, self.timeout, cap, self.deadline, window)
-                if grown.budget(prompt, error.num_ctx)[1] <= (error.num_predict or 0):
-                    raise
-            larger = Ollama(self.model, self.url, self.timeout, cap, self.deadline, window)
-            # Recover the incomplete answer once, with the larger budget. The cut answer is discarded,
+        except OllamaBudgetError:
+            if self.num_ctx >= MAX_NUM_CTX:
+                raise
+            # Recover the incomplete answer once, in a larger window. The cut answer is discarded,
             # never merged, because text generated after a context shift is not grounded.
             ai_retry('The model reached its token or context limit. Retrying with a larger window.')
+            larger = Ollama(self.model, self.url, self.timeout, self.max_tokens * 2, self.deadline,
+                            min(MAX_NUM_CTX, self.num_ctx * 2))
             return larger._generate_once(prompt, schema, on_progress)
 
     def _generate_once(self, prompt, schema=None, on_progress=None):
@@ -284,7 +251,7 @@ class Ollama:
         prompt_eval_count, load_duration) when the stream ends. Nothing is estimated here.
         """
         streaming = on_progress is not None
-        num_ctx, num_predict = self.budget(prompt, self.loaded_window())
+        num_ctx, num_predict = self.budget(prompt)
         payload = {
             'model':self.model,
             'prompt':prompt,
@@ -295,13 +262,11 @@ class Ollama:
 
         def check_budget(item):
             if item.get('done_reason') == 'length':
-                raise OllamaBudgetError(f'Ollama output reached the {num_predict}-token limit',
-                                        num_ctx=num_ctx, num_predict=num_predict)
+                raise OllamaBudgetError(f'Ollama output reached the {num_predict}-token limit')
             # prompt_eval_count omits cached prompt tokens, so never count fewer than a lower bound.
             used = max(int(item.get('prompt_eval_count') or 0), len(prompt) // 4) + int(item.get('eval_count') or 0)
             if used >= num_ctx:
-                raise OllamaBudgetError(f'Ollama context window of {num_ctx} tokens overflowed; output discarded',
-                                        window=True, num_ctx=num_ctx, num_predict=num_predict)
+                raise OllamaBudgetError(f'Ollama context window of {num_ctx} tokens overflowed; output discarded')
         req = Request(self.url + '/api/generate',
                       data=json.dumps(payload).encode('utf8'),
                       headers={'Content-Type':'application/json'},method='POST')

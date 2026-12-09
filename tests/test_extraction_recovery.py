@@ -113,16 +113,6 @@ class BudgetServer(BaseHTTPRequestHandler):
     """Reports a context overflow (as Ollama does after a shift) for windows below `fits`."""
     fits = 16384
     requests = []
-    loaded = None  # the context_length /api/ps reports for qwen2.5:7b (None: not loaded)
-
-    def do_GET(self):
-        models = [] if self.loaded is None else [{'name': 'qwen2.5:7b', 'model': 'qwen2.5:7b', 'size': 10,
-                                                 'size_vram': 10, 'context_length': self.loaded}]
-        data = json.dumps({'models': models}).encode()
-        self.send_response(200)
-        self.send_header('Content-Length', str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
@@ -163,37 +153,12 @@ class OllamaWindowTests(unittest.TestCase):
             Ollama('qwen2.5:7b', url, timeout=5, num_ctx=16384).generate('p')
         self.assertEqual(len(BudgetServer.requests), 1)
 
-    def test_overflow_in_a_smaller_window_is_retried_in_a_larger_one(self):
-        url = self.serve(fits=16384)
-        result = Ollama('qwen2.5:7b', url, timeout=5, num_ctx=8192).generate('p')
-        self.assertEqual(result, {'ok': 16384})
-        self.assertEqual([r['num_ctx'] for r in BudgetServer.requests], [8192, 16384])
-
     def test_window_is_sized_for_prompt_and_answer(self):
         client = Ollama('qwen2.5:7b', 'http://127.0.0.1:9')
         self.assertEqual(client.budget('x' * 3000), (8192, 4096))
         num_ctx, num_predict = client.budget('x' * 15000)  # ~5000 prompt tokens + 4096 answer
         self.assertEqual(num_ctx, 16384)
         self.assertEqual(num_predict, 4096)
-
-    def test_the_loaded_window_is_kept_when_the_request_fits(self):
-        # Ollama reloads the model whenever num_ctx changes (8.7-12.7 s measured on the RTX 4060). Production on
-        # 9 Dec 2026: the extraction loaded 16384, then the drafts asked for 8192 and waited 12.4 s for a reload.
-        client = Ollama('qwen2.5:7b', 'http://127.0.0.1:9')
-        self.assertEqual(client.budget('x' * 3000, loaded=16384), (16384, 4096))
-        self.assertEqual(client.budget('x' * 3000, loaded=8192), (8192, 4096))
-        self.assertEqual(client.budget('x' * 15000, loaded=8192), (16384, 4096))  # it does not fit: grow
-        self.assertEqual(client.budget('x' * 3000, loaded=32768), (8192, 4096))  # never above MAX_NUM_CTX
-        self.assertEqual(client.budget('x' * 3000, loaded=None), (8192, 4096))
-
-    def test_requests_follow_the_window_the_model_is_loaded_with(self):
-        url = self.serve(fits=8192)
-        for loaded, expected in ((16384, 16384), (8192, 8192), (None, 8192)):
-            BudgetServer.requests, BudgetServer.loaded = [], loaded
-            with self.subTest(loaded=loaded):
-                Ollama('qwen2.5:7b', url, timeout=5).generate('p')
-                self.assertEqual([r['num_ctx'] for r in BudgetServer.requests], [expected])
-        BudgetServer.loaded = None
 
 
 class ExtractionRecoveryTests(unittest.TestCase):
