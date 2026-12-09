@@ -537,6 +537,13 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 identity = 'loopback'
             return hashlib.sha256((request_origin + '\0' + identity).encode('utf-8')).hexdigest()
 
+        def account_name(self, request_origin):
+            """The signed-in identity as its owner knows it: the Access email, the Tailscale login, or this computer."""
+            if request_origin == web_origin:
+                claims = access_verifier.claims(self.headers.get('Cf-Access-Jwt-Assertion')) or {}
+                return str(claims.get('email', '')).strip()
+            return phone_user if request_origin == phone_origin else 'This computer'
+
         def account_matches(self, request_origin):
             expected = self.headers.get('X-Resume-Owner')
             return expected is None or secrets.compare_digest(expected.encode('utf-8'),
@@ -578,7 +585,12 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 owner = self.session_owner(request_origin)
                 if not owner:
                     return self.send_json({'error': 'Dashboard access denied for this session.'}, 403)
-                return self.send_json({'ok': True, 'token': token, 'owner': owner, 'expires': expires, 'now': time.time()})
+                # The signed-in account (its own identity, shown in the header) and whether it is an operator: the
+                # page shows History and Candidates from this, so a sign-in with another account is visible at once
+                # (9 Dec 2026: an Access session as the former administrator address showed My Resumes only).
+                return self.send_json({'ok': True, 'token': token, 'owner': owner, 'expires': expires, 'now': time.time(),
+                                       'account': self.account_name(request_origin),
+                                       'operator': self.is_operator(request_origin)})
             if url.path == '/auth/renewed':
                 return self.send_content(RENEWED_PAGE, 'text/html; charset=utf-8')
             if url.path in LEGACY_PAGES:

@@ -20,6 +20,10 @@
 .auto-navlink{position:relative;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:600;font-size:1.05rem}
 .auto-navlink .ic{width:22px;height:22px;stroke-width:1.7}
 .auto-navs{display:flex;gap:28px}
+/* The signed-in account, beside the brand: small, so the tabs keep the bar. */
+.auto-account{align-self:center;margin:0 auto 0 20px;min-width:0;max-width:34ch;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;font-size:.8rem;color:rgba(255,255,255,.74)}
+.auto-account[hidden]{display:none}
 .auto-navlink[hidden]{display:none}
 .auto-navlink-other::after{display:none}
 .auto-navlink::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:3px;border-radius:2px;background:#fff}
@@ -448,6 +452,7 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 @media (max-width:600px){
   .auto-bar{flex-wrap:wrap;height:auto;padding:6px 12px 0;row-gap:0}
   .auto-brand{height:44px}
+  .auto-account{flex:1 1 0;max-width:none;margin:0 0 0 12px;text-align:right;font-size:.76rem}
   .auto-navs{width:100%;gap:0;border-top:1px solid rgba(255,255,255,.14)}
   .auto-navlink{flex:1;justify-content:center;min-height:46px;font-size:1rem;gap:8px}
   .auto-navlink .ic{width:20px;height:20px}

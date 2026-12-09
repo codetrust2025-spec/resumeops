@@ -228,6 +228,20 @@ class DataVisibilityTests(unittest.TestCase):
         self.assertEqual(dashboard.call('/api/intake/summary')[0], 403)
         self.assertEqual(dashboard.call('/')[0], 403)
 
+    def test_the_session_names_the_signed_in_account_and_whether_it_is_an_operator(self):
+        # 9 Dec 2026: resumeops.tech showed My Resumes only. The browser's Access session was the former administrator
+        # address, which is (rightly) not an operator, and nothing on the page said which account was signed in.
+        dashboard = Dashboard(self)
+        for account, operator in ((OPERATOR, True), (MEMBER, False)):
+            with self.subTest(account=account):
+                status, body = dashboard.call('/api/session', account)
+                session = json.loads(body)
+                self.assertEqual((status, session['account'], session['operator']), (200, account, operator))
+                self.assertEqual(session['owner'], owner(account))
+        session = json.loads(Dashboard(self, operators='').call('/api/session', OPERATOR)[1])
+        self.assertIs(session['operator'], False)
+        self.assertEqual(dashboard.call('/api/session')[0], 403)
+
     def test_without_operator_accounts_nobody_sees_candidates_or_history(self):
         # 4-7 Dec 2026: the rebuilt configuration had no operator_accounts.
         dashboard = Dashboard(self, operators='')
