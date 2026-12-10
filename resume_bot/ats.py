@@ -133,11 +133,21 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
     lines = [*bullets, *(line for project in projects for line in split_project(project)[2])]
     duplicates += [line for index, line in enumerate(lines)
                    if _near_duplicate(line, lines[:index]) or _same_task(line, lines[:index])]
+    # A point that another, longer point of the resume says completely ("Developed the website using HTML." above
+    # the whole sentence it came from) is a repeat too.
+    from .ai_sections import fragment_problem, stated_in
+    duplicates += [line for line in lines if stated_in(line, [other for other in lines
+                                                             if other != line and _words(other) > _words(line)])]
     _check(checks, 2, not duplicates, 'Remove repeated bullet points.', 'No repeated bullets.')
-    _check(checks, 2, not any(LIST_MARKER.match(b) for b in bullets), 'Remove list markers typed inside bullet text.',
-           'Bullets carry no stray list markers.')
-    awkward = [b for b in bullets if not 5 <= _words(b) <= 45]
-    _check(checks, 2, not awkward, 'Keep each bullet between 5 and 45 words.', 'Bullets are a readable length.')
+    points = [line for project in projects for line in split_project(project)[2]]
+    _check(checks, 2, not any(LIST_MARKER.match(b) for b in [*bullets, *points]),
+           'Remove list markers typed inside bullet text.', 'Bullets carry no stray list markers.')
+    # Project points count as bullets: a fresher's resume is mostly projects. A point without an opening action
+    # verb ("JavaScript for functionality.") is a fragment, whatever its length.
+    awkward = [b for b in [*bullets, *points] if not 5 <= _words(b) <= 45]
+    awkward += [p for p in points if fragment_problem(p)]
+    _check(checks, 2, not awkward, 'Keep each bullet and project point a complete line of 5 to 45 words that opens '
+           'with an action verb.', 'Bullets are a readable length.')
     _check(checks, 2, not any(FIRST_PERSON.search(t) for t in texts), 'Write bullets without "I", "my" or "we".',
            'No first-person phrasing.')
     _check(checks, 2, not any(CLICHES.search(t) for t in texts), 'Replace generic phrases with concrete technical work.',

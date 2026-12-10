@@ -1147,7 +1147,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                     return self.send_json({'error': 'Invalid resume identifier.'}, 400)
                 if action == 'answer':
                     automation.answer(owner, identifier, request.get('answers'), request.get('decisions'),
-                                      request.get('certifications'))
+                                      request.get('certifications'),
+                                      skills_confirmed=request.get('skills_confirmed') is True)
                 elif action == 'projects':
                     automation.decide_projects(owner, identifier, request.get('decisions'), request.get('certifications'))
                 else:

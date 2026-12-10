@@ -274,7 +274,14 @@ class RegenerationTests(unittest.TestCase):
         self.assertEqual(job['error'], 'AI drafted skill suggestions for GCP Data Engineer. Keep only what is true for '
                                        'you and edit anything. Add any details you can verify for your projects. '
                                        'Then confirm once.', 'only the skills were drafted')
-        self.jobs.answer(OWNER, new, {'skills': 'Python, SQL, BigQuery'})
+        from resume_bot.automation import AnswerError
+        with self.assertRaises(AnswerError, msg='added skills need the explicit confirmation of use'):
+            self.jobs.answer(OWNER, new, {'skills': 'Python, SQL, BigQuery'})
+        self.jobs.answer(OWNER, new, {'skills': 'Python, SQL, BigQuery'}, skills_confirmed=True)
+        added = json.loads(self.row(new)['origin'])['confirmed_skills']
+        self.assertIn('SQL', added)
+        self.assertTrue(any(note.startswith('Added with your confirmation of use') for note in
+                            json.loads(self.row(new)['notice'])))
         self.assertIn('Reviewed and confirmed by you (AI draft): Skills for GCP Data Engineer.',
                       json.loads(self.row(new)['notice']))
         enqueue = self.prepare(new)

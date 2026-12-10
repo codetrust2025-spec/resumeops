@@ -725,7 +725,7 @@ class DashboardLayoutTests(unittest.TestCase):
         picks = row.locator('.auto-picks')
         boxes = picks.locator('input[name=skill_suggestion]')
         count = picks.locator('.auto-pick-count')
-        confirmed = picks.get_by_label('The candidate has used every selected technology')
+        confirmed = picks.get_by_label('The candidate has actually used every selected or added technology')
         self.assertEqual(boxes.count(), 36)
         expect(count).to_have_text('0 of 36 selected')
         self.assertEqual(sum(boxes.nth(i).is_checked() for i in range(36)), 0, 'no suggestion is preselected')
@@ -744,7 +744,7 @@ class DashboardLayoutTests(unittest.TestCase):
         expect(count).to_have_text('34 of 36 selected')
         submit = row.get_by_role('button', name='Confirm and continue')
         submit.click()
-        expect(row.locator('.field-error')).to_contain_text('has used every selected technology')
+        expect(row.locator('.field-error')).to_contain_text('has actually used every selected or added')
         self.assertEqual(self.posts, [], 'nothing is sent before the use is confirmed')
         confirmed.check()
         boxes.nth(0).check()   # a larger selection must be confirmed again
@@ -760,6 +760,37 @@ class DashboardLayoutTests(unittest.TestCase):
         with page.expect_request('**/api/automation/answer'):
             submit.click()
         self.assertEqual(self.posts[-1]['answers'], {'skills': 'Python, Django, Tool 2B, Tool 6F'})
+        self.assertIs(self.posts[-1].get('skills_confirmed'), True, 'the confirmation of use reaches the server')
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
+    def test_a_skill_typed_beyond_the_candidates_own_needs_confirmation_of_use(self):
+        """Without suggestions, a skill typed into the box beyond the candidate's own asks for the same explicit
+        confirmation; the candidate's own skills alone never do."""
+        from playwright.sync_api import expect
+        jobs = fake_jobs(4)
+        jobs[0].update(stage='Review AI drafts for Full Stack Developer', role='Full Stack Developer',
+                       error='Keep what you actually did, then confirm once.',
+                       questions=[{'id': 'skills', 'field': 'skills', 'drafted': False, 'value': 'Python, Django',
+                                   'label': 'Skills for Full Stack Developer', 'explanation': 'List the tools.',
+                                   'suggestions': [], 'suggestion_groups': []}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 700})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        field = row.locator('[name=skills]')
+        confirmed = row.get_by_label('The candidate has actually used every selected or added technology')
+        expect(confirmed).to_be_hidden()
+        self.assertEqual(row.get_by_role('button', name='Select all').count(), 0, 'no suggestions, no selection bar')
+        field.fill('Python, Django, Docker')
+        expect(confirmed).to_be_visible()
+        submit = row.get_by_role('button', name='Continue')
+        submit.click()
+        expect(row.locator('.field-error')).to_contain_text('has actually used every selected or added')
+        self.assertEqual(self.posts, [], 'nothing is sent before the use is confirmed')
+        confirmed.check()
+        with page.expect_request('**/api/automation/answer'):
+            submit.click()
+        self.assertEqual(self.posts[-1]['answers'], {'skills': 'Python, Django, Docker'})
+        self.assertIs(self.posts[-1].get('skills_confirmed'), True)
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
         page.close()
 
