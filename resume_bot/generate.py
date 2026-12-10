@@ -475,6 +475,11 @@ def content_problems(profile, role_title):
         problems.append('repeated work lines')
     if EXTRACTION_NOTE.search(' '.join(e.get('degree', '') + ' ' + e.get('details', '') for e in profile['education'])):
         problems.append('an extraction note is printed in education')
+    from .facts_quality import acronym_problems
+    recased = sorted({word for e in profile['education'] for key in ('institution', 'degree', 'details')
+                      for word in acronym_problems(e.get(key, ''))})
+    if recased:
+        problems.append('acronyms printed in the wrong case in education: ' + ', '.join(recased))
     return problems
 
 

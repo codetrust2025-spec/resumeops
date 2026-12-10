@@ -144,10 +144,11 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
            'Remove list markers typed inside bullet text.', 'Bullets carry no stray list markers.')
     # Project points count as bullets: a fresher's resume is mostly projects. A point without an opening action
     # verb ("JavaScript for functionality.") is a fragment, whatever its length.
-    awkward = [b for b in [*bullets, *points] if not 5 <= _words(b) <= 45]
+    # A project point may be as short as a verb and its contribution ("Performed fine calculation.").
+    awkward = [b for b in bullets if not 5 <= _words(b) <= 45] + [p for p in points if not 3 <= _words(p) <= 45]
     awkward += [p for p in points if fragment_problem(p)]
-    _check(checks, 2, not awkward, 'Keep each bullet and project point a complete line of 5 to 45 words that opens '
-           'with an action verb.', 'Bullets are a readable length.')
+    _check(checks, 2, not awkward, 'Keep each bullet a complete line of 5 to 45 words, and each project point at '
+           'least 3 words, that opens with an action verb.', 'Bullets are a readable length.')
     _check(checks, 2, not any(FIRST_PERSON.search(t) for t in texts), 'Write bullets without "I", "my" or "we".',
            'No first-person phrasing.')
     _check(checks, 2, not any(CLICHES.search(t) for t in texts), 'Replace generic phrases with concrete technical work.',

@@ -146,12 +146,16 @@ class Projects(unittest.TestCase):
         ai = Scripted(self.FIRST, self.FIRST, {'point': SENTENCE})
         project, problems = write_project(PROJECT, [], 'Full Stack Developer', ai)
         self.assertEqual(problems, [])
-        self.assertEqual(split_project(project)[2], [SENTENCE], 'the whole sentence once, nothing beside it')
+        # The fragments are refused; the complete points keep every contribution ("feature" adds no fact).
+        self.assertEqual(split_project(project)[2], ['Developed bus booking website using HTML.',
+                                                     'Implemented route search feature.',
+                                                     'Added traveller details and ticket booking functionality.'])
 
     def test_a_point_without_an_opening_action_verb_is_a_fragment(self):
         self.assertTrue(fragment_problem('JavaScript for functionality.'))
         self.assertTrue(fragment_problem('CSS for styling.'))
-        self.assertTrue(fragment_problem('Built the site.'), 'too short')
+        self.assertTrue(fragment_problem('Built it.'), 'too short')
+        self.assertEqual(fragment_problem('Performed fine calculation.'), '', 'a verb and its contribution')
         self.assertEqual(fragment_problem('Built an inventory report using PostgreSQL.'), '')
         self.assertEqual(fragment_problem('Wrote unit tests for the booking service.'), '')
 
@@ -220,8 +224,8 @@ class Ats(unittest.TestCase):
         good, poor = checks(base), checks(bad)
         self.assertTrue(all(good.values()), good)
         self.assertFalse(poor['Remove repeated bullet points.'])
-        self.assertFalse(poor['Keep each bullet and project point a complete line of 5 to 45 words that opens with an '
-                              'action verb.'])
+        self.assertFalse(poor['Keep each bullet a complete line of 5 to 45 words, and each project point at least 3 '
+                              'words, that opens with an action verb.'])
 
 
 if __name__ == '__main__':
