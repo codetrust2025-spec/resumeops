@@ -91,9 +91,16 @@ def standards_report(profile, target, years=None, ats=None, pdf_checks=None):
 
     incomplete = [e.get('degree') or e.get('institution') or 'An entry' for e in profile.get('education') or []
                   if not (e.get('degree') and e.get('institution') and (e.get('end') or e.get('start')))]
-    _check(checks, 'education', 'Education: college, degree and years', bool(profile.get('education')) and not incomplete,
-           'College, degree and duration; CGPA shown only above 8.0.' if not incomplete else
-           'Add the college, degree and years for: ' + ', '.join(incomplete) + '.')
+    from .facts_quality import acronym_problems
+    # "Jntu Anantapur": an institution or board acronym printed in the wrong case.
+    recased = sorted({word for e in profile.get('education') or [] for key in ('institution', 'degree', 'details')
+                      for word in acronym_problems(e.get(key, ''))})
+    _check(checks, 'education', 'Education: college, degree and years',
+           bool(profile.get('education')) and not incomplete and not recased,
+           ' '.join(filter(None, [
+               'College, degree and duration; CGPA shown only above 8.0.' if not incomplete else
+               'Add the college, degree and years for: ' + ', '.join(incomplete) + '.',
+               'Write these acronyms in capitals: ' + ', '.join(recased) + '.' if recased else ''])))
 
     missing = work_skills(profile, target)
     _check(checks, 'consistency', 'Skills, experience and projects consistent', not missing,
