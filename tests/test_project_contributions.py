@@ -11,14 +11,17 @@ pattern), for every designation:
 import unittest
 from unittest.mock import patch
 
-from resume_bot.ai_sections import (fragment_problem, missing_contributions, project_point_problem, project_tasks,
-                                    rewrite_problems, split_project, write_education, write_project)
+from resume_bot.ai_sections import (drop_unlinked_tools, fragment_problem, missing_contributions, project_clauses,
+                                    project_point_problem, project_tasks, rewrite_problems, split_project,
+                                    unlinked_tools, write_education, write_project)
 from resume_bot.facts_quality import acronym_case, acronym_problems, deliberate_case, normalize_facts, smart_title
 
 BUS = ('Bus Booking Website - Tech stack: HTML, CSS, JavaScript | Developed a bus booking website using HTML, CSS, and '
        'JavaScript with route search, traveller details, and booking functionality.')
 SHOP = ('Shop Portal - Tech stack: React.js, Node.js, Express.js, MySQL | Built a responsive web application using '
         'React.js, Node.js, Express.js, and MySQL with REST API integration and database management.')
+SPAM = ('Spam Filter - Tech stack: Python, scikit-learn, Pandas | Developed a machine learning model using Python, '
+        'Scikit-learn, and Pandas to flag spam emails.')
 LIBRARY = ('Library Tracker - Tech stack: Java, MySQL | Built a library management system in Java with MySQL. | '
            'Implemented book issue and return tracking. | Added member search and fine calculation.')
 
@@ -41,8 +44,8 @@ def parts(project):
 class Contributions(unittest.TestCase):
     def test_every_listed_contribution_is_a_task_and_tools_are_not(self):
         name, stack, details = parts(BUS)
-        self.assertEqual(project_tasks(details, stack), ['Developed a bus booking website using HTML',
-                                                         'JavaScript with route search', 'traveller details',
+        self.assertEqual(project_tasks(details, stack), ['Developed a bus booking website using HTML, CSS, and '
+                                                         'JavaScript', 'route search', 'traveller details',
                                                          'booking functionality'])
         name, stack, details = parts('Spam Filter - Tech stack: Python, scikit-learn, Pandas | Developed a machine '
                                      'learning model using Python, Scikit-learn, and Pandas to flag spam emails.')
@@ -67,8 +70,8 @@ class Contributions(unittest.TestCase):
 
     def test_a_tool_the_tech_stack_prints_is_not_lost(self):
         name, stack, details = parts(SHOP)
-        points = ['Built a responsive web application using React.js.', 'Integrated MySQL with REST API.',
-                  'Managed database using MySQL.']
+        points = ['Built a responsive web application using React.js.', 'Integrated REST API.',
+                  'Performed database management.']
         sources = {'experience': [], 'projects': [SHOP], 'education': []}
         rewritten = name + ' - Tech stack: ' + ', '.join(stack) + ' | ' + ' | '.join(points)
         self.assertEqual(rewrite_problems(sources, {**sources, 'projects': [rewritten]},
@@ -79,6 +82,63 @@ class Contributions(unittest.TestCase):
         self.assertTrue(project_point_problem(name, stack, details, 'Integrated Java and MySQL.'))
         self.assertEqual(project_point_problem(name, stack, details, 'Performed fine calculation.'), '')
         self.assertEqual(fragment_problem('Performed fine calculation.'), '')
+
+
+class ToolAttribution(unittest.TestCase):
+    """A live resume printed "Implemented train search functionality with JavaScript.", "Added passenger details with
+    HTML." and "Used Pandas to identify suspicious financial transactions." from sentences that list the project's
+    tools once for the whole project: the text never tied a feature (or the model's purpose) to one tool."""
+
+    def test_a_tool_list_stays_with_its_clause(self):
+        name, stack, details = parts(SPAM)
+        self.assertEqual(project_clauses(details, stack), [(
+            'Developed a machine learning model using Python, Scikit-learn, and Pandas to flag spam emails',
+            ['Python', 'scikit-learn', 'Pandas'])])
+        name, stack, details = parts(BUS)
+        self.assertEqual([tools for _, tools in project_clauses(details, stack)],
+                         [['HTML', 'CSS', 'JavaScript'], [], [], []])
+
+    def test_a_feature_point_may_not_name_a_tool_the_text_never_tied_to_it(self):
+        name, stack, details = parts(BUS)
+        for point in ('Implemented route search functionality with JavaScript.', 'Added traveller details with HTML.',
+                      'Enabled booking functionality with JavaScript.'):
+            self.assertIn('ties', project_point_problem(name, stack, details, point), point)
+        for point in ('Developed a bus booking website using HTML, CSS and JavaScript.',
+                      'Implemented route search functionality.', 'Enabled booking functionality.'):
+            self.assertEqual(project_point_problem(name, stack, details, point), '', point)
+        name, stack, details = parts(SHOP)
+        self.assertEqual(unlinked_tools(name, stack, details, 'Integrated MySQL with REST API.'), ['MySQL'])
+
+    def test_one_tool_is_not_given_the_purpose_of_the_whole_model(self):
+        name, stack, details = parts(SPAM)
+        self.assertEqual(unlinked_tools(name, stack, details, 'Used Pandas to flag spam emails.'), ['Pandas'])
+        self.assertEqual(project_point_problem(name, stack, details, 'Developed a machine learning model using '
+                                               'Python, Scikit-learn and Pandas to flag spam emails.'), '')
+
+    def test_a_tool_the_text_ties_to_its_own_point_stays(self):
+        name, stack, details = parts('Bus Booking Website - Tech stack: HTML, JavaScript | Developed a bus booking '
+                                     'website using HTML. | Implemented route search with JavaScript.')
+        self.assertEqual(project_point_problem(name, stack, details, 'Implemented route search with JavaScript.'), '')
+
+    def test_a_trailing_unlinked_tool_is_dropped_without_a_request(self):
+        name, stack, details = parts(BUS)
+        self.assertEqual(drop_unlinked_tools(name, stack, details, 'Enabled booking functionality with JavaScript.'),
+                         'Enabled booking functionality.')
+        # Never to a fragment, and never when the tool sits inside the point.
+        name, stack, details = parts(SHOP)
+        self.assertEqual(drop_unlinked_tools(name, stack, details, 'Managed database using MySQL.'),
+                         'Managed database using MySQL.')
+        self.assertEqual(drop_unlinked_tools(name, stack, details, 'Integrated MySQL with REST API.'),
+                         'Integrated MySQL with REST API.')
+
+    def test_the_watcher_refuses_a_point_that_ties_a_tool_to_the_wrong_task(self):
+        name, stack, details = parts(BUS)
+        rewritten = name + ' - Tech stack: ' + ', '.join(stack) + ' | ' + ' | '.join([
+            'Developed a bus booking website using HTML, CSS and JavaScript.', 'Implemented route search.',
+            'Added traveller details with HTML.', 'Enabled booking functionality.'])
+        sources = {'experience': [], 'projects': [BUS], 'education': []}
+        problems = rewrite_problems(sources, {**sources, 'projects': [rewritten]}, preserve_project_details=True)
+        self.assertTrue(any(p.startswith('project 0: ties HTML') for p in problems), problems)
 
 
 class ProjectWriting(unittest.TestCase):
@@ -102,11 +162,45 @@ class ProjectWriting(unittest.TestCase):
         copy = {'points': ['Built a responsive web application using React.js, Node.js, Express.js, and MySQL with '
                            'REST API integration and database management']}
         ai = Scripted(copy, {'point': 'Built a responsive web application using React.js'},
-                      {'point': 'Integrated MySQL with REST API'}, {'point': 'Managed database using MySQL'})
+                      {'point': 'Integrated REST API'}, {'point': 'Performed database management'})
         written, problems = write_project(SHOP, [], 'Full Stack Developer', ai)
         self.assertEqual(problems, [])
         self.assertEqual(split_project(written)[2], ['Built a responsive web application using React.js.',
-                                                     'Integrated MySQL with REST API.', 'Managed database using MySQL.'])
+                                                     'Integrated REST API.', 'Performed database management.'])
+        # Each one-point request names the tools the text lists with that task, or says to name none.
+        self.assertIn('Name these tools, which the text lists with the task: React.js, Node.js, Express.js, MySQL',
+                      ai.prompts[1])
+        self.assertIn('Name no tool', ai.prompts[2])
+
+    def test_a_feature_point_loses_a_tool_the_text_never_tied_to_it_without_a_request(self):
+        # The live Railway project: "Enabled reservation functionality with JavaScript." from a sentence that lists
+        # the website's tools and then its features.
+        points = {'points': ['Developed a bus booking website using HTML, CSS and JavaScript',
+                             'Implemented route search functionality with JavaScript',
+                             'Added traveller details with HTML', 'Enabled booking functionality with JavaScript']}
+        ai = Scripted(points)
+        written, problems = write_project(BUS, [], 'Full Stack Developer', ai)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(ai.prompts), 1)
+        self.assertEqual(split_project(written)[2], ['Developed a bus booking website using HTML, CSS and JavaScript.',
+                                                     'Implemented route search functionality.',
+                                                     'Added traveller details.', 'Enabled booking functionality.'])
+
+    def test_a_repair_point_may_not_join_its_task_with_another(self):
+        # Live: "Managed database with MySQL." was refused (the text never tied MySQL to database management), and
+        # the repair "Managed database with REST API integration ..." then pushed the head point out as a repeat.
+        first = {'points': ['Built a responsive web application using React.js, Node.js, Express.js, and MySQL',
+                            'Enabled REST API integration', 'Managed database with MySQL']}
+        ai = Scripted(first, first, {'point': 'Managed database with REST API integration'})
+        _, problems = write_project(SHOP, [], 'Full Stack Developer', ai)
+        self.assertTrue(any('database management' in p for p in problems), problems)
+        self.assertIn('never mention', ai.prompts[2])
+        ai = Scripted(first, first, {'point': 'Implemented database management'})
+        written, problems = write_project(SHOP, [], 'Full Stack Developer', ai)
+        self.assertEqual(problems, [])
+        self.assertEqual(split_project(written)[2], [
+            'Built a responsive web application using React.js, Node.js, Express.js, and MySQL.',
+            'Enabled REST API integration.', 'Implemented database management.'])
 
     def test_acronyms_in_a_point_keep_the_casing_of_the_text(self):
         self.assertEqual(deliberate_case('Integrated Mysql with Rest API.', SHOP), 'Integrated MySQL with REST API.')

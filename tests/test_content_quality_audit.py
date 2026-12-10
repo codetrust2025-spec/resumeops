@@ -10,6 +10,7 @@
 7. Retries that cannot succeed: temperature 0 returns the rejected answer again.
 """
 import copy
+import json
 import unittest
 from unittest.mock import patch
 
@@ -162,9 +163,9 @@ class Projects(unittest.TestCase):
     def test_tool_names_are_not_listed_as_tasks(self):
         ai = Scripted({}, {}, {})
         write_project(PROJECT, [], 'Full Stack Developer', ai)
-        tasks = ai.prompts[0].split('\nTASKS: ', 1)[1].split('\n', 1)[0]
-        self.assertNotIn('"CSS"', tasks)
-        self.assertIn('route search', tasks)
+        tasks = json.loads(ai.prompts[0].split('\nTASKS: ', 1)[1].split('\n', 1)[0])
+        self.assertNotIn('CSS', [item['task'] for item in tasks])  # a tool is listed with its task, not as one
+        self.assertIn('route search', [item['task'] for item in tasks])
 
     def test_a_repeated_rejected_answer_is_not_asked_again(self):
         bad = {'points': ['Built a web application using React.js', 'Used Node.js for backend']}
