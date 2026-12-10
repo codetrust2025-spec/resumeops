@@ -37,9 +37,49 @@ def _degree(degree, specialization):
     specialization = ' '.join(str(specialization or '').split())
     if specialization and needs_title(specialization):
         specialization = smart_title(specialization)
-    if not specialization or specialization.casefold() in degree.casefold():
+    if not specialization or _restates(specialization, degree):
         return degree
     return f'{degree} in {specialization}'
+
+
+# What a form's required "Specialization" field holds when a degree has none ("SSC in General" is not a degree).
+NO_SPECIALIZATION = {'general', 'na', 'n a', 'none', 'nil', 'not applicable', 'nothing', 'no', 'all', 'all subjects'}
+
+
+def _restates(specialization, degree):
+    """True when printing "<degree> in <specialization>" would say nothing new: a placeholder ("General", "N/A"), the
+    same words in other punctuation ("Computer Science & Engineering" for "Computer Science and Engineering"), or
+    an abbreviation of the same subjects in another order ("MPC" for "PCM")."""
+    words = lambda text: re.findall(r'[a-z0-9]+', text.casefold().replace('&', ' and '))
+    spec, held = words(specialization), words(degree)
+    if not spec or ' '.join(spec) in NO_SPECIALIZATION:
+        return True
+    if set(spec) <= set(held):
+        return True
+    acronym = re.sub(r'[^A-Za-z]', '', specialization)
+    return (len(spec) == 1 and acronym.isupper() and 2 <= len(acronym) <= 5
+            and any(sorted(token) == sorted(acronym) for token in re.findall(r'\b[A-Z]{2,5}\b', degree)))
+
+
+# Words that only say an achievement was earned; they add no fact to the certification it restates.
+EARNED_WORDS = {'completed', 'complete', 'training', 'trained', 'course', 'courses', 'program', 'programme', 'earned',
+                'received', 'obtained', 'successfully', 'certificate', 'certification', 'certified', 'in', 'of', 'the',
+                'and', 'a', 'an', 'on', 'for', 'with'}
+
+
+def _restated_achievements(achievements, certifications):
+    """The achievements that only restate one of the certifications (typed in both form fields): the
+    certification already states every word of it, apart from "completed", "training" and the like."""
+    words = lambda text: set(re.findall(r'[a-z0-9]+', text.casefold().replace('&', ' and ')))
+    restated = []
+    for item in achievements:
+        mine = words(item)
+        for cert in certifications:
+            theirs = words(cert)
+            if len(theirs) >= 3 and theirs <= mine and mine - theirs <= EARNED_WORDS:
+                restated.append(item)
+                break
+    return restated
 
 
 def _grade(value):
@@ -94,8 +134,11 @@ def attested_profile(candidate, entries_required=True):
         ' '.join(filter(None, item.values())) for item in candidate['coding_platforms']]
     profile['skills'] = extras['skills']
     profile['certifications'] = extras['certifications']
-    if extras['achievements']:
-        profile['achievements'] = extras['achievements']
+    # The same credential typed under Certifications and again under Achievements is printed once.
+    repeated = _restated_achievements(extras['achievements'], extras['certifications'])
+    achievements = [item for item in extras['achievements'] if item not in repeated]
+    if achievements:
+        profile['achievements'] = achievements
     if entries_required or profile['experience'] or profile['education']:
         return validate_profile(profile)
     stand_in = [{'institution': 'Stand-in', 'degree': 'Stand-in'}]  # only to check the other fields
@@ -473,8 +516,34 @@ def project_source_details(source, projects):
             for original, (name, stack, points) in zip(projects, parts)]
 
 
-def apply_answers(draft, questions, answers):
-    """Finish a NeedsInput draft with the candidate's answers (their own attested facts)."""
+def skill_evidence(facts):
+    """The text of everything the candidate stated: skills, work lines and titles, projects (name, stack and points),
+    certifications and achievements. A skill is the candidate's own only when this text names it."""
+    parts = [*(facts.get('skills') or []), *(facts.get('projects') or []), *(facts.get('certifications') or []),
+             *(facts.get('achievements') or [])]
+    for job in facts.get('experience') or []:
+        parts += [job.get('position') or '', *(job.get('bullets') or [])]
+    # One skill per line: "HTML&CSS" was typed as one skill and names both.
+    return '\n'.join(re.sub(r'\s*&\s*', ' & ', str(part)) for part in parts if part)
+
+
+def added_skills(question, skills):
+    """The confirmed ``skills`` of a skills question that its candidate's own facts never name: candidate-confirmed
+    additions, not skills verified from the source. [] for a question asked before the evidence was recorded."""
+    evidence = question.get('evidence')
+    return unsupported_skills(skills, evidence) if isinstance(evidence, str) else []
+
+
+def unsupported_skills(skills, evidence):
+    """The skills ``evidence`` (skill_evidence) never names, in any spelling the shared matcher knows."""
+    lines = {' '.join(line.split()).casefold() for line in evidence.splitlines()}
+    return [skill for skill in skills if not matched_terms([skill], evidence)
+            and ' '.join(skill.split()).casefold() not in lines]
+
+
+def apply_answers(draft, questions, answers, skills_confirmed=False):
+    """Finish a NeedsInput draft with the candidate's answers (their own attested facts). ``skills_confirmed``: the
+    explicit confirmation that the candidate has used every skill added beyond their own facts (added_skills)."""
     if not isinstance(answers, dict):
         raise AnswerError('Answer each question.')
     known = {question['id']: question for question in questions}
@@ -499,6 +568,13 @@ def apply_answers(draft, questions, answers):
             if question['field'] == 'skills' and not target['skills']:
                 # A resume always has a Technical Skills section, so the candidate keeps at least one.
                 raise AnswerError('Keep or add at least one tool or technology you have used.', qid)
+            if question['field'] == 'skills' and skills_confirmed is not True:
+                # A skill the candidate's own facts never name (a ticked role suggestion, or typed) joins the resume
+                # only with the explicit confirmation that the candidate has actually used it.
+                added = added_skills(question, target['skills'])
+                if added:
+                    raise AnswerError('Confirm that the candidate has actually used every added skill ('
+                                      + ', '.join(added[:8]) + '), or remove the ones they have not used.', qid)
             continue
         value = answers.get(qid)
         value = ' '.join(value.split()) if isinstance(value, str) else ''
@@ -653,7 +729,9 @@ def _verified_role_resume(profile, target, evidence, version):
 
     title, years = role_name(target), target.get('experience_years')
     summary = profile.get('summary', '')
-    if version in (7, 8):  # written by Ollama; checked by the same rules, never matched to a template
+    if version == 9:  # sections written by Ollama; the Career Objective is the approved role-wide template
+        problems = broad_objective_problems(summary, evidence, title, 'first')
+    elif version in (7, 8):  # written by Ollama; checked by the same rules, never matched to a template
         problems = objective_problems(summary, evidence, title, 'first')
         fallback = broad_objective_problems(summary, evidence, title, 'first')
         if problems and not fallback:
@@ -700,23 +778,23 @@ def verified_automation(profile, target, approval):
     except (KeyError, ValueError):
         return False
     version = proof.get('v')
-    if version in (7, 8):
+    if version in (7, 8, 9):
         # Ollama-written sections: every rewritten line must add nothing to, and lose nothing of, its sources.
         from .ai_sections import rewrite_problems
         try:
             sources = validate_profile(proof['sources'])
         except (KeyError, ValueError):
             return False
-        if version == 8:
+        if version in (8, 9):
             supplied, confirmed = proof.get('supplied_projects'), proof.get('confirmed_projects')
             if (not isinstance(supplied, list) or not isinstance(confirmed, list)
                     or any(not isinstance(p, str) for p in supplied + confirmed)
                     or (supplied and confirmed)
                     or Counter(sources.get('projects') or []) != Counter(supplied or confirmed)):
                 return False
-        if rewrite_problems(sources, evidence, preserve_project_details=version == 8):
+        if rewrite_problems(sources, evidence, preserve_project_details=version in (8, 9)):
             return False
-    if version in (3, 4, 5, 6, 7, 8):
+    if version in (3, 4, 5, 6, 7, 8, 9):
         return _verified_role_resume(profile, target, evidence, version)
     # A separate watcher process checks that the submitted profile is exactly the
     # evidence, allowing only ranking and deterministic career-objective framing.
@@ -736,12 +814,15 @@ def verified_automation(profile, target, approval):
     return {**evidence, **expected} == profile
 
 
-def verified_request(profile, title, years, intelligence):
+def verified_request(profile, title, years, intelligence, confirmed_skills=()):
     """Record every watcher-checked phrase from the approved one-submit evidence contract.
 
     The summary of a V3 resume is generated from verified facts and re-checked by the watcher
     (provenance generated_from_verified_facts). A project with details carries them as one
-    candidate-confirmed 'Project detail' claim."""
+    candidate-confirmed 'Project detail' claim. ``confirmed_skills``: skills the candidate's own facts never named,
+    added with the explicit confirmation of use; their claims are candidate_confirmed, every other skill's
+    verified_from_source."""
+    confirmed = {skill.casefold() for skill in confirmed_skills}
     claims = []
     def add(section, text, index=None, provenance='verified_from_source'):
         if text:
@@ -753,7 +834,8 @@ def verified_request(profile, title, years, intelligence):
                        ('achievements', 'Achievement'), ('certifications', 'Earned certification')):
         value = profile.get(key, [])
         for item in [value] if isinstance(value, str) else value:
-            add(label, item, provenance='generated_from_verified_facts' if key == 'summary' else 'verified_from_source')
+            add(label, item, provenance='generated_from_verified_facts' if key == 'summary' else
+                'candidate_confirmed' if key == 'skills' and item.casefold() in confirmed else 'verified_from_source')
     for index, job in enumerate(profile['experience']):
         for line in job['bullets']:
             add('Responsibility', line, index)

@@ -314,6 +314,10 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-pick-count{font-size:.84rem;color:var(--a-muted);font-variant-numeric:tabular-nums}
 .auto-page .auto-picks label.auto-pick-confirm{width:100%;font-weight:600;margin-top:4px}
 .auto-page .auto-picks label.auto-pick-confirm[hidden]{display:none}
+/* A skills question without suggestions: only the confirmation of use, shown once a skill is typed beyond the
+   candidate's own. */
+.auto-picks.auto-picks-confirm-only{border:0!important;padding:0!important}
+.auto-picks.auto-picks-confirm-only:not(:has(label:not([hidden]))){display:none}
 .auto-regenerate{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .auto-page .auto-regenerate label{flex:1 1 220px;display:grid;gap:4px;margin:0;font-size:.88rem}
 .auto-page .auto-regenerate button{min-height:42px;border-radius:8px}

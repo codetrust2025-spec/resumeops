@@ -67,7 +67,25 @@ TITLE_WORDS = {stem(w) for w in 'engineer developer analyst consultant manager a
 # Connective words that state no fact, beside polish.NEUTRAL.
 EXTRA_NEUTRAL = set('during after before between under over throughout process processes stage stages phase '
                     'activities activity end-to-end efficiently accurately consistently executed performed handled enabled '
-                    'added included featured code'.split())
+                    'added included featured code utilized utilised employed'.split())
+
+# Past-tense action verbs that do not end in -ed: a project point opens with one of these or with an -ed verb.
+IRREGULAR_PAST = set('built wrote made ran set led drove kept held took gave did sent got won found brought began chose '
+                     'grew spun put read taught sold bought split fed fit cut shut spent struck undertook rebuilt rewrote '
+                     'upheld sped dealt met'.split())
+# The shortest project point that still says what was done, with what and for what ("Built inventory reports in
+# Excel."); shorter ones were fragments such as "JavaScript for functionality."
+MIN_POINT_WORDS = 4
+
+
+def fragment_problem(point):
+    """Why ``point`` is not a complete resume point (no opening past-tense action verb, or too few words); ''."""
+    first = (re.findall(r"[A-Za-z][A-Za-z'-]*", point) or [''])[0]
+    if not (first[:1].isupper() and (first.lower().endswith('ed') or first.lower() in IRREGULAR_PAST)):
+        return 'is a fragment: start the point with a past-tense action verb'
+    if len(point.split()) < MIN_POINT_WORDS:
+        return f'is too short: use at least {MIN_POINT_WORDS} words, or combine it with a related task'
+    return ''
 
 
 def _singular(key):
@@ -164,6 +182,7 @@ def _ask(ai, prompt, schema, on_progress, check, attempts=2):
     the problems named, so the model can correct exactly them."""
     problems = ['no answer']
     feedback = ''
+    previous = None
     from .execution import ai_retry
 
     for attempt in range(attempts):
@@ -178,6 +197,11 @@ def _ask(ai, prompt, schema, on_progress, check, attempts=2):
         value, problems = check(answer)
         if not problems:
             return value, []
+        if answer == previous:
+            # The model (temperature 0) repeated the answer that was just rejected, problems and all: a further
+            # request would return it again, so the section keeps its verified text without another wait.
+            break
+        previous = answer
         # First, where a small model attends to it, with the rejected answer, so it is not repeated.
         feedback = ('IMPORTANT: YOUR PREVIOUS ANSWER WAS REJECTED:\n' + json.dumps(answer, ensure_ascii=False)[:1500]
                     + '\nWrite a different answer that fixes exactly these problems:\n- ' + '\n- '.join(problems[:8])
@@ -364,7 +388,13 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
                                         'items': _text(MAX_LINE)}}}
     # The tasks the text itself lists ("migration, VM provisioning, network configuration, ..."): each point is
     # written from one or two of them, so nothing outside the project text is needed.
-    tasks = [t.strip(' .') for d in details for t in re.split(r',\s*(?:and\s+)?|;\s*', d) if t.strip(' .')]
+    # A task is its own words, never a tool's name: "using Azure Migrate" in another point does not cover
+    # "post-migration validation".
+    every = lambda task: {stem(w)[:6] for w, term in tokens(task) if not term and len(w) > 3 and w.lower() != 'using'}
+    # A piece of a tool list ("HTML, CSS, and JavaScript") is not a task: listed as one, it was written up as the
+    # fragment "CSS for styling".
+    tasks = [t.strip(' .') for d in details for t in re.split(r',\s*(?:and\s+)?|;\s*', d)
+             if t.strip(' .') and every(t)]
     prompt = (
         f'You are a senior resume writer. Write the description of one project for a {role_title} resume as '
         f'{wanted_low}-{high} distinct bullet points. Each point starts with a past-tense action verb and covers '
@@ -381,9 +411,6 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
             sorted({w for d in details for w, term in tokens(d) if term} - set(words(name))), ensure_ascii=False))
 
     name_keys = {stem(w) for w in words(name)}
-    # A task is its own words, never a tool's name: "using Azure Migrate" in another point does not cover
-    # "post-migration validation".
-    every = lambda task: {stem(w)[:6] for w, term in tokens(task) if not term and len(w) > 3 and w.lower() != 'using'}
     # What sets a task apart from the others ("validation" in "post-migration validation using Azure Migrate"):
     # a point covers the task only when it says that.
     task_keys = lambda task: (every(task) - {k for other in tasks if other != task for k in every(other)}) or every(task)
@@ -412,17 +439,20 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
             text = text[0].upper() + text[1:]
             if not text.endswith('.'):
                 text += '.'
-            reason = project_point_problem(name, stack, details, text)
+            reason = project_point_problem(name, stack, details, text) or fragment_problem(text)
             if reason:
                 problems.append(f'"{text[:70]}": {reason}')
-            elif len(text.split()) < 2:
-                problems.append(f'"{text}" is too short: combine it with a related task')
             elif ' | ' in text:
                 problems.append('a point cannot contain " | "')
             elif not repeats(text, pool):
                 pool.append(text)
+        # A point that another, longer point says completely is a repeat ("Developed the website using HTML."
+        # beside the whole sentence it came from): leaving it out loses nothing.
+        kept = [point for index, point in enumerate(pool) if not stated_in(point, [
+            other for position, other in enumerate(pool) if position != index and (
+                len(other.split()) > len(point.split()) or (len(other.split()) == len(point.split())
+                                                            and position < index))])]
         # At most ``high`` points: leave out a point whose tasks and facts the others already cover.
-        kept = list(pool)
         for point in list(reversed(kept)):
             rest = [other for other in kept if other != point]
             if len(kept) > high or repeats(point, rest, 0.5):
@@ -453,18 +483,18 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         ask = (f'Write one resume bullet point for the project "{name}" from exactly this task in its text: '
                f'"{task}". Start with a past-tense action verb; keep the words of the task and the tools it names; add '
                'nothing else. Return JSON {"point": string}. PROJECT TEXT: ' + json.dumps(details, ensure_ascii=False))
-        for _ in range(2):
-            try:
-                from . import generate as drafting
-                answer = drafting.generate(_bounded(ai), ask, schema=schema_one, on_progress=on_progress)
-            except RuntimeError:
-                break
-            text = _clean(_plain(answer.get('point') or '')) if isinstance(answer, dict) else ''
-            if text:
-                text = text[0].upper() + text[1:] + ('' if text.endswith('.') else '.')
-            if text and not project_point_problem(name, stack, details, text) and task not in gaps([text])[0]:
-                pool.append(text)
-                break
+        # One request: the same prompt at temperature 0 returns the same answer, so a second one only waits.
+        try:
+            from . import generate as drafting
+            answer = drafting.generate(_bounded(ai), ask, schema=schema_one, on_progress=on_progress)
+        except RuntimeError:
+            break
+        text = _clean(_plain(answer.get('point') or '')) if isinstance(answer, dict) else ''
+        if text:
+            text = text[0].upper() + text[1:] + ('' if text.endswith('.') else '.')
+        if (text and not project_point_problem(name, stack, details, text) and not fragment_problem(text)
+                and task not in gaps([text])[0]):
+            pool.append(text)
     # More points than a project shows (4-5): Ollama joins the two shortest neighbouring points into one; the join
     # must add nothing and keep every task and fact of both.
     for _ in range(len(pool)):
@@ -483,7 +513,8 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         text = _clean(_plain(answer.get('point') or '')) if isinstance(answer, dict) else ''
         if text:
             text = text[0].upper() + text[1:] + ('' if text.endswith('.') else '.')
-        if (not text or project_point_problem(name, stack, details, text) or unsaid(pair[0], [text])
+        if (not text or project_point_problem(name, stack, details, text) or fragment_problem(text)
+                or unsaid(pair[0], [text])
                 or unsaid(pair[1], [text]) or coverage(pair, [text])):
             break
         pool[index:index + 2] = [text]
@@ -825,6 +856,8 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
         if text and not problems:
             out['summary'] = text
         note('summary', problems)
+    else:
+        skip('objective', 'The approved role-wide Career Objective is used; Ollama chose its two priorities.')
     report['duplicates'] = duplicate_pairs(out)
     return out, report
 

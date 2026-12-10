@@ -699,15 +699,23 @@ function certificationChoices(job) {
 
 // AI skill suggestions for the role: unticked, so a skill reaches the resume only when the candidate ticks a tool
 // they have used (pre-filled suggestions were confirmed with one click). Ticked ones join the skills box on confirm.
+// A skills question without suggestions still gets the box's confirmation, for skills typed beyond the candidate's own.
 function skillSuggestions(question, field) {
-  if (!['skills', 'bullets'].includes(question.field) || !(question.suggestions || []).length) return null;
+  const offered = (question.suggestions || []).length;
+  if (!['skills', 'bullets'].includes(question.field) || (!offered && question.field !== 'skills')) return null;
   const box = element('fieldset');
   box.className = 'auto-picks';
   // Work lines that use role tools the candidate has not listed: unticked, added to the job only when ticked.
   box.lines = question.field === 'bullets';
-  box.append(element('legend', box.lines ? 'AI suggestions using role tools you have not listed (tick only work you did)'
-    : 'AI suggestions (tick only tools you have used)'));
-  const confirmation = box.lines ? null : pickControls(box);
+  box.target = field;
+  box.original = new Set(String(question.value || '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean));
+  if (offered) {
+    box.append(element('legend', box.lines ? 'AI suggestions using role tools you have not listed (tick only work you did)'
+      : 'AI suggestions (tick only tools you have used)'));
+  } else {
+    box.classList.add('auto-picks-confirm-only');
+  }
+  const confirmation = box.lines ? null : pickControls(box, Boolean(offered));
   const pick = name => {
     const option = element('label'); const tick = element('input');
     tick.type = 'checkbox'; tick.value = name; tick.name = box.lines ? 'line_suggestion' : 'skill_suggestion';
@@ -724,47 +732,56 @@ function skillSuggestions(question, field) {
       box.append(part);
     }
   } else {
-    box.append(...question.suggestions.map(pick));
+    box.append(...(question.suggestions || []).map(pick));
   }
   if (confirmation) {
     box.append(confirmation);
     box.updatePicks();
+    field.addEventListener('input', () => box.updatePicks());
   }
-  box.target = field;
   return box;
 }
 
+// Skills typed into the box beyond the candidate's own (the value the question arrived with).
+function typedAdditions(box) {
+  if (!box.target || !box.original) return [];
+  return box.target.value.split(',').map(item => item.trim()).filter(item => item && !box.original.has(item.toLowerCase()));
+}
+
 // Select all / Deselect all act on every skill category of the box, in view or scrolled away, and each checkbox can
-// still be changed one by one. Ticking (one by one or all at once) is never taken as proof: the ticked skills join the
-// resume only after an explicit confirmation that the candidate has used every selected technology, which is cleared
-// whenever the selection grows. Returns that confirmation, for the end of the box.
-function pickControls(box) {
-  const bar = element('div');
-  bar.className = 'auto-pick-bar';
+// still be changed one by one. Ticking (one by one or all at once) is never taken as proof: the ticked skills, and any
+// skill typed beyond the candidate's own, join the resume only after an explicit confirmation that the candidate has
+// actually used every one of them, which is cleared whenever the selection grows. The server records them as
+// candidate-confirmed, apart from the skills verified from the candidate's own details. Returns that confirmation,
+// for the end of the box. ``bar``: false for a question without suggestions (the confirmation alone).
+function pickControls(box, bar = true) {
+  const controls = element('div');
+  controls.className = 'auto-pick-bar';
   const all = element('button', 'Select all');
   const none = element('button', 'Deselect all');
   all.type = none.type = 'button';
   const count = element('span');
   count.className = 'auto-pick-count';
   count.setAttribute('aria-live', 'polite');
-  bar.append(all, none, count);
-  box.append(bar);
+  controls.append(all, none, count);
+  if (bar) box.append(controls);
   const confirmation = element('label');
   confirmation.className = 'auto-pick-confirm';
   const confirmed = element('input');
   confirmed.type = 'checkbox';
   confirmed.className = 'auto-pick-confirmed';
-  confirmation.append(confirmed, ' The candidate has used every selected technology');
+  confirmation.append(confirmed, ' The candidate has actually used every selected or added technology');
   box.confirmed = confirmed;
   const ticks = () => [...box.querySelectorAll('input[name=skill_suggestion]')];
   let shown = 0;
   box.updatePicks = () => {
     const total = ticks().length;
     const chosen = ticks().filter(item => item.checked).length;
+    const added = chosen + typedAdditions(box).length;
     count.textContent = chosen + ' of ' + total + ' selected';
-    if (chosen > shown || !chosen) confirmed.checked = false;  // a larger selection is confirmed again
-    shown = chosen;
-    confirmation.hidden = !chosen;
+    if (added > shown || !added) confirmed.checked = false;  // a larger selection is confirmed again
+    shown = added;
+    confirmation.hidden = !added;
     all.disabled = chosen === total;
     none.disabled = !chosen;
   };
@@ -778,10 +795,16 @@ function pickControls(box) {
   return confirmation;
 }
 
-// The first skills box with ticked suggestions that the candidate has not confirmed using, if any.
+// The first skills box with ticked suggestions or added skills that the candidate has not confirmed using, if any.
 function unconfirmedSkills(form) {
   return [...form.querySelectorAll('.auto-picks')].find(box => box.confirmed && !box.confirmed.checked
-    && box.querySelector('input[name=skill_suggestion]:checked'));
+    && (box.querySelector('input[name=skill_suggestion]:checked') || typedAdditions(box).length));
+}
+
+// The explicit confirmation of use, sent with the answers: the server accepts added skills only with it.
+function skillsConfirmed(form) {
+  return [...form.querySelectorAll('.auto-picks')].some(box => box.confirmed && box.confirmed.checked
+    && !box.confirmed.closest('label').hidden);
 }
 
 function addTickedSkills(form) {
@@ -1041,10 +1064,11 @@ function answerForm(job) {
       .filter(field => !field.closest('.auto-proposal') && !field.closest('.auto-certs') && !field.closest('.auto-picks'));
     const unconfirmed = unconfirmedSkills(box);
     if (unconfirmed) {
-      fieldError(unconfirmed.confirmed, 'Confirm that the candidate has used every selected technology, or deselect '
-        + 'the ones they have not used.');
+      fieldError(unconfirmed.confirmed, 'Confirm that the candidate has actually used every selected or added '
+        + 'technology, or remove the ones they have not used.');
       return;
     }
+    const confirmedSkills = skillsConfirmed(box);
     addTickedSkills(box);
     const empty = fields.find(field => field.required && !field.value.trim());
     if (empty) { fieldError(empty, 'Enter this detail to continue.'); return; }
@@ -1058,7 +1082,8 @@ function answerForm(job) {
       const response = await ResumeAuth.call('/api/automation/answer', {method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({id: job.id, answers: Object.fromEntries(fields.map(field => [field.name, field.value])),
-          ...(decisions ? {decisions} : {}), ...(certifications ? {certifications} : {})})});
+          ...(decisions ? {decisions} : {}), ...(certifications ? {certifications} : {}),
+          ...(confirmedSkills ? {skills_confirmed: true} : {})})});
       const result = await response.json();
       if (!response.ok) {
         const card = /^project\.(\d+)$/.exec(result.field || '');
