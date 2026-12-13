@@ -1,0 +1,190 @@
+"""Before/after resume quality and timing on fictional IT applications, through the real automation path.
+
+    python quality_benchmark.py --code <checkout> --out <folder> [--only name ...]
+
+For each application in tests/fixtures/it_roles (fictional people only) this runs, with the code of ``--code``:
+the application as Candidates > Start processing inserts it (source "intake"), the dashboard's preparation with the
+live model, a review answered the way an honest reviewer would (only the candidate's own values, no suggestion ticked,
+suggested projects skipped), the hand-off, and the watcher's build of the PDF. Each run gets its own throwaway
+workspace: no MongoDB, no Overleaf upload, nothing in production's inbox or databases. Ollama requests wait in the
+same GPU queue as production's (RESUMEOPS_GPU_GATE), so a benchmark never competes with a candidate's job.
+
+Writes <out>/<name>/run.json (timings, Ollama requests and their answers, the job's notices) beside the PDF and its
+text. Evaluate with quality_report.py."""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import closing
+from pathlib import Path
+
+FIXTURES = Path(__file__).resolve().parent / 'tests' / 'fixtures' / 'it_roles'
+OWNER = hashlib.sha256(b'quality-benchmark\0operator').hexdigest()  # owners are hashes, as for a signed-in account
+DONE = ('handed_off', 'blocked', 'complete', 'failed')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--code', required=True, type=Path, help='checkout whose resume_bot and dashboard to run')
+    parser.add_argument('--out', required=True, type=Path)
+    parser.add_argument('--model', default='qwen2.5:7b')
+    parser.add_argument('--only', nargs='*')
+    parser.add_argument('--tool-path', action='append', default=[], help='folder with pdflatex / pdftotext')
+    args = parser.parse_args()
+    code = args.code.resolve()
+    sys.path[:0] = [str(code), str(code / 'dashboard')]
+    os.environ['PATH'] = os.pathsep.join([*args.tool_path, os.environ.get('PATH', '')])
+    for key in [k for k in os.environ if k.startswith('RESUMEOPS_MONGODB')]:
+        del os.environ[key]
+    os.environ['PYTHONUTF8'] = '1'
+
+    from resume_bot import ollama as ollama_module
+
+    calls = []
+    original = ollama_module.Ollama._response
+
+    def counted(self, prompt, *rest, **kwargs):
+        started = time.monotonic()
+        entry = {'started': time.time(), 'prompt_chars': len(prompt), 'prompt_head': prompt[:160]}
+        calls.append(entry)
+        try:
+            result = original(self, prompt, *rest, **kwargs)
+            entry['answer'] = result
+            return result
+        except Exception as error:
+            entry['error'] = f'{type(error).__name__}: {error}'
+            raise
+        finally:
+            entry['seconds'] = round(time.monotonic() - started, 2)
+
+    ollama_module.Ollama._response = counted
+
+    names = args.only or sorted(path.stem for path in FIXTURES.glob('*.json'))
+    for name in names:
+        form = json.loads((FIXTURES / f'{name}.json').read_text(encoding='utf-8'))
+        folder = args.out / name
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+        calls.clear()
+        try:
+            run = run_one(code, form, args.model, folder, calls)
+        except Exception as error:  # noqa: BLE001 - record the failure and go on with the next designation
+            import traceback
+            run = {'status': 'harness_error', 'error': traceback.format_exc()}
+        run.update(name=name, role=form['role'], code=str(code), model=args.model,
+                   ollama={'requests': len(calls), 'seconds': round(sum(c.get('seconds', 0) for c in calls), 1),
+                           'errors': sum('error' in c for c in calls)})
+        (folder / 'run.json').write_text(json.dumps({**run, 'calls': calls}, indent=1, default=str), encoding='utf-8')
+        print(json.dumps({k: run.get(k) for k in ('name', 'status', 'seconds', 'ollama', 'error')}, default=str)[:600],
+              flush=True)
+
+
+def run_one(code, form, model, folder, calls):
+    from automation_jobs import INTAKE_SOURCE, AutomationJobs, submission
+    from resume_dashboard import Workspace
+    from resume_bot.automation import CONSENT_VERSION
+    from resume_bot.pipeline import CODE, scan
+    from resume_bot.storage import write_json
+
+    # A short folder: approval paths inside a workspace run to about 185 characters, and Windows refuses paths over
+    # 260 unless long paths are enabled (they are not on the RTX host), which fails every hand-off.
+    root = Path(tempfile.mkdtemp(prefix='rqb-'))
+    try:
+        return build_one(code, form, model, folder, calls, root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def build_one(code, form, model, folder, calls, root):
+    from automation_jobs import INTAKE_SOURCE, AutomationJobs, submission
+    from resume_dashboard import Workspace
+    from resume_bot.automation import CONSENT_VERSION
+    from resume_bot.pipeline import CODE, scan
+    from resume_bot.storage import write_json
+
+    workspace = Workspace(root, model=model, code_root=code)
+    # The queue prepares jobs only while a builder of the same code is alive; this harness is that builder (it
+    # builds each hand-off itself, below), as dashboard/check_automation.py does.
+    write_json(workspace.inbox / '.resume-bot-health.json', {'last_scan': time.time(), 'code': CODE})
+    jobs = AutomationJobs(workspace)
+    request = submission({'consent': CONSENT_VERSION, 'role': form['role'], 'candidate': form})
+    started = time.monotonic()
+    with closing(jobs.connection()) as db, db:
+        identifier = jobs.insert(db, OWNER, request, INTAKE_SOURCE, form['full_name'], 'benchmark', per_owner=False)
+    jobs.start()
+    jobs.wake.set()
+    reviews, waited = [], 0.0
+    deadline = time.monotonic() + 20 * 60
+    entry = None
+    while time.monotonic() < deadline:
+        entry = next(item for item in jobs.list(OWNER) if item['id'] == identifier)
+        if entry['status'] in DONE:
+            break
+        if entry['status'] == 'needs_input':
+            asked = time.monotonic()
+            reviews.append(review(jobs, identifier, entry))
+            waited += time.monotonic() - asked
+        time.sleep(0.25)
+    prepared = time.monotonic()
+    jobs.stop()
+    run = {'status': entry['status'] if entry else 'timeout', 'stage': entry and entry.get('stage'),
+           'error': entry and entry.get('error'), 'reviews': reviews,
+           'notice': entry and entry.get('notice'), 'execution': entry and entry.get('execution')}
+    preparation_calls = len(calls)
+    build = 0.0
+    if run['status'] == 'handed_off':
+        before = time.monotonic()
+        scan(workspace.inbox, workspace.output, once=True, automate=True, overleaf=False)
+        build = time.monotonic() - before
+        entry = next(item for item in jobs.list(OWNER) if item['id'] == identifier)
+        run.update(status=entry['status'], stage=entry.get('stage'), error=entry.get('error'),
+                   execution=entry.get('execution'))
+    run['seconds'] = {'preparation': round(prepared - started - waited, 1), 'build': round(build, 1),
+                      'total': round(prepared - started - waited + build, 1)}
+    run['ollama_split'] = {'preparation_requests': preparation_calls, 'build_requests': len(calls) - preparation_calls}
+    pdfs = sorted(root.rglob('resume.pdf'), key=lambda path: path.stat().st_mtime)
+    if pdfs:
+        shutil.copyfile(pdfs[-1], folder / 'resume.pdf')
+        for name in ('result.json', 'main.tex'):
+            if (pdfs[-1].parent / name).is_file():
+                shutil.copyfile(pdfs[-1].parent / name, folder / name)
+        text = subprocess.run(['pdftotext', '-layout', '-enc', 'UTF-8', str(folder / 'resume.pdf'), '-'],
+                              capture_output=True, check=False).stdout.decode('utf-8', 'replace')
+        (folder / 'resume.txt').write_text(text, encoding='utf-8')
+        run['pages'] = text.count('\f') or 1
+    approvals = sorted(root.rglob('approvals/**/*.json'), key=lambda path: path.stat().st_mtime)
+    if approvals:
+        shutil.copyfile(approvals[-1], folder / 'approval.json')
+    return run
+
+
+def review(jobs, identifier, entry):
+    """Answer a review as an honest reviewer: keep only the candidate's own values (no suggestion ticked, no AI draft
+    line kept), skip every suggested project, tick no recommended certification."""
+    questions = entry.get('questions') or []
+    answers = {question['id']: question.get('value', '') for question in questions}
+    proposals = entry.get('proposals') or []
+    decisions = [{'include': False} for _ in proposals] if proposals else None
+    record = {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value')} |
+                            {'suggestions': len(q.get('suggestions') or [])} for q in questions],
+              'proposals': len(proposals), 'answers': answers}
+    try:
+        if questions:
+            jobs.answer(OWNER, identifier, answers, decisions)
+        else:
+            jobs.decide_projects(OWNER, identifier, decisions or [])
+        record['result'] = 'answered'
+    except Exception as error:  # noqa: BLE001
+        record['result'] = f'{type(error).__name__}: {error}'
+        raise
+    return record
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,42 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 2,
+ "full_name": "Rahul Sample",
+ "email": "rahul.sample@example.com",
+ "phone": "+91 90000 10009",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Datasphere Example (fictional)",
+   "position": "Data Engineer",
+   "start": "August 2023",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "- Built batch pipelines in PySpark that load sales data into a Snowflake warehouse.\n- Scheduled the pipelines with Apache Airflow.\n- Wrote SQL transformations and data quality checks."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "jntu hyderabad",
+   "graduation_year": "2023",
+   "cgpa": "7.7"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Weather Data Pipeline",
+   "stack": "Python, Apache Airflow, PostgreSQL",
+   "description": "Built a pipeline using Python, Apache Airflow, and PostgreSQL to collect daily weather data and store it for reporting."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, PySpark, SQL, Snowflake, Apache Airflow, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

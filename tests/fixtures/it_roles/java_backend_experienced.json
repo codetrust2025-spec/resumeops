@@ -1,0 +1,47 @@
+{
+ "role": "Java Backend Developer",
+ "years_of_experience": 3,
+ "full_name": "Arjun Testcase",
+ "email": "arjun.testcase@example.com",
+ "phone": "+91 90000 10003",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Ledgerline Software (fictional)",
+   "position": "Software Engineer",
+   "start": "July 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Developed REST APIs using Java 17 and Spring Boot for an order management system.\nWrote SQL queries and stored procedures in PostgreSQL.\nAdded unit tests with JUnit 5 and Mockito.\nReduced API response time from 900 ms to 300 ms by adding indexes."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "CSE",
+   "university": "vnit nagpur",
+   "graduation_year": "2022",
+   "cgpa": "8.1"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Library Management API",
+   "stack": "Java, Spring Boot, MySQL",
+   "description": "Built a library management REST API using Java, Spring Boot, and MySQL with book search, member registration, and loan tracking."
+  }
+ ],
+ "coding_platforms": [
+  {
+   "platform": "LeetCode",
+   "url": "https://leetcode.com/arjun-testcase"
+  }
+ ],
+ "skills": "Java, Spring Boot, PostgreSQL, MySQL, JUnit, Mockito, Git, Maven",
+ "certifications": "Oracle Certified Associate, Java SE 8 Programmer",
+ "achievements": ""
+}

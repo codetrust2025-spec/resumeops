@@ -1,0 +1,57 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Ravi Example",
+ "email": "ravi.example@example.com",
+ "phone": "+91 90000 10001",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech – Computer Science & Engineering",
+   "specialization": "Computer Science and Engineering ",
+   "university": "jntu anantapur",
+   "graduation_year": "2024",
+   "cgpa": "7.9"
+  },
+  {
+   "degree": "Intermediate – MPC",
+   "specialization": "PCM",
+   "university": "Example Junior College",
+   "graduation_year": "2020",
+   "cgpa": ""
+  },
+  {
+   "degree": "SSC",
+   "specialization": "General ",
+   "university": "Example High School",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Bus Ticket Booking Website",
+   "stack": "HTML, CSS, JavaScript",
+   "description": "Developed a bus ticket booking website using HTML, CSS, and JavaScript with route search, seat selection, and booking confirmation functionality."
+  },
+  {
+   "name": "Loan Default Prediction",
+   "stack": "Python, Scikit-learn, Pandas",
+   "description": "Built a machine learning model using Python, Scikit-learn, and Pandas to predict loan defaults from applicant data."
+  },
+  {
+   "name": "Student Notes Portal",
+   "stack": "React.js, Node.js, Express.js, MySQL",
+   "description": "Created a notes sharing portal with React.js frontend and Node.js, Express.js backend, stored notes in MySQL, and added user login."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "HTML&CSS, React.js , Javascript, SQL , Node.js, Express.js , Java, Python and DSA.",
+ "certifications": "AICTE Virtual Internship on Web Development (Example Foundation)",
+ "achievements": "Completed the AICTE Virtual Internship on Web Development (Example Foundation)"
+}

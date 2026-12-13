@@ -1,0 +1,38 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 0,
+ "full_name": "Sameer Mock",
+ "email": "sameer.mock@example.com",
+ "phone": "+91 90000 10013",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "CSE",
+   "university": "srm university",
+   "graduation_year": "2025",
+   "cgpa": "8.3"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Habit Tracker App",
+   "stack": "Kotlin, Room, Jetpack Compose",
+   "description": "Developed a habit tracker Android app using Kotlin, Room, and Jetpack Compose with daily reminders, streak counts, and a weekly summary screen."
+  },
+  {
+   "name": "Campus News App",
+   "stack": "Java, Retrofit, Firebase",
+   "description": "Built a campus news app in Java that loads articles with Retrofit and sends alerts with Firebase Cloud Messaging."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Android Studio, Jetpack Compose, Room, Firebase",
+ "certifications": "",
+ "achievements": ""
+}

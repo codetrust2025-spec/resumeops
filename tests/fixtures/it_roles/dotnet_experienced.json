@@ -1,0 +1,43 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 4,
+ "full_name": "Priya Dummy",
+ "email": "priya.dummy@example.com",
+ "phone": "+91 90000 10006",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Northwind Example Systems (fictional)",
+   "position": ".NET Developer",
+   "start": "March 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "- Developed ASP.NET Core Web APIs in C# for a claims processing application.\n- Used Entity Framework Core with SQL Server for data access.\n- Migrated two legacy WebForms modules to ASP.NET Core MVC.\n- Reviewed pull requests and mentored two junior developers."
+  }
+ ],
+ "education": [
+  {
+   "degree": "MCA",
+   "specialization": "Computer Applications",
+   "university": "andhra university",
+   "graduation_year": "2020",
+   "cgpa": "7.2"
+  },
+  {
+   "degree": "B.Sc",
+   "specialization": "MPCs",
+   "university": "Example Degree College",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, Entity Framework Core, SQL Server, Azure DevOps",
+ "certifications": "Microsoft Certified: Azure Fundamentals (AZ-900)",
+ "achievements": "Microsoft Certified Azure Fundamentals AZ-900"
+}

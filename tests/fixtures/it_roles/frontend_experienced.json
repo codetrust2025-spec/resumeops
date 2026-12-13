@@ -1,0 +1,42 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 2,
+ "full_name": "Meera Sample",
+ "email": "meera.sample@example.com",
+ "phone": "+91 90000 10002",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Pixelcraft Labs (fictional)",
+   "position": "Frontend Developer",
+   "start": "June 2023",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "- Built responsive pages with React.js and Tailwind CSS for a customer portal.\n- Fixed layout bugs reported by the QA team.\n- Wrote unit tests with Jest for form components."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Information Technology",
+   "university": "osmania university",
+   "graduation_year": "2023",
+   "cgpa": "8.4"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Recipe Finder",
+   "stack": "React.js, REST API",
+   "description": "Recipe search app using React.js and a public REST API with filters, favourites, and a dark mode."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "React.js, JavaScript, HTML5, CSS3, Tailwind CSS, Jest, Git",
+ "certifications": "",
+ "achievements": ""
+}
