@@ -710,8 +710,9 @@ function skillSuggestions(question, field) {
   box.target = field;
   box.original = new Set(String(question.value || '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean));
   if (offered) {
-    box.append(element('legend', box.lines ? 'AI suggestions using role tools you have not listed (tick only work you did)'
-      : 'AI suggestions (tick only tools you have used)'));
+    box.append(element('legend', question.suggestions_legend
+      || (box.lines ? 'AI suggestions using role tools you have not listed (tick only work you did)'
+        : 'AI suggestions (tick only tools you have used)')));
   } else {
     box.classList.add('auto-picks-confirm-only');
   }

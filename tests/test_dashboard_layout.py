@@ -646,6 +646,32 @@ class DashboardLayoutTests(unittest.TestCase):
             'certifications': ['Google Cloud Associate Cloud Engineer', 'Udemy: Cloud Run Fundamentals']})
         page.close()
 
+    def test_an_applications_drafted_lines_arrive_unticked_beside_the_candidates_own(self):
+        from playwright.sync_api import expect
+        jobs = fake_jobs(2)
+        own = 'Launched EC2 instances and configured security groups.'
+        drafts = ['Configured EC2 instances with Auto Scaling groups for load balancing and high availability.',
+                  'Deployed IAM roles and policies to manage permissions for EC2 instances and S3 access.']
+        jobs[0].update(stage='Review AI drafts for AWS Cloud Engineer', role='AWS Cloud Engineer',
+                       error='AI drafted work lines. Then confirm once.',
+                       questions=[{'id': 'experience.0.bullets', 'field': 'bullets', 'drafted': True,
+                                   'label': 'Work as Cloud Intern at Example Cloud Academy (AI draft)',
+                                   'explanation': 'Tick only work the candidate actually did.', 'value': own,
+                                   'suggestions': drafts,
+                                   'suggestions_legend': 'AI-drafted lines (tick only work the candidate actually did)'}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 844})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        expect(row.get_by_label('Work as Cloud Intern at Example Cloud Academy (AI draft)')).to_have_value(own)
+        expect(row.get_by_text('AI-drafted lines (tick only work the candidate actually did)')).to_be_visible()
+        for line in drafts:
+            expect(row.get_by_label(line)).not_to_be_checked()
+        row.get_by_label(drafts[1]).check()
+        with page.expect_request('**/api/automation/answer'):
+            row.get_by_role('button', name='Confirm and continue').click()
+        self.assertEqual(self.posts[-1]['answers'], {'experience.0.bullets': own + '\n' + drafts[1]})
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
     def signed_in(self, account, operator, summary_status, **context):
         """The dashboard as ``account`` sees it: the session answer says whether it is an operator, and the summary
         (the Candidates badge) answers ``summary_status``. Counts the summary requests in self.summaries."""

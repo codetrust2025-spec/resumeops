@@ -124,7 +124,11 @@ def build_one(code, form, model, folder, calls, root):
     entry = None
     while time.monotonic() < deadline:
         entry = next(item for item in jobs.list(OWNER) if item['id'] == identifier)
-        if entry['status'] in DONE:
+        # The stored status: the list shows a handed-off job as still in progress until the builder finishes it.
+        with closing(jobs.connection()) as db:
+            stored = db.execute('SELECT status FROM automation WHERE owner=? AND id=?', (OWNER, identifier)).fetchone()[0]
+        if stored in DONE:
+            entry = {**entry, 'status': stored}
             break
         if entry['status'] == 'needs_input':
             asked = time.monotonic()
@@ -139,8 +143,14 @@ def build_one(code, form, model, folder, calls, root):
     preparation_calls = len(calls)
     build = 0.0
     if run['status'] == 'handed_off':
+        import faulthandler
         before = time.monotonic()
-        scan(workspace.inbox, workspace.output, once=True, automate=True, overleaf=False)
+        with open(folder / 'build-stacks.txt', 'w', encoding='utf-8') as stacks:
+            faulthandler.dump_traceback_later(120, repeat=True, file=stacks)  # where a slow build waits
+            try:
+                scan(workspace.inbox, workspace.output, once=True, automate=True, overleaf=False)
+            finally:
+                faulthandler.cancel_dump_traceback_later()
         build = time.monotonic() - before
         entry = next(item for item in jobs.list(OWNER) if item['id'] == identifier)
         run.update(status=entry['status'], stage=entry.get('stage'), error=entry.get('error'),
@@ -149,6 +159,9 @@ def build_one(code, form, model, folder, calls, root):
                       'total': round(prepared - started - waited + build, 1)}
     run['ollama_split'] = {'preparation_requests': preparation_calls, 'build_requests': len(calls) - preparation_calls}
     pdfs = sorted(root.rglob('resume.pdf'), key=lambda path: path.stat().st_mtime)
+    # Without the Overleaf upload the dashboard reports "Verified outputs are missing" (it expects overleaf.pdf too);
+    # the local PDF the builder verified is what is measured here.
+    run['built'] = bool(pdfs)
     if pdfs:
         shutil.copyfile(pdfs[-1], folder / 'resume.pdf')
         for name in ('result.json', 'main.tex'):

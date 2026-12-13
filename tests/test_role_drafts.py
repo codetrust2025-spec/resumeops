@@ -194,6 +194,83 @@ class DraftedAnswerTests(unittest.TestCase):
         self.assertEqual(error.exception.field, 'experience.0.company')
 
 
+class ApplicationDraftTests(unittest.TestCase):
+    """A candidate's application is reviewed by the operator, who cannot know what the candidate did: no AI draft is
+    pre-filled as the candidate's work. Seen in the 13-designation benchmark (13 Dec 2026): pre-filled drafts kept with
+    one Continue printed Auto Scaling and load balancing for an intern whose application states neither."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.workspace = Workspace(Path(self.temp.name), code_root=ROOT)
+        self.jobs = AutomationJobs(self.workspace)
+        self.jobs.start = lambda: None
+        candidate = {'full_name': 'Meera Example (fictional)', 'phone': '+91 90000 00009', 'email': '',
+                     'skills': 'React.js, TypeScript',
+                     'work_experience': [{'company': 'Example Health Pvt Ltd', 'position': 'Software Engineer',
+                                          'start': 'Jan 2021', 'end': 'Present',
+                                          'responsibilities': 'Built React.js screens with TypeScript.'},
+                                         {'company': 'Sample Systems', 'position': 'Associate Engineer',
+                                          'start': 'Jun 2019', 'end': 'Dec 2020'}],
+                     'education': [{'degree': 'B.Tech', 'university': 'Example Institute of Technology',
+                                    'graduation_year': '2019'}],
+                     'projects': [{'name': 'Practice Catalogue', 'stack': 'React.js',
+                                   'description': 'Built a catalogue page with React.js.'}]}
+        self.id = self.jobs.enqueue(OWNER, {'consent': CONSENT_VERSION, 'role': 'Frontend Developer',
+                                            'candidate': candidate})
+        with closing(self.jobs.connection()) as db, db:
+            db.execute("UPDATE automation SET source='intake' WHERE owner=? AND id=?", (OWNER, self.id))
+        self.model = Model(FRONTEND_DRAFT)
+
+    def prepare(self):
+        with patch('resume_bot.generate.generate', self.model), patch('resume_bot.automation.generate', return_value={}), \
+                patch.object(self.workspace, 'enqueue', return_value={'name': f'private-{OWNER}-{"1" * 64}.json'}) as enqueue:
+            self.jobs._prepare(self.row())
+        return enqueue
+
+    def row(self):
+        with closing(self.jobs.connection()) as db:
+            return db.execute('SELECT * FROM automation WHERE owner=? AND id=?', (OWNER, self.id)).fetchone()
+
+    def test_drafts_are_unticked_suggestions_and_only_the_candidates_lines_are_in_the_box(self):
+        self.prepare()
+        job = self.jobs.list(OWNER)[0]
+        work = {q['id']: q for q in job['questions'] if q['field'] == 'bullets'}
+        self.assertEqual(work['experience.0.bullets']['value'], 'Built React.js screens with TypeScript.')
+        self.assertEqual(work['experience.1.bullets']['value'], '')
+        drafted = [line for q in work.values() for line in q.get('suggestions', [])]
+        # A draft naming only the candidate's own tools (pre-filled on the candidate's own review) is a suggestion here.
+        self.assertIn('Integrated REST APIs into React.js pages with shared TypeScript types for order tracking screens.',
+                      drafted)
+        for question in work.values():
+            if question.get('suggestions'):
+                self.assertIn('candidate actually did', question['suggestions_legend'])
+                self.assertIn('never printed', question['explanation'])
+
+        # Continue without ticking anything: only the candidate's own line is kept, and no notice calls it an AI draft.
+        answers = {q['id']: q['value'] for q in job['questions']}
+        self.jobs.answer(OWNER, self.id, answers)
+        facts = json.loads(self.row()['checkpoints'])['facts']
+        self.assertEqual(facts['experience'][0]['bullets'], ['Built React.js screens with TypeScript.'])
+        self.assertEqual(facts['experience'][1]['bullets'], [])
+        notice = json.loads(self.row()['notice'] or '[]')
+        self.assertFalse([note for note in notice if '(AI draft)' in note], notice)
+
+    def test_a_ticked_suggestion_is_kept_and_named_as_an_ai_draft(self):
+        self.prepare()
+        job = self.jobs.list(OWNER)[0]
+        first = next(q for q in job['questions'] if q['id'] == 'experience.0.bullets')
+        ticked = first['suggestions'][0]
+        answers = {q['id']: q['value'] for q in job['questions']}
+        answers['experience.0.bullets'] = first['value'] + '\n' + ticked  # what the page sends for a ticked line
+        self.jobs.answer(OWNER, self.id, answers)
+        facts = json.loads(self.row()['checkpoints'])['facts']
+        self.assertIn(ticked, facts['experience'][0]['bullets'])
+        notice = json.loads(self.row()['notice'] or '[]')
+        self.assertIn('Reviewed and confirmed by you (AI draft): Work as Software Engineer at Example Health Pvt Ltd.',
+                      notice)
+
+
 def proposal(name):
     return {'name': name, 'problem': 'A fictional practice problem.', 'stack': ['React.js', 'TypeScript'],
             'architecture': 'Single page app.', 'features': ['Search'], 'responsibilities': 'Build the UI.',
