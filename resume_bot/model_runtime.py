@@ -49,6 +49,10 @@ class Spec:
     architecture: str  # 'dense', or 'moe' (mixture of experts: only some weights are read per token)
     download_bytes: int  # the registry manifest's total (model, template, licence, projector layers)
     license: str
+    # False: the model runs on a second ResumeOps server without flash attention (and so with an f16 context cache).
+    # Ollama 0.40.19's llama-server stops at a fatal error (0xc0000409, ggml-impl.h:337) loading phi4:14b with flash
+    # attention on, on the GPU or the CPU alike; without it the model loads and answers (December 2026).
+    flash_attention: bool = True
 
 
 # The ResumeOps model list, in the operator's order. Sizes are the Ollama registry's manifests (December 2026).
@@ -59,7 +63,7 @@ CATALOG = (
     Spec('gemma4:31b-it-qat', 'Gemma 4 31B (QAT)', 'dense', 18851736234, 'Apache-2.0'),
     Spec('qwen3.6:27b-q4_K_M', 'Qwen3.6 27B', 'dense', 17420432475, 'Apache-2.0'),
     Spec('qwen3:14b', 'Qwen3 14B', 'dense', 9276198565, 'Apache-2.0'),
-    Spec('phi4:14b', 'Phi-4 14B', 'dense', 9053116391, 'MIT'),
+    Spec('phi4:14b', 'Phi-4 14B', 'dense', 9053116391, 'MIT', flash_attention=False),
     Spec('qwen3:8b', 'Qwen3 8B', 'dense', 5225388164, 'Apache-2.0'),
     Spec('granite4.1:8b', 'Granite 4.1 8B', 'dense', 5347933017, 'Apache-2.0'),
     Spec('qwen3.5:9b', 'Qwen3.5 9B', 'dense', 6550825550, 'Apache-2.0'),
@@ -77,6 +81,7 @@ TENSOR_BYTES = {
     'MXFP4': 17 / 32, 'TQ1_0': 54 / 256, 'TQ2_0': 66 / 256,
 }
 KV_BYTES = 34 / 32  # the dedicated server stores the context cache as q8_0
+KV_BYTES_F16 = 2  # the server without flash attention stores it as f16
 # VRAM kept free for the shared service's model when it is not resident (qwen2.5:7b at an 8K context used about
 # 5.0 GiB of the card, December 2026), and a margin that is never planned for.
 SHARED_RESERVE = int(os.environ.get('RESUMEOPS_SHARED_VRAM_RESERVE_MIB') or 5400) * MiB
@@ -122,16 +127,26 @@ def dedicated_enabled():
     return parts.hostname in ('127.0.0.1', 'localhost') and (parts.port or 80) == 11434
 
 
-def dedicated_url():
-    port = int(os.environ.get('RESUMEOPS_OLLAMA_PORT') or DEDICATED_PORT)
+def dedicated_url(flash_attention=True):
+    """The ResumeOps server; the one without flash attention listens on the next port."""
+    port = int(os.environ.get('RESUMEOPS_OLLAMA_PORT') or DEDICATED_PORT) + (0 if flash_attention else 1)
     return f'http://127.0.0.1:{port}'
+
+
+def dedicated_urls():
+    return [dedicated_url(True), dedicated_url(False)]
+
+
+def flash_attention(model):
+    spec = SPECS.get(model) or SPECS.get(canonical(model))
+    return spec.flash_attention if spec else True
 
 
 def endpoint(model):
     """The Ollama server a model runs on."""
     if canonical(model) == canonical(DEFAULT_MODEL) or not dedicated_enabled():
         return shared_url()
-    return dedicated_url()
+    return dedicated_url(flash_attention(model))
 
 
 # ---- machine memory -------------------------------------------------------------------------------------------
@@ -221,8 +236,8 @@ def resident(url, timeout=3):
 
 # ---- model layout -----------------------------------------------------------------------------------------------
 
-def layout(show):
-    """Per-layer weight and context-cache sizes from /api/show (verbose)."""
+def layout(show, kv_bytes=KV_BYTES):
+    """Per-layer weight and context-cache sizes from /api/show (verbose); ``kv_bytes`` per cached element."""
     info = show.get('model_info') or {}
     arch = info.get('general.architecture') or ''
     get = lambda key, default=None: info.get(f'{arch}.{key}', default)
@@ -264,7 +279,7 @@ def layout(show):
                 continue
         if isinstance(pattern, list) and index < len(pattern):
             full = not pattern[index]
-        per_token.append(('window' if not full and window else 'full', int(heads_kv or 0) * (key + value) * KV_BYTES))
+        per_token.append(('window' if not full and window else 'full', int(heads_kv or 0) * (key + value) * kv_bytes))
     if not any(blocks) and layers:
         # No tensor list: spread the file over the layers (the embeddings and output count as about two more).
         size = float(show.get('_size') or 0)
@@ -339,9 +354,10 @@ def models_dir():
 class DedicatedServer:
     """Starts the ResumeOps Ollama server on demand (once, under a lock shared by every ResumeOps process)."""
 
-    def __init__(self, root, url=None, spawn=None, start_seconds=90):
+    def __init__(self, root, url=None, spawn=None, start_seconds=90, flash_attention=True):
         self.root = Path(root)
-        self.url = (url or dedicated_url()).rstrip('/')
+        self.flash_attention = flash_attention
+        self.url = (url or dedicated_url(flash_attention)).rstrip('/')
         self.spawn = spawn or self._spawn
         self.start_seconds = start_seconds
 
@@ -382,8 +398,10 @@ class DedicatedServer:
         env = dict(os.environ, OLLAMA_HOST=f'127.0.0.1:{port}', OLLAMA_MODELS=str(models_dir()),
                    # Never prune: the shared service may be downloading into the same folder.
                    OLLAMA_NOPRUNE='1', OLLAMA_MAX_LOADED_MODELS='1', OLLAMA_NUM_PARALLEL='1',
-                   OLLAMA_MAX_QUEUE='8', OLLAMA_KEEP_ALIVE='5m', OLLAMA_FLASH_ATTENTION='1',
-                   OLLAMA_KV_CACHE_TYPE='q8_0', OLLAMA_CONTEXT_LENGTH='8192', OLLAMA_LOAD_TIMEOUT='30m')
+                   OLLAMA_MAX_QUEUE='8', OLLAMA_KEEP_ALIVE='5m',
+                   OLLAMA_FLASH_ATTENTION='1' if self.flash_attention else '0',
+                   OLLAMA_KV_CACHE_TYPE='q8_0' if self.flash_attention else 'f16',
+                   OLLAMA_CONTEXT_LENGTH='8192', OLLAMA_LOAD_TIMEOUT='30m')
         env.pop('OLLAMA_ORIGINS', None)
         logs = self.root / 'logs'
         logs.mkdir(parents=True, exist_ok=True)
@@ -523,7 +541,9 @@ class Profile:
         self.root = Path(root)
         self.url = (url or endpoint(model)).rstrip('/')
         self.dedicated = self.url != shared_url()
-        self.server = server or (DedicatedServer(self.root, self.url) if self.dedicated else None)
+        self.flash_attention = flash_attention(model)
+        self.server = server or (DedicatedServer(self.root, self.url, flash_attention=self.flash_attention)
+                                 if self.dedicated else None)
         self.stats_path = self.root / '.resumeops-ollama-runtime.json'
         self.last = None
 
@@ -538,7 +558,7 @@ class Profile:
         size = next((item.get('size') for item in tags
                      if canonical(item.get('name') or item.get('model') or '') == canonical(self.model)), 0)
         show['_size'] = size
-        result = layout(show)
+        result = layout(show, kv_bytes=KV_BYTES if self.flash_attention else KV_BYTES_F16)
         result['size'] = size
         with self._lock:
             self._shapes[self.model] = result
@@ -610,6 +630,18 @@ class Profile:
         if self.server is not None:
             self.server.ensure()
             lower_runners(self.server)
+        # One model at a time across the ResumeOps servers: a model on the other one is unloaded first, and its
+        # memory counts as free for this plan.
+        elsewhere = []
+        if self.dedicated:
+            for url in dedicated_urls():
+                if url.rstrip('/') != self.url:
+                    for item in resident(url):
+                        elsewhere.append(item)
+                        try:
+                            _json(url + '/api/generate', {'model': item['name'], 'keep_alive': 0}, timeout=30)
+                        except (OSError, ValueError):
+                            pass
         loaded = resident(self.url) if self.dedicated else []
         mine = next((item for item in loaded if canonical(item['name'] or '') == canonical(self.model)), None)
         key = (self.model, num_ctx)
@@ -619,7 +651,7 @@ class Profile:
             plan = previous  # the same options keep the loaded runner (different ones would reload it)
         else:
             others = [item for item in loaded if item is not mine]
-            plan = self.placement(num_ctx, cap=cap, own_loaded=loaded if not mine else others)
+            plan = self.placement(num_ctx, cap=cap, own_loaded=(loaded if not mine else others) + elsewhere)
             if not plan['memory_ok']:
                 raise MemoryRefused(self.memory_message(plan))
         with self._lock:

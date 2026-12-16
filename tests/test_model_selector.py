@@ -342,6 +342,14 @@ class ModelSelectorTests(unittest.TestCase):
             page.goto(self.origin + '/candidates')
             other = page.locator('#cd-model')
             expect(other.get_by_label('AI model')).to_have_value('qwen3:8b')
+            if width < 560:
+                # On a phone the choice is a full-width row above the queue line (17 Dec 2026: the queue row did
+                # not wrap below 760 px, so the select shrank to its first letter and the queue text to one word).
+                sizes = page.evaluate("""() => ({
+                    select: document.querySelector('#cd-model select').getBoundingClientRect().width,
+                    state: document.querySelector('#cd-queue-state').getBoundingClientRect().width})""")
+                self.assertGreaterEqual(sizes['select'], 200)
+                self.assertGreaterEqual(sizes['state'], 120)
             other.get_by_label('AI model').select_option('qwen2.5:7b')
             expect(other.get_by_role('status')).to_have_text('Saved. New resumes use qwen2.5:7b.')
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
