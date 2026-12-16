@@ -698,6 +698,9 @@ def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_prof
         finally:
             stop.set()
             beater.join()
+            if job_ai is not ai:
+                from .model_runtime import release
+                release(job_ai)  # a dedicated-server model is unloaded when its job ends; the shared one stays
         record['last_attempt'] = time.time()
         known[key] = record
         write_json(state, known)

@@ -17,7 +17,7 @@ import tempfile
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
 from durable_imports import DurableImports, ImportCapacity, ImportConflict
 from automation_jobs import AutomationCapacity, AutomationJobs, REQUEST_LIMIT
 from intake import IntakeDesk
@@ -47,6 +47,7 @@ PAGES = {'/': ('automation.html', 'text/html'),
          '/recovery.js': ('recovery.js', 'text/javascript'),
          '/live-update.js': ('live-update.js', 'text/javascript'),
          '/model-selector.js': ('model-selector.js', 'text/javascript'),
+         '/model-selector.css': ('model-selector.css', 'text/css'),
          '/favicon.svg': ('favicon.svg', 'image/svg+xml')}
 # Addresses of the pages folded into the dashboard in December 2026 (the classic nine-step builder, the AI builder,
 # Operations, and the dashboard's own second address): each redirects to /.
@@ -547,8 +548,12 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
     # Durable document imports: the public form's prefill (/apply/api/prefill) reads an uploaded resume with Ollama.
     # The reader is looked up on every import, not bound here, so a reader set on the workspace later is the one used
     # (as with the AI builder's dispatcher this replaced in December 2026).
-    durable = DurableImports(workspace.root, lambda extension, data, report, *, model=None:
-                             workspace.draft(extension, data, report, model=model))
+    # AI Edit previews prepared in the background: {(account, operation): state}. Nothing in them is applied.
+    edit_previews = {}
+    edit_lock = Lock()
+    # Looked up on each import (a test or the intake desk may swap the reader); the model only when one is pinned.
+    durable = DurableImports(workspace.root, lambda extension, data, report, *, model=None: workspace.draft(
+        extension, data, report, **({'model': model} if model else {})))
     automation = AutomationJobs(workspace)
     intake = IntakeDesk(workspace, automation)
     # The form's optional Naukri section hands the login to Daybreak like the Operations Data Room does.
@@ -707,6 +712,11 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                         response[field] = None
                 response['installed'] = ([model['name'] for model in response['models']]
                                          if response['models'] is not None else None)
+                response['allowed'] = settings.allowed()
+                try:
+                    response['catalog'] = settings.catalog()
+                except (OSError, ValueError, OllamaError):
+                    response['catalog'] = None
                 return self.send_json(response)
             if url.path == '/api/catalog':
                 from resume_bot.workflow import ROLES, TEMPLATES, load_roles
@@ -1236,6 +1246,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if identifier is not None and (not isinstance(identifier, str)
                                                or not re.fullmatch(r'[0-9a-f]{64}', identifier)):
                     return self.send_json({'error': 'Invalid resume identifier.'}, 400)
+                if action == 'edit-preview' and request.get('operation') is not None:
+                    return self.edit_preview_result(owner, request.get('operation'))
                 if action == 'edit-preview':
                     jd = request.get('jd') or ''
                     document = request.get('jd_document')
@@ -1245,6 +1257,10 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                             return self.send_json({'error': 'Upload the job description as PDF, DOCX, TXT, JPG or PNG.'}, 415)
                         text = workspace.read_automation_source(extension, base64.b64decode(document['document']))
                         jd = (jd + '\n' + (text if isinstance(text, str) else json.dumps(text))).strip()
+                    if request.get('async') is True:
+                        # The selected model may need minutes (a large model partly on the CPU): the preview runs in
+                        # the background and the page asks for it, so no request outlives a proxy's time limit.
+                        return self.start_edit_preview(owner, request.get('message', ''), identifier, jd)
                     return self.send_json(automation.edit_preview(owner, request.get('message', ''), identifier, jd))
                 if not identifier:
                     return self.send_json({'error': 'Invalid resume identifier.'}, 400)
@@ -1261,6 +1277,53 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.send_json({'error': str(exc)}, 400)
             except (ValueError, UnicodeError, KeyError, TypeError):
                 return self.send_json({'error': 'Invalid request.'}, 400)
+
+        def start_edit_preview(self, owner, message, identifier, jd):
+            from resume_bot.ai_edit import EditError
+            from resume_bot.ollama import OllamaUnavailableError
+            now = time.time()
+            with edit_lock:
+                for key in [key for key, item in edit_previews.items()
+                            if item['status'] != 'running' and now - item['started'] > 3600]:
+                    edit_previews.pop(key)
+                if sum(1 for (account, _), item in edit_previews.items()
+                       if account == owner and item['status'] == 'running') >= 2:
+                    return self.send_json({'error': 'Two AI Edit previews are already being prepared.'}, 429)
+                operation = secrets.token_hex(16)
+                try:
+                    model = workspace.model
+                except Exception:
+                    model = None
+                edit_previews[(owner, operation)] = {'status': 'running', 'started': now, 'model': model}
+
+            def run():
+                try:
+                    body, code = automation.edit_preview(owner, message, identifier, jd), 200
+                except OllamaUnavailableError as exc:
+                    body, code = {'error': str(exc)}, 503
+                except EditError as exc:
+                    body, code = {'error': str(exc)}, 400
+                except Exception:
+                    body, code = {'error': 'Could not prepare the changes.'}, 500
+                with edit_lock:
+                    edit_previews[(owner, operation)].update(status='done', body=body, code=code)
+
+            Thread(target=run, name='ai-edit-preview', daemon=True).start()
+            return self.send_json({'operation': operation, 'status': 'running', 'model': model, 'elapsed': 0}, 202)
+
+        def edit_preview_result(self, owner, operation):
+            if not isinstance(operation, str) or not re.fullmatch(r'[0-9a-f]{32}', operation):
+                return self.send_json({'error': 'Invalid preview identifier.'}, 400)
+            with edit_lock:
+                item = edit_previews.get((owner, operation))
+                if item and item['status'] != 'running':
+                    edit_previews.pop((owner, operation))
+            if not item:
+                return self.send_json({'error': 'This preview is no longer available. Prepare it again.'}, 404)
+            if item['status'] == 'running':
+                return self.send_json({'operation': operation, 'status': 'running', 'model': item['model'],
+                                       'elapsed': round(time.time() - item['started'])}, 202)
+            return self.send_json(item['body'], item['code'])
 
         def audit_client(self, request_origin):
             """Who asked, for the deletion record: the access path, the client address (Cloudflare's view of it on

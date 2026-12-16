@@ -47,9 +47,11 @@ def _text(limit):
 
 def _bounded(ai):
     """The same model and server with the section budget (tests pass their own stand-in, used as it is)."""
+    from .ollama import Ollama
     if not isinstance(ai, Ollama) or ai.max_tokens <= SECTION_TOKENS:
         return ai
-    return Ollama(ai.model, ai.url, ai.timeout, SECTION_TOKENS, min(ai.deadline, SECTION_DEADLINE), ai.num_ctx)
+    return Ollama(ai.model, ai.url, ai.timeout, SECTION_TOKENS, min(ai.deadline, SECTION_DEADLINE), ai.num_ctx,
+                  profile=getattr(ai, 'profile', None))
 
 
 def _plain(text):

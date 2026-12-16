@@ -1,0 +1,60 @@
+/* The operator's AI model dropdown (model-selector.js), shared by Create Resume and Candidates. One compact row of a
+   fixed height, reserved before the list arrives, so loading or refreshing it never moves the page; the details and
+   messages are overlays. */
+.rm-model{--rm-ink:#0f1f3d;--rm-muted:#5b6880;--rm-line:#dfe6f0;--rm-field:#cdd6e3;--rm-blue:#1f55b5;--rm-tint:#eef3fc;
+  --rm-green:#1c7c45;--rm-green-bg:#e2f4e8;--rm-red:#c4303c;--rm-red-bg:#fdeeee;--rm-amber:#8a5300;--rm-amber-bg:#fff3dd;
+  position:relative;display:flex;align-items:flex-end;gap:6px;min-width:0;color:var(--rm-ink);
+  text-align:left}
+[data-model-selector]{min-height:46px;box-sizing:border-box}
+[data-model-selector][hidden],.rm-model[hidden]{display:none}
+.rm-model-field{display:grid;gap:2px;min-width:0;flex:1 1 auto}
+.rm-model .rm-model-label{display:block;margin:0;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:14px;
+  color:var(--rm-muted);white-space:nowrap}
+.rm-model .rm-model-select{width:100%;min-width:0;height:30px;min-height:0;box-sizing:border-box;font:inherit;
+  font-size:.86rem;padding:0 8px;box-shadow:none;appearance:auto;-webkit-appearance:menulist;border:1px solid var(--rm-field);border-radius:8px;background:#fff;color:inherit;text-overflow:ellipsis}
+.rm-model .rm-model-select:disabled{color:var(--rm-muted);background:#f5f7fa}
+.rm-model .rm-model-info{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;min-height:0;
+  min-width:0;padding:0;margin:0;box-shadow:none;border:1px solid var(--rm-field);
+  border-radius:8px;background:#fff;color:var(--rm-blue);cursor:pointer}
+.rm-model .rm-model-info svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.rm-model .rm-model-info:hover,.rm-model .rm-model-info[aria-expanded=true]{background:var(--rm-tint)}
+.rm-model .rm-model-select:focus-visible,.rm-model button:focus-visible{outline:2px solid var(--rm-blue);outline-offset:2px}
+.rm-model-panel{position:absolute;top:calc(100% + 6px);right:0;z-index:40;width:min(380px,calc(100vw - 16px));
+  box-sizing:border-box;display:grid;gap:10px;padding:12px 14px;border:1px solid var(--rm-line);border-radius:12px;
+  background:#fff;box-shadow:0 12px 32px rgba(15,31,61,.16);text-align:left;font-size:.9rem;line-height:1.4}
+.rm-model-panel[hidden]{display:none}
+[data-model-align=start] .rm-model-panel,[data-model-align=start] .rm-model-status{left:0;right:auto}
+.rm-model-card{display:grid;gap:8px;min-width:0}
+.rm-model-card-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
+.rm-model-card-head code{font-size:.85em;color:var(--rm-muted);overflow-wrap:anywhere}
+.rm-badges{display:flex;flex-wrap:wrap;gap:6px}
+.rm-badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 10px;font-size:.8em;font-weight:600;
+  line-height:1.6}
+.rm-badge-ok{background:var(--rm-green-bg);color:var(--rm-green)}
+.rm-badge-info{background:var(--rm-tint);color:var(--rm-blue)}
+.rm-badge-warn{background:var(--rm-amber-bg);color:var(--rm-amber)}
+.rm-badge-bad{background:var(--rm-red-bg);color:var(--rm-red)}
+.rm-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;margin:0;font-size:.92em}
+.rm-facts dt{color:var(--rm-muted)}
+.rm-facts dd{margin:0;overflow-wrap:anywhere}
+.rm-note{margin:0;font-size:.9em;color:var(--rm-amber);background:var(--rm-amber-bg);border-radius:8px;padding:6px 10px}
+.rm-model-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--rm-line);
+  padding-top:10px}
+.rm-model-current{margin:0;color:var(--rm-muted);font-size:.9em;min-width:0;overflow-wrap:anywhere}
+.rm-model .rm-model-refresh{flex:none;font:inherit;font-size:.88em;min-height:0;margin:0;box-shadow:none;padding:6px 12px;border:1px solid var(--rm-field);border-radius:8px;
+  background:#fff;color:var(--rm-blue);cursor:pointer}
+.rm-model .rm-model-refresh:hover{background:var(--rm-tint)}
+/* Visually hidden until a message about the operator's own action is shown (then a small overlay). */
+.rm-model-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);
+  white-space:nowrap;border:0}
+.rm-model-status[data-show]{top:calc(100% + 6px);right:0;z-index:39;width:auto;height:auto;margin:0;clip:auto;
+  max-width:min(320px,calc(100vw - 16px));white-space:normal;padding:6px 10px;border-radius:8px;font-size:.84rem;
+  line-height:1.35;background:var(--rm-ink);color:#fff;box-shadow:0 8px 20px rgba(15,31,61,.18)}
+.rm-model-status-error[data-show]{background:var(--rm-red);color:#fff}
+/* Phones: full-size touch targets (the page scrolls there, so the extra height costs nothing). */
+@media (max-width:560px){
+  [data-model-selector]{min-height:56px}
+  .rm-model .rm-model-select{height:40px;font-size:.92rem}
+  .rm-model .rm-model-info{width:40px;height:40px}
+  .rm-model .rm-model-refresh{min-height:40px}
+}

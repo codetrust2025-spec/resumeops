@@ -60,7 +60,8 @@ def main():
     if a.command=='run':
         if not a.no_polish or Path(a.input).suffix.lower() != '.json':
             from .model_settings import ModelSettings
-            ai = ModelSettings(Path.cwd(), ai.model, ai.url).client()
+            # Exactly the model asked for (the deploy acceptance checks it), with its runtime on this machine.
+            ai = ModelSettings(Path.cwd(), ai.model, ai.url).client(ai.model)
         result=process(a.input,a.output,ai=ai,polish_enabled=not a.no_polish,
                        overleaf=a.overleaf,browser_profile=a.browser_profile,max_pages=a.max_pages)
         print(json.dumps(result,indent=2))

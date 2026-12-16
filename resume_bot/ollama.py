@@ -23,6 +23,14 @@ class OllamaRunnerError(OllamaUnavailableError):
     """The runner stopped and may accept the same request without streaming."""
 
 
+class OllamaMemoryError(OllamaUnavailableError):
+    """The selected model cannot be loaded with the memory free now (never replaced by another model)."""
+
+
+class _LoadMemoryError(OllamaMemoryError):
+    """The runner ran out of memory while loading; fewer GPU layers may fit."""
+
+
 
 class OllamaLimitError(OllamaError):
     """The model used its whole token or time budget. An identical request cannot do better."""
@@ -101,13 +109,22 @@ class _TopLevelJsonFields:
 
 class Ollama:
     def __init__(self, model=None, url=None, timeout=240, max_tokens=MAX_TOKENS, deadline=STREAM_DEADLINE,
-                 num_ctx=None):
+                 num_ctx=None, profile=None):
         self.model = model or os.environ.get('OLLAMA_MODEL','qwen2.5:7b')
-        self.url = (url or os.environ.get('OLLAMA_URL','http://127.0.0.1:11434')).rstrip('/')
+        # profile: the model's runtime plan (resume_bot.model_runtime.Profile) for the models that run on the
+        # dedicated ResumeOps server; None for the default model, which runs on the shared service as before.
+        self.profile = profile
+        self.url = (profile.url if profile is not None else
+                    (url or os.environ.get('OLLAMA_URL','http://127.0.0.1:11434'))).rstrip('/')
         self.timeout = timeout
         self.max_tokens = max_tokens
         self.deadline = deadline
         self.num_ctx = int(num_ctx or os.environ.get('OLLAMA_NUM_CTX') or NUM_CTX)
+
+    def derive(self, max_tokens=None, deadline=None, num_ctx=None):
+        """The same model and runtime with other limits (one step's token cap, deadline or window)."""
+        return Ollama(self.model, self.url, self.timeout, max_tokens or self.max_tokens, deadline or self.deadline,
+                      num_ctx or self.num_ctx, profile=self.profile)
 
     def budget(self, prompt):
         """(num_ctx, num_predict) that leave room for the prompt plus the whole answer."""
@@ -148,8 +165,7 @@ class Ollama:
             # Recover the incomplete answer once, in a larger window. The cut answer is discarded,
             # never merged, because text generated after a context shift is not grounded.
             ai_retry('The model reached its token or context limit. Retrying with a larger window.')
-            larger = Ollama(self.model, self.url, self.timeout, self.max_tokens * 2, self.deadline,
-                            min(MAX_NUM_CTX, self.num_ctx * 2))
+            larger = self.derive(self.max_tokens * 2, self.deadline, min(MAX_NUM_CTX, self.num_ctx * 2))
             return larger._generate_once(prompt, schema, on_progress)
 
     def _generate_once(self, prompt, schema=None, on_progress=None):
@@ -205,6 +221,9 @@ class Ollama:
             # Never wait for NVIDIA or /api/ps. A read that finishes after the request is discarded.
             with execution.publish_lock:
                 row.pop('ai_request', None)
+                plan = getattr(self.profile, 'last', None)
+                if plan:
+                    model['plan'] = {key: plan[key] for key in ('mode', 'gpu_layers', 'layers', 'num_gpu')}
                 if failed:
                     total(model, 'failed_requests', 1)
                 total(model, 'request_seconds', final.get('request_seconds', time.monotonic() - started))
@@ -251,6 +270,31 @@ class Ollama:
             stop.wait(max(0, GPU_SAMPLE_INTERVAL - (time.monotonic() - tick)))
 
     def _response(self, prompt, schema=None, on_progress=None, final_counters=None):
+        if self.profile is None:
+            return self._request(prompt, schema, on_progress, final_counters)
+        from .model_runtime import MemoryRefused
+        num_ctx, num_predict = self.budget(prompt)
+        cap = None
+        while True:
+            try:
+                settings = self.profile.request(num_ctx, len(prompt) // CHARS_PER_TOKEN + 64, num_predict,
+                                                self.timeout, self.deadline, cap=cap)
+            except MemoryRefused as exc:
+                raise OllamaMemoryError(str(exc)) from None
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise OllamaUnavailableError(f'Could not prepare {self.model} on the ResumeOps Ollama server: '
+                                             f'{exc}') from exc
+            try:
+                return self._request(prompt, schema, on_progress, final_counters, settings)
+            except _LoadMemoryError as exc:
+                layers = settings['plan']['gpu_layers']
+                if layers == 0:
+                    raise OllamaMemoryError(f'{self.model} could not load even on the CPU: {exc}. Close other '
+                                            'programs or enlarge the Windows page file, then retry.') from None
+                cap = layers // 2 if layers > 4 else 0
+                ai_retry(f'{self.model} did not fit with {layers} GPU layers; retrying with {cap}.')
+
+    def _request(self, prompt, schema=None, on_progress=None, final_counters=None, settings=None):
         """Return the model's JSON object.
 
         With ``on_progress`` the request streams, and the callback receives measured metrics as
@@ -267,6 +311,16 @@ class Ollama:
             'stream':streaming,
             'options':{'temperature':0, 'num_ctx':num_ctx, 'num_predict':num_predict},
         }
+        url, timeout, deadline = self.url, self.timeout, self.deadline
+        if settings is not None:
+            url, deadline = settings['url'], settings['deadline']
+            # Without streaming nothing arrives before the whole answer, so the socket waits for all of it.
+            timeout = settings['timeout'] if streaming else deadline
+            payload['options'].update(settings['options'])
+            if settings['think'] is not None:
+                payload['think'] = settings['think']
+            if settings['keep_alive'] is not None:
+                payload['keep_alive'] = settings['keep_alive']
 
         def check_budget(item):
             if item.get('done_reason') == 'length':
@@ -283,7 +337,7 @@ class Ollama:
             canonical = lambda name: name if ':' in name.rsplit('/', 1)[-1] else name + ':latest'
             if reported and (not isinstance(reported, str) or canonical(reported) != canonical(self.model)):
                 raise OllamaUnavailableError(f'Ollama returned a different model than {self.model}.')
-        req = Request(self.url + '/api/generate',
+        req = Request(url + '/api/generate',
                       data=json.dumps(payload).encode('utf8'),
                       headers={'Content-Type':'application/json'},method='POST')
         started = time.monotonic()
@@ -293,9 +347,14 @@ class Ollama:
                 final_counters({'num_ctx': num_ctx, 'request_seconds': time.monotonic() - started, **{
                     key: item[key] for key in ('eval_duration', 'prompt_eval_duration', 'load_duration')
                     if isinstance(item.get(key), (int, float)) and item[key] >= 0}})
+            if settings is not None:
+                try:
+                    self.profile.observe(item, num_ctx)
+                except (OSError, ValueError, TypeError):
+                    pass  # learning speeds is best effort; the answer stands
 
         try:
-            with urlopen(req, timeout=self.timeout) as resp:
+            with urlopen(req, timeout=timeout) as resp:
                 if not streaming:
                     body = json.load(resp)
                     check_model(body)
@@ -328,10 +387,10 @@ class Ollama:
                                 'eval_count', 'eval_duration', 'prompt_eval_count', 'load_duration',
                                 'total_duration') if key in item}
                             break
-                        if time.monotonic() - started > self.deadline:
+                        if time.monotonic() - started > deadline:
                             # Leaving the with-block closes the connection, which makes Ollama
                             # abort the generation and free its slot.
-                            raise OllamaLimitError(f'Ollama generation exceeded {self.deadline} seconds')
+                            raise OllamaLimitError(f'Ollama generation exceeded {round(deadline)} seconds')
                         on_progress({'phase': 'generating', 'chars': emitted,
                                      'chunks': chunks, 'fields_emitted': fields.count,
                                      'elapsed': time.monotonic() - started})
@@ -346,6 +405,12 @@ class Ollama:
         except (URLError, TimeoutError, OSError) as exc:
             if isinstance(exc, HTTPError) and exc.code == 404:
                 raise OllamaUnavailableError(f'Ollama model {self.model} is unavailable on this server.') from exc
+            from .model_runtime import is_memory_error, read_error
+            detail = read_error(exc)
+            if settings is not None and is_memory_error(detail):
+                raise _LoadMemoryError(detail) from exc
+            if detail:
+                raise OllamaUnavailableError(f'Ollama could not run {self.model}: {detail}') from exc
             raise OllamaUnavailableError(f'Ollama is unreachable or could not run {self.model}. Check the local Ollama service.') from exc
         except (ValueError,KeyError,TypeError) as exc:
             raise OllamaError(f'Ollama unreachable or invalid response: {exc}') from exc

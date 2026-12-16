@@ -385,6 +385,14 @@ class AutomationJobs:
         raw = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
         return hashlib.sha256(raw.encode()).hexdigest(), raw
 
+    def selected_model(self):
+        """The model a job submitted now is pinned to (it keeps it through every AI step and retry)."""
+        from resume_bot.ollama import OllamaError
+        try:
+            return self.workspace.model
+        except OllamaError:
+            return None  # an unreadable preference is reported when the job starts; nothing is substituted
+
     def insert(self, db, owner, request, source=None, candidate=None, client=None, per_owner=True, identifier=None, execution=None):
         """Save a validated request inside the caller's transaction (``BEGIN IMMEDIATE``); the same request from
         the same owner is the same job (never processed twice). Account submissions keep their limits (four in
@@ -415,10 +423,10 @@ class AutomationJobs:
             if pending >= 4 or global_pending >= 24:
                 raise AutomationCapacity('The automation queue is busy. Try again shortly.')
         now = time.time()
-        db.execute('INSERT INTO automation(owner,id,payload,created,updated,role,source,candidate,client,execution) '
-                   'VALUES (?,?,?,?,?,?,?,?,?,?)',
+        db.execute('INSERT INTO automation(owner,id,payload,created,updated,role,source,candidate,client,execution,'
+                   'ai_model) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                    (owner, identifier, raw, now, now, request['role'], source, candidate, client,
-                    json.dumps(execution.events) if execution else None))
+                    json.dumps(execution.events) if execution else None, self.selected_model()))
         return identifier
 
     # Preparation order: an account's own submissions first, then public intake, each oldest first (a job that
@@ -866,10 +874,10 @@ class AutomationJobs:
                 now = time.time()
                 # A candidate's regenerated resume stays in the intake queue (source), like the one it came from.
                 db.execute('INSERT INTO automation(owner,id,payload,checkpoints,created,updated,role,candidate,percent,stage,'
-                           "origin,source,client) VALUES (?,?,?,?,?,?,?,?,30,'Verified facts reused from an earlier resume',"
-                           '?,?,?)',
+                           "origin,source,client,ai_model) VALUES (?,?,?,?,?,?,?,?,30,'Verified facts reused from an earlier "
+                           "resume',?,?,?,?)",
                            (owner, new_id, payload, checkpoints, now, now, role, row['candidate'], json.dumps(origin),
-                            row['source'], row['client']))
+                            row['source'], row['client'], self.selected_model()))
         self.start()
         self.wake.set()
         return new_id
@@ -948,7 +956,7 @@ class AutomationJobs:
         return {'original': side(parent), 'edited': side(row), 'notes': notes,
                 'changes': compare(json.loads(parent['facts']), json.loads(row['facts']))}
 
-    def edit_apply(self, owner, identifier, edits, keywords=None, strengths=None):
+    def edit_apply(self, owner, identifier, edits, keywords=None, strengths=None, model=None):
         """A new version of a finished resume with the approved changes (the original stays). Every change is checked
         against the current facts; the new version is built by the normal pipeline (PDF, LaTeX, ATS, Overleaf)."""
         from resume_bot.ai_edit import EditError, apply_edits
@@ -979,11 +987,11 @@ class AutomationJobs:
             payload = json.dumps({'consent': CONSENT_VERSION, 'role': role, 'regenerated_from': identifier,
                                   'edited_from': identifier, 'jd_keywords': keywords, 'jd_strengths': strengths})
             db.execute('INSERT INTO automation(owner,id,payload,checkpoints,created,updated,role,candidate,percent,stage,'
-                       "origin,source,client,notice) VALUES (?,?,?,?,?,?,?,?,30,'AI Edit approved: building the new version',"
-                       '?,?,?,?)',
+                       "origin,source,client,notice,ai_model) VALUES (?,?,?,?,?,?,?,?,30,'AI Edit approved: building the "
+                       "new version',?,?,?,?,?)",
                        (owner, new_id, payload, json.dumps({'source': facts, 'facts': facts}), now, now, role,
                         facts.get('full_name') or row['candidate'], json.dumps(origin), row['source'], row['client'],
-                        json.dumps(notes)))
+                        json.dumps(notes), model or self.selected_model()))
         self.start()
         self.wake.set()
         return new_id
@@ -1128,10 +1136,32 @@ class AutomationJobs:
                     db.execute("UPDATE automation SET status='processing',updated=? WHERE owner=? AND id=?",
                                (time.time(), job['owner'], job['id']))
             if job:
-                self._prepare(job)
+                try:
+                    self._prepare(job)
+                finally:
+                    self._release_idle_model(job)
             else:
                 self.wake.wait(3)
                 self.wake.clear()
+
+    def _release_idle_model(self, job):
+        """Unload a model from the dedicated ResumeOps Ollama server when no waiting job is pinned to it (the shared
+        service's model is never touched). One model is loaded at a time; this frees its memory between jobs."""
+        model = job['ai_model'] if 'ai_model' in job.keys() else None
+        try:
+            with closing(self.connection()) as db:
+                row = db.execute('SELECT ai_model FROM automation WHERE owner=? AND id=?', (job['owner'], job['id'])
+                                 ).fetchone()
+                model = (row['ai_model'] if row else None) or model
+                if not model:
+                    return
+                waiting = db.execute("SELECT 1 FROM automation WHERE status IN ('queued','retrying','processing') "
+                                     'AND ai_model=? LIMIT 1', (model,)).fetchone()
+            if not waiting:
+                from resume_bot.model_runtime import release
+                release(self.workspace.ai(model))
+        except (sqlite3.Error, OSError, ValueError):
+            pass  # an idle model still unloads after its keep-alive period
 
     def _recheck_stale_questions(self):
         """A job waiting on questions that an older extraction asked is read again from its original

@@ -209,6 +209,8 @@ async function send() {
   const submit = byId('auto-submit');
   submit.disabled = true;
   progress('Submitting candidate evidence', 0);
+  // A model change that is still being saved applies to this resume (it is pinned to the model saved at submission).
+  await window.ResumeModelSelector?.settled();
   nextSend = Date.now() + sendDelay;
   sendDelay = Math.min(sendDelay * 2, 60000);
   try {
@@ -458,9 +460,21 @@ async function previewEdit(event) {
     const document_ = await editDocument();
     if (document_) body.jd_document = document_;
     if (editing.id) body.id = editing.id;
-    const response = await ResumeAuth.call('/api/automation/edit-preview', {method: 'POST',
+    body.async = true;
+    let response = await ResumeAuth.call('/api/automation/edit-preview', {method: 'POST',
       headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-    const result = await response.json();
+    let result = await response.json();
+    // A large model can take minutes: the server prepares the preview in the background and is asked for it.
+    while (response.status === 202 && result.operation) {
+      const seconds = result.elapsed || 0;
+      error.textContent = 'Preparing the changes with ' + (result.model || 'the selected model') + '… ' +
+        (seconds >= 60 ? Math.floor(seconds / 60) + ' min ' : '') + (seconds % 60) + ' s';
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      response = await ResumeAuth.call('/api/automation/edit-preview', {method: 'POST',
+        headers: {'Content-Type': 'application/json'}, body: JSON.stringify({operation: result.operation})});
+      result = await response.json();
+    }
+    error.textContent = '';
     if (!response.ok) throw new Error(result.error || 'Could not prepare the changes.');
     if (result.choose) {
       const box = byId('auto-edit-choose');
