@@ -293,6 +293,10 @@ class Ollama:
                                             'programs or enlarge the Windows page file, then retry.') from None
                 cap = layers // 2 if layers > 4 else 0
                 ai_retry(f'{self.model} did not fit with {layers} GPU layers; retrying with {cap}.')
+            except OllamaUnavailableError as exc:
+                if 'terminated' in str(exc) or 'exit status' in str(exc):
+                    self.profile.failed(exc)  # the runner itself stopped while loading: shown in the model list
+                raise
 
     def _request(self, prompt, schema=None, on_progress=None, final_counters=None, settings=None):
         """Return the model's JSON object.

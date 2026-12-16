@@ -32,7 +32,7 @@ class Fake:
     """A stand-in Ollama server: records each /api/generate body."""
 
     def __init__(self, test, models=('qwen3:8b',), loaded=(), fail=None):
-        self.models, self.loaded, self.fail = list(models), list(loaded), fail
+        self.models, self.loaded, self.fail, self.crash = list(models), list(loaded), fail, None
         self.bodies = []
         fake = self
 
@@ -65,6 +65,8 @@ class Fake:
                     if 'prompt' not in body:
                         fake.loaded = []
                         return self.reply({'done': True})
+                    if fake.crash and fake.crash(body):
+                        return self.reply({'error': 'llama-server process has terminated: exit status 0xc0000409'}, 500)
                     if fake.fail and fake.fail(body):
                         return self.reply({'error': 'llama runner: CUDA error: out of memory'}, 500)
                     fake.loaded = [{'name': body['model'], 'size': 6 * LAYER, 'size_vram': 2 * LAYER,
@@ -230,6 +232,18 @@ class ProfileTests(unittest.TestCase):
             Ollama('qwen3:8b', profile=self.profile()).generate('Synthetic prompt.')
         self.assertEqual(self.dedicated.bodies[-1]['options']['num_gpu'], 0)
 
+    def test_a_runner_that_stops_while_loading_fails_the_job_and_is_shown_until_it_loads(self):
+        # phi4:14b stops in Ollama 0.40.19's llama-server on any settings (December 2026): no retry with other
+        # layers, no other model, and the model list says so.
+        self.dedicated.crash = lambda body: True
+        with self.assertRaisesRegex(OllamaUnavailableError, 'terminated'):
+            Ollama('qwen3:8b', profile=self.profile()).generate('Synthetic prompt.')
+        self.assertEqual(len(self.dedicated.bodies), 1)
+        self.assertIn('0xc0000409', self.profile().stats()['load_error'])
+        self.dedicated.crash = None
+        Ollama('qwen3:8b', profile=self.profile()).generate('Synthetic prompt.')
+        self.assertIsNone(self.profile().stats()['load_error'])
+
     def test_a_load_that_could_exhaust_memory_is_refused_with_the_fix(self):
         self.machine.commit = 1 * GiB
         with self.assertRaisesRegex(OllamaMemoryError, 'page file') as caught:
@@ -326,6 +340,43 @@ class ServerTests(unittest.TestCase):
         if os.name == 'nt':
             self.assertTrue(captured['creationflags'] & 0x00004000)  # below normal priority
         self.assertTrue((self.root / 'logs').is_dir())
+
+
+
+class PageFileTests(unittest.TestCase):
+    def test_a_page_file_that_windows_can_grow_counts_as_available_commit(self):
+        ram, current = 16 * GiB, 19 * GiB
+        # System managed (for every drive, or on C: with 0 0): up to three times the RAM.
+        self.assertEqual(rt.pagefile_growth(['?:\\pagefile.sys'], ram, current, free_disk=500 * GiB), 29 * GiB)
+        self.assertEqual(rt.pagefile_growth(['C:\\pagefile.sys 0 0'], ram, current, free_disk=500 * GiB), 29 * GiB)
+        # A custom size grows to its maximum; a fixed size not at all; never into the last 8 GB of the disk.
+        self.assertEqual(rt.pagefile_growth(['C:\\pagefile.sys 49152 65536'], ram, 48 * GiB, free_disk=500 * GiB),
+                         16 * GiB)
+        self.assertEqual(rt.pagefile_growth(['C:\\pagefile.sys 49152 49152'], ram, 48 * GiB, free_disk=500 * GiB), 0)
+        self.assertEqual(rt.pagefile_growth(['?:\\pagefile.sys'], ram, current, free_disk=10 * GiB), 2 * GiB)
+        self.assertEqual(rt.pagefile_growth([], ram, current, free_disk=500 * GiB), 0)
+
+
+class PriorityTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', 'process priorities are set on the Windows host only')
+    def test_every_runner_of_the_server_is_lowered_even_while_the_previous_one_exits(self):
+        # The previous model's runner may still be exiting when the next one starts (the watcher once stopped at the
+        # first runner it found, so the new model ran at normal memory priority).
+        polls = [[(1, 'llama-server.exe')], [(1, 'llama-server.exe')], [(1, 'llama-server.exe'), (2, 'llama-server.exe')],
+                 [(2, 'llama-server.exe'), (3, 'ollama.exe')]]
+        lowered, exited = [], threading.Event()
+        server = type('Server', (), {'pid': lambda self: 4242})()
+        rt._lowered.clear()
+        thread = rt.lower_runners(server, interval=0, children=lambda parent: polls.pop(0) if polls else [],
+                                  lower=lambda pid: lowered.append(pid) or True,
+                                  alive=lambda pid: bool(polls) or not exited.wait(5))
+        self.assertIsNotNone(thread)
+        self.assertIsNone(rt.lower_runners(server))  # one watcher per server process
+        exited.set()  # the server stops
+        thread.join(5)
+        self.assertFalse(thread.is_alive())  # it ends with the server
+        self.assertEqual(lowered, [1, 2])  # never the ollama server itself
+        self.assertNotIn(4242, rt._watching)
 
 
 if __name__ == '__main__':

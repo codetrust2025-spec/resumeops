@@ -57,11 +57,13 @@ def slug(text):
 
 
 def installed_models():
-    try:
-        with urlopen('http://127.0.0.1:11434/api/tags', timeout=10) as response:
-            return {item.get('name') or item.get('model') for item in json.load(response).get('models', [])}
-    except (OSError, ValueError):
-        return set()
+    for attempt in range(3):
+        try:
+            with urlopen('http://127.0.0.1:11434/api/tags', timeout=30) as response:
+                return {item.get('name') or item.get('model') for item in json.load(response).get('models', [])}
+        except (OSError, ValueError):
+            time.sleep(10)
+    return set()
 
 
 # ---- one job (worker process) -------------------------------------------------------------------------------------
@@ -209,10 +211,19 @@ def worker(out, model, key):
     progress.parent.mkdir(parents=True, exist_ok=True)
     report = {'model': model, 'candidate': key, 'role': candidate['role'], 'started': time.time(), 'answers': []}
     started = time.monotonic()
+    def builder_pass():
+        # What the watcher does on the host: it reports itself healthy (jobs are prepared only while a builder is
+        # ready) and builds whatever was handed off.
+        scan(workspace.inbox, workspace.output, once=True, automate=True, overleaf=False)
+
+    builder_pass()
     with Meter(model, url, root) as meter:
         identifier = jobs.enqueue(owner, payload)
-        answered = 0
+        answered, last_pass = 0, time.monotonic()
         while True:
+            if time.monotonic() - last_pass > 300:
+                builder_pass()
+                last_pass = time.monotonic()
             entry = next((job for job in jobs.list(owner) if job['id'] == identifier), None)
             status = entry and entry['status']
             progress.write_text(json.dumps({'status': status, 'stage': entry and entry.get('stage'),
@@ -249,7 +260,7 @@ def worker(out, model, key):
         report['prepare_seconds'] = round(time.monotonic() - started, 1)
         if report.get('status') != 'failed':
             build = time.monotonic()
-            scan(workspace.inbox, workspace.output, once=True, automate=True, overleaf=False)
+            builder_pass()
             report['build_seconds'] = round(time.monotonic() - build, 1)
         jobs.stop()
     report['total_seconds'] = round(time.monotonic() - started, 1)

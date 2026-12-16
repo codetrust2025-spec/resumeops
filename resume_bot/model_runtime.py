@@ -83,7 +83,11 @@ SHARED_RESERVE = int(os.environ.get('RESUMEOPS_SHARED_VRAM_RESERVE_MIB') or 5400
 VRAM_MARGIN = 512 * MiB
 CUDA_CONTEXT = 320 * MiB  # the runner's own CUDA context and cuBLAS workspace
 COMMIT_MARGIN = 1 * GiB  # free commit charge left for the rest of the machine after a load
-RUNNER_OVERHEAD = 400 * MiB
+# Private memory of a runner beyond its context cache and CPU compute buffers: CUDA host allocations, the vocabulary
+# and server state. Measured on the RTX 4060 laptop at 2.4-2.9 GB private for 8B-30B models with 8192 tokens of
+# context (December 2026); a vision projector is loaded into private memory as well.
+RUNNER_OVERHEAD = 2304 * MiB
+VISION_OVERHEAD = 1 * GiB
 LOAD_SECONDS = 1800  # a cold load of a large model from disk, before the first token can be expected
 
 
@@ -147,8 +151,45 @@ def system_memory():
     status.length = ctypes.sizeof(Status)
     if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
         return None
-    return {'ram_total': status.total_phys, 'ram_available': status.avail_phys,
-            'commit_limit': status.total_page, 'commit_available': status.avail_page}
+    memory = {'ram_total': status.total_phys, 'ram_available': status.avail_phys,
+              'commit_limit': status.total_page, 'commit_available': status.avail_page}
+    memory['commit_growth'] = pagefile_growth(_paging_files(), status.total_phys,
+                                              max(0, status.total_page - status.total_phys))
+    return memory
+
+
+def _paging_files():
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r'SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management') as key:
+            return list(winreg.QueryValueEx(key, 'PagingFiles')[0])
+    except (OSError, ImportError):
+        return []
+
+
+def pagefile_growth(entries, ram_total, current, free_disk=None):
+    """Bytes the page file can still grow by: Windows extends a system-managed page file (up to three times the RAM)
+    or a custom one (up to its maximum) when the commit charge needs it."""
+    maximum = 0
+    for entry in entries:
+        parts = entry.split()
+        if not parts:
+            continue
+        if parts[0].startswith('?') or len(parts) < 3 or parts[1:3] == ['0', '0']:
+            maximum += 3 * ram_total
+        else:
+            try:
+                maximum += int(parts[2]) * MiB
+            except ValueError:
+                continue
+    growth = max(0, maximum - current)
+    if free_disk is None:
+        try:
+            free_disk = shutil.disk_usage(os.environ.get('SystemDrive', 'C:') + '\\').free
+        except OSError:
+            free_disk = 0
+    return int(min(growth, max(0, free_disk - 8 * GiB)))
 
 
 def gpu_memory():
@@ -236,6 +277,7 @@ def layout(show):
     return {'layers': layers, 'blocks': blocks, 'other': other, 'output': output, 'kv': per_token,
             'window': int(window or 0), 'vocab': vocab,
             'thinking': 'thinking' in (show.get('capabilities') or []),
+            'vision': 'vision' in (show.get('capabilities') or []),
             'parameters': (show.get('details') or {}).get('parameter_size'),
             'quantization': (show.get('details') or {}).get('quantization_level')}
 
@@ -270,7 +312,7 @@ def plan_placement(shape, num_ctx, budget, *, num_batch=256, max_layers=None):
     cpu_kv = sum(kv[:layers - gpu_layers])
     compute_cpu = 256 * MiB + shape['vocab'] * num_batch * 4
     return {'num_gpu': gpu_layers + (1 if output_on_gpu else 0), 'gpu_layers': gpu_layers, 'layers': layers,
-            'vram_bytes': int(used), 'commit_bytes': int(cpu_kv + compute_cpu + RUNNER_OVERHEAD),
+            'vram_bytes': int(used), 'commit_bytes': int(cpu_kv + compute_cpu + RUNNER_OVERHEAD + (VISION_OVERHEAD if shape.get('vision') else 0)),
             'kv_bytes': int(sum(kv)),
             'weight_bytes': int(sum(shape['blocks']) + shape['other']),
             'gpu_weight_bytes': int(sum(shape['blocks'][layers - gpu_layers:]) +
@@ -413,7 +455,7 @@ def lower_priority(pid):
     if not handle:
         return False
     try:
-        memory = ctypes.c_ulong(1)  # MEMORY_PRIORITY_LOW
+        memory = ctypes.c_ulong(1)  # MEMORY_PRIORITY_VERY_LOW: its pages are the first to be reused
         lowered = bool(kernel.SetProcessInformation(handle, 0, ctypes.byref(memory), ctypes.sizeof(memory)))
         io = ctypes.c_ulong(1)  # IoPriorityLow
         ctypes.windll.ntdll.NtSetInformationProcess(handle, 33, ctypes.byref(io), ctypes.sizeof(io))
@@ -422,24 +464,45 @@ def lower_priority(pid):
         kernel.CloseHandle(handle)
 
 
-def lower_runners(server, wait=120):
-    """Lower the priority of the dedicated server's model runners as they start (a background thread)."""
+def _alive(pid):
+    """True while process ``pid`` is running (Windows)."""
+    kernel = ctypes.windll.kernel32
+    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return False
+    try:
+        code = ctypes.c_ulong(0)
+        return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
+    finally:
+        kernel.CloseHandle(handle)
+
+
+_watching = set()
+
+
+def lower_runners(server, interval=2.0, children=None, lower=None, alive=None):
+    """Lower the priority of every model runner the dedicated server starts, for as long as that server runs: one
+    background thread per server process. (A runner of the previous model may still be exiting when the next one
+    starts, so the watcher never stops at the first runner it finds.)"""
     parent = server.pid() if server is not None else None
-    if os.name != 'nt' or not parent:
-        return
+    if os.name != 'nt' or not parent or parent in _watching:
+        return None
+    children, lower, alive = children or _children, lower or lower_priority, alive or _alive
+    _watching.add(parent)
 
     def watch():
-        deadline = time.monotonic() + wait
-        while time.monotonic() < deadline:
-            runners = [pid for pid, exe in _children(parent) if 'ollama' not in exe.lower()]
-            for pid in runners:
-                if pid not in _lowered and lower_priority(pid):
-                    _lowered.add(pid)
-            if runners and all(pid in _lowered for pid in runners):
-                return
-            time.sleep(1)
+        try:
+            while alive(parent):
+                for pid, exe in children(parent):
+                    if 'ollama' not in exe.lower() and pid not in _lowered and lower(pid):
+                        _lowered.add(pid)
+                time.sleep(interval)
+        finally:
+            _watching.discard(parent)
 
-    threading.Thread(target=watch, name='resumeops-runner-priority', daemon=True).start()
+    thread = threading.Thread(target=watch, name='resumeops-runner-priority', daemon=True)
+    thread.start()
+    return thread
 
 
 # ---- per-model profile ------------------------------------------------------------------------------------------
@@ -529,14 +592,16 @@ class Profile:
         plan['memory_ok'] = True
         if memory is not None:
             plan['commit_needed'] = plan['commit_bytes']
-            plan['memory_ok'] = memory['commit_available'] - plan['commit_bytes'] >= COMMIT_MARGIN
+            available = memory['commit_available'] + memory.get('commit_growth', 0)
+            plan['memory_ok'] = available - plan['commit_bytes'] >= COMMIT_MARGIN
         return plan
 
     def memory_message(self, plan):
         memory = plan.get('memory') or {}
         need = (plan.get('commit_needed') or plan['commit_bytes']) + COMMIT_MARGIN
         return (f'{self.model} needs about {need / GiB:.1f} GB of free memory to start (its context cache and '
-                f'working buffers), but Windows can commit only {memory.get("commit_available", 0) / GiB:.1f} GB '
+                f'working buffers), but Windows can commit only '
+                f'{(memory.get("commit_available", 0) + memory.get("commit_growth", 0)) / GiB:.1f} GB '
                 f'now. Close other programs or enlarge the Windows page file, then retry. The job is kept.')
 
     def request(self, num_ctx, prompt_tokens, num_predict, base_timeout, base_deadline, cap=None):
@@ -590,7 +655,12 @@ class Profile:
             update['last_plan'] = {key: self.last[key] for key in ('num_gpu', 'gpu_layers', 'layers', 'mode')}
         if update:
             update['updated'] = time.time()
+            update['load_error'] = None  # it answered: an earlier failed load no longer describes it
             self._save_stats(update)
+
+    def failed(self, message):
+        """Remember that the model's runner stopped while loading on this machine (shown in the model list)."""
+        self._save_stats({'load_error': str(message)[:300], 'load_error_at': time.time()})
 
     def release(self):
         """Unload this model from the dedicated server now (end of a job). Never touches the shared service."""

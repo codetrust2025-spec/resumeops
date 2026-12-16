@@ -128,6 +128,8 @@ class ModelSettings:
                      'loaded': None if not loaded else {'vram_bytes': loaded['size_vram'], 'bytes': loaded['size']}}
             profile = runtime.Profile(spec.name, self.root, url=self.url if on_shared else runtime.dedicated_url())
             stats = profile.stats()
+            if stats.get('load_error'):
+                entry['load_error'] = stats['load_error']
             if stats.get('eval_tps'):
                 entry['measured'] = {'tokens_per_second': stats['eval_tps'], 'prompt_tokens_per_second':
                                      stats.get('prompt_tps'), 'load_seconds': stats.get('load_seconds'),

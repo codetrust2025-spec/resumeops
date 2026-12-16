@@ -35,6 +35,7 @@
     if (model.installed === null || model.installed === undefined) {
       return {key: 'unknown', short: 'Status unknown', text: 'Status unavailable'};
     }
+    if (model.load_error) return {key: 'blocked', short: 'Failed to load here', text: 'Did not load on this laptop'};
     if (a.memory_ok === false) return {key: 'blocked', short: 'Needs more memory', text: 'Needs more free memory'};
     if (a.mode === 'shared') return {key: 'gpu', short: 'GPU', text: 'GPU · shared Ollama'};
     if (a.mode === 'gpu') return {key: 'gpu', short: 'GPU', text: 'GPU'};
@@ -97,6 +98,10 @@
     box.append(facts);
     const notes = [];
     if (model.installed === false) notes.push(`Install it on the RTX laptop with: ollama pull ${model.name}`);
+    if (model.load_error) {
+      notes.push(`Its last load stopped on this laptop: ${model.load_error} A resume with it fails; it is never ` +
+                 'switched to another model. It may work after an Ollama update.');
+    }
     if (a.message) notes.push(a.message);
     if (fromDisk(model)) {
       notes.push('Most weights are read from disk while it writes: a resume can take hours. The job keeps its progress.');
