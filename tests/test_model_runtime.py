@@ -4,6 +4,7 @@ import os
 import socket
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -88,6 +89,19 @@ class Fake:
         test.addCleanup(self.server.server_close)
         test.addCleanup(self.server.shutdown)
         self.url = f'http://127.0.0.1:{self.server.server_port}'
+
+
+def memory_priority(pid):
+    """A process's memory priority (Windows): 5 is normal, 1 very low."""
+    import ctypes
+    kernel = ctypes.windll.kernel32
+    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    try:
+        value = ctypes.c_ulong(0)
+        kernel.GetProcessInformation(handle, 0, ctypes.byref(value), ctypes.sizeof(value))
+        return value.value
+    finally:
+        kernel.CloseHandle(handle)
 
 
 class Machine:
@@ -243,6 +257,28 @@ class ProfileTests(unittest.TestCase):
         self.dedicated.crash = None
         Ollama('qwen3:8b', profile=self.profile()).generate('Synthetic prompt.')
         self.assertIsNone(self.profile().stats()['load_error'])
+
+    @unittest.skipUnless(os.name == 'nt', 'memory priorities are read on the Windows host only')
+    def test_a_runner_keeps_normal_memory_priority(self):
+        # 17 Dec 2026: at very low memory priority qwen3:8b's memory-mapped weights were reused first and read from
+        # disk again for every token (0.16 tokens/s; 6.5 at normal priority).
+        import subprocess
+        import sys
+        script = ('import subprocess, sys, time; '
+                  'subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]); time.sleep(60)')
+        parent = subprocess.Popen([sys.executable, '-c', script])
+        self.addCleanup(subprocess.run, ['taskkill', '/PID', str(parent.pid), '/T', '/F'], capture_output=True)
+        deadline = time.monotonic() + 20
+        while not rt._children(parent.pid) and time.monotonic() < deadline:
+            time.sleep(0.2)
+        runner = rt._children(parent.pid)[0][0]
+        server = rt.DedicatedServer(self.root, self.dedicated.url, spawn=lambda: None, start_seconds=1)
+        server.pid = lambda: parent.pid  # the stand-in server's "runner" is that child process
+        rt.Profile._plans.clear()
+        Ollama('qwen3:8b', profile=rt.Profile('qwen3:8b', self.root, url=self.dedicated.url, server=server)) \
+            .generate('Synthetic prompt.')
+        time.sleep(3)  # longer than the removed watcher's polling interval
+        self.assertEqual(memory_priority(runner), 5)  # MEMORY_PRIORITY_NORMAL
 
     def test_a_load_that_could_exhaust_memory_is_refused_with_the_fix(self):
         self.machine.commit = 1 * GiB
@@ -407,28 +443,6 @@ class PageFileTests(unittest.TestCase):
         self.assertEqual(rt.pagefile_growth(['C:\\pagefile.sys 49152 49152'], ram, 48 * GiB, free_disk=500 * GiB), 0)
         self.assertEqual(rt.pagefile_growth(['?:\\pagefile.sys'], ram, current, free_disk=10 * GiB), 2 * GiB)
         self.assertEqual(rt.pagefile_growth([], ram, current, free_disk=500 * GiB), 0)
-
-
-class PriorityTests(unittest.TestCase):
-    @unittest.skipUnless(os.name == 'nt', 'process priorities are set on the Windows host only')
-    def test_every_runner_of_the_server_is_lowered_even_while_the_previous_one_exits(self):
-        # The previous model's runner may still be exiting when the next one starts (the watcher once stopped at the
-        # first runner it found, so the new model ran at normal memory priority).
-        polls = [[(1, 'llama-server.exe')], [(1, 'llama-server.exe')], [(1, 'llama-server.exe'), (2, 'llama-server.exe')],
-                 [(2, 'llama-server.exe'), (3, 'ollama.exe')]]
-        lowered, exited = [], threading.Event()
-        server = type('Server', (), {'pid': lambda self: 4242})()
-        rt._lowered.clear()
-        thread = rt.lower_runners(server, interval=0, children=lambda parent: polls.pop(0) if polls else [],
-                                  lower=lambda pid: lowered.append(pid) or True,
-                                  alive=lambda pid: bool(polls) or not exited.wait(5))
-        self.assertIsNotNone(thread)
-        self.assertIsNone(rt.lower_runners(server))  # one watcher per server process
-        exited.set()  # the server stops
-        thread.join(5)
-        self.assertFalse(thread.is_alive())  # it ends with the server
-        self.assertEqual(lowered, [1, 2])  # never the ollama server itself
-        self.assertNotIn(4242, rt._watching)
 
 
 if __name__ == '__main__':
