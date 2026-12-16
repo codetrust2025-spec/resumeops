@@ -343,6 +343,58 @@ class ServerTests(unittest.TestCase):
 
 
 
+class FlashAttentionTests(unittest.TestCase):
+    """phi4:14b stops in Ollama 0.40.19's llama-server with flash attention on, on any placement (December 2026)."""
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.shared = Fake(self)
+        self.enterContext(patch.dict(os.environ, {'OLLAMA_URL': self.shared.url, 'RESUMEOPS_OLLAMA_PORT': '12000',
+                                                  'RESUMEOPS_GPU_GATE': str(self.root / 'gpu')}))
+        Machine(self)
+        rt.Profile._shapes.clear()
+        rt.Profile._plans.clear()
+
+    def test_phi4_runs_on_its_own_server_without_flash_attention_with_an_f16_cache(self):
+        with patch.object(rt, 'dedicated_enabled', return_value=True):
+            self.assertEqual(rt.endpoint('qwen3:8b'), 'http://127.0.0.1:12000')
+            self.assertEqual(rt.endpoint('phi4:14b'), 'http://127.0.0.1:12001')
+            self.assertEqual(rt.endpoint('qwen2.5:7b'), self.shared.url)
+        started = []
+
+        class Process:
+            pid = 4242
+
+        def popen(command, env=None, **kwargs):
+            started.append(env)
+            return Process()
+
+        with patch.object(rt, '_executable', return_value='ollama.exe'), patch.object(rt.subprocess, 'Popen', popen):
+            rt.DedicatedServer(self.root, flash_attention=False)._spawn()
+            rt.DedicatedServer(self.root)._spawn()
+        plain, normal = started
+        self.assertEqual((plain['OLLAMA_HOST'], plain['OLLAMA_FLASH_ATTENTION'], plain['OLLAMA_KV_CACHE_TYPE']),
+                         ('127.0.0.1:12001', '0', 'f16'))
+        self.assertEqual((normal['OLLAMA_HOST'], normal['OLLAMA_FLASH_ATTENTION'], normal['OLLAMA_KV_CACHE_TYPE']),
+                         ('127.0.0.1:12000', '1', 'q8_0'))
+        phi = rt.Profile('phi4:14b', self.root, url='http://127.0.0.1:12001').shape()['kv'][0][1]
+        qwen = rt.Profile('qwen3:8b', self.root, url='http://127.0.0.1:12000').shape()['kv'][0][1]
+        self.assertAlmostEqual(phi / qwen, rt.KV_BYTES_F16 / rt.KV_BYTES)
+
+    def test_a_model_on_the_other_resumeops_server_is_unloaded_first(self):
+        main = Fake(self, models=('qwen3:8b', 'phi4:14b'))
+        main.loaded = [{'name': 'qwen3:8b', 'size': 6 * LAYER, 'size_vram': 2 * LAYER, 'context_length': 8192,
+                        'digest': 'd' * 64}]
+        plain = Fake(self, models=('qwen3:8b', 'phi4:14b'))
+        server = rt.DedicatedServer(self.root, plain.url, spawn=lambda: None, start_seconds=1, flash_attention=False)
+        with patch.object(rt, 'dedicated_urls', return_value=[main.url, plain.url]):
+            profile = rt.Profile('phi4:14b', self.root, url=plain.url, server=server)
+            self.assertEqual(Ollama('phi4:14b', profile=profile).generate('Synthetic prompt.'), {'ok': True})
+        self.assertEqual(main.bodies, [{'model': 'qwen3:8b', 'keep_alive': 0}])
+        self.assertEqual(main.loaded, [])
+        self.assertEqual([body['model'] for body in plain.bodies], ['phi4:14b'])
+
+
 class PageFileTests(unittest.TestCase):
     def test_a_page_file_that_windows_can_grow_counts_as_available_commit(self):
         ram, current = 16 * GiB, 19 * GiB

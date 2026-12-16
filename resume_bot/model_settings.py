@@ -52,9 +52,10 @@ class ModelSettings:
     def loaded(self):
         records = self.inventory('/api/ps')
         if runtime.dedicated_enabled():
-            for item in runtime.resident(runtime.dedicated_url()):
-                records.append({'name': item['name'], 'digest': item['digest'], 'size': item['size'],
-                                'size_vram': item['size_vram'], 'server': 'resumeops'})
+            for url in runtime.dedicated_urls():
+                for item in runtime.resident(url):
+                    records.append({'name': item['name'], 'digest': item['digest'], 'size': item['size'],
+                                    'size_vram': item['size_vram'], 'server': 'resumeops'})
         return records
 
     def inventory(self, endpoint):
@@ -106,7 +107,7 @@ class ModelSettings:
             installed = None
         dedicated = runtime.dedicated_enabled()
         shared_loaded = runtime.resident(self.url)
-        own_loaded = runtime.resident(runtime.dedicated_url()) if dedicated else []
+        own_loaded = [item for url in runtime.dedicated_urls() for item in runtime.resident(url)] if dedicated else []
         gpu = runtime.gpu_memory()
         memory = runtime.system_memory()
         entries = []
@@ -126,7 +127,8 @@ class ModelSettings:
                      'quantization': item.get('quantization') if item else None,
                      'server': 'shared' if on_shared else 'resumeops',
                      'loaded': None if not loaded else {'vram_bytes': loaded['size_vram'], 'bytes': loaded['size']}}
-            profile = runtime.Profile(spec.name, self.root, url=self.url if on_shared else runtime.dedicated_url())
+            profile = runtime.Profile(spec.name, self.root, url=self.url if on_shared else
+                                      runtime.dedicated_url(spec.flash_attention))
             stats = profile.stats()
             if stats.get('load_error'):
                 entry['load_error'] = stats['load_error']

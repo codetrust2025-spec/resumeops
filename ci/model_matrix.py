@@ -85,12 +85,14 @@ class Meter:
             table[key] = min(table.get(key, value), value) if low else max(table.get(key, value), value)
 
     def runners(self):
-        pid_file = self.root / '.resumeops-ollama' / f'server-{PORT}.pid'
-        try:
-            parent = int(pid_file.read_text())
-        except (OSError, ValueError):
-            return []
-        return [pid for pid, exe in self.runtime._children(parent) if 'ollama' not in exe.lower()]
+        found = []
+        for port in (PORT, PORT + 1):  # the scratch server, and the one without flash attention (phi4:14b)
+            try:
+                parent = int((self.root / '.resumeops-ollama' / f'server-{port}.pid').read_text())
+            except (OSError, ValueError):
+                continue
+            found += [pid for pid, exe in self.runtime._children(parent) if 'ollama' not in exe.lower()]
+        return found
 
     @staticmethod
     def process_memory(pid):
@@ -226,6 +228,10 @@ def worker(out, model, key):
                 last_pass = time.monotonic()
             entry = next((job for job in jobs.list(owner) if job['id'] == identifier), None)
             status = entry and entry['status']
+            with __import__('contextlib').closing(jobs.connection()) as db:
+                stored = db.execute('SELECT status FROM automation WHERE owner=? AND id=?', (owner, identifier)).fetchone()
+            if stored and stored['status'] == 'handed_off':
+                status = 'handed_off'  # the list shows the builder's progress instead; build it now
             progress.write_text(json.dumps({'status': status, 'stage': entry and entry.get('stage'),
                                             'seconds': round(time.monotonic() - started), 'calls': calls['count']}),
                                 encoding='utf-8')
@@ -251,7 +257,9 @@ def worker(out, model, key):
                 report['answers'].append([question['label'] for question in entry['questions']])
                 jobs.answer(owner, identifier, answers, decisions=decisions)
                 answered += 1
-            elif status == 'handed_off':
+            elif status == 'handed_off' or (status == 'blocked' and entry.get('stage') == 'Checking verified outputs'):
+                # Handed to the builder, or already built by a builder pass (without Overleaf, which the matrix does
+                # not use, the dashboard reports the Overleaf copy missing; the builder's own record is read below).
                 break
             elif status in ('blocked', None):
                 report.update(status='failed', failure=(entry or {}).get('error') or 'The job disappeared.')
@@ -437,9 +445,13 @@ def main():
     if args.probe:
         keys = ['probe']
     results_path = out / ('probes.jsonl' if args.probe else 'results.jsonl')
-    results = [json.loads(line) for line in results_path.read_text(encoding='utf-8').splitlines()
-               if line.strip()] if results_path.exists() else []
-    finished = {(row['model'], row['candidate']) for row in results}
+    rows = [json.loads(line) for line in results_path.read_text(encoding='utf-8').splitlines()
+            if line.strip()] if results_path.exists() else []
+    # The latest row of each model and candidate counts; a failed one runs again (after a fix).
+    latest = {(row['model'], row.get('candidate', 'probe')): row for row in rows}
+    results = [row for key, row in latest.items()
+               if row.get('status') != 'failed' or (key[0] not in models and models)]
+    finished = {(row['model'], row.get('candidate', 'probe')) for row in results}
     # A first pass gives every model one measured job before any model gets its second.
     queue = [(model, keys[0]) for model in models] + [(model, key) for model in models for key in keys[1:]]
     queue = [job for job in queue if job not in finished]
@@ -495,12 +507,13 @@ def main():
         print(f'{time.strftime("%H:%M")}   -> {row["status"]} {row.get("total_seconds", "")} {row.get("failure") or ""}',
               flush=True)
     (summarize_probes if args.probe else summarize)(out, results, models, keys)
-    # Stop the scratch dedicated server this matrix started (never the shared service).
-    try:
-        pid = int((out / 'root' / '.resumeops-ollama' / f'server-{PORT}.pid').read_text())
-        subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'], capture_output=True)
-    except (OSError, ValueError):
-        pass
+    # Stop the scratch dedicated servers this matrix started (never the shared service).
+    for port in (PORT, PORT + 1):
+        try:
+            pid = int((out / 'root' / '.resumeops-ollama' / f'server-{port}.pid').read_text())
+            subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'], capture_output=True)
+        except (OSError, ValueError):
+            pass
     print('MATRIX DONE', flush=True)
 
 
