@@ -427,9 +427,10 @@ class DedicatedServer:
             return None
 
 
-# ---- keeping the runner out of the way -------------------------------------------------------------------------
-
-_lowered = set()
+# ---- the runners ------------------------------------------------------------------------------------------
+# A runner keeps normal memory and I/O priority; only its CPU priority is below normal (from the server).
+# 17 Dec 2026: at very low memory priority, qwen3:8b's memory-mapped weights were the first pages Windows
+# reused, so with little RAM free every token read them from disk again: 0.16 tokens/s, 6.5 at normal.
 
 
 def _children(parent):
@@ -461,66 +462,6 @@ def _children(parent):
     finally:
         kernel.CloseHandle(snapshot)
     return found
-
-
-def lower_priority(pid):
-    """Low memory priority (its pages, including the model file's, are reclaimed first) and low I/O priority, so a
-    large model paged from disk never crowds out the other services. Its CPU priority is already below normal."""
-    if os.name != 'nt':
-        return False
-    kernel = ctypes.windll.kernel32
-    handle = kernel.OpenProcess(0x0200 | 0x1000, False, pid)  # PROCESS_SET_INFORMATION | QUERY_LIMITED_INFORMATION
-    if not handle:
-        return False
-    try:
-        memory = ctypes.c_ulong(1)  # MEMORY_PRIORITY_VERY_LOW: its pages are the first to be reused
-        lowered = bool(kernel.SetProcessInformation(handle, 0, ctypes.byref(memory), ctypes.sizeof(memory)))
-        io = ctypes.c_ulong(1)  # IoPriorityLow
-        ctypes.windll.ntdll.NtSetInformationProcess(handle, 33, ctypes.byref(io), ctypes.sizeof(io))
-        return lowered
-    finally:
-        kernel.CloseHandle(handle)
-
-
-def _alive(pid):
-    """True while process ``pid`` is running (Windows)."""
-    kernel = ctypes.windll.kernel32
-    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
-    if not handle:
-        return False
-    try:
-        code = ctypes.c_ulong(0)
-        return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
-    finally:
-        kernel.CloseHandle(handle)
-
-
-_watching = set()
-
-
-def lower_runners(server, interval=2.0, children=None, lower=None, alive=None):
-    """Lower the priority of every model runner the dedicated server starts, for as long as that server runs: one
-    background thread per server process. (A runner of the previous model may still be exiting when the next one
-    starts, so the watcher never stops at the first runner it finds.)"""
-    parent = server.pid() if server is not None else None
-    if os.name != 'nt' or not parent or parent in _watching:
-        return None
-    children, lower, alive = children or _children, lower or lower_priority, alive or _alive
-    _watching.add(parent)
-
-    def watch():
-        try:
-            while alive(parent):
-                for pid, exe in children(parent):
-                    if 'ollama' not in exe.lower() and pid not in _lowered and lower(pid):
-                        _lowered.add(pid)
-                time.sleep(interval)
-        finally:
-            _watching.discard(parent)
-
-    thread = threading.Thread(target=watch, name='resumeops-runner-priority', daemon=True)
-    thread.start()
-    return thread
 
 
 # ---- per-model profile ------------------------------------------------------------------------------------------
@@ -629,7 +570,6 @@ class Profile:
         Starts the dedicated server if needed. Raises MemoryRefused when the load could exhaust memory."""
         if self.server is not None:
             self.server.ensure()
-            lower_runners(self.server)
         # One model at a time across the ResumeOps servers: a model on the other one is unloaded first, and its
         # memory counts as free for this plan.
         elsewhere = []
