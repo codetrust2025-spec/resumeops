@@ -36,6 +36,10 @@
 
 /* Create panel */
 .auto-head{display:flex;align-items:center;gap:14px}
+/* The operator's AI model choice (model-selector.css) sits at the end of the heading row: no extra height. */
+.auto-head{flex-wrap:wrap;row-gap:10px}
+.auto-head>#auto-model{margin-left:auto;flex:1 1 150px;max-width:300px}
+@media (max-width:560px){.auto-head>#auto-model{flex-basis:100%;max-width:none;margin-left:0}}
 .auto-tile{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:14px;background:var(--a-tint);color:var(--a-blue)}
 .auto-tile .ic{width:32px;height:32px;stroke-width:1.6}
 .auto-head h1{margin:0;font-size:clamp(1.35rem,1.55vw,1.65rem);line-height:1.15;letter-spacing:-.02em;color:var(--a-ink)}
