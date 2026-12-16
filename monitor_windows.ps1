@@ -1,6 +1,15 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Path 'logs' -Force | Out-Null
+# The watcher's task: the boot task when installed (Install-ResumeOpsWatcherBoot.ps1), else the sign-in task.
+# Returns what it did, or $null when a watcher task is already running or none is enabled.
+function Start-StoppedWatcher {
+    $tasks = @('ResumeOps Watcher (boot)', 'AI Resume Builder Watcher' | ForEach-Object {
+        Get-ScheduledTask -TaskName $_ -ErrorAction SilentlyContinue } | Where-Object { $_ -and $_.State -ne 'Disabled' })
+    if (-not $tasks -or ($tasks | Where-Object { $_.State -eq 'Running' })) { return $null }
+    Start-ScheduledTask -TaskName $tasks[0].TaskName
+    return "started '$($tasks[0].TaskName)'"
+}
 $message = $null
 try {
     $health = Get-Content 'inbox\.resume-bot-health.json' -Raw | ConvertFrom-Json
@@ -20,6 +29,16 @@ try {
     }
 } catch {
     $message = 'Resume Builder watcher heartbeat is unavailable.'
+}
+# A stale heartbeat with no watcher task running means the launcher itself is gone (29 Nov 2026: a full disk ended
+# its loop and nothing restarted it for days), so start the task again. A running task is left alone: its own loop
+# restarts the watcher, and stopping it could cut a resume short.
+if ($message -like 'Resume Builder watcher heartbeat*') {
+    $healed = $null
+    try { $healed = Start-StoppedWatcher } catch { $healed = 'start failed: ' + $_.Exception.Message }
+    if ($healed) {
+        try { Add-Content 'logs\alerts.log' ('{0:o} Watcher task was not running: {1}.' -f [DateTimeOffset]::Now, $healed) } catch { }
+    }
 }
 $alert = 'logs\current-alert.txt'
 if (-not $message) {

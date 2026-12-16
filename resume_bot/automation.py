@@ -37,9 +37,49 @@ def _degree(degree, specialization):
     specialization = ' '.join(str(specialization or '').split())
     if specialization and needs_title(specialization):
         specialization = smart_title(specialization)
-    if not specialization or specialization.casefold() in degree.casefold():
+    if not specialization or _restates(specialization, degree):
         return degree
     return f'{degree} in {specialization}'
+
+
+# What a form's required "Specialization" field holds when a degree has none ("SSC in General" is not a degree).
+NO_SPECIALIZATION = {'general', 'na', 'n a', 'none', 'nil', 'not applicable', 'nothing', 'no', 'all', 'all subjects'}
+
+
+def _restates(specialization, degree):
+    """True when printing "<degree> in <specialization>" would say nothing new: a placeholder ("General", "N/A"), the
+    same words in other punctuation ("Computer Science & Engineering" for "Computer Science and Engineering"), or
+    an abbreviation of the same subjects in another order ("MPC" for "PCM")."""
+    words = lambda text: re.findall(r'[a-z0-9]+', text.casefold().replace('&', ' and '))
+    spec, held = words(specialization), words(degree)
+    if not spec or ' '.join(spec) in NO_SPECIALIZATION:
+        return True
+    if set(spec) <= set(held):
+        return True
+    acronym = re.sub(r'[^A-Za-z]', '', specialization)
+    return (len(spec) == 1 and acronym.isupper() and 2 <= len(acronym) <= 5
+            and any(sorted(token) == sorted(acronym) for token in re.findall(r'\b[A-Z]{2,5}\b', degree)))
+
+
+# Words that only say an achievement was earned; they add no fact to the certification it restates.
+EARNED_WORDS = {'completed', 'complete', 'training', 'trained', 'course', 'courses', 'program', 'programme', 'earned',
+                'received', 'obtained', 'successfully', 'certificate', 'certification', 'certified', 'in', 'of', 'the',
+                'and', 'a', 'an', 'on', 'for', 'with'}
+
+
+def _restated_achievements(achievements, certifications):
+    """The achievements that only restate one of the certifications (typed in both form fields): the
+    certification already states every word of it, apart from "completed", "training" and the like."""
+    words = lambda text: set(re.findall(r'[a-z0-9]+', text.casefold().replace('&', ' and ')))
+    restated = []
+    for item in achievements:
+        mine = words(item)
+        for cert in certifications:
+            theirs = words(cert)
+            if len(theirs) >= 3 and theirs <= mine and mine - theirs <= EARNED_WORDS:
+                restated.append(item)
+                break
+    return restated
 
 
 def _grade(value):
@@ -94,8 +134,11 @@ def attested_profile(candidate, entries_required=True):
         ' '.join(filter(None, item.values())) for item in candidate['coding_platforms']]
     profile['skills'] = extras['skills']
     profile['certifications'] = extras['certifications']
-    if extras['achievements']:
-        profile['achievements'] = extras['achievements']
+    # The same credential typed under Certifications and again under Achievements is printed once.
+    repeated = _restated_achievements(extras['achievements'], extras['certifications'])
+    achievements = [item for item in extras['achievements'] if item not in repeated]
+    if achievements:
+        profile['achievements'] = achievements
     if entries_required or profile['experience'] or profile['education']:
         return validate_profile(profile)
     stand_in = [{'institution': 'Stand-in', 'degree': 'Stand-in'}]  # only to check the other fields
@@ -115,7 +158,7 @@ def merge_attested(facts, attested):
 
 def _merge_typed(facts, attested):
     """merge_attested without the final profile check (used while questions may still be open)."""
-    from .generate import split_project
+    from .ai_sections import join_project, split_project
 
     merged = copy.deepcopy(facts)
     norm = lambda text: ' '.join(str(text or '').split()).casefold()
@@ -132,11 +175,18 @@ def _merge_typed(facts, attested):
         if values:
             merged[field] = values
     projects = list(merged.get('projects') or [])
-    names = {norm(split_project(project)[0]) for project in projects}
+    names = {norm(split_project(project)[0]): index for index, project in enumerate(projects)}
     for project in attested.get('projects') or []:
-        if norm(split_project(project)[0]) not in names:
-            names.add(norm(split_project(project)[0]))
+        name, stack, details = split_project(project)
+        key = norm(name)
+        if key not in names:
+            names[key] = len(projects)
             projects.append(project)
+        elif stack or details:
+            index = names[key]
+            original, old_stack, old_details = split_project(projects[index])
+            projects[index] = join_project(original, list(dict.fromkeys([*old_stack, *stack])),
+                                           list(dict.fromkeys([*old_details, *details])))
     if projects:
         merged['projects'] = projects
     for section, keys in (('experience', ('company', 'position')), ('education', ('institution', 'degree'))):
@@ -164,14 +214,14 @@ def select_target(title):
 
 FIELD_NAMES = {'full_name': 'full name', 'email': 'email address', 'phone': 'phone number', 'bullets': 'work activity', 'skills': 'technical skills', 'certifications': 'earned certificates', 'company': 'employer',
                'position': 'job title', 'start': 'start date', 'end': 'end date',
-               'institution': 'institution', 'degree': 'degree'}
+               'institution': 'institution', 'degree': 'degree', 'project_details': 'project details'}
 ANSWER_LIMIT = 250
 # Work lines and skills arrive as AI drafts the candidate keeps, edits or clears: several lines, and optional
 # (an empty answer lists the job without lines, or the resume without a skills section).
 # Max items, item length, total. Seen live: a QA applicant's own list of 40-odd skills could not be confirmed
 # under a limit of 20 ("Use at most 20 skills"), so the review card stopped at Continue; the same applicant's
 # full list is 73 skills.
-DRAFTED_FIELDS = {'bullets': (10, 240, 2400), 'skills': (100, 60, 3000)}
+DRAFTED_FIELDS = {'bullets': (10, 240, 2400), 'skills': (100, 60, 3000), 'project_details': (8, 240, 1920)}
 # A group label typed before a list of skills ("Programming: Java, TypeScript"): the label is not a skill.
 SKILL_GROUP_LABEL = re.compile(r'^[A-Za-z][A-Za-z &/()+.-]{1,40}:\s*(?=\S)')
 # Said under each question, so the answer goes in the right field.
@@ -362,9 +412,14 @@ def source_profile(source, ai, on_progress=None, notices=None, identity=None, ev
         for field in ('degree', 'details'):
             if entry.get(field):
                 entry[field] = without_note(entry[field]) or entry[field]
+    from .execution import stage
+
+    stage('certifications')
     draft['certifications'] = from_section(draft.get('certifications', []), r'certifications?')
+    stage('facts')
     if draft.get('projects'):
-        draft['projects'] = from_section(draft['projects'], r'(?:completed )?projects')
+        draft['projects'] = project_source_details(
+            source, from_section(draft['projects'], r'(?:(?:completed|personal) )?projects?'))
     if evidence_documents and not typed_entries and not draft['experience'] and not draft['education']:
         raise NeedsInput(draft, [{'id': 'source_text', 'section': 'profile', 'entry': None,
                                  'field': 'source_text', 'label': 'Additional candidate facts',
@@ -429,8 +484,66 @@ def _ask_what_validation_rejects(draft, questions, ask):
         asked = {question['id'] for question in questions}
 
 
-def apply_answers(draft, questions, answers):
-    """Finish a NeedsInput draft with the candidate's answers (their own attested facts)."""
+def project_source_details(source, projects):
+    """Keep verbatim stack labels and activity lines under project names already verified from the upload."""
+    from .ai_sections import join_project, split_project
+
+    # A recognized heading starts a new block. An unfamiliar line ends the block so unrelated text
+    # never supplies facts to the project above it.
+    headings = {phrase(name): index for index, project in enumerate(projects)
+                if (name := split_project(project)[0])}
+    parts = [split_project(project) for project in projects]
+    current = None
+    for line in _section(source, r'(?:(?:completed|personal) )?projects?'):
+        title = phrase(split_project(line)[0])
+        if title in headings:
+            current = headings[title]
+            continue
+        if current is None:
+            continue
+        _, stack, points = parts[current]
+        technology = re.fullmatch(r'(?:tech(?:nologies)?(?: stack)?|stack|tools)\s*:\s*(.+)', line, re.I)
+        detail = re.fullmatch(r'(?:description|features|responsibilities)\s*:\s*(.+)', line, re.I)
+        if technology:
+            stack.extend(item.strip() for item in re.split(r'[,;]', technology[1]) if item.strip())
+        elif detail or re.match(r'^(?:built|developed|implemented|created|designed|used|integrated|deployed|'
+                                r'tested|wrote|maintained|configured|added|documented)\b', line, re.I):
+            points.append(detail[1] if detail else line)
+        else:
+            current = None
+    return [join_project(name, list(dict.fromkeys(stack)), list(dict.fromkeys(points)))
+            if stack or points else original
+            for original, (name, stack, points) in zip(projects, parts)]
+
+
+def skill_evidence(facts):
+    """The text of everything the candidate stated: skills, work lines and titles, projects (name, stack and points),
+    certifications and achievements. A skill is the candidate's own only when this text names it."""
+    parts = [*(facts.get('skills') or []), *(facts.get('projects') or []), *(facts.get('certifications') or []),
+             *(facts.get('achievements') or [])]
+    for job in facts.get('experience') or []:
+        parts += [job.get('position') or '', *(job.get('bullets') or [])]
+    # One skill per line: "HTML&CSS" was typed as one skill and names both.
+    return '\n'.join(re.sub(r'\s*&\s*', ' & ', str(part)) for part in parts if part)
+
+
+def added_skills(question, skills):
+    """The confirmed ``skills`` of a skills question that its candidate's own facts never name: candidate-confirmed
+    additions, not skills verified from the source. [] for a question asked before the evidence was recorded."""
+    evidence = question.get('evidence')
+    return unsupported_skills(skills, evidence) if isinstance(evidence, str) else []
+
+
+def unsupported_skills(skills, evidence):
+    """The skills ``evidence`` (skill_evidence) never names, in any spelling the shared matcher knows."""
+    lines = {' '.join(line.split()).casefold() for line in evidence.splitlines()}
+    return [skill for skill in skills if not matched_terms([skill], evidence)
+            and ' '.join(skill.split()).casefold() not in lines]
+
+
+def apply_answers(draft, questions, answers, skills_confirmed=False):
+    """Finish a NeedsInput draft with the candidate's answers (their own attested facts). ``skills_confirmed``: the
+    explicit confirmation that the candidate has used every skill added beyond their own facts (added_skills)."""
     if not isinstance(answers, dict):
         raise AnswerError('Answer each question.')
     known = {question['id']: question for question in questions}
@@ -438,12 +551,30 @@ def apply_answers(draft, questions, answers):
         raise AnswerError('That question is not part of this resume.', unknown)
     for qid, question in known.items():
         name = FIELD_NAMES[question['field']]
+        if question['field'] == 'project_details':
+            from .ai_sections import join_project, split_project
+
+            add = _drafted_answer(answers.get(qid), 'project_details', qid)
+            if any(' | ' in line for line in add):
+                raise AnswerError('Separate project details with line breaks.', qid)
+            if add:
+                index = question['entry']
+                title, stack, points = split_project(draft['projects'][index])
+                draft['projects'][index] = join_project(title, stack, list(dict.fromkeys([*points, *add])))
+            continue
         if question['field'] in DRAFTED_FIELDS:
             target = draft if question['entry'] is None else draft[question['section']][question['entry']]
             target[question['field']] = _drafted_answer(answers.get(qid), question['field'], qid)
             if question['field'] == 'skills' and not target['skills']:
                 # A resume always has a Technical Skills section, so the candidate keeps at least one.
                 raise AnswerError('Keep or add at least one tool or technology you have used.', qid)
+            if question['field'] == 'skills' and skills_confirmed is not True:
+                # A skill the candidate's own facts never name (a ticked role suggestion, or typed) joins the resume
+                # only with the explicit confirmation that the candidate has actually used it.
+                added = added_skills(question, target['skills'])
+                if added:
+                    raise AnswerError('Confirm that the candidate has actually used every added skill ('
+                                      + ', '.join(added[:8]) + '), or remove the ones they have not used.', qid)
             continue
         value = answers.get(qid)
         value = ' '.join(value.split()) if isinstance(value, str) else ''
@@ -485,15 +616,15 @@ def _drafted_answer(value, field, qid):
     most, longest, total = DRAFTED_FIELDS[field]
     if len(value) > total:
         raise AnswerError(f'Keep the {FIELD_NAMES[field]} under {total} characters.', qid)
-    parts = value.splitlines() if field == 'bullets' else re.split(r'[\n,;]', value)
+    parts = re.split(r'[\n,;]', value) if field == 'skills' else value.splitlines()
     items = (clean_bullet(plain(part)) for part in parts)
     if field == 'skills':
         items = (SKILL_GROUP_LABEL.sub('', item) for item in items)
     items = list(dict.fromkeys(item for item in items if item))
     if len(items) > most:
-        raise AnswerError(f'Use at most {most} {"lines" if field == "bullets" else "skills"}.', qid)
+        raise AnswerError(f'Use at most {most} {"skills" if field == "skills" else "lines"}.', qid)
     if any(len(item) > longest for item in items):
-        raise AnswerError(f'Keep each {"line" if field == "bullets" else "skill"} under {longest} characters.', qid)
+        raise AnswerError(f'Keep each {"skill" if field == "skills" else "line"} under {longest} characters.', qid)
     return items
 
 
@@ -571,7 +702,11 @@ def tailor_role(facts, title, years, intelligence, ai, ranking_progress=None, su
     from .generate import relevant_skills, resume_title, skill_groups, write_summary
     from .workflow import ROLES
 
+    from .execution import stage
+
+    stage('ranking')
     profile = tailor_facts(facts, title, years, intelligence, ai, ranking_progress)
+    stage('summary')
     profile['headline'] = title
     summary, how = write_summary(profile, title, years, intelligence['terms'], ai, summary_progress,
                                  emphasis=intelligence.get('jd_strengths'))
@@ -594,7 +729,9 @@ def _verified_role_resume(profile, target, evidence, version):
 
     title, years = role_name(target), target.get('experience_years')
     summary = profile.get('summary', '')
-    if version == 7:  # written by Ollama; checked by the same rules, never matched to a template
+    if version == 9:  # sections written by Ollama; the Career Objective is the approved role-wide template
+        problems = broad_objective_problems(summary, evidence, title, 'first')
+    elif version in (7, 8):  # written by Ollama; checked by the same rules, never matched to a template
         problems = objective_problems(summary, evidence, title, 'first')
         fallback = broad_objective_problems(summary, evidence, title, 'first')
         if problems and not fallback:
@@ -640,17 +777,25 @@ def verified_automation(profile, target, approval):
         evidence = validate_profile(proof['facts'])
     except (KeyError, ValueError):
         return False
-    if proof.get('v') == 7:
+    version = proof.get('v')
+    if version in (7, 8, 9):
         # Ollama-written sections: every rewritten line must add nothing to, and lose nothing of, its sources.
         from .ai_sections import rewrite_problems
         try:
             sources = validate_profile(proof['sources'])
         except (KeyError, ValueError):
             return False
-        if rewrite_problems(sources, evidence):
+        if version in (8, 9):
+            supplied, confirmed = proof.get('supplied_projects'), proof.get('confirmed_projects')
+            if (not isinstance(supplied, list) or not isinstance(confirmed, list)
+                    or any(not isinstance(p, str) for p in supplied + confirmed)
+                    or (supplied and confirmed)
+                    or Counter(sources.get('projects') or []) != Counter(supplied or confirmed)):
+                return False
+        if rewrite_problems(sources, evidence, preserve_project_details=version in (8, 9)):
             return False
-    if proof.get('v') in (3, 4, 5, 6, 7):
-        return _verified_role_resume(profile, target, evidence, proof['v'])
+    if version in (3, 4, 5, 6, 7, 8, 9):
+        return _verified_role_resume(profile, target, evidence, version)
     # A separate watcher process checks that the submitted profile is exactly the
     # evidence, allowing only ranking and deterministic career-objective framing.
     expected = framing(profile, role_name(target), target['keywords'])
@@ -669,12 +814,15 @@ def verified_automation(profile, target, approval):
     return {**evidence, **expected} == profile
 
 
-def verified_request(profile, title, years, intelligence):
+def verified_request(profile, title, years, intelligence, confirmed_skills=()):
     """Record every watcher-checked phrase from the approved one-submit evidence contract.
 
     The summary of a V3 resume is generated from verified facts and re-checked by the watcher
     (provenance generated_from_verified_facts). A project with details carries them as one
-    candidate-confirmed 'Project detail' claim."""
+    candidate-confirmed 'Project detail' claim. ``confirmed_skills``: skills the candidate's own facts never named,
+    added with the explicit confirmation of use; their claims are candidate_confirmed, every other skill's
+    verified_from_source."""
+    confirmed = {skill.casefold() for skill in confirmed_skills}
     claims = []
     def add(section, text, index=None, provenance='verified_from_source'):
         if text:
@@ -686,7 +834,8 @@ def verified_request(profile, title, years, intelligence):
                        ('achievements', 'Achievement'), ('certifications', 'Earned certification')):
         value = profile.get(key, [])
         for item in [value] if isinstance(value, str) else value:
-            add(label, item, provenance='generated_from_verified_facts' if key == 'summary' else 'verified_from_source')
+            add(label, item, provenance='generated_from_verified_facts' if key == 'summary' else
+                'candidate_confirmed' if key == 'skills' and item.casefold() in confirmed else 'verified_from_source')
     for index, job in enumerate(profile['experience']):
         for line in job['bullets']:
             add('Responsibility', line, index)

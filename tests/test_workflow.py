@@ -53,12 +53,12 @@ class WorkflowTests(unittest.TestCase):
         profile['experience'] = []
         profile['projects'] = ['Campus Event Portal']
         suggestions = analyze(profile, target)['suggestions']
-        self.assertIn('Describe what you built in at least one project.', suggestions)
+        self.assertIn('Describe your verified project or internship contributions.', suggestions)
         self.assertNotIn('Describe responsibilities for every role.', suggestions)
         bare = analyze(profile, target)['breakdown'][3]['points']  # V3: Professional experience
         profile['projects'] = ['Campus Event Portal - React app listing college events']
         described = analyze(profile, target)
-        self.assertNotIn('Describe what you built in at least one project.', described['suggestions'])
+        self.assertNotIn('Describe your verified project or internship contributions.', described['suggestions'])
         self.assertEqual(described['breakdown'][3]['points'], bare + 5)
         target['experience_years'] = 2
         self.assertIn('Describe at least three responsibilities for every role.', analyze(profile, target)['suggestions'])
@@ -67,8 +67,10 @@ class WorkflowTests(unittest.TestCase):
         job = targeted()
         profile, target = normalize_request(job)
         report = analyze(profile, target)
-        self.assertEqual(sum(item['max'] for item in report['breakdown']), 100)
-        self.assertEqual(sum(item['points'] for item in report['breakdown']), report['ats_readiness'])
+        applicable = sum(item['max'] for item in report['breakdown'])
+        self.assertEqual(applicable, 90)
+        self.assertEqual(round(100 * sum(item['points'] for item in report['breakdown']) / applicable),
+                         report['ats_readiness'])
         self.assertNotEqual(report['ats_readiness'], report['score'])
         self.assertIn('C++', report['missing'])
         self.assertTrue(report['suggestions'])

@@ -57,7 +57,11 @@ In a separate console from that checkout, create an inbox if the dashboard has n
 .\.venv\Scripts\python.exe -m resume_bot watch --inbox inbox --output output --overleaf --browser-profile 'C:\path\to\authorized-profile'
 ```
 
-Open http://127.0.0.1:18769 for the four-step builder. Resume Preview, LaTeX Code and ATS Analysis are available for completed revisions. Open /operations for document import, watcher health, job details, alerts and logs. ATS readiness is a ResumeOps rubric. The keyword percentage is reported separately. See [the Level 1 parity report](LEVEL1_PARITY.md).
+Open http://127.0.0.1:18769 for the dashboard: Create Resume, My Resumes and, for operators, History and the Candidates tab. Since December 2026 it is the only signed-in interface: the classic builder (`/workflow`), the AI builder (`/ai-builder`), Operations (`/operations`) and the old second address `/automated` redirect to it, and `/workflow#history` opens History. ATS readiness is a ResumeOps rubric. The keyword percentage is reported separately.
+
+On the Candidates tab every application, whatever its status, has **Preview Input** and **Download Input**: the details exactly as the candidate submitted them (personal and recruiter details with the passport photo, target role, skills, work experience, education, projects, certifications and achievements), read only from the intake's stored form and never from the facts, AI drafts or resume. Download Input saves `Candidate_Name_Designation_Input.pdf`, printed by the Chromium that Playwright installs. Only `operator_accounts` can open either (`/api/intake/input`).
+
+My Resumes (every 1.3 seconds) and Candidates (every 5 seconds) refresh without disturbing the reader (`dashboard/live-update.js`): a card or row whose progress, stage or GPU reading changed is updated in place, so open sections, ticked boxes, typed text and focus stay; one whose status changed is rebuilt and keeps them too; and the card being read stays at the same height on screen, also on Safari, which has no scroll anchoring of its own. A tablet's address bar showing and hiding never repaginates My Resumes. `tests/test_live_refresh.py` covers phones, tablets and computers.
 
 Set optional environment values from `.env.example` in the service account environment. If `RESUMEOPS_MONGODB_URI` is set, ResumeOps upserts role keyword records and ATS score metadata after PDF verification. It stores the score and source hash in MongoDB without candidate contact fields or document contents. Connection failures remain visible as a blocked job and are retried. With no MongoDB URI, canonical records remain on local disk. Never configure the original external provider key.
 
@@ -92,8 +96,9 @@ $env:RESUME_BUILDER_REQUIRE_BROWSER='1'
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe dashboard\check_dashboard.py .
 .\.venv\Scripts\python.exe dashboard\check_cloudflare_access.py
-.\.venv\Scripts\python.exe dashboard\check_builder.py
 ```
+
+CI runs everything in four parts (`python ci/run_checks.py unit-a|unit-b|browser|live`); AGENTS.md shows the local run.
 
 CI tests the application and builds a source-only staging ZIP. Production promotion is manual and requires explicit approval following security and real end-to-end checks. Validate every release on a separate loopback port first.
 
@@ -101,8 +106,8 @@ For a production cutover, preserve the existing private inbox, output, Chrome pr
 
 ### Single-submit release
 
-`/automated` accepts a supported resume file or basic candidate details, a target title, and publication consent. The dashboard persists the submission and prepares a source-backed profile. The watcher renders and verifies it using its existing Overleaf session. The model ranks verified facts within their original sections. The target headline expresses an objective, and historical job titles stay as supplied.
+The dashboard at `/` accepts a supported resume file or basic candidate details, a target title, and publication consent. The dashboard persists the submission and prepares a source-backed profile. The watcher renders and verifies it using its existing Overleaf session. The model ranks verified facts within their original sections. The target headline expresses an objective, and historical job titles stay as supplied.
 
-For production, set `automation_first` to `true` in the supervisor configuration only after the watcher and dashboard use the same source revision. Populate `operator_accounts` with authorized Cloudflare email identities for the shared legacy History and Operations actions. Automated History and downloads belong only to the submitting account. Private automation work uses `inbox-private`, `output-private` and `.resumeops-automation.sqlite3` alongside the existing data paths. Earlier releases do not scan those directories. Keep them and their approval records during rollback so the matching release can resume work.
+The dashboard is the only homepage a release has. An older release (kept for a rollback) chose its homepage from `RESUMEOPS_AUTOMATION_FIRST`, so the supervisor still sets it unless `dashboard-config.json` says `"automation_first": false`, which its checks refuse; they also refuse the obsolete `"ai_first"`. `deploy/dashboard-config.template.json` lists every setting production needs. Copy it to `C:\Users\codet\ResumeOpsDashboard\dashboard-config.json` and fill in the Cloudflare Access team name, the application's AUD tag and the administrator's email: these stay out of the repository, and the placeholders fail the checks. `operator_accounts` lists the Cloudflare Access emails that see Candidates and the shared History, and must not be empty. The supervisor reads the file only when it starts, so an administrator restarts it with `Install-ResumeOpsBoot.ps1 -Start` after an edit. `dashboard_supervisor.py config` reports a missing setting, or a file that changed after the supervisor started. The release pipeline runs it before every deploy, and the smoke checks run `dashboard_supervisor.py check`, which also requires the dashboard at `/` and every classic address redirecting to it. Automated History and downloads belong only to the submitting account. Private automation work uses `inbox-private`, `output-private` and `.resumeops-automation.sqlite3` alongside the existing data paths. Earlier releases do not scan those directories. Keep them and their approval records during rollback so the matching release can resume work.
 
 Run `python dashboard/check_automation.py` from the source root. It exercises the real local PDF compiler and a fixture Overleaf adapter, along with mobile one-submit, account isolation, retry and deduplication. Run a separate authenticated HTTPS acceptance test with the authorized Overleaf account after cutover.

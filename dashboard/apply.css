@@ -31,8 +31,8 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(31,85,181,.2
 .ap-rows { display: grid; gap: 12px; }
 .ap-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0; min-width: 0; }
 .ap-row legend { font-weight: 700; padding: 0 6px; }
-.ap-remove, .ap-add, .ap-row-actions button, .ap-forget { font: inherit; font-weight: 600; border-radius: 10px; min-height: 44px; padding: 0 14px; cursor: pointer; }
-.ap-remove, .ap-forget { margin-top: 10px; background: #fff; color: var(--red); border: 1px solid #f1b9bd; }
+.ap-remove, .ap-add, .ap-row-actions button { font: inherit; font-weight: 600; border-radius: 10px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+.ap-remove { margin-top: 10px; background: #fff; color: var(--red); border: 1px solid #f1b9bd; }
 .ap-add { margin-top: 12px; background: var(--tint); color: var(--blue); border: 1px solid #c9d8f3; }
 .ap-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; margin: 0 0 12px; }
 .ap-check input { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 1px; }
@@ -50,9 +50,9 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(31,85,181,.2
 .ap-done input { margin: 8px 0 12px; }
 .ap-row-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
 .ap-row-actions button { background: #fff; color: var(--blue); border: 1px solid var(--field); }
-#ap-mine-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
-#ap-mine-list a { color: var(--blue); font-weight: 600; overflow-wrap: anywhere; }
-#ap-mine-list .ap-forget { margin: 0 0 0 10px; min-height: 36px; font-size: .85rem; }
+.ap-draft-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ap-draft-actions .ap-add, .ap-draft-actions .ap-status { margin: 0; }
+.ap-draft-actions .ap-status { flex-basis: 100%; }
 @media (max-width: 560px) {
   .ap-grid { grid-template-columns: minmax(0, 1fr); }
   .ap-main { padding: 12px; }

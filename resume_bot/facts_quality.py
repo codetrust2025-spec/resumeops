@@ -26,6 +26,21 @@ SMALL_WORDS = {'a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or'
 # Short designations that are acronyms when typed in lowercase ("sde ii", "qa engineer").
 ACRONYMS = {'sde', 'sdet', 'qa', 'ui', 'ux', 'ml', 'ai', 'bi', 'etl', 'it', 'hr', 'gcp', 'aws', 'api', 'iot', 'erp',
             'crm', 'sap', 'mis', 'dba', 'ii', 'iii', 'iv', 'ece', 'eee', 'cse', 'ece', 'mca', 'bca', 'mba'}
+# Universities, institutes, boards and subject groups always written in capitals, whatever the casing they were typed
+# or recased in ("Jntu Anantapur" -> "JNTU Anantapur", "Intermediate - Mpc" -> "Intermediate - MPC"). Only words that
+# are never ordinary English words, so recasing them can never change a name's meaning.
+INSTITUTION_ACRONYMS = {
+    'jntu', 'jntua', 'jntuh', 'jntuk', 'jntugv', 'jnafau', 'iit', 'iits', 'iiit', 'iiits', 'iiitm', 'iiith', 'nit',
+    'nitk', 'nitw', 'iisc', 'iiser', 'iim', 'bits', 'vit', 'vitap', 'srm', 'klu', 'kluniversity', 'gitam',
+    'rgukt', 'svu', 'svec', 'cbit', 'vnr', 'vjit', 'vnrvjiet', 'mvsr', 'cvr', 'griet', 'gnits', 'bvrit', 'cmr', 'cmrit',
+    'cmrec', 'mlrit', 'rvr', 'sret', 'aitam', 'gmrit', 'anits', 'gvp', 'mvgr', 'vrsec', 'pvpsit', 'lbrce',
+    'rvce', 'bmsce', 'pes', 'pesu', 'msrit', 'sjce', 'nmit', 'psg', 'ssn', 'cit', 'ceg', 'mit', 'ignou', 'amu', 'bhu',
+    'jnu', 'jmi', 'dtu', 'nsut', 'nsit', 'iiest', 'kiit', 'soa', 'lpu', 'upes', 'jecrc', 'skit', 'mnit', 'manit',
+    'vnit', 'svnit', 'mnnit', 'nirma', 'daiict', 'sggs', 'coep', 'vjti', 'spit', 'dypit', 'ugc', 'aicte', 'naac',
+    'nba', 'ssc', 'hsc', 'cbse', 'icse', 'isc', 'puc', 'mpc', 'bipc', 'cec', 'mec', 'hec', 'pcm', 'pcb', 'pcmb',
+    'cse', 'ece', 'eee', 'eie', 'mca', 'bca', 'mba', 'pgdm'}
+# Words without a vowel that are not acronyms ("St. Ann's College", "Example Pvt Ltd").
+NOT_ACRONYMS = {'st', 'dr', 'mr', 'mrs', 'ms', 'pvt', 'ltd', 'jr', 'sr', 'nd', 'rd', 'th', 'mt', 'ft', 'bldg'}
 WEAK_OPENER = re.compile(r'^\s*(?:worked (?:on|in|with|as)|responsible for|involved in|handled|helped|assisted|'
                          r'participated in|was part of|part of|did|doing|i have|i am|i was)\b', re.IGNORECASE)
 ROLE_CLAIM = re.compile(r'\bas an? (?:[A-Za-z/.+-]+ ){0,3}(?:engineer|developer|analyst|consultant|architect|'
@@ -106,13 +121,40 @@ def smart_title(text):
         bare = word.strip('()[],.;:').casefold()
         if any(ch.isupper() for ch in word[1:]) or any(ch.isdigit() for ch in word) or '.' in word.strip('.'):
             out.append(word)  # deliberate casing, versions, abbreviations
-        elif bare in ACRONYMS:
-            out.append(word.upper())
+        elif bare in ACRONYMS or bare in INSTITUTION_ACRONYMS or (
+                2 <= len(bare) <= 5 and bare.isalpha() and not set(bare) & set('aeiouy') and bare not in NOT_ACRONYMS):
+            out.append(word.upper())  # "jntu", "cse", and a word no vowel can be said in ("srm", "cvr")
         elif index and bare in SMALL_WORDS:
             out.append(word.lower())
         else:
             out.append(word[:1].upper() + word[1:])
     return ' '.join(out)
+
+
+def acronym_case(text):
+    """``text`` with every institution, board or subject acronym in capitals, however it was typed or recased
+    ("Santhiram Engineering College, Jntu Anantapur" -> "..., JNTU Anantapur"). Nothing else changes."""
+    return re.sub(r'[A-Za-z]+', lambda m: m.group(0).upper() if m.group(0).casefold() in INSTITUTION_ACRONYMS
+                  else m.group(0), str(text or ''))
+
+
+def acronym_problems(text):
+    """The acronyms ``text`` prints in the wrong case ("Jntu"), for the validators; [] when none."""
+    return sorted({m.group(0) for m in re.finditer(r'[A-Za-z]+', str(text or ''))
+                   if m.group(0).casefold() in INSTITUTION_ACRONYMS and not m.group(0).isupper()})
+
+
+def deliberate_case(text, source):
+    """``text`` with each word the ``source`` writes with deliberate casing (JNTU, B.Tech, MySQL, iOS: a capital after
+    the first letter) given that casing back: a rewrite may tidy case, never unmake an acronym ("JNTU" -> "Jntu")."""
+    pattern = r'[A-Za-z][A-Za-z0-9+#]*(?:\.[A-Za-z0-9]+)*'
+    kept = {}
+    for word in re.findall(pattern, str(source or '')):
+        if any(ch.isupper() for ch in word[1:]):
+            kept.setdefault(word.casefold(), word)
+    if not kept:
+        return text
+    return re.sub(pattern, lambda m: kept.get(m.group(0).casefold(), m.group(0)), str(text or ''))
 
 
 def needs_title(text):
@@ -230,10 +272,14 @@ def normalize_facts(facts):
             entry['institution'] = smart_title(entry['institution'])
         if entry.get('degree') and needs_title(entry['degree']):
             entry['degree'] = smart_title(entry['degree'])
+        for key in ('institution', 'degree'):
+            if entry.get(key):
+                entry[key] = acronym_case(entry[key])
         details = [part.strip() for part in str(entry.get('details') or '').split(' | ') if part.strip()]
         if details and not re.search(r'\d|cgpa|gpa|percent', details[0], re.IGNORECASE) \
                 and len(details[0].split()) <= 6 and needs_title(details[0]):
             details[0] = smart_title(details[0])
+        details = [acronym_case(part) for part in details]
         entry['details'] = ' | '.join(details)
         education.append(entry)
     facts['education'] = education

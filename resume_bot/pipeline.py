@@ -16,6 +16,7 @@ from .polish import polish, safe_edit, verify_tailored
 from .claim_audit import claim_violations, matches_pdf_text, records_for
 from .compile import BuildError, compile_latex, page_lines, verify_pdf, verify_remote_pdf
 from .overleaf import OVERLEAF_STEP_COUNT, OverleafAuthError, OverleafError, import_zip, sign_in_time
+from .execution import Execution, observe, skip, stage, total, active_stage
 from .progress import LegacyTracker, Tracker
 from .storage import workspace_lock, write_json
 from .profile import ProfileError, validate_profile
@@ -58,6 +59,8 @@ def _sync_overleaf(folder, report, profile, browser_profile, max_pages, refresh,
     saved = report.get('overleaf', {})
     checksum = saved.get('pdf_sha256')
     if not refresh and checksum and destination.is_file() and _source_digest(destination) == checksum:
+        skip('overleaf', 'Reused a previously compiled Overleaf PDF.')
+        stage('remote_verify')
         t.units_done(OVERLEAF_STEP_COUNT, total, 'Verifying the saved Overleaf PDF against the local build')
         verify_remote_pdf(destination, folder / 'resume.pdf', profile, max_pages)
         t.units_done(total, total, 'Saved Overleaf PDF verified against the local build')
@@ -65,10 +68,22 @@ def _sync_overleaf(folder, report, profile, browser_profile, max_pages, refresh,
     with tempfile.TemporaryDirectory(dir=folder, prefix='.remote-pdf-') as temp:
         candidate = Path(temp) / 'overleaf.pdf'
 
+        compile_started = None
+
         def step(done, current):
+            nonlocal compile_started
+            active = active_stage()
+            if active and done == 4:
+                compile_started = time.monotonic()
+            if active and done == OVERLEAF_STEP_COUNT and compile_started is not None:
+                execution, row = active
+                total_compile = time.monotonic() - compile_started
+                row['overleaf_compile_seconds'] = total_compile
+                execution.publish()
             t.units_done(done, total, current)
             if done in (0, 4):  # browser launch and compile/download have no internal measure
                 t.unmeasured(current)
+        stage('overleaf')
         try:
             proof = import_zip(folder / 'overleaf-project.zip', report['project_name'], browser_profile,
                                pdf_path=candidate, saved_url=saved.get('url'), on_step=step)
@@ -78,10 +93,11 @@ def _sync_overleaf(folder, report, profile, browser_profile, max_pages, refresh,
             raise
         OVERLEAF.clear()
         OVERLEAF.update(ok=True, checked=time.time())
+        stage('remote_verify')
         t.units_done(OVERLEAF_STEP_COUNT, total, 'Verifying the Overleaf PDF against the local build')
         proof['pdf_checks'] = verify_remote_pdf(candidate, folder / 'resume.pdf', profile, max_pages)
         proof['pdf_sha256'] = _source_digest(candidate)
-        os.replace(candidate, destination)
+        _publish_artifact(candidate, destination)
     report['overleaf'] = proof
     write_json(folder / 'result.json', report)
     t.units_done(total, total, 'Overleaf PDF verified against the local build')
@@ -125,6 +141,7 @@ def process(source, output_root, *, ai=None, polish_enabled=True, overleaf=False
     source = Path(source)
     t = _tracker(progress)
     t.enter('validate', 'Reading candidate input')
+    stage('packet')
     output_root = Path(output_root).resolve()
     if overleaf and (not browser_profile or source.suffix.lower() != '.json'):
         raise ValueError('Overleaf requires a browser profile and verified candidate JSON')
@@ -165,7 +182,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
             if not verified_automation(original, target, approval):
                 raise BuildError('Automated resume differs from the attested or source-verified facts.')
         polish_enabled = False
-    career_objective = bool(approval and (approval.get('automation') or {}).get('v') in (4, 5, 6, 7))
+    career_objective = bool(approval and (approval.get('automation') or {}).get('v') in (4, 5, 6, 7, 8, 9))
     layout = {'complete_sections': complete_sections}
     if career_objective:
         layout['career_objective'] = True
@@ -181,12 +198,14 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
         t.candidate = original['full_name']
     else:
         t.units_done(2, 2, 'Candidate document received')
+        stage('files')
         t.enter('source', 'Reading text from the source resume')
         text = read_resume_text(source)
         t.units_done(1, 2, f'Read {len(text)} characters from the source resume')
         t.enter('ai', 'Waiting for Ollama to load the model and read the prompt')
         report_ai = _ai_progress(t, 'Extracting candidate facts with Ollama')
         # Extraction output length is not known in advance, so it is reported as unmeasured.
+        stage('facts')
         extracted = extract_profile(text, ai, on_progress=lambda metrics: report_ai(None, metrics))
         try:
             original = validate_profile(extracted)
@@ -215,6 +234,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
     else:
         keywords = None
     if cached_result:
+        stage('verify_cached')
         if not all((folder / item).is_file() for item in ARTIFACTS):
             raise ValueError('Previously published output is incomplete; restore it from backup')
         t.skip('ai', 'Identical verified revision exists; no AI work needed')
@@ -235,10 +255,14 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
                                              complete_sections=complete_sections):
             raise BuildError('Saved PDF text differs from the candidate-approved resume.')
         t.units_done(1, 1, 'Saved local PDF verified')
+        for key in ('ats', 'latex', 'pdf'):
+            skip(key, 'Reused the validated output from an identical build.')
         if overleaf:
             completed = _sync_overleaf(folder, completed, cached, browser_profile, max_pages,
                                        refresh_overleaf, t)
         else:
+            skip('overleaf', 'Overleaf publishing is disabled.')
+            skip('remote_verify', 'Overleaf publishing is disabled.')
             t.skip('overleaf', 'Overleaf publishing is disabled')
         return _finish(completed, folder, overleaf, t)
 
@@ -246,6 +270,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
     audit = {'source': str(original_source.resolve()), 'source_sha256': source_digest,
              'source_kind': source.suffix, 'ai_model': (approval or {}).get('ai_model') or model_name}
     if polish_enabled:
+        stage('draft')
         t.enter('ai', 'Waiting for Ollama to load the model and read the prompt')
         profile, audit['polish'] = polish(
             profile, ai, on_progress=_ai_progress(t, 'Tailoring resume with Ollama'),
@@ -262,15 +287,21 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
     else:
         t.skip('ai', 'Candidate-approved content rendered exactly as approved' if target and target.get('approved')
                else 'AI polishing is disabled; candidate text used as supplied')
+    stage('build_claims')
     t.enter('checks', 'Checking generated content against the candidate input')
     _verify_cached_profile(original, profile, years)
     t.units_done(1, 2, 'Every tailored line is grounded in the candidate input')
+    if target:
+        stage('ats')
+    else:
+        skip('ats', 'No target role was supplied.')
     ats = analyze(profile, target, keywords) if target else None
     t.units_done(2, 2, f"ATS keyword coverage {ats['score']}%" if ats else 'No target role; ATS check not applicable')
     folder.parent.mkdir(parents=True,exist_ok=True)
     # A briefly locked leftover must not fail a build whose outputs were already published.
     with tempfile.TemporaryDirectory(dir=folder.parent,prefix='resume-build-',ignore_cleanup_errors=True) as temp:
         working=Path(temp)
+        stage('latex')
         t.enter('latex', 'Rendering LaTeX from the verified profile')
         latex = render(profile, template, years, **layout)
         (working/'main.tex').write_text(latex,encoding='utf8')
@@ -280,9 +311,10 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
         with zipfile.ZipFile(working/'overleaf-project.zip','w',zipfile.ZIP_DEFLATED) as archive:
             archive.write(working/'main.tex','main.tex')
         t.units_done(3, 3, 'Overleaf project ZIP created')
+        stage('pdf')
         t.enter('pdf', 'Compiling LaTeX with pdfLaTeX')
         t.unmeasured('Compiling LaTeX with pdfLaTeX')
-        built=compile_latex(working)
+        built = _timed_compile(working)
         t.units_done(1, 2, 'Local PDF compiled; checking pages and text')
         audit['pdf_checks']=verify_pdf(built,profile,max_pages=max_pages)
         # Only a few lines on page 2: the same resume with tighter vertical spacing, kept only when it fits one page
@@ -296,7 +328,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
                 trial.mkdir()
                 (trial / 'main.tex').write_text(fitted, encoding='utf8')
                 try:
-                    candidate_pdf = compile_latex(trial)
+                    candidate_pdf = _timed_compile(trial)
                     checks = verify_pdf(candidate_pdf, profile, max_pages=1)
                 except BuildError:
                     continue
@@ -324,6 +356,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
             # The resume generation standards for the selected role (resume_bot.standards): what this resume meets
             # and what needs the candidate's attention. Reported with the ATS readiness; never changes the resume.
             from .standards import standards_report
+            stage('ats_standards')
             ats['standards'] = standards_report(profile, target, years, ats, audit['pdf_checks'])
             report['ats'] = ats
         if audit.get('layout_fit'):
@@ -337,18 +370,52 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
                                    if key in audit['polish']}
         if audit.get('ollama_runtime'):
             report['ollama_runtime'] = audit['ollama_runtime']
+        stage('publish')
         (working/'audit.json').write_text(json.dumps(audit,indent=2),encoding='utf8')
         (working/'result.json').write_text(json.dumps(report,indent=2),encoding='utf8')
         # Move only published outputs; TeX temporary build files are deliberately omitted.
         folder.mkdir(parents=True,exist_ok=True)
         for item in ('main.tex','profile.json','resume.pdf','overleaf-project.zip','audit.json','result.json'):
-            _replace(working/item,folder/item)
+            _publish_artifact(working / item, folder / item)
     _verify_upload_source(folder, profile, template, years, **layout)
     if overleaf:
         report = _sync_overleaf(folder, report, profile, browser_profile, max_pages, refresh_overleaf, t)
     else:
+        skip('overleaf', 'Overleaf publishing is disabled.')
+        skip('remote_verify', 'Overleaf publishing is disabled.')
         t.skip('overleaf', 'Overleaf publishing is disabled')
     return _finish(report, folder, overleaf, t)
+
+
+def _timed_compile(folder):
+    active = active_stage()
+    if active is None:
+        return compile_latex(folder)
+    execution, row = active
+    started = time.monotonic()
+    try:
+        return compile_latex(folder)
+    finally:
+        total(row, 'compile_seconds', time.monotonic() - started)
+        row['compile_runs'] = row.get('compile_runs', 0) + 1
+        execution.publish()
+
+
+def _publish_artifact(source, target):
+    """Stage the verified bytes beside their final path to inherit the revision folder's access.
+
+    Windows preserves the source ACL on a same-volume rename. A file moved out of a private
+    TemporaryDirectory can otherwise stay readable by the watcher alone, blocking dashboard
+    downloads and encrypted backups when those services run under a separate Windows account.
+    """
+    descriptor, name = tempfile.mkstemp(dir=target.parent, prefix='.publish-')
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, 'wb') as output, source.open('rb') as verified:
+            shutil.copyfileobj(verified, output)
+        _replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _replace(source, target, attempts=8, delay=0.25):
@@ -363,6 +430,7 @@ def _replace(source, target, attempts=8, delay=0.25):
 
 
 def _finish(report, folder, overleaf, t):
+    stage('verify')
     t.enter('verify', 'Checking every published output file')
     required = ARTIFACTS + (('overleaf.pdf',) if overleaf else ())
     missing = [item for item in required if not (folder / item).is_file()]
@@ -379,6 +447,7 @@ def _finish(report, folder, overleaf, t):
         write_json(folder / 'result.json', report)
     t.units_done(2, 2, 'Evidence saved' + (' (MongoDB unavailable; queued for retry)' if database['queued'] else
                                           ' to MongoDB' if database['saved'] else ''))
+    stage('delivery')
     t.complete('Verified PDF ready to download')
     return report
 
@@ -431,8 +500,11 @@ def scan(inbox, output_root, *, ai=None, polish_enabled=True, overleaf=False,
     output_root = Path(output_root).resolve()
     private_inbox = inbox.with_name(inbox.name + '-private')
     private_output = output_root.with_name(output_root.name + '-private')
+    watched = [inbox, inbox / RETRY_DIR, *([private_inbox, private_inbox / RETRY_DIR] if automate else [])]
     with workspace_lock(inbox, '.resume-bot-watch.sqlite3'):
         while True:
+            # Taken before the scan: a job that arrives while the inboxes are scanned wakes the next scan at once.
+            arrived = _arrivals(watched)
             known = _scan_once(inbox, output_root, ai=ai, polish_enabled=polish_enabled,
                                overleaf=overleaf, browser_profile=browser_profile,
                                max_pages=max_pages, ai_for_job=ai_for_job)
@@ -448,9 +520,29 @@ def scan(inbox, output_root, *, ai=None, polish_enabled=True, overleaf=False,
                 return known
             if once:
                 return known
+            # Between scans, a new or replaced job file (a dashboard hand-off, a retry request) starts the next scan
+            # within a second instead of at the end of the interval: a hand-off waited 21.7 s of the 30 s interval
+            # in production (9 Dec 2026). Failed jobs still wait for their backoff (_scan_once).
             deadline = time.time() + max(10, interval)
             while time.time() < deadline and not restart_requested(inbox):
                 time.sleep(1)
+                if _arrivals(watched) != arrived:
+                    break
+
+
+def _arrivals(folders):
+    """The job files waiting in ``folders`` (name, size, modification time): one directory listing each."""
+    seen = []
+    for folder in folders:
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if not entry.name.startswith('.') and entry.is_file():
+                        status = entry.stat()
+                        seen.append((str(folder), entry.name, status.st_size, status.st_mtime_ns))
+        except OSError:
+            continue  # a folder that does not exist (yet) holds no jobs
+    return sorted(seen)
 
 
 def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_profile, max_pages, ai_for_job=None):
@@ -513,8 +605,8 @@ def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_prof
                     activity.update(snapshot)
                     if snapshot.get('ollama_runtime'):
                         LAST_RUNTIME.update(snapshot['ollama_runtime'], checked=time.time())
-                    if snapshot.get('stage_key') == 'done':
-                        return  # 100% is written only with the final status 'ok' record below
+                if activity.get('stage_key') == 'done':
+                    return  # 100% is written only with the final status 'ok' record below
                 record = {'sha256': digest, 'status': 'processing', 'last_attempt': started_at,
                           'failures': failures, 'attempt': attempt, **activity,
                           'heartbeat': time.time()}
@@ -534,23 +626,32 @@ def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_prof
                 except OSError:
                     pass  # a missed heartbeat is visible as staleness; never abort the job
         beater = threading.Thread(target=beat, name='resume-heartbeat', daemon=True)
+        execution = Execution(previous.get('execution', []), lambda events: save({'execution': events}))
+        if execution.current:
+            execution.finish('interrupted', 'The watcher stopped before this stage finished.', publish=False)
         tracker = Tracker(save)
         beater.start()
         job_ai = ai
         try:
             if polish_enabled or candidate.suffix.lower() != '.json':
                 if ai_for_job is not None:
+                    # A retry keeps the model the job was first assigned; never another one.
                     job_ai = ai_for_job(previous.get('ai_model') if same else None)
                 if getattr(job_ai, 'model', None):
                     with lock:
                         activity['ai_model'] = job_ai.model
-            result = process(candidate, output_root, ai=job_ai, polish_enabled=polish_enabled,
-                             overleaf=overleaf, browser_profile=browser_profile, max_pages=max_pages,
-                             progress=tracker)
-            if fingerprint != result['source_sha256']:
-                continue
+            with observe(execution):
+                result = process(candidate, output_root, ai=job_ai, polish_enabled=polish_enabled,
+                                 overleaf=overleaf, browser_profile=browser_profile, max_pages=max_pages,
+                                 progress=tracker)
+                if fingerprint != result['source_sha256']:
+                    raise ValueError('The source changed during the build.')
+                # Delivery is publication of the verified files for download. It does not imply
+                # the candidate opened or received them.
+                execution.finish(publish=False)
             record = {'sha256': digest, 'status': 'ok', 'output': result['output'],
-                      'attempt': attempt, 'code_version': CODE_VERSION, **activity}
+                      'attempt': attempt, 'code_version': CODE_VERSION, **activity,
+                      'execution': execution.events}
             if result.get('model') == 'disabled':
                 record.pop('ai_model', None)
             elif result.get('model'):
@@ -578,6 +679,8 @@ def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_prof
             now = time.time()
             awaiting_sign_in = isinstance(exc, OverleafAuthError)
             retryable = not isinstance(exc, DETERMINISTIC + (OverleafAuthError,))
+            execution.finish('retrying' if awaiting_sign_in or retryable and failures + 1 < MAX_AUTO_ATTEMPTS
+                             else 'failed', error, publish=False)
             detail = f'{type(exc).__name__}: {exc}'[:300]
             stopped = not retryable or failures + 1 >= MAX_AUTO_ATTEMPTS
             runtime = job_ai.runtime() if isinstance(exc, OllamaError) and hasattr(job_ai, 'runtime') else None
@@ -586,6 +689,7 @@ def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_prof
             record = {'sha256': digest, 'status': 'failed', 'blocked': blocked, 'error': error,
                       'error_detail': detail, 'ollama_runtime': runtime,
                       'failures': failures + 1, 'attempt': attempt, **activity,
+                      'execution': execution.events,
                       'failed_stage': activity.get('stage_key', ''), 'retryable': retryable,
                       'awaiting_sign_in': awaiting_sign_in,
                       'code_version': CODE_VERSION,

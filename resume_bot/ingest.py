@@ -149,7 +149,7 @@ def _review_schema():
 REPAIRABLE = ('full_name', 'email')  # recovered deterministically from the source when the model misses them
 SECTIONS = re.compile(r'^(professional\s+)?(summary|profile|objective|about me|(technical\s+|core\s+|key\s+)?skills|'
                       r'(work\s+|professional\s+)?experience|employment( history)?|education|academic.*|'
-                      r'projects?|personal projects|certifications?|achievements|awards|languages|interests|'
+                      r'(?:(?:personal|completed) )?projects?|certifications?|achievements|awards|languages|interests|'
                       r'contact|references)\s*:?$', re.I)
 EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
 PHONE = re.compile(r'(?<![\w/])\+?\d[\d ().-]{7,}\d(?![\w/])')
@@ -526,7 +526,8 @@ def repair(out, source, name_hint=''):
         if len(out['projects']) >= 30:
             break
         title = _norm(item)
-        if (not 2 <= len(item.split()) <= 16 or len(item) > 130
+        if (not 1 <= len(item.split()) <= 16 or len(item) > 130
+                or (' - ' not in item and item.endswith(('.', '?', '!')))
                 or re.match(r'^(?:tech(?:nologies)?|stack|tools|role|description|features|impact|responsibilities)\s*:', item, re.I)
                 or re.match(r'^(?:built|developed|implemented|created|designed|used|integrated|deployed|achieved|reduced|improved|maintained|worked)\b', item, re.I)):
             continue
@@ -601,8 +602,29 @@ def _placeholder(item, fields):
     return all(empty(item.get(key)) for key in fields) and all(empty(b) for b in item.get('bullets') or [])
 
 
+# The extraction quotes every fact as {"value", "evidence"}, so a long document's answer is longer than the document.
+# Production on 9 Dec 2026: a six-year resume (2408 prompt tokens) needed 5950 output tokens; under the default
+# 4096-token cap its first answer was cut after 100 s, discarded, and generated again with 8192 tokens in a 16384
+# window. A long document asks for that second request at once: the same request, so the same answer, without the
+# discarded one; and a runaway answer stops after 8192 tokens instead of 4096 plus 8192. A short document keeps the
+# default request (the fictional resumes: 750-770 prompt tokens, 894-1045 output tokens), so its answer and window,
+# and every later request's, stay as they were: Ollama reloads the model whenever the window changes.
+EXTRACTION_TOKENS = 8192
+LONG_EXTRACTION_CHARS = 4000  # source characters; about 1000 tokens, which can quote into more than 4096 tokens
+
+
+def _extraction_budget(ai, source):
+    """The client for this document's extraction (tests pass their own stand-in, used as it is)."""
+    from .ollama import MAX_NUM_CTX, Ollama
+    if not isinstance(ai, Ollama) or ai.max_tokens >= EXTRACTION_TOKENS or len(source) <= LONG_EXTRACTION_CHARS:
+        return ai
+    # The window the old retry used, which also leaves no second, larger attempt for a runaway answer.
+    return Ollama(ai.model, ai.url, ai.timeout, EXTRACTION_TOKENS, ai.deadline, MAX_NUM_CTX)
+
+
 def extract_profile(source, ai, *, for_review=False, on_progress=None):
     """The model must quote source spans for every fact. All claims get substring validation."""
+    ai = _extraction_budget(ai, source)
     prompt = '''Return ONLY a JSON object describing the candidate facts explicitly stated in the supplied evidence document.
 The document may be an education record, certificate, experience letter, project description, candidate notes or a resume.
 Extract only facts about the candidate. A certificate issuer is not an employer; a course is not work experience.

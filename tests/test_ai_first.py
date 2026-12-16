@@ -84,6 +84,10 @@ class AIIntakeContract(unittest.TestCase):
         self.assertFalse(result['market_terms_verified_as_candidate_skills'])
         self.assertFalse(result['ready_for_generation'])
 
+    def test_one_supplied_project_suppresses_ideas_even_if_the_model_returns_them(self):
+        result = suggest_sections({**candidate(), 'projects': [{'name': 'Stock Report'}]}, FakeAI())
+        self.assertEqual(result['suggestions']['project_ideas'], [])
+
     def test_curated_terms_have_no_external_provider_attribution(self):
         intelligence = role_intelligence('frontend-developer')
         self.assertEqual(intelligence['sources'], [

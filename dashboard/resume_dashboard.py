@@ -21,6 +21,8 @@ from threading import Lock
 from durable_imports import DurableImports, ImportCapacity, ImportConflict
 from automation_jobs import AutomationCapacity, AutomationJobs, REQUEST_LIMIT
 from intake import IntakeDesk
+from daybreak_bridge import BridgeError, DaybreakBridge
+from download_names import content_disposition, designation
 from urllib.parse import parse_qs, urlsplit
 from zipfile import BadZipFile, ZipFile
 
@@ -29,6 +31,31 @@ APPLY_ASSETS = {'apply.js': 'text/javascript', 'apply.css': 'text/css', 'apply-s
                 'candidate.js': 'text/javascript',
                 'candidate.css': 'text/css', 'automation.js': 'text/javascript', 'automation.css': 'text/css',
                 'builder.css': 'text/css', 'recovery.js': 'text/javascript', 'favicon.svg': 'image/svg+xml'}
+# The signed-in site: one dashboard at / (Create Resume, My Resumes, and History for operators), the operator's
+# Candidates and role catalog pages, and their files.
+PAGES = {'/': ('automation.html', 'text/html'),
+         '/automation.js': ('automation.js', 'text/javascript'),
+         '/automation.css': ('automation.css', 'text/css'),
+         '/candidates': ('candidates.html', 'text/html'),
+         '/candidates.js': ('candidates.js', 'text/javascript'),
+         '/candidates.css': ('candidates.css', 'text/css'),
+         '/roles': ('roles.html', 'text/html'),
+         '/roles.js': ('roles.js', 'text/javascript'),
+         '/builder.css': ('builder.css', 'text/css'),
+         '/auth.js': ('auth.js', 'text/javascript'),
+         '/auth-renewed.js': ('auth-renewed.js', 'text/javascript'),
+         '/recovery.js': ('recovery.js', 'text/javascript'),
+         '/live-update.js': ('live-update.js', 'text/javascript'),
+         '/model-selector.js': ('model-selector.js', 'text/javascript'),
+         '/favicon.svg': ('favicon.svg', 'image/svg+xml')}
+# Addresses of the pages folded into the dashboard in December 2026 (the classic nine-step builder, the AI builder,
+# Operations, and the dashboard's own second address): each redirects to /.
+LEGACY_PAGES = ('/automated', '/workflow', '/ai-builder', '/operations')
+# Every signed-in POST: the account's own resumes, and the operator's Candidates and role catalog.
+POST_ROUTES = ('/api/automation', '/api/automation/answer', '/api/automation/projects', '/api/automation/regenerate',
+               '/api/automation/delete', '/api/automation/edit-preview', '/api/automation/edit-apply',
+               '/api/automation/compare', '/api/intake/key', '/api/intake/queue', '/api/intake/human-check',
+               '/api/intake/start', '/api/intake/delete', '/api/roles', '/api/ollama-model')
 PREFILL_BODY = 6 * 1024 * 1024 * 4 // 3 + 4096
 TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com'
 ARTIFACTS = ('resume.pdf', 'overleaf.pdf', 'main.tex', 'overleaf-project.zip',
@@ -36,8 +63,6 @@ ARTIFACTS = ('resume.pdf', 'overleaf.pdf', 'main.tex', 'overleaf-project.zip',
 LOGS = ('watcher.log', 'alerts.log', 'current-alert.txt', 'windows-suite-final.log',
         'operations-check-final.log', 'unattended-revision.json')
 MAX_INPUT = 1024 * 1024
-MAX_DOCUMENT = 12 * MAX_INPUT
-DOCUMENTS = {'.docx', '.pdf', '.txt', '.md'}
 OFFICE = {'.doc', '.odt', '.rtf'}
 IMAGES = {'.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp', '.webp'}
 
@@ -85,6 +110,7 @@ class Workspace:
         self.private_output = self.root / 'output-private'
         self.approvals = self.root / 'approvals'
         self._result_cache = {}
+        self._identity_cache = {}
         self._revision_lock = Lock()
         # The operator-managed role catalog lives with the data, not the code (watcher: cwd is the data root).
         os.environ.setdefault('RESUMEOPS_ROLE_CATALOG', str(self.root / 'role-catalog.json'))
@@ -143,6 +169,13 @@ class Workspace:
                         job['candidate'] = name[:120]
         with self._revision_lock:
             revisions = self._revisions()
+        execution = {
+            self.revision_key(record.get('output')): record['execution']
+            for record in (state or {}).values() if record.get('status') == 'ok' and record.get('execution')
+        }
+        for revision in revisions:
+            if revision['key'] in execution:
+                revision['execution'] = execution[revision['key']]
         alert = self.logs / 'current-alert.txt'
         last_scan = (health or {}).get('last_scan')
         return {'jobs': jobs, 'revisions': revisions,
@@ -420,24 +453,69 @@ class Workspace:
                 'overleaf': report.get('overleaf'),
                 'experience': report.get('experience')}
 
-    def keywords(self, role):
-        from resume_bot.workflow import ROLES
-        if not isinstance(role, str) or role not in ROLES:
-            raise ValueError('Select a supported role')
-        extras = (read_json(self.root / 'role-keywords.json') or {}).get(role, [])
-        return {'role': role, 'catalog': ROLES[role]['keywords'], 'additional': extras}
+    def _identity(self, folder):
+        """(candidate, designation) of a published revision folder, or None; cached until its result.json changes."""
+        result_path = folder / 'result.json'
+        try:
+            info = result_path.stat()
+        except OSError:
+            return None
+        stamp = (info.st_mtime_ns, info.st_size)
+        cached = self._identity_cache.get(str(result_path))
+        if cached and cached[0] == stamp:
+            return cached[1]
+        result = read_json(result_path)
+        if not isinstance(result, dict):
+            return None
+        profile = read_json(folder / 'profile.json')
+        profile = profile if isinstance(profile, dict) else {}
+        identity = (' '.join(str(result.get('candidate') or profile.get('full_name') or '').split()),
+                    ' '.join(designation(result, profile).split()))
+        self._identity_cache[str(result_path)] = (stamp, identity)
+        return identity
 
-    def save_keywords(self, role, extras):
-        from resume_bot.storage import workspace_lock, write_json
-        from resume_bot.workflow import validate_keywords
-        self.keywords(role)
-        extras = validate_keywords(extras)
-        path = self.root / 'role-keywords.json'
-        with workspace_lock(self.root, '.resumeops-keywords.sqlite3'):
-            data = read_json(path) or {}
-            data[role] = extras
-            write_json(path, data)
-        return self.keywords(role)
+    def download_disposition(self, key, name, disposition='attachment'):
+        """Content-Disposition naming a revision's PDF Candidate_Name_Designation_vN.pdf (download_names), or None
+        for other files and for a revision without a readable result.json. N is the revision's place, oldest first
+        (by its resume.pdf), among the same folder's revisions for the same candidate and designation."""
+        if not name.endswith('.pdf') or not self.artifact(key, name):
+            return None
+        try:
+            return self._download_disposition(key, disposition)
+        except Exception:  # noqa: BLE001 - naming must never stop a download: the file keeps its plain name
+            return None
+
+    def _download_disposition(self, key, disposition):
+        root = self.private_output if private_owner(key) else self.output
+        parent, revision = key.split('/')
+        identity = self._identity(root / key)
+        if identity is None:
+            return None
+        wanted = tuple(part.casefold() for part in identity)
+        versions = []
+        try:
+            with os.scandir(root / parent) as entries:
+                siblings = [entry for entry in entries if entry.is_dir(follow_symlinks=False) and not linked(entry)
+                            and not entry.name.startswith('resume-build-')]
+        except OSError:
+            siblings = []
+        for entry in siblings:
+            folder = Path(entry.path)
+            other = identity if entry.name == revision else self._identity(folder)
+            if other is None or tuple(part.casefold() for part in other) != wanted:
+                continue
+            stamp = None
+            for item in ('resume.pdf', 'result.json'):
+                try:
+                    stamp = (folder / item).stat().st_mtime_ns
+                    break
+                except OSError:
+                    continue
+            versions.append((stamp or 0, entry.name))
+        versions.sort()
+        names = [entry for _, entry in versions]
+        version = names.index(revision) + 1 if revision in names else len(names) + 1
+        return content_disposition(*identity, version, disposition=disposition)
 
     def artifact(self, key, name):
         if name not in ARTIFACTS or not re.fullmatch(r'[^/\\]+/[^/\\]+', key):
@@ -461,47 +539,20 @@ class DashboardServer(ThreadingHTTPServer):
 
 
 def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
-            web_origin=None, access_verifier=None, ai_first=False, automation_first=False):
+            web_origin=None, access_verifier=None):
     host = urlsplit(origin).netloc
     phone_host = urlsplit(phone_origin).netloc if phone_origin else None
     web_host = urlsplit(web_origin).netloc if web_origin else None
 
-    import_stages = {}
-    import_lock = Lock()
-    def process_draft(extension, data, report, *, model=None):
-        if extension != '.ai':
-            return (workspace.draft(extension, data, report, model=model) if model else
-                    workspace.draft(extension, data, report))
-        from resume_bot.ai_first import suggest_sections
-        from resume_bot.ai_review import claims_for_review, role_intelligence
-        request = json.loads(data)
-        candidate = request['candidate']
-        evidence = request['source']
-        report('Preparing role intelligence')
-        intelligence = role_intelligence(candidate['role'], workspace.root)
-        model = workspace.ai(model)
-        report('Drafting suggestions with Ollama', {'ai_model': model.model})
-
-        def measured(metrics):
-            payload = {'phase': metrics['phase'], 'chars': metrics['chars'],
-                       'tokens': metrics['chunks'], 'fields_emitted': metrics.get('fields_emitted', 0),
-                       'fields_total': 8, 'elapsed': round(metrics.get('elapsed', 0), 1)}
-            report('Ollama output received' if metrics['phase'] == 'done' else
-                   'Ollama retrying without streaming' if metrics['phase'] == 'fallback' else
-                   'Drafting suggestions with Ollama', payload)
-
-        draft = suggest_sections(candidate, model, evidence=evidence, market_terms=intelligence['terms'],
-                                 requirements=[line for item in intelligence['sources']
-                                               for line in item.get('responsibilities', [])],
-                                 on_progress=measured)
-        draft.update(source=evidence, intelligence=intelligence)
-        claims = claims_for_review(draft)
-        report('AI suggestions validated')
-        return {**draft, 'claims': claims, 'ai_model': model.model}
-
-    durable = DurableImports(workspace.root, process_draft)
+    # Durable document imports: the public form's prefill (/apply/api/prefill) reads an uploaded resume with Ollama.
+    # The reader is looked up on every import, not bound here, so a reader set on the workspace later is the one used
+    # (as with the AI builder's dispatcher this replaced in December 2026).
+    durable = DurableImports(workspace.root, lambda extension, data, report, *, model=None:
+                             workspace.draft(extension, data, report, model=model))
     automation = AutomationJobs(workspace)
     intake = IntakeDesk(workspace, automation)
+    # The form's optional Naukri section hands the login to Daybreak like the Operations Data Room does.
+    bridge = DaybreakBridge(workspace.root, automation.connection)
     operators = {email.strip().casefold() for email in os.getenv('RESUMEOPS_OPERATOR_ACCOUNTS', '').split(',')
                  if email.strip()}
 
@@ -509,7 +560,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
         def log_message(self, *args):
             pass
 
-        def send_content(self, data, mime, status=200, filename=None, sources=''):
+        def send_content(self, data, mime, status=200, filename=None, sources='', disposition=None):
             self.send_response(status)
             self.send_header('Content-Type', mime)
             self.send_header('Content-Length', str(len(data)))
@@ -521,7 +572,9 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
             self.send_header('Content-Security-Policy',
                              f"default-src 'self';{sources} frame-ancestors {ancestors}; base-uri 'none'; "
                              "form-action 'none'")
-            if filename:
+            if disposition:
+                self.send_header('Content-Disposition', disposition)
+            elif filename:
                 self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
             self.end_headers()
             self.wfile.write(data)
@@ -564,6 +617,13 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 identity = 'loopback'
             return hashlib.sha256((request_origin + '\0' + identity).encode('utf-8')).hexdigest()
 
+        def account_name(self, request_origin):
+            """The signed-in identity as its owner knows it: the Access email, the Tailscale login, or this computer."""
+            if request_origin == web_origin:
+                claims = access_verifier.claims(self.headers.get('Cf-Access-Jwt-Assertion')) or {}
+                return str(claims.get('email', '')).strip()
+            return phone_user if request_origin == phone_origin else 'This computer'
+
         def account_matches(self, request_origin):
             expected = self.headers.get('X-Resume-Owner')
             return expected is None or secrets.compare_digest(expected.encode('utf-8'),
@@ -605,22 +665,18 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 owner = self.session_owner(request_origin)
                 if not owner:
                     return self.send_json({'error': 'Dashboard access denied for this session.'}, 403)
-                return self.send_json({'ok': True, 'token': token, 'owner': owner, 'expires': expires, 'now': time.time()})
+                # The signed-in account (its own identity, shown in the header) and whether it is an operator: the
+                # page shows History and Candidates from this, so a sign-in with another account is visible at once
+                # (9 Dec 2026: an Access session as the former administrator address showed My Resumes only).
+                return self.send_json({'ok': True, 'token': token, 'owner': owner, 'expires': expires, 'now': time.time(),
+                                       'account': self.account_name(request_origin),
+                                       'operator': self.is_operator(request_origin)})
             if url.path == '/auth/renewed':
                 return self.send_content(RENEWED_PAGE, 'text/html; charset=utf-8')
-            if url.path == '/api/import-progress':
-                if not secrets.compare_digest(self.headers.get('X-Dashboard-Token', ''), token):
-                    return self.send_json({'error': 'Request not authorized.'}, 403)
-                owner = self.session_owner(request_origin)
-                if not owner:
-                    return self.send_json({'error': 'Dashboard access denied for this session.'}, 403)
-                identifier = query.get('id', [''])[0]
-                response = durable.get(owner, identifier)
-                if response is None:
-                    with import_lock:
-                        stage = import_stages.get((owner, identifier))
-                    response = {'stage': stage, 'status': 'processing' if stage else 'unknown'}
-                return self.send_json(response)
+            if url.path in LEGACY_PAGES:
+                # The classic builder, the AI builder and Operations were folded into this dashboard: their
+                # bookmarks open it (the browser keeps a fragment, so /workflow#history opens History).
+                return self.redirect('/')
             if url.path == '/api/roles':
                 if not self.is_operator(request_origin):
                     return self.send_json({'error': 'An operator account is required for this route.'}, 403)
@@ -660,11 +716,6 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                                                      for r in ROLES.values() if not r.get('hidden')],
                                            'templates': TEMPLATES})
                 return self.send_json({'roles': list(ROLES.values()), 'templates': TEMPLATES})
-            if url.path == '/api/keywords':
-                try:
-                    return self.send_json(workspace.keywords(query.get('role', [''])[0]))
-                except ValueError as error:
-                    return self.send_json({'error': str(error)}, 400)
             if url.path == '/api/automation':
                 owner = self.session_owner(request_origin)
                 if not owner:
@@ -685,6 +736,23 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if not photo:
                     return self.send_json({'error': 'No photo.'}, 404)
                 return self.send_content(photo[1], photo[0])
+            if url.path == '/api/intake/input':
+                # Preview Input (a page) and Download Input (download=1, a PDF): what the candidate submitted, exactly
+                # as submitted, from the intake's stored form only (never facts, drafts or the resume). Operators only.
+                if not self.is_operator(request_origin):
+                    return self.send_json({'error': 'An operator account is required for this route.'}, 403)
+                from candidate_input import InputPdfError, document, input_disposition, input_pdf
+                record = intake.submitted_input(query.get('candidate', [''])[0])
+                if not record:
+                    return self.send_json({'error': 'Application not found.'}, 404)
+                if query.get('download') == ['1']:
+                    try:
+                        data = input_pdf(record)
+                    except InputPdfError as error:
+                        return self.send_json({'error': str(error)}, 503)
+                    return self.send_content(data, 'application/pdf', disposition=input_disposition(record['form']))
+                return self.send_content(document(record).encode('utf-8'), 'text/html; charset=utf-8',
+                                         sources=" style-src 'unsafe-inline'; img-src data:;")
             if url.path in ('/api/intake/candidates', '/api/intake/summary'):
                 if not self.is_operator(request_origin):
                     return self.send_json({'error': 'An operator account is required for this route.'}, 404)
@@ -730,56 +798,28 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if path:
                     mime = 'application/pdf' if path.suffix == '.pdf' else (
                         mimetypes.guess_type(path)[0] or 'application/octet-stream')
-                    return self.send_content(path.read_bytes(), mime,
-                                             filename=path.name if path.suffix != '.pdf' or query.get('download') == ['1'] else None)
-            if url.path == '/api/log':
-                name = query.get('name', [''])[0]
-                path = workspace.logs / name
-                if request_origin == origin and name in LOGS and contained(path, workspace.logs) and path.is_file():
-                    with path.open('rb') as stream:
-                        stream.seek(max(0, path.stat().st_size - 65536))
-                        data = stream.read()
-                    return self.send_content(data.decode('utf-8-sig', errors='replace').encode('utf-8'), 'text/plain; charset=utf-8')
-            homepage = 'automation.html' if automation_first else 'ai-builder.html' if ai_first else 'index.html'
-            assets = {'/': (homepage, 'text/html'),
-                      '/automated': ('automation.html', 'text/html'),
-                      '/automation.js': ('automation.js', 'text/javascript'),
-                      '/model-selector.js': ('model-selector.js', 'text/javascript'),
-                      '/automation.css': ('automation.css', 'text/css'),
-                      '/candidates': ('candidates.html', 'text/html'),
-                      '/candidates.js': ('candidates.js', 'text/javascript'),
-                      '/candidates.css': ('candidates.css', 'text/css'),
-                      '/workflow': ('index.html', 'text/html'),
-                      '/roles': ('roles.html', 'text/html'),
-                      '/roles.js': ('roles.js', 'text/javascript'),
-                      '/ai-builder': ('ai-builder.html', 'text/html'),
-                      '/ai-builder.js': ('ai-builder.js', 'text/javascript'),
-                      '/ai-builder.css': ('ai-builder.css', 'text/css'),
-                      '/operations': ('operations.html', 'text/html'),
-                      '/builder.css': ('builder.css', 'text/css'),
-                      '/builder.js': ('builder.js', 'text/javascript'),
-                      '/live.js': ('live.js', 'text/javascript'),
-                      '/import.js': ('import.js', 'text/javascript'),
-                      '/auth.js': ('auth.js', 'text/javascript'),
-                      '/auth-renewed.js': ('auth-renewed.js', 'text/javascript'),
-                      '/recovery.js': ('recovery.js', 'text/javascript'),
-                      '/dashboard.css': ('dashboard.css', 'text/css'),
-                      '/dashboard.js': ('dashboard.js', 'text/javascript'),
-                      '/workflow.js': ('workflow.js', 'text/javascript'),
-                      '/favicon.svg': ('favicon.svg', 'image/svg+xml')}
-            if url.path in assets:
-                name, mime = assets[url.path]
-                path = Path(__file__).with_name(name)
-                data = path.read_bytes()
+                    download = path.suffix != '.pdf' or query.get('download') == ['1']
+                    return self.send_content(path.read_bytes(), mime, filename=path.name if download else None,
+                                             disposition=workspace.download_disposition(
+                                                 key, name, 'attachment' if download else 'inline'))
+            if url.path in PAGES:
+                name, mime = PAGES[url.path]
+                data = Path(__file__).with_name(name).read_bytes()
                 if url.path == '/candidates' and not self.is_operator(request_origin):
                     return self.send_json({'error': 'An operator account is required for this page.'}, 403)
-                if name in ('operations.html', 'automation.html'):
-                    visibility = b'' if self.is_operator(request_origin) else b'hidden'
-                    data = data.replace(b'__MODEL_VISIBILITY__', visibility)
-                if url.path in ('/', '/automated', '/operations', '/ai-builder', '/workflow', '/roles', '/candidates'):
+                if mime == 'text/html':
                     data = data.replace(b'__TOKEN__', token.encode('ascii'))
+                    # The model selector is the operator's: other accounts see the pages without it.
+                    data = data.replace(b'__MODEL_VISIBILITY__', b'' if self.is_operator(request_origin) else b'hidden')
                 return self.send_content(data, mime + '; charset=utf-8')
             return self.send_json({'error': 'File unavailable.'}, 404)
+
+        def redirect(self, location):
+            self.send_response(302)
+            self.send_header('Location', location)
+            self.send_header('Content-Length', '0')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
 
         def submit_automation(self, request_origin):
             owner = self.session_owner(request_origin)
@@ -842,7 +882,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                                          sources=f" script-src 'self' {TURNSTILE_ORIGIN}; frame-src {TURNSTILE_ORIGIN};")
             if url.path == '/apply/api/config':
                 # The Turnstile site key when the human check is on for this address (never for this machine).
-                return self.send_json({'turnstile': intake.human.site_key() if public == web_origin else None})
+                return self.send_json({'turnstile': intake.human.site_key() if public == web_origin else None,
+                                       'naukri': bridge.enabled()})
             if url.path == '/apply/status':
                 # The candidate's page: progress and the finished resume only (processing is the operator's).
                 return self.send_content(Path(__file__).with_name('apply-status.html').read_bytes(),
@@ -870,6 +911,12 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                     return self.send_json({'status': 'complete', 'candidate': profile_to_form(item.get('profile') or {})})
                 return self.send_json({'status': item['status'], 'stage': item['stage'],
                                        'error': item.get('error') if item['status'] == 'error' else None})
+            if url.path == '/apply/api/naukri':
+                # Where this browser's Naukri sign-in stands in Daybreak (no password is ever involved here).
+                try:
+                    return self.send_json(bridge.state(query.get('session', [''])[0], query.get('profile', [''])[0]))
+                except BridgeError as exc:
+                    return self.send_json({'error': str(exc), 'retry': True}, exc.status)
             candidate, owner = self.candidate_session()
             if not owner:
                 return self.send_json({'error': 'This private link is not valid. Use the link from your application.'}, 403)
@@ -892,8 +939,10 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if not path:
                     return self.send_json({'error': 'Resume file unavailable.'}, 404)
                 mime = 'application/pdf' if path.suffix == '.pdf' else 'application/x-tex'
-                return self.send_content(path.read_bytes(), mime, filename=path.name if path.suffix != '.pdf'
-                                         or query.get('download') == ['1'] else None)
+                download = path.suffix != '.pdf' or query.get('download') == ['1']
+                return self.send_content(path.read_bytes(), mime, filename=path.name if download else None,
+                                         disposition=workspace.download_disposition(
+                                             key, name, 'attachment' if download else 'inline'))
             return self.send_json({'error': 'Not found.'}, 404)
 
         def apply_post(self):
@@ -905,7 +954,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.reject_post('Invalid request.')
             path = urlsplit(self.path).path
             purpose = {'/apply/api/submit': 'submit', '/apply/api/prefill': 'prefill',
-                       '/apply/api/verify': 'verify'}.get(path, 'action')
+                       '/apply/api/verify': 'verify', '/apply/api/naukri': 'naukri'}.get(path, 'action')
             if not intake.limiter.allow(purpose, self.intake_client(public)):
                 return self.send_json({'error': 'Many applications are arriving from this network. Your form is kept '
                                                 'and sent again automatically.', 'retry': True}, 429)
@@ -920,7 +969,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 size = 0
             if purpose == 'verify':
                 return self.human_verify(size)
-            if not 0 < size <= (FORM_LIMIT if purpose == 'submit' else PREFILL_BODY):
+            if not 0 < size <= {'submit': FORM_LIMIT, 'naukri': 65536}.get(purpose, PREFILL_BODY):
                 return self.send_json({'error': 'The upload is too large (PDF or DOCX up to 6 MB).'}, 413)
             # The human check covers new applications and uploads that arrive through the public site once the
             # operator turned it on; corrections and follow-ups are already proven by the candidate's private key.
@@ -937,15 +986,23 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 if not isinstance(body, dict):
                     raise ValueError('Invalid request.')
                 proven = None
-                if checked and (purpose == 'prefill' or (body.get('candidate') is None
-                                                         and not intake.known_key(body.get('key')))):
+                if checked and (purpose == 'prefill' or (purpose == 'naukri' and body.get('action') == 'prepare')
+                                or (purpose == 'submit' and body.get('candidate') is None
+                                    and not intake.known_key(body.get('key')))):
                     proven = intake.human.check(self.headers.get('X-Apply-Pass'), purpose)
+                if purpose == 'naukri':
+                    response = self.naukri(body)
+                    if proven:
+                        intake.human.record(proven, 'naukri')
+                    return response
                 if purpose == 'prefill':
                     response = self.prefill(body, prefill_owner)
                     if proven:
                         intake.human.record(proven, 'prefill')
                     return response
-                result = intake.submit(body.get('form'), body.get('key'), body.get('candidate'),
+                form = self.naukri_choice(body.get('form'), body.get('prefill_session'), body.get('candidate'),
+                                          body.get('key'))
+                result = intake.submit(form, body.get('key'), body.get('candidate'),
                                        client_tag(self.intake_client(public)))
                 if proven and result['created']:
                     intake.human.record(proven, 'submit')
@@ -958,6 +1015,9 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.send_json(result, 201 if result['created'] else 200)
             except IntakeDuplicate as exc:
                 return self.send_json({'error': str(exc), 'candidate': exc.candidate}, exc.status)
+            except BridgeError as exc:
+                return self.send_json({'error': str(exc), 'field': exc.field, 'retry': exc.status in (502, 503)},
+                                      exc.status)
             except HumanCheckError as exc:
                 return self.send_json({'error': str(exc), 'human_check': True}, exc.status)
             except IntakeError as exc:
@@ -973,6 +1033,46 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.send_json({'error': 'Upload interrupted. Sending again.', 'retry': True}, 408)
             finally:
                 intake.heavy.release()
+
+        def stored_naukri(self, candidate, key):
+            """The Naukri connection saved with this application (its private key proves it), or None."""
+            if candidate is None or not intake.authorize(candidate, key):
+                return None
+            saved = ((intake.profile(candidate) or {}).get('form') or {}).get('naukri')
+            return saved if isinstance(saved, dict) else None
+
+        def naukri(self, body):
+            """The form's Naukri section: prepare (Daybreak creates the candidate and offers its computers' keys) and
+            commit (the password the browser sealed to those keys). The password itself never arrives here."""
+            session, action = body.get('session'), body.get('action')
+            if action == 'prepare':
+                saved = self.stored_naukri(self.headers.get('X-Candidate-Id'), self.headers.get('X-Candidate-Key'))
+                return self.send_json(bridge.prepare(session, body.get('name'), body.get('email'),
+                                                     allowed_profile=(saved or {}).get('profile')))
+            if action == 'commit':
+                return self.send_json(bridge.commit(session, body.get('profile'), body.get('envelopes')))
+            return self.send_json({'error': 'Invalid request.'}, 400)
+
+        def naukri_choice(self, form, session, candidate, key):
+            """The form as stored: the Naukri choice is kept as its email and Daybreak candidate only, and only once
+            this browser sent the login to Daybreak (or the application already had that connection). Anything that
+            looks like a password is dropped, whatever the browser sent."""
+            from intake import IntakeError
+            if not isinstance(form, dict):
+                return form
+            form = {name: value for name, value in form.items() if 'password' not in str(name).lower()}
+            choice = form.pop('naukri', None)
+            if not isinstance(choice, dict) or choice.get('opted') is not True:
+                return form
+            email = str(choice.get('email') or '').strip().lower()
+            profile = str(choice.get('profile') or '')
+            link = bridge.link(session, profile) if isinstance(session, str) and profile else None
+            saved = self.stored_naukri(candidate, key)
+            if (link and link['committed'] and link['email'] == email) \
+                    or (saved and saved.get('profile') == profile and saved.get('email') == email):
+                form['naukri'] = {'email': email, 'profile': profile}
+                return form
+            raise IntakeError('Verify your Naukri login, or untick the Naukri option.', 'naukri_email')
 
         def human_verify(self, size):
             """Exchange the Turnstile token from the form for a signed pass (see intake.HumanCheck)."""
@@ -1102,7 +1202,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                     return self.send_json({'error': 'Invalid resume identifier.'}, 400)
                 if action == 'answer':
                     automation.answer(owner, identifier, request.get('answers'), request.get('decisions'),
-                                      request.get('certifications'))
+                                      request.get('certifications'),
+                                      skills_confirmed=request.get('skills_confirmed') is True)
                 elif action == 'projects':
                     automation.decide_projects(owner, identifier, request.get('decisions'), request.get('certifications'))
                 else:
@@ -1241,10 +1342,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
             if self.path.startswith('/apply/'):
                 return self.apply_post()
             request_origin = self.request_origin()
-            if (self.path not in ('/api/automation', '/api/automation/answer', '/api/automation/projects',
-                                  '/api/automation/regenerate', '/api/automation/delete', '/api/automation/edit-preview',
-                                  '/api/automation/edit-apply', '/api/automation/compare', '/api/intake/key',
-                                  '/api/intake/queue', '/api/intake/human-check', '/api/intake/start', '/api/intake/delete', '/api/roles', '/api/queue', '/api/draft', '/api/preview', '/api/keywords/update', '/api/keywords/extract', '/api/retry', '/api/ai-draft', '/api/ai-review', '/api/ai-queue', '/api/ollama-model') or request_origin is None
+            if (self.path not in POST_ROUTES or request_origin is None
                     or self.headers.get('Origin') != request_origin
                     or not secrets.compare_digest(self.headers.get('X-Dashboard-Token', ''), token)):
                 return self.reject_post('Request not authorized.')
@@ -1256,162 +1354,13 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.automation_action(request_origin, self.path.rsplit('/', 1)[1])
             if self.path in ('/api/automation/edit-preview', '/api/automation/edit-apply', '/api/automation/compare'):
                 return self.automation_edit(request_origin, self.path.rsplit('/', 1)[1])
-            if self.path in ('/api/intake/key', '/api/intake/queue', '/api/intake/human-check', '/api/intake/start',
-                             '/api/intake/delete'):
-                if not self.is_operator(request_origin):
-                    return self.reject_post('An operator account is required for this route.')
-                return self.intake_operator_post(request_origin)
+            if not self.is_operator(request_origin):
+                return self.reject_post('An operator account is required for this route.')
             if self.path == '/api/roles':
-                if not self.is_operator(request_origin):
-                    return self.reject_post('An operator account is required for this route.')
                 return self.save_roles()
             if self.path == '/api/ollama-model':
-                if not self.is_operator(request_origin):
-                    return self.reject_post('An operator account is required for this route.')
                 return self.save_ollama_model()
-            if self.path in ('/api/queue', '/api/retry', '/api/ai-queue', '/api/keywords/update') and not self.is_operator(request_origin):
-                return self.reject_post('An operator account is required for this route.')
-            drafting = self.path == '/api/draft'
-            from resume_bot.ollama import OllamaError
-            extension = self.headers.get('X-Resume-Extension', '').lower()
-            if drafting and extension not in DOCUMENTS | OFFICE | IMAGES:
-                return self.send_json({'error': 'Unsupported résumé format. Try DOCX, PDF, TXT, Markdown, DOC, ODT, RTF, or an image.'}, 415)
-            if not drafting and self.headers.get_content_type() != 'application/json':
-                return self.send_json({'error': 'Choose a verified candidate JSON file.'}, 415)
-            import_id = self.headers.get('X-Resume-Import-ID', '') if drafting else ''
-            asynchronous = drafting and self.headers.get('X-Resume-Async') == '1'
-            if import_id and not re.fullmatch(r'[0-9a-f]{32}', import_id):
-                return self.send_json({'error': 'Invalid import identifier.'}, 400)
-            if asynchronous and not import_id:
-                return self.send_json({'error': 'An import identifier is required.'}, 400)
-
-            owner = self.session_owner(request_origin) if drafting and import_id else None
-            if drafting and import_id and not owner:
-                return self.send_json({'error': 'Dashboard access denied for this session.'}, 403)
-            import_key = (owner, import_id)
-            draft_stage = None
-
-            def report(stage, metrics=None):
-                nonlocal draft_stage
-                draft_stage = stage
-                if import_id:
-                    with import_lock:
-                        import_stages[import_key] = stage
-
-            limit = MAX_DOCUMENT if drafting else MAX_INPUT
-            try:
-                length = int(self.headers.get('Content-Length', 0))
-                if not 0 < length <= limit:
-                    return self.send_json({'error': f'Choose a file up to {limit // MAX_INPUT} MB.'}, 413)
-                data = self.rfile.read(length)
-                if len(data) != length:
-                    return self.send_json({'error': 'Upload incomplete; retry using the same import identifier.'}, 400)
-                if asynchronous:
-                    try:
-                        item = durable.enqueue(owner, import_id, extension, data)
-                    except ImportConflict as exc:
-                        return self.send_json({'error': str(exc)}, 409)
-                    except ImportCapacity as exc:
-                        return self.send_json({'error': str(exc)}, 429)
-                    return self.send_json({'id': import_id, **item}, 202)
-                if drafting:
-                    if not import_id:
-                        return self.send_json(workspace.draft(extension, data))
-                    with import_lock:
-                        if import_key in import_stages:
-                            return self.send_json({'error': 'This import is already processing.'}, 409)
-                        import_stages[import_key] = 'Reading document'
-                    try:
-                        draft = workspace.draft(extension, data, report)
-                    finally:
-                        with import_lock:
-                            import_stages.pop(import_key, None)
-                    return self.send_json(draft)
-                if self.path.startswith('/api/ai-'):
-                    from resume_bot.ai_first import validate_intake
-                    from resume_bot.ai_review import approved_resume, role_intelligence
-                    account = self.session_owner(request_origin)
-                    request = json.loads(data)
-                    if not account or not isinstance(request, dict):
-                        return self.send_json({'error': 'Expected an authenticated review request.'}, 400)
-                    operation = request.get('id')
-                    if not isinstance(operation, str) or not re.fullmatch(r'[0-9a-f]{32}', operation):
-                        raise ValueError('Invalid draft identifier')
-                    if self.path == '/api/ai-draft':
-                        candidate = validate_intake(request.get('candidate'))
-                        role_intelligence(candidate['role'])
-                        source = ''
-                        evidence_id = request.get('import_id')
-                        if evidence_id:
-                            if not isinstance(evidence_id, str) or not re.fullmatch(r'[0-9a-f]{32}', evidence_id):
-                                raise ValueError('Invalid source import identifier')
-                            source_draft = durable.get(account, evidence_id)
-                            if not source_draft or source_draft['status'] != 'complete' or 'profile' not in source_draft:
-                                raise ValueError('The source import expired or is unavailable. Import the file again.')
-                            source = source_draft['source']
-                        try:
-                            item = durable.enqueue(account, operation, '.ai',
-                                                   json.dumps({'candidate': candidate, 'source': source}).encode())
-                        except ImportConflict as exc:
-                            return self.send_json({'error': str(exc)}, 409)
-                        except ImportCapacity as exc:
-                            return self.send_json({'error': str(exc)}, 429)
-                        return self.send_json({'id': operation, **item}, 202)
-                    draft = durable.get(account, operation)
-                    if not draft or draft['status'] != 'complete' or 'suggestions' not in draft:
-                        return self.send_json({'error': 'AI draft is incomplete, expired, or unavailable.'}, 404)
-                    reviewed = approved_resume(draft, request.get('approval'))
-                    if self.path == '/api/ai-review':
-                        return self.send_json(reviewed)
-                    payload = {key: reviewed[key] for key in ('profile', 'target')}
-                    try:
-                        durable.freeze_review(account, operation, {'resume': payload, 'claims': reviewed['approved_claims']})
-                    except ImportConflict as exc:
-                        return self.send_json({'error': str(exc)}, 409)
-                    result = workspace.enqueue(json.dumps(payload).encode(), approval={
-                        'operation': operation, 'approved_by': account, 'claims': reviewed['approved_claims'],
-                        'project_names': reviewed['project_names'],
-                        'ai_model': draft.get('ai_model'),
-                        'market_sources': draft.get('intelligence', {}).get('sources', [])})
-                    return self.send_json(result, 201 if result['created'] else 200)
-                if self.path == '/api/retry':
-                    from resume_bot.pipeline import request_retry
-                    request = json.loads(data.decode('utf-8-sig'))
-                    name = request.get('name', '') if isinstance(request, dict) else ''
-                    job = next((item for item in workspace.status()['jobs'] if item['name'] == name), None)
-                    if not job or job['status'] != 'failed' or not self.can_read_job(name, request_origin):
-                        raise ValueError('Only a failed job can be retried')
-                    request_retry(workspace.inbox, name)
-                    return self.send_json({'name': name, 'retry': 'requested'})
-                if self.path.startswith('/api/keywords/'):
-                    from resume_bot.workflow import matched_terms
-                    request = json.loads(data.decode('utf-8-sig'))
-                    if not isinstance(request, dict):
-                        raise ValueError('Expected keyword settings')
-                    role = request.get('role')
-                    if self.path.endswith('/update'):
-                        return self.send_json(workspace.save_keywords(role, request.get('keywords')))
-                    description = request.get('description', '')
-                    if not isinstance(description, str) or len(description) > 15000:
-                        raise ValueError('Job description must be text under 15,000 characters')
-                    terms = workspace.keywords(role)['catalog']
-                    return self.send_json({'keywords': matched_terms(terms, description) if description.strip() else terms})
-                if self.path == '/api/preview':
-                    from resume_bot.workflow import analyze
-                    profile, target = workspace.normalize(json.loads(data.decode('utf-8-sig')))
-                    if target is None:
-                        raise ValueError('Select a target role and template')
-                    return self.send_json({'profile': profile, 'ats': analyze(profile, target)})
-                result = workspace.enqueue(data)
-            except (ValueError, UnicodeError) as exc:
-                return self.send_json({'error': str(exc), 'stage': draft_stage}, 400)
-            except OllamaError as exc:
-                return self.send_json({'error': str(exc),
-                                       'stage': draft_stage}, 503)
-            except OSError:
-                return self.send_json({'error': 'Could not read the document or write to the watcher inbox.',
-                                       'stage': draft_stage}, 500)
-            return self.send_json(result, 201 if result['created'] else 200)
+            return self.intake_operator_post(request_origin)
 
     return DashboardHandler
 
@@ -1429,9 +1378,6 @@ def main():
     parser.add_argument('--web-url', help='Dashboard HTTPS origin on Cloudflare')
     parser.add_argument('--access-team', help='Cloudflare Zero Trust team name')
     parser.add_argument('--access-audience', help='Cloudflare Access application AUD tag')
-    parser.add_argument('--ai-first', action='store_true',
-                        help='Serve the AI builder at / (the classic builder stays at /workflow); '
-                             'the supervisor sets RESUMEOPS_AI_FIRST=1 instead')
     args = parser.parse_args()
     # One GPU gate for this dashboard and the resume watcher: a folder in the shared workspace.
     os.environ.setdefault('RESUMEOPS_GPU_GATE', str(Path(args.root).resolve() / '.resumeops-gpu'))
@@ -1461,9 +1407,7 @@ def main():
     origin = f'http://127.0.0.1:{args.port}'
     request_handler = handler(
         Workspace(args.root, args.model, args.code_root), origin, secrets.token_hex(32), phone_url, args.phone_user,
-        web_origin=web_url, access_verifier=verifier, ai_first=args.ai_first or os.environ.get('RESUMEOPS_AI_FIRST') == '1',
-        automation_first=os.environ.get('RESUMEOPS_AUTOMATION_FIRST') == '1',
-    )
+        web_origin=web_url, access_verifier=verifier)
     request_handler.resume_imports()
     server = DashboardServer(('127.0.0.1', args.port), request_handler)
     print(f'Resume Builder dashboard: {origin}', flush=True)

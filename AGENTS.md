@@ -26,11 +26,43 @@ cannot reach the host: no SSH, and the dashboard listens on 127.0.0.1 only.
    & $py stage.py <full 40-character sha of main> <pr number>
    ```
 
-   The scheduled task "ResumeOps Auto Deploy" then waits for CI on that exact commit, takes and verifies a backup,
-   cuts over, runs the smoke checks and the full acceptance (two live AI-to-PDF jobs), and rolls back on any failure.
-   Follow `deploy\logs\<short sha>-<time>.log` until `RESULT: deployed`.
+   The scheduled task "ResumeOps Auto Deploy" (`deploy/auto_deploy.py`) then checks that the commit is the PR's
+   squash merge on `origin/main`, waits for the six checks on that exact commit, takes a backup and reads it back
+   with the repository key, builds `releases\live-<short sha>` from the commit's `dashboard\` folder and verifies it
+   on port 18765, then cuts over: the project root is checked out detached at the commit, the supervisor promotes
+   the release, and the watcher restarts between jobs when any `resume_bot` file changed. A commit that changes
+   neither `dashboard\` nor `resume_bot\` (docs, tests, CI, `deploy\`) keeps the running release, whose files are
+   identical, and restarts nothing. It then runs the smoke checks and
+   the full acceptance (two live AI-to-PDF jobs on the fictional candidates in `examples\` and `tests\fixtures\`,
+   never candidate data, never MongoDB), and rolls the code, release and watcher back on any failure.
+   No process is stopped from the pipeline and no administrator rights are needed: when the supervisor refused the
+   new release and restarted the old one on the new code, the rollback restarts the dashboard by selecting the same
+   files under a second name, `releases\<release>.restart` (and back to `<release>` the next time).
+   Follow `deploy\logs\<short sha>-<time>.log` until its RESULT line: `RESULT: deployed`, or
+   `failed before cutover; production unchanged`, `rolled back to <release>`, or `interrupted` (a run cut off by a
+   restart is never resumed: check production, then stage again). `deploy\history\<log name>.json` keeps one
+   record per run: `status`, `started_at`, `finished_at`, `duration_seconds`, the release and what it replaced,
+   the `failure`, `dashboard_restarted` and `watcher_restarted`, and for a rollback what it returned to
+   (`rollback.error` is null when the rollback completed). A `rollback_incomplete` status needs the operator; if the
+   supervisor itself is stopped or hung, an administrator runs `Install-ResumeOpsBoot.ps1 -Start`.
+   It refuses, before changing anything, a commit that changes `dashboard_supervisor.py` (install that first with
+   `Install-ResumeOpsBoot.ps1 -Start` as administrator) or needs packages a Python environment lacks. It also refuses
+   while `dashboard-config.json` lacks a required setting (`deploy\dashboard-config.template.json` lists them:
+   `operator_accounts`, the automated homepage...) or changed after the supervisor started; see
+   `dashboard_supervisor.py config`.
 5. Verify the signed-in public site in the operator's browser (the pipeline holds no Access credentials, so its
    `authenticated_https_session` item is always BLOCKED by design).
+
+The pipeline's source is `deploy\` in this repository. Install or update it from a normal (not elevated) PowerShell,
+and only while `deploy\pending` is empty; it runs only while the operator is signed in:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\Install-ResumeOpsAutoDeploy.ps1
+```
+
+The hourly encrypted data backup (mirrored to OneDrive) has its source in `deploy\backup`; install or update it the same
+way with `deploy\backup\Install-ResumeOpsBackup.ps1`. `docs\DISASTER_RECOVERY.md` says what it holds, how to run the
+monthly restore drill, and how to bring production back after a Windows reset.
 
 ## Rules
 

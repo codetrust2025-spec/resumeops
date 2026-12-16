@@ -289,7 +289,8 @@ function controlFor(message) {
 }
 
 // A download link with the short visible text of the design and a full accessible name ("Download LaTeX").
-function downloadLink(job, text, label, filename, iconName, className) {
+// A failed download is reported in the My Resumes banner, or by `failed` (History).
+function downloadLink(job, text, label, filename, iconName, className, failed = message => progress(job.stage, 100, message)) {
   const link = iconControl('a', iconName, text, className);
   link.setAttribute('aria-label', label);
   link.href = '/api/artifact?' + new URLSearchParams({key: job.revision, name: filename, download: '1'});
@@ -300,8 +301,20 @@ function downloadLink(job, text, label, filename, iconName, className) {
       const action = {url: link.getAttribute('href'), name: filename};
       await ResumeRecovery.put('automation-download', action);
       await ResumeRecovery.download(action, 'automation-download');
-    } catch (error) { progress(job.stage, 100, error.message); }
+    } catch (error) { failed(error.message); }
   });
+  return link;
+}
+
+// The resume's Overleaf project, when the watcher published one (only an overleaf.com project address is linked).
+function overleafLink(url) {
+  if (!/^https:\/\/www\.overleaf\.com\/project\/[A-Za-z0-9_-]+$/.test(url || '')) return null;
+  const link = iconControl('a', 'external', 'Open Overleaf', '');
+  link.setAttribute('aria-label', 'Open Overleaf project');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.addEventListener('click', () => setTimeout(closeMenus));
   return link;
 }
 
@@ -597,15 +610,8 @@ function menuItems(job, regenerate, remove) {
   if (job.status === 'complete') {
     items.push(downloadLink(job, 'LaTeX', 'Download LaTeX', 'main.tex', 'latex', ''),
       downloadLink(job, 'Overleaf PDF', 'Download Overleaf PDF', 'overleaf.pdf', 'file-down', ''));
-    if (job.overleaf && /^https:\/\/www\.overleaf\.com\/project\/[A-Za-z0-9_-]+$/.test(job.overleaf)) {
-      const link = iconControl('a', 'external', 'Open Overleaf', '');
-      link.setAttribute('aria-label', 'Open Overleaf project');
-      link.href = job.overleaf;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.addEventListener('click', () => setTimeout(closeMenus));
-      items.push(link);
-    }
+    const overleaf = overleafLink(job.overleaf);
+    if (overleaf) items.push(overleaf);
     if (regenerate) items.push(regenerate);
     if (job.edited_from) {
       const compare = iconControl('button', 'layers', 'Compare with original', '');
@@ -627,7 +633,8 @@ function atsDetails(ats) {
     const table = element('table');
     for (const category of ats.categories) {
       const row = element('tr');
-      row.append(element('th', category.label), element('td', category.points + ' / ' + category.max));
+      row.append(element('th', category.label), element('td', category.max ?
+        category.points + ' / ' + category.max : 'Not applicable'));
       table.append(row);
     }
     box.append(table);
@@ -693,14 +700,23 @@ function certificationChoices(job) {
 
 // AI skill suggestions for the role: unticked, so a skill reaches the resume only when the candidate ticks a tool
 // they have used (pre-filled suggestions were confirmed with one click). Ticked ones join the skills box on confirm.
+// A skills question without suggestions still gets the box's confirmation, for skills typed beyond the candidate's own.
 function skillSuggestions(question, field) {
-  if (!['skills', 'bullets'].includes(question.field) || !(question.suggestions || []).length) return null;
+  const offered = (question.suggestions || []).length;
+  if (!['skills', 'bullets'].includes(question.field) || (!offered && question.field !== 'skills')) return null;
   const box = element('fieldset');
   box.className = 'auto-picks';
   // Work lines that use role tools the candidate has not listed: unticked, added to the job only when ticked.
   box.lines = question.field === 'bullets';
-  box.append(element('legend', box.lines ? 'AI suggestions using role tools you have not listed (tick only work you did)'
-    : 'AI suggestions (tick only tools you have used)'));
+  box.target = field;
+  box.original = new Set(String(question.value || '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean));
+  if (offered) {
+    box.append(element('legend', box.lines ? 'AI suggestions using role tools you have not listed (tick only work you did)'
+      : 'AI suggestions (tick only tools you have used)'));
+  } else {
+    box.classList.add('auto-picks-confirm-only');
+  }
+  const confirmation = box.lines ? null : pickControls(box, Boolean(offered));
   const pick = name => {
     const option = element('label'); const tick = element('input');
     tick.type = 'checkbox'; tick.value = name; tick.name = box.lines ? 'line_suggestion' : 'skill_suggestion';
@@ -717,10 +733,79 @@ function skillSuggestions(question, field) {
       box.append(part);
     }
   } else {
-    box.append(...question.suggestions.map(pick));
+    box.append(...(question.suggestions || []).map(pick));
   }
-  box.target = field;
+  if (confirmation) {
+    box.append(confirmation);
+    box.updatePicks();
+    field.addEventListener('input', () => box.updatePicks());
+  }
   return box;
+}
+
+// Skills typed into the box beyond the candidate's own (the value the question arrived with).
+function typedAdditions(box) {
+  if (!box.target || !box.original) return [];
+  return box.target.value.split(',').map(item => item.trim()).filter(item => item && !box.original.has(item.toLowerCase()));
+}
+
+// Select all / Deselect all act on every skill category of the box, in view or scrolled away, and each checkbox can
+// still be changed one by one. Ticking (one by one or all at once) is never taken as proof: the ticked skills, and any
+// skill typed beyond the candidate's own, join the resume only after an explicit confirmation that the candidate has
+// actually used every one of them, which is cleared whenever the selection grows. The server records them as
+// candidate-confirmed, apart from the skills verified from the candidate's own details. Returns that confirmation,
+// for the end of the box. ``bar``: false for a question without suggestions (the confirmation alone).
+function pickControls(box, bar = true) {
+  const controls = element('div');
+  controls.className = 'auto-pick-bar';
+  const all = element('button', 'Select all');
+  const none = element('button', 'Deselect all');
+  all.type = none.type = 'button';
+  const count = element('span');
+  count.className = 'auto-pick-count';
+  count.setAttribute('aria-live', 'polite');
+  controls.append(all, none, count);
+  if (bar) box.append(controls);
+  const confirmation = element('label');
+  confirmation.className = 'auto-pick-confirm';
+  const confirmed = element('input');
+  confirmed.type = 'checkbox';
+  confirmed.className = 'auto-pick-confirmed';
+  confirmation.append(confirmed, ' The candidate has actually used every selected or added technology');
+  box.confirmed = confirmed;
+  const ticks = () => [...box.querySelectorAll('input[name=skill_suggestion]')];
+  let shown = 0;
+  box.updatePicks = () => {
+    const total = ticks().length;
+    const chosen = ticks().filter(item => item.checked).length;
+    const added = chosen + typedAdditions(box).length;
+    count.textContent = chosen + ' of ' + total + ' selected';
+    if (added > shown || !added) confirmed.checked = false;  // a larger selection is confirmed again
+    shown = added;
+    confirmation.hidden = !added;
+    all.disabled = chosen === total;
+    none.disabled = !chosen;
+  };
+  const tickAll = value => () => {
+    for (const item of ticks()) item.checked = value;
+    box.updatePicks();
+  };
+  all.addEventListener('click', tickAll(true));
+  none.addEventListener('click', tickAll(false));
+  box.addEventListener('change', event => { if (event.target.name === 'skill_suggestion') box.updatePicks(); });
+  return confirmation;
+}
+
+// The first skills box with ticked suggestions or added skills that the candidate has not confirmed using, if any.
+function unconfirmedSkills(form) {
+  return [...form.querySelectorAll('.auto-picks')].find(box => box.confirmed && !box.confirmed.checked
+    && (box.querySelector('input[name=skill_suggestion]:checked') || typedAdditions(box).length));
+}
+
+// The explicit confirmation of use, sent with the answers: the server accepts added skills only with it.
+function skillsConfirmed(form) {
+  return [...form.querySelectorAll('.auto-picks')].some(box => box.confirmed && box.confirmed.checked
+    && !box.confirmed.closest('label').hidden);
 }
 
 function addTickedSkills(form) {
@@ -734,7 +819,7 @@ function addTickedSkills(form) {
     }
     const typed = box.target.value.split(',').map(item => item.trim()).filter(Boolean);
     const have = new Set(typed.map(item => item.toLowerCase()));
-    const ticked = [...box.querySelectorAll('input[type=checkbox]:checked')].map(item => item.value)
+    const ticked = [...box.querySelectorAll('input[name=skill_suggestion]:checked')].map(item => item.value)
       .filter(item => !have.has(item.toLowerCase()));
     if (ticked.length) box.target.value = [...typed, ...ticked].join(', ');
   }
@@ -781,6 +866,8 @@ function proposalCards(job) {
     const bullets = element('textarea'); bullets.name = 'bullets'; bullets.rows = 4; bullets.maxLength = 1500;
     bullets.value = proposal.bullets.join('\n');
     const bulletsLabel = element('label', 'Bullets (one per line)'); bulletsLabel.append(bullets);
+    const hint = element('p', 'Include this project only if you built it. Verify the name, stack and every bullet.');
+    hint.className = 'field-hint';
     const choice = element('div');
     choice.className = 'auto-choice';
     for (const [value, text] of [['include', 'I built this: include it'], ['skip', 'Skip']]) {
@@ -789,7 +876,7 @@ function proposalCards(job) {
       radio.checked = false;  // no default: each suggested project is included only by an explicit choice
       option.append(radio, ' ' + text); choice.append(option);
     }
-    card.append(nameLabel, stackLabel, bulletsLabel, choice, ...(facts.children.length ? [about] : []));
+    card.append(nameLabel, stackLabel, bulletsLabel, hint, choice, ...(facts.children.length ? [about] : []));
     return card;
   });
 }
@@ -926,15 +1013,17 @@ function showCurrent(jobs) {
   else progress(stageText(job), job.percent, job.status === 'retrying' ? retryText(job) : '', false);
 }
 
-// A waiting job says how many are ahead of it (shared GPU queue), and when the operator has paused processing.
+// A waiting job says how many are ahead of it (shared GPU queue), and when nothing is being prepared: the resume
+// builder is offline, or the operator has paused processing.
 function stageText(job) {
   if (job.queue_ahead === undefined) return job.stage;
   const ahead = job.queue_ahead > 0 ? job.queue_ahead + ' ahead in the queue' : 'next in the queue';
-  return job.stage + ' · ' + (job.queue_paused ? 'processing paused, ' + ahead : ahead);
+  const held = job.builder_offline ? 'resume builder offline, ' : job.queue_paused ? 'processing paused, ' : '';
+  return job.stage + ' · ' + held + ahead;
 }
 
 // Work lines and skills arrive as AI drafts for the selected role: several lines, editable, and optional.
-const DRAFTED = new Set(['bullets', 'skills']);
+const DRAFTED = new Set(['bullets', 'skills', 'project_details']);
 
 function answerForm(job) {
   const box = element('form');
@@ -951,8 +1040,7 @@ function answerForm(job) {
     // Drafted work lines show whole (no scrolling inside the box on a phone), up to eight rows.
     else field.rows = question.field === 'bullets' ? Math.min(8, Math.max(3, (question.value || '').split('\n').length))
       : question.field === 'skills' ? 2 : 3;
-    field.maxLength = question.field === 'source_text' ? 7500 : question.field === 'bullets' ? 2400
-      : question.field === 'skills' ? 3000 : DRAFTED.has(question.field) ? 1500 : 250;
+    field.maxLength = {source_text: 7500, bullets: 2400, skills: 3000, project_details: 1920}[question.field] || 250;
     field.required = !DRAFTED.has(question.field);
     field.value = question.value || '';
     const hint = element('span', question.explanation);
@@ -975,6 +1063,13 @@ function answerForm(job) {
     clearFieldErrors(box);
     const fields = [...box.querySelectorAll('input, textarea')]
       .filter(field => !field.closest('.auto-proposal') && !field.closest('.auto-certs') && !field.closest('.auto-picks'));
+    const unconfirmed = unconfirmedSkills(box);
+    if (unconfirmed) {
+      fieldError(unconfirmed.confirmed, 'Confirm that the candidate has actually used every selected or added '
+        + 'technology, or remove the ones they have not used.');
+      return;
+    }
+    const confirmedSkills = skillsConfirmed(box);
     addTickedSkills(box);
     const empty = fields.find(field => field.required && !field.value.trim());
     if (empty) { fieldError(empty, 'Enter this detail to continue.'); return; }
@@ -988,7 +1083,8 @@ function answerForm(job) {
       const response = await ResumeAuth.call('/api/automation/answer', {method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({id: job.id, answers: Object.fromEntries(fields.map(field => [field.name, field.value])),
-          ...(decisions ? {decisions} : {}), ...(certifications ? {certifications} : {})})});
+          ...(decisions ? {decisions} : {}), ...(certifications ? {certifications} : {}),
+          ...(confirmedSkills ? {skills_confirmed: true} : {})})});
       const result = await response.json();
       if (!response.ok) {
         const card = /^project\.(\d+)$/.exec(result.field || '');
@@ -1101,15 +1197,365 @@ async function confirmDeleteAll(event) {
 // <strong>: its status.
 const STATUS_ICONS = {complete: 'check', needs_input: 'alert', blocked: 'stop'};
 
-function jobItem(job) {
+
+const executionLabels = {
+  submission: 'Submission validation', files: 'File extraction', facts: 'Candidate fact extraction and validation',
+  role: 'Target role analysis', draft: 'AI content drafting', confirmation: 'Candidate confirmation',
+  ranking: 'Evidence ranking', summary: 'Role summary draft', experience: 'Professional Work Experience',
+  projects: 'Projects', skills: 'Technical Skills', education: 'Education', objective: 'Career Objective',
+  certifications: 'Certification evidence check', ai_verify: 'AI content verification',
+  handoff: 'Queue verified build', packet: 'Validate approved build input', build_claims: 'Verify candidate claims',
+  ats: 'ATS validation', latex: 'LaTeX generation', pdf: 'Local PDF compilation and checks',
+  ats_standards: 'ATS standards review', publish: 'Save build artifacts', overleaf: 'Overleaf upload and compilation',
+  remote_verify: 'Verify Overleaf PDF', verify: 'Final output verification', delivery: 'Resume ready for download',
+  verify_cached: 'Verify cached build'
+};
+const executionStatuses = {
+  completed: 'Completed', processing: 'Processing', pending: 'Pending', skipped: 'Skipped',
+  retrying: 'Retrying', awaiting_confirmation: 'Awaiting confirmation', needs_input: 'Needs confirmation',
+  failed: 'Failed', interrupted: 'Interrupted', cancelled: 'Cancelled'
+};
+const executionClock = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+});
+const unavailable = 'Unavailable';
+const timeInIST = seconds => Number.isFinite(seconds) ? executionClock.format(seconds * 1000) + ' IST' : unavailable;
+const duration = seconds => {
+  if (!Number.isFinite(seconds)) return unavailable;
+  if (seconds < 60) return seconds.toFixed(seconds < 1 ? 2 : 1) + ' s';
+  const whole = Math.floor(seconds);
+  return Math.floor(whole / 60) + ' min ' + whole % 60 + ' s';
+};
+
+function executionMetric(list, label, value, since) {
+  const metric = element('div');
+  const data = element('dd', value);
+  if (Number.isFinite(since)) data.dataset.since = since;
+  metric.append(element('dt', label), data);
+  list.append(metric);
+}
+
+function refreshExecutionClocks() {
+  for (const clock of byId('auto-job-list').querySelectorAll('details[open] [data-since]')) {
+    const format = clock.closest('.auto-flow-strip') ? clockDuration : duration;
+    clock.textContent = format(Math.max(0, Date.now() / 1000 - Number(clock.dataset.since)));
+  }
+}
+
+const milestones = [
+  ['Submission', ['submission']],
+  ['Extraction', ['files', 'facts', 'certifications']],
+  ['AI Drafting', ['role', 'draft', 'ranking', 'summary', 'experience', 'projects', 'skills', 'education', 'objective']],
+  ['Verification', ['ai_verify', 'handoff', 'packet', 'build_claims', 'ats', 'verify_cached']],
+  ['PDF / Overleaf', ['latex', 'pdf', 'ats_standards', 'publish', 'overleaf', 'remote_verify']],
+  ['Final Output', ['verify', 'delivery']]
+];
+const milestoneLabels = {
+  completed: 'Completed', processing: 'In progress', pending: 'Pending', skipped: 'Skipped',
+  awaiting_confirmation: 'Needs confirmation', retrying: 'Retrying', failed: 'Failed',
+  interrupted: 'Interrupted', unknown: 'Unavailable'
+};
+
+function milestoneTrace(rows) {
+  let previousGroup = 0;
+  return rows.map(row => {
+    const known = milestones.findIndex(([, keys]) => keys.includes(row.key));
+    // Review can pause extraction or drafting. Keep it at the work that asked for input.
+    const group = row.key === 'confirmation' ? Math.max(1, Math.min(previousGroup, 2)) : known;
+    if (group !== -1 && row.status !== 'skipped') previousGroup = group;
+    return {row, group};
+  });
+}
+
+function milestoneState(trace, index, latest, status) {
+  // A retry can restart earlier work. Subsequent milestones must await the new attempt.
+  if (status !== 'complete' && latest && index > latest.group) return 'pending';
+  const records = trace.filter(entry => entry.group === index).map(entry => entry.row);
+  const worked = records.filter(row => row.status !== 'skipped');
+  if (latest?.group === index) {
+    if (status === 'needs_input') return 'awaiting_confirmation';
+    if (status === 'retrying') return 'retrying';
+    const state = latest.row.status;
+    if (state === 'processing' && status === 'processing') return state;
+    if (state === 'failed' || state === 'interrupted') return state;
+    if (['needs_input', 'awaiting_confirmation', 'retrying'].includes(state) && status !== 'complete') return 'pending';
+  }
+  if (worked.some(row => row.status === 'completed')) return 'completed';
+  if (records.length && !worked.length) return 'skipped';
+  return status === 'complete' || latest?.group > index && !records.length ? 'unknown' : 'pending';
+}
+
+function clockDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return unavailable;
+  const whole = Math.floor(seconds);
+  const minutes = String(Math.floor(whole / 60)).padStart(2, '0');
+  return minutes + ':' + String(whole % 60).padStart(2, '0');
+}
+
+function deviceReading(devices) {
+  return devices?.map(gpu => {
+    const used = gpu.memory_mib + (Number.isFinite(gpu.capacity_mib) ? '/' + gpu.capacity_mib : '') + ' MiB';
+    return 'Device GPU ' + gpu.index + ' · ' + gpu.utilization + '% utilization · ' + used + ' VRAM';
+  }).join(', ');
+}
+
+function executionStrip(job, rows, latest) {
+  const strip = element('dl');
+  strip.className = 'auto-flow-strip';
+  const trackedStart = rows.find(row => row.key === 'submission' && Number.isFinite(row.started))?.started;
+  const started = trackedStart ?? job.created;
+  const ended = [...rows].reverse().find(row => Number.isFinite(row.ended))?.ended;
+  const ongoing = ['queued', 'processing', 'retrying', 'needs_input'].includes(job.status);
+  const elapsed = ongoing ? Date.now() / 1000 - started : ended - started;
+  const readings = rows.flatMap(row => Object.values(row.models || {}));
+  const inference = readings.map(model => model.inference_seconds).filter(Number.isFinite);
+  const observedModel = [...rows].reverse().find(row => row.last_model && row.models?.[row.last_model]);
+  const activeRow = rows.at(-1);
+  const request = job.status === 'processing' && activeRow?.status === 'processing' ? activeRow.ai_request : null;
+  const name = request?.model || observedModel?.last_model;
+  const now = Date.now() / 1000;
+  const fresh = request && Number.isFinite(request.checked) && now - request.checked <= 8;
+  const gpuState = request ? fresh ? request.state : 'unavailable' : 'idle';
+  const stateLabel = {loading: 'Model loading', gpu: 'GPU processing', cpu: 'CPU processing',
+    unavailable: 'Telemetry unavailable', idle: 'Idle'};
+  const measuredPlacements = readings.map(model => model.placement)
+    .filter(placement => Number.isFinite(placement?.gpu_percent));
+  const placement = measuredPlacements.reduce((last, measured) =>
+    !last || (measured.sampled_at ?? 0) >= (last.sampled_at ?? 0) ? measured : last, null);
+  const device = readings.filter(model => model.gpu_samples?.length)
+    .reduce((last, model) => !last || (model.gpu_sampled_at ?? 0) >= (last.gpu_sampled_at ?? 0) ? model : last, null);
+  const activePlacement = fresh && ['gpu', 'cpu'].includes(gpuState);
+  const placementText = placement ? (activePlacement ? '' : 'Last offload: ') +
+    (placement.model && placement.model !== name ? placement.model + ' · ' : '') +
+    placement.gpu_percent + '% of model in VRAM' +
+    (Number.isFinite(placement.sampled_at) ? ' · ' + timeInIST(placement.sampled_at) : '') : '';
+  const deviceText = device ? (fresh && request.device_available ? '' : 'Last reading: ') +
+    deviceReading(device.gpu_samples) +
+    (Number.isFinite(device.gpu_sampled_at) ? ' · ' + timeInIST(device.gpu_sampled_at) : '') : '';
+  const stage = job.status === 'needs_input' ? 'Candidate confirmation'
+    : job.stage || executionLabels[latest?.row.key] || unavailable;
+  const ring = element('span');
+  ring.className = 'auto-flow-ring';
+  ring.style.setProperty('--flow-percent', Number.isFinite(job.percent) ? job.percent + '%' : '0%');
+  ring.setAttribute('aria-hidden', 'true');
+  for (const [label, value, graphic] of [
+    ['Current stage', stage, icon('layers')],
+    ['Progress', Number.isFinite(job.percent) ? job.percent + '%' : unavailable, ring],
+    ['Elapsed', clockDuration(elapsed), icon('stopwatch')],
+    ['AI request', request ? clockDuration(Math.max(0, now - request.started)) : 'Idle', icon('sparkles')],
+    ['Model / GPU', name ? name + ' · ' + stateLabel[gpuState] : stateLabel[gpuState], icon('chip')]
+  ]) {
+    const metric = element('div');
+    metric.append(graphic, element('dt', label), element('dd', value));
+    if (label === 'Elapsed' && ongoing && Number.isFinite(started)) metric.lastChild.dataset.since = started;
+    if (label === 'AI request') {
+      const data = metric.lastChild;
+      const liveClock = element('span', value);
+      if (request) liveClock.dataset.since = request.started;
+      const measured = inference.length ? duration(inference.reduce((a, b) => a + b, 0))
+        : request ? 'Pending final Ollama counters' : unavailable;
+      data.replaceChildren(liveClock, element('small', 'Measured inference · ' + measured));
+    }
+    if (label === 'Model / GPU') {
+      const data = metric.lastChild;
+      if (placementText) data.append(element('small', placementText));
+      if (deviceText) data.append(element('small', deviceText));
+      if (request && !(fresh && request.device_available)) data.append(element('small', 'Device readings unavailable'));
+    }
+    strip.append(metric);
+  }
+  const attention = {needs_input: 'Needs your input', retrying: 'Retrying', blocked: 'Needs attention'}[job.status];
+  if (attention) {
+    const state = element('div');
+    state.className = 'auto-flow-attention';
+    state.dataset.state = job.status;
+    const term = element('dt', 'Status');
+    term.className = 'auto-sr';
+    const value = element('dd');
+    value.append(icon(job.status === 'blocked' ? 'stop' : 'alert'), attention);
+    state.append(term, value);
+    strip.append(state);
+  }
+  return strip;
+}
+
+function executionNextAction(job, confirmation) {
+  const next = element('div');
+  next.className = 'auto-flow-next';
+  const message = job.status === 'needs_input' ? 'Waiting for confirmation to continue.'
+    : job.status === 'retrying' ? retryText(job)
+      : job.status === 'blocked' ? explain(job.error)
+        : job.status === 'complete' ? 'Your verified resume is ready to download.'
+          : stageText(job);
+  if (!message) return null;
+  const sentence = element('span');
+  sentence.append(element('strong', 'Next action'), ' ' + message);
+  next.append(icon('info'), sentence);
+  if (confirmation) {
+    const button = element('button', 'Review and confirm');
+    button.type = 'button';
+    button.setAttribute('aria-controls', confirmation.id);
+    button.setAttribute('aria-expanded', String(!confirmation.hidden));
+    button.addEventListener('click', () => {
+      confirmation.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      const first = confirmation.querySelector('textarea, input, button');
+      (first || confirmation).focus();
+    });
+    next.append(button);
+  }
+  return next;
+}
+
+function executionFlow(job, expanded, confirmation) {
+  const panel = element('details');
+  panel.className = 'auto-execution';
+  panel.open = expanded?.flow ?? (job.status === 'needs_input' && Boolean(job.execution?.length));
+  panel.append(element('summary', 'Live Execution Flow'));
+  if (!job.execution?.length) {
+    panel.append(element('p', 'Execution metrics unavailable for this resume.'));
+    return panel;
+  }
+  const rows = job.execution;
+  const trace = milestoneTrace(rows);
+  const latest = [...trace].reverse().find(({row, group}) => group !== -1 && row.status !== 'skipped');
+  panel.append(executionStrip(job, rows, latest));
+  const workflow = element('ol');
+  workflow.className = 'auto-milestones';
+  workflow.setAttribute('aria-label', 'Execution milestones');
+  milestones.forEach(([label], index) => {
+    const state = milestoneState(trace, index, latest, job.status);
+    const item = element('li');
+    item.className = 'auto-milestone';
+    item.dataset.state = state;
+    if (latest?.group === index && !['complete', 'blocked'].includes(job.status)) item.setAttribute('aria-current', 'step');
+    const marker = element('span');
+    marker.className = 'auto-milestone-marker';
+    marker.setAttribute('aria-hidden', 'true');
+    if (state === 'completed') marker.append(icon('check'));
+    if (state === 'awaiting_confirmation') marker.append(icon('alert'));
+    if (state === 'failed' || state === 'interrupted') marker.append(icon('stop'));
+    const chip = element('span', milestoneLabels[state]);
+    chip.className = 'auto-milestone-chip';
+    item.append(marker, element('strong', label), chip);
+    workflow.append(item);
+  });
+  panel.append(workflow);
+  const next = executionNextAction(job, confirmation);
+  if (next) panel.append(next);
+
+  const advanced = element('details');
+  advanced.className = 'auto-execution-advanced';
+  advanced.open = Boolean(expanded?.advanced);
+  advanced.append(element('summary', 'Advanced Details'));
+  const review = rows.filter(row => row.key === 'confirmation' && Number.isFinite(row.seconds));
+  const summary = element('dl');
+  summary.className = 'auto-execution-metrics';
+  executionMetric(summary, 'Time awaiting confirmation', duration(review.length ?
+    review.reduce((sum, row) => sum + row.seconds, 0) : null));
+  const modelStats = rows.flatMap(row => Object.values(row.models || {}));
+  for (const [label, values] of [
+    ['AI inference time', modelStats.map(model => model.inference_seconds)],
+    ['Ollama model load time', modelStats.map(model => model.load_seconds)],
+    ['GPU slot wait', rows.map(row => row.gpu_queue_seconds)]
+  ]) {
+    const recorded = values.filter(Number.isFinite);
+    if (recorded.length) executionMetric(summary, label, duration(recorded.reduce((a, b) => a + b, 0)));
+  }
+  const measured = [...rows].filter(row => Number.isFinite(row.seconds) && row.key !== 'confirmation')
+    .sort((a, b) => b.seconds - a.seconds).slice(0, 3);
+  if (measured.length) {
+    executionMetric(summary, 'Slowest recorded stages',
+      measured.map(row => executionLabels[row.key] + ' (' + duration(row.seconds) + ')').join(', '));
+  }
+  advanced.append(summary);
+
+  const timeline = element('ol');
+  timeline.className = 'auto-execution-log';
+  for (const row of rows) {
+    const item = element('li');
+    const active = ['processing', 'awaiting_confirmation'].includes(row.status);
+    const heading = element('div');
+    heading.className = 'auto-execution-heading';
+    const status = element('span', executionStatuses[row.status]);
+    status.dataset.stageStatus = row.status;
+    heading.append(element('strong', executionLabels[row.key]), status);
+    item.append(heading);
+    const metrics = element('dl');
+    metrics.className = 'auto-execution-metrics';
+    executionMetric(metrics, 'Started', timeInIST(row.started));
+    executionMetric(metrics, row.status === 'completed' ? 'Completed' : 'Ended', timeInIST(row.ended));
+    if (row.interruption_detected) {
+      executionMetric(metrics, 'Interruption detected', timeInIST(row.interruption_detected));
+    }
+    executionMetric(metrics, 'Elapsed', duration(row.seconds), active ? row.started : null);
+    executionMetric(metrics, 'AI requests', row.ai_requests ?? unavailable);
+    executionMetric(metrics, 'Stage retries', row.retries ?? unavailable);
+    if (Number.isFinite(row.ai_retries)) executionMetric(metrics, 'AI retries', row.ai_retries);
+    if (Number.isFinite(row.compile_seconds)) {
+      executionMetric(metrics, 'pdfLaTeX (' + row.compile_runs + ' runs)', duration(row.compile_seconds));
+    }
+    if (Number.isFinite(row.overleaf_compile_seconds)) {
+      executionMetric(metrics, 'Overleaf compile and download', duration(row.overleaf_compile_seconds));
+    }
+    if (Number.isFinite(row.gpu_queue_seconds) || row.gpu_queue_started) {
+      executionMetric(metrics, 'GPU slot wait', duration(row.gpu_queue_seconds));
+      if (row.gpu_queue_started) executionMetric(metrics, 'Waiting for GPU slot', duration(null), row.gpu_queue_started);
+    }
+    const models = Object.entries(row.models || {});
+    if (!models.length && row.ai_requests !== 0) executionMetric(metrics, 'Ollama model', unavailable);
+    for (const [name, model] of models) {
+      executionMetric(metrics, 'Ollama model', name + ' · ' + model.requests + ' requests');
+      executionMetric(metrics, 'Ollama request time', duration(model.request_seconds));
+      executionMetric(metrics, 'AI inference time', duration(model.inference_seconds) +
+        coverageLabel(model.inference_samples, model.requests));
+      executionMetric(metrics, 'Ollama load time', duration(model.load_seconds) +
+        coverageLabel(model.load_samples, model.requests));
+      if (model.switches) {
+        executionMetric(metrics, 'Model switches', model.switches);
+        executionMetric(metrics, 'Load time on switches', duration(model.switch_load_seconds));
+      }
+      executionMetric(metrics, 'Model in VRAM', model.placement ? model.placement.gpu_percent + '%' +
+        (Number.isFinite(model.placement.sampled_at) ? ' · ' + timeInIST(model.placement.sampled_at) : '') : unavailable);
+      executionMetric(metrics, 'GPU utilization and VRAM (device-wide)', model.gpu_samples?.length ?
+        deviceReading(model.gpu_samples) +
+        (Number.isFinite(model.gpu_sampled_at) ? ' · ' + timeInIST(model.gpu_sampled_at) : '') : unavailable);
+    }
+    if (row.ai_retry_reason) executionMetric(metrics, 'Last AI retry', row.ai_retry_reason);
+    if (row.reason) executionMetric(metrics, 'Reason', row.reason);
+    item.append(metrics);
+    timeline.append(item);
+  }
+  advanced.append(timeline);
+  if (job.pending_stages?.length) {
+    const pending = element('p', 'Pending · ' + job.pending_stages.map(key => executionLabels[key]).join(', '));
+    advanced.append(pending);
+  }
+  panel.append(advanced);
+  return panel;
+}
+
+function coverageLabel(samples, requests) {
+  return samples && samples < requests ? ' (' + samples + ' of ' + requests + ' requests reported)' : '';
+}
+
+function resumeIdentity(candidate, details) {
+  const identity = element('div');
+  identity.className = 'auto-identity';
+  const avatar = element('span', initials(candidate));
+  avatar.className = 'auto-avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  identity.append(avatar, details);
+  return identity;
+}
+
+function jobItem(job, expanded) {
   const item = element('li');
   item.dataset.status = job.status;
   item.dataset.id = job.id;
   const main = element('div');
   main.className = 'auto-main';
-  const avatar = element('span', initials(job.candidate));
-  avatar.className = 'auto-avatar';
-  avatar.setAttribute('aria-hidden', 'true');
   const who = element('div');
   who.className = 'auto-meta';
   const name = element('span', job.candidate || 'Candidate');
@@ -1131,7 +1577,9 @@ function jobItem(job) {
   if (job.created) {
     const date = element('span');
     date.className = 'auto-date';
-    date.append(icon('calendar'), createdAt(job));
+    const time = element('time', createdAt(job));
+    time.dateTime = new Date(job.created * 1000).toISOString();
+    date.append(icon('calendar'), time);
     who.append(date);
   }
   if (job.application) {
@@ -1154,8 +1602,17 @@ function jobItem(job) {
     node.append(icon(STATUS_ICONS[job.status] || 'clock'), text);
     return node;
   };
+  const hasReview = job.status === 'needs_input' && Boolean(job.execution?.length);
   if (job.status === 'needs_input') {
-    state.append(pill('Needs your input'));
+    body.hidden = hasReview && !expanded?.review;
+    if (hasReview) {
+      const review = iconControl('button', 'alert', 'Needs your input', 'auto-review-trigger');
+      review.setAttribute('aria-controls', body.id);
+      review.addEventListener('click', () => item.querySelector('.auto-flow-next button')?.click());
+      state.append(review);
+    } else {
+      state.append(pill('Needs your input'));
+    }
     body.append((job.questions || []).length ? answerForm(job) : proposalsForm(job));  // drafts and projects: one card
   } else if (job.status === 'blocked') {
     state.append(pill('Needs attention'));
@@ -1166,12 +1623,10 @@ function jobItem(job) {
   } else if (job.status === 'complete') {
     state.append(pill('Complete'));
     if (job.ats) {
-      const separator = element('span');
-      separator.className = 'auto-sep';
       const score = element('span', 'ATS ' + job.ats.ats_readiness);
       score.className = 'auto-score';
       score.title = 'ATS readiness out of 100';
-      state.append(separator, score);
+      state.append(score);
       const standards = job.ats.standards;
       if (standards && standards.applicable) {
         const met = element('span', 'Standards ' + standards.met + '/' + standards.applicable);
@@ -1182,15 +1637,25 @@ function jobItem(job) {
       }
     }
   } else {
+    state.append(pill(job.status === 'retrying' ? 'Retrying' : job.status === 'queued' ? 'Queued' : 'In progress'));
+  }
+  if (['queued', 'processing', 'retrying', 'needs_input'].includes(job.status) && Number.isFinite(job.percent)) {
+    const row = element('div');
+    row.className = 'auto-card-progress';
     const bar = element('progress');
     bar.max = 100;
     bar.value = job.percent;
     bar.setAttribute('aria-label', 'Progress ' + job.percent + '%');
-    state.append(pill(job.status === 'retrying' ? 'Retrying' : 'In progress'));
-    detail.append(bar, element('span', stageText(job) + ' · ' + job.percent + '%'));
+    row.append(bar, element('strong', job.percent + '%'));
+    detail.append(row);
+    if (job.status !== 'needs_input') {
+      const caption = element('span', stageText(job) + ' · ' + job.percent + '%');
+      caption.className = 'auto-flow-caption';
+      detail.append(caption);
+    }
     if (job.status === 'retrying') detail.append(element('span', retryText(job)));
   }
-  main.append(avatar, who, state);
+  main.append(resumeIdentity(job.candidate, who), state);
   // Delete: stopped, waiting for answers, queued or complete. One being prepared right now is kept.
   let remove = null;
   if (job.status !== 'processing') {
@@ -1207,11 +1672,12 @@ function jobItem(job) {
     body.append(log);
   }
   let again = null;
+  let actions = null;
   if (job.status === 'complete') {
     if (job.ats) body.append(atsDetails(job.ats));
     const regenerate = job.regenerable ? regenerateForm(job) : null;
     if (regenerate) body.append(regenerate);
-    const actions = primaryActions(job);
+    actions = primaryActions(job);
     const details = iconControl('button', 'info', 'Details', 'auto-btn');
     const open = show => {
       body.hidden = !show;
@@ -1226,21 +1692,36 @@ function jobItem(job) {
       again.addEventListener('click', () => { closeMenus(); open(true); regenerate.querySelector('input').focus(); });
     }
     if (body.children.length) actions.append(details);
-    main.append(actions);
-    open(false);
+    open(Boolean(expanded?.details) && Boolean(body.children.length));
   }
   const items = menuItems(job, again, remove);
-  if (items.length) main.append(...moreMenu(job, items));
+  if (items.length) {
+    if (!actions) {
+      actions = element('div');
+      actions.className = 'auto-actions auto-actions-menu';
+    }
+    actions.append(...moreMenu(job, items));
+  }
+  if (actions) main.append(actions);
   item.append(main);
   if (detail.children.length) item.append(detail);
+  item.append(executionFlow(job, expanded, hasReview ? body : null));
   if (body.children.length) item.append(body);
   return item;
 }
 
 // History: search, role and status filters, rows needing input first, then pages. On a desktop a page holds as
 // many collapsed cards as fit in the panel (3 to 12), so the list does not scroll; on a phone it holds 6.
-// Each job's element (and anything typed into it) is kept until that job itself changes.
+// Each job's element (and anything typed into it) is kept until that job itself changes. When only its live state
+// changed (progress, stage, the execution flow and GPU reading, queue position), the card is updated in place;
+// otherwise the new card takes over the old one's open sections, typed text, ticks and focus (live-update.js).
 const PHONE_PAGE_SIZE = 6;
+const LIVE_FIELDS = new Set(['percent', 'stage', 'execution', 'queue_ahead', 'builder_offline', 'queue_paused',
+  'updated', 'notice', 'attempts', 'next_retry']);
+const settledPart = job => JSON.stringify(job, (key, value) => LIVE_FIELDS.has(key) ? undefined : value);
+// An open menu's state and place belong to the page, not to the refreshed card.
+const menuState = (node, name) => (node.classList?.contains('auto-menu') && ['id', 'class', 'style'].includes(name)) ||
+  (node.classList?.contains('auto-kebab') && ['aria-expanded', 'aria-controls'].includes(name));
 const rendered = new Map();
 let allJobs = [];
 let page = 0;
@@ -1255,8 +1736,8 @@ function cardHeight() {
   const key = list.clientWidth + 'x' + innerHeight;
   if (reference.key === key) return reference.row;
   const probe = jobItem({id: 'reference'.padEnd(64, '0'), candidate: 'Reference Candidate', role: 'Reference role',
-    created: 1, status: 'complete', stage: '', percent: 100, revision: 'reference/0', overleaf: '', regenerable: false,
-    notice: [], ats: {ats_readiness: 99}});
+    created: 1, status: 'complete', stage: '', percent: 100, revision: 'reference/0', overleaf: '', regenerable: true,
+    notice: [], ats: {ats_readiness: 99, standards: {applicable: 6, met: 6, verified: true}}});
   probe.style.visibility = 'hidden';
   probe.style.position = 'absolute';
   probe.style.width = list.clientWidth + 'px';
@@ -1271,15 +1752,24 @@ let fitted = {key: '', size: 0};
 
 // Cards per page on a computer, from the panel's height. Computed once per window size: a strip or message that
 // appears later never changes how many cards a page holds (seen in CI: 4 cards on page 1, then 3 on page 2).
+// On a touch screen (a tablet wide enough for this layout) the browser's address bar shows and hides while the
+// reader scrolls, changing the height by up to about 120px: that alone never refits the page.
+const TOOLBAR_HEIGHT = 120;
 function fittedPageSize() {
   if (!matchMedia('(min-width: 901px)').matches) return PHONE_PAGE_SIZE;
+  if (byId('auto-jobs').hidden) return pageSize;  // History is shown in its place: nothing to measure until it returns
   const list = byId('auto-job-list');
   const key = list.clientWidth + 'x' + innerHeight;
   if (fitted.key === key) return fitted.size;
+  const [width, height] = fitted.key.split('x').map(Number);
+  if (fitted.key && matchMedia('(pointer: coarse)').matches && width === list.clientWidth &&
+      Math.abs(height - innerHeight) <= TOOLBAR_HEIGHT) return fitted.size;
   const row = cardHeight();
   const gap = parseFloat(getComputedStyle(list).rowGap) || 12;
   const space = byId('auto-history').clientHeight - 8;
-  const size = Math.max(3, Math.min(12, Math.floor((space + gap) / (row + gap))));
+  // On taller desktops keep room in the page for completed resumes alongside the three live-status cards.
+  const minimum = innerHeight >= 840 ? 4 : 3;
+  const size = Math.max(minimum, Math.min(12, Math.floor((space + gap) / (row + gap))));
   if (list.clientWidth && space > row) fitted = {key, size};  // only once the panel is laid out
   return size;
 }
@@ -1356,22 +1846,35 @@ function renderJobs(jobs) {
   const pages = Math.max(1, Math.ceil(shown.length / pageSize));
   page = Math.min(page, pages - 1);
   const list = byId('auto-job-list');
+  const refocus = [];
   const items = shown.slice(page * pageSize, (page + 1) * pageSize).map(job => {
     const json = JSON.stringify(job);
+    const settled = settledPart(job);
     const known = rendered.get(job.id);
     if (known && known.json === json) return known.item;
-    const item = jobItem(job);
-    rendered.set(job.id, {json, item});
+    const saved = known?.item;
+    const item = jobItem(job, saved ? {
+      flow: saved.querySelector('.auto-execution')?.open,
+      advanced: saved.querySelector('.auto-execution-advanced')?.open,
+      review: saved.dataset.status === 'needs_input' && !saved.querySelector('.auto-body')?.hidden,
+      details: saved.dataset.status === 'complete' && !saved.querySelector('.auto-body')?.hidden
+    } : null);
+    // Only its live state changed: the card on screen is updated in place (nothing is rebuilt or loses focus).
+    if (saved && known.settled === settled && LiveUpdate.patch(saved, item, menuState)) {
+      rendered.set(job.id, {json, settled, item: saved});
+      return saved;
+    }
+    if (saved) refocus.push(LiveUpdate.carry(saved, item));
+    rendered.set(job.id, {json, settled, item});
     return item;
   });
-  items.forEach((item, index) => {
-    if (list.children[index] !== item) list.insertBefore(item, list.children[index] || null);
-  });
-  while (list.children.length > items.length) list.lastElementChild.remove();
+  LiveUpdate.place(list, items);
+  refocus.forEach(restore => restore());
   byId('auto-empty').hidden = jobs.length > 0;
   byId('auto-delete-all').hidden = jobs.length === 0;
   byId('auto-ai-edit').hidden = !jobs.some(job => job.status === 'complete');
   renderStats(jobs);
+  refreshExecutionClocks();
   // Which cards this page holds, e.g. "Showing 1 – 6 of 15 resumes".
   const first = page * pageSize + 1;
   const last = Math.min(shown.length, (page + 1) * pageSize);
@@ -1412,16 +1915,186 @@ async function refresh() {
   const response = await ResumeAuth.call('/api/automation');
   if (!response.ok) throw new Error('Could not refresh your resumes.');
   const {jobs} = await response.json();
-  showCurrent(jobs);
-  renderJobs(jobs);
+  // A background refresh: the card the reader is looking at stays where it is on screen (live-update.js).
+  LiveUpdate.keepPlace('#auto-job-list > li', () => {
+    showCurrent(jobs);
+    renderJobs(jobs);
+  });
   focusResume(jobs);
 }
 
-// The Candidates tab (operators only) with the number of applications waiting to be started.
+// History (operators only): every resume the shared watcher published (output\<candidate>\<revision>), including the
+// versions recovered after the December 2026 reset; it replaced the classic builder's Generation history. Each card is
+// My Resumes' card, read-only: download, preview, LaTeX, the Overleaf PDF and project, and the ATS details when the
+// watcher saved them. Nothing here changes or deletes a shared resume.
+let operator = false;
+let revisions = [];
+let revisionsSeen = '';
+let historyCards = 0;
+const historyExecutionOpen = new Map();
+
+function revisionItem(revision) {
+  const files = new Set(revision.files || []);
+  const job = {revision: revision.key, candidate: revision.candidate};
+  const failed = message => setText(byId('history-count'), message);
+  const item = element('li');
+  item.dataset.status = 'complete';
+  item.dataset.key = revision.key;
+  const main = element('div');
+  main.className = 'auto-main';
+  const who = element('div');
+  who.className = 'auto-meta';
+  const name = element('span', revision.candidate || 'Candidate');
+  name.className = 'auto-name';
+  name.title = revision.candidate || '';
+  who.append(name);
+  if (revision.modified) {
+    const date = element('span');
+    date.className = 'auto-date';
+    const time = element('time', createdAt({created: revision.modified}));
+    time.dateTime = new Date(revision.modified * 1000).toISOString();
+    date.append(icon('calendar'), time);
+    who.append(date);
+  }
+  const state = element('div');
+  state.className = 'auto-state';
+  const done = element('strong');
+  done.append(icon('check'), 'Complete');
+  state.append(done);
+  // Older revisions saved the ATS categories as "breakdown".
+  const ats = revision.ats && typeof revision.ats.ats_readiness === 'number'
+    ? {...revision.ats, categories: revision.ats.categories || revision.ats.breakdown} : null;
+  if (ats) {
+    const score = element('span', 'ATS ' + ats.ats_readiness);
+    score.className = 'auto-score';
+    score.title = 'ATS readiness out of 100';
+    state.append(score);
+  }
+  main.append(resumeIdentity(revision.candidate, who), state);
+  const actions = element('div');
+  actions.className = 'auto-actions';
+  if (files.has('resume.pdf')) {
+    const preview = iconControl('a', 'eye', 'Preview', 'auto-btn');
+    preview.setAttribute('aria-label', 'Preview PDF');
+    preview.href = '/api/artifact?' + new URLSearchParams({key: revision.key, name: 'resume.pdf'});
+    preview.target = '_blank';
+    preview.rel = 'noopener';
+    actions.append(downloadLink(job, 'Download PDF', 'Download PDF', 'resume.pdf', 'download', 'auto-btn auto-primary',
+      failed), preview);
+  }
+  let body = null;
+  if (ats) {
+    body = element('div');
+    body.className = 'auto-body';
+    body.id = 'history-body-' + (++historyCards);
+    body.hidden = true;
+    body.append(atsDetails(ats));
+    const details = iconControl('button', 'info', 'Details', 'auto-btn');
+    details.setAttribute('aria-controls', body.id);
+    details.setAttribute('aria-expanded', 'false');
+    details.addEventListener('click', () => {
+      body.hidden = !body.hidden;
+      details.setAttribute('aria-expanded', String(!body.hidden));
+      details.lastChild.textContent = body.hidden ? 'Details' : 'Hide details';
+    });
+    actions.append(details);
+  }
+  const items = [];
+  if (files.has('main.tex')) items.push(downloadLink(job, 'LaTeX', 'Download LaTeX', 'main.tex', 'latex', '', failed));
+  if (files.has('overleaf.pdf')) {
+    items.push(downloadLink(job, 'Overleaf PDF', 'Download Overleaf PDF', 'overleaf.pdf', 'file-down', '', failed));
+  }
+  const overleaf = overleafLink(revision.url);
+  if (overleaf) items.push(overleaf);
+  if (items.length) actions.append(...moreMenu(job, items));
+  if (actions.children.length) main.append(actions);
+  item.append(main);
+  const execution = executionFlow({execution: revision.execution, status: 'complete'},
+    historyExecutionOpen.get(revision.key));
+  for (const disclosure of [execution, execution.querySelector('.auto-execution-advanced')]) {
+    disclosure?.addEventListener('toggle', () => historyExecutionOpen.set(revision.key, {
+      flow: execution.open,
+      advanced: execution.querySelector('.auto-execution-advanced')?.open
+    }));
+  }
+  item.append(execution);
+  if (body) item.append(body);
+  return item;
+}
+
+function renderHistory() {
+  const query = byId('history-search').value.trim().toLowerCase();
+  const shown = revisions.filter(item => (item.candidate || '').toLowerCase().includes(query));
+  closeMenus();
+  byId('history-list').replaceChildren(...shown.map(revisionItem));
+  byId('history-empty').hidden = revisions.length > 0;
+  setText(byId('history-count'), !revisions.length ? '' : !shown.length ? 'No resumes match the search'
+    : shown.length + (query ? ' of ' + revisions.length : '') + (revisions.length === 1 ? ' resume' : ' resumes'));
+}
+
+async function loadHistory() {
+  const response = await ResumeAuth.call('/api/status');
+  if (!response.ok) throw new Error('Could not load the history. Retrying.');
+  const list = (await response.json()).revisions || [];
+  const seen = JSON.stringify(list);
+  if (seen === revisionsSeen) return;
+  revisionsSeen = seen;
+  revisions = list;
+  renderHistory();
+}
+
+// My Resumes and History share the right-hand panel. #history (also /workflow#history, the classic builder's address,
+// which redirects here) shows History to an operator; any other address shows My Resumes.
+function showView() {
+  const showHistory = operator && location.hash === '#history';
+  const changed = byId('history').hidden === showHistory;
+  byId('auto-jobs').hidden = showHistory;
+  byId('history').hidden = !showHistory;
+  for (const [link, current] of [[byId('auto-jobs-link'), !showHistory], [byId('auto-history-link'), showHistory]]) {
+    link.classList.toggle('auto-navlink-other', !current);
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (changed) closeMenus();
+  if (showHistory) {
+    loadHistory().catch(error => { revisionsSeen = ''; setText(byId('history-count'), error.message); });
+  } else if (changed) {
+    renderJobs(allJobs);  // refit My Resumes to its panel
+  }
+  // On a phone the panels are stacked: bring the one just shown into view (a desktop page does not scroll).
+  if (changed) byId(showHistory ? 'history' : 'auto-jobs').scrollIntoView({block: 'start'});
+}
+
+// The operator's tabs: Candidates, with the number of applications waiting to be started, and History. The server
+// decides (operator accounts only, and it serves neither to anyone else); the page only shows or hides the links.
+function setOperator(value) {
+  operator = value;
+  byId('auto-candidates-link').hidden = !value;
+  byId('auto-history-link').hidden = !value;
+  showView();
+}
+
+// The signed-in account, in the header: an Access sign-in with another address (which sees only its own resumes) is
+// visible at a glance. The session says whether this account is an operator, so the tabs appear with the page.
+function showAccount(session) {
+  if (!session) return;
+  const account = byId('auto-account');
+  if (session.account) {
+    account.textContent = 'Signed in as ' + session.account;
+    account.title = 'Signed in as ' + session.account;
+    account.hidden = false;
+  }
+  if (typeof session.operator === 'boolean') setOperator(session.operator);
+}
+
+// The summary answers 404 only to an account that is not an operator: that alone hides the tabs. Any other failure (a
+// dashboard restart, the tunnel, a timeout) keeps them as they are until the next refresh, so a passing error never
+// hides an operator's tabs.
 async function candidatesTab() {
   const response = await ResumeAuth.call('/api/intake/summary');
-  byId('auto-candidates-link').hidden = !response.ok;
+  if (response.status === 404) { setOperator(false); return; }
   if (!response.ok) return;
+  if (!operator) setOperator(true);
   const waiting = (await response.json()).not_started || 0;
   const badge = byId('auto-candidates-badge');
   badge.hidden = !waiting;
@@ -1451,6 +2124,8 @@ async function init() {
   }
   byId('auto-prev').addEventListener('click', () => turnPage(-1));
   byId('auto-next').addEventListener('click', () => turnPage(1));
+  byId('history-search').addEventListener('input', renderHistory);
+  addEventListener('hashchange', showView);
   // An open menu stays with its button while the page or list scrolls (or the window resizes, as phone toolbars do),
   // and closes once the button leaves the visible part of the list. Resizing also refits the page.
   document.addEventListener('scroll', followMenus, {capture: true, passive: true});
@@ -1458,7 +2133,7 @@ async function init() {
   addEventListener('resize', () => {
     followMenus();
     clearTimeout(resizing);
-    resizing = setTimeout(() => renderJobs(allJobs), 120);
+    resizing = setTimeout(() => LiveUpdate.keepPlace('#auto-job-list > li', () => renderJobs(allJobs)), 120);
   });
   if (!POPOVER) {
     document.addEventListener('click', event => { if (!event.target.closest('.auto-menu, .auto-kebab')) closeMenus(); });
@@ -1487,7 +2162,7 @@ async function init() {
     event.target.getBoundingClientRect();
   },true);
   mode();
-  await ResumeAuth.ready();
+  showAccount(await ResumeAuth.ready());
   // Operators see the public-form candidates page (the request answers only for operator accounts); the badge counts
   // applications not started yet and is refreshed every 30 seconds.
   candidatesTab().catch(() => {});

@@ -1,6 +1,10 @@
 # ResumeOps: AI-first resume builder (implementation contract)
 
-Status: **integration branch, pending release verification**. The AI-first intake is served
+> **Superseded (December 2026).** The separate AI builder at `/ai-builder` was folded into the one dashboard at `/`
+> (Create Resume, My Resumes, History, Candidates); `/ai-builder` now redirects there, and the `ai_first` setting is
+> obsolete. This document is kept for the candidate-input contract and its history.
+
+Original status: **integration branch, pending release verification**. The AI-first intake is served
 at `/ai-builder`; it uses the existing workflow view for progress, verified outputs and
 history. This branch incorporates PR #17 for testing; review and rollout
 of that dependency remain independent release gates.

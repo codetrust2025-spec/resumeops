@@ -1,0 +1,13 @@
+{
+  "project_root": "C:\\Users\\codet\\AI_Resume_Builder_v2_Windows",
+  "tool_paths": [
+    "C:\\Users\\codet\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64",
+    "C:\\Users\\codet\\AppData\\Local\\Microsoft\\WinGet\\Packages\\oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe\\poppler-26.09.0\\Library\\bin"
+  ],
+  "model": "qwen2.5:7b",
+  "web_url": "https://resumeops.tech",
+  "team": "<Cloudflare Zero Trust team name>",
+  "audience": "<Cloudflare Access application AUD tag>",
+  "operator_accounts": ["<administrator email>"],
+  "automation_first": true
+}

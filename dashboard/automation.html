@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/automation.css">
 <script defer src="/auth.js"></script>
 <script defer src="/recovery.js"></script>
+<script defer src="/live-update.js"></script>
 <script defer src="/automation.js"></script>
 <script defer src="/model-selector.js"></script>
 </head>
@@ -44,13 +45,17 @@
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l2 2M10 2h4M12 2v4m5.5 2.5 2-2"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
 </svg>
 <header class="auto-nav">
   <div class="auto-bar">
     <a class="auto-brand" href="/"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>ResumeOps</a>
+    <span class="auto-account" id="auto-account" hidden></span>
     <div class="auto-navs">
-      <a class="auto-navlink" href="#auto-jobs" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>My Resumes</a>
+      <a class="auto-navlink" id="auto-jobs-link" href="#auto-jobs" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>My Resumes</a>
+      <a class="auto-navlink auto-navlink-other" id="auto-history-link" href="#history" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>History</a>
       <a class="auto-navlink auto-navlink-other" id="auto-candidates-link" href="/candidates" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Candidates<span class="auto-badge" id="auto-candidates-badge" hidden></span></a>
     </div>
   </div>
@@ -226,6 +231,26 @@
         <button type="button" id="auto-next" aria-label="Next page"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
       </nav>
     </div>
+  </section>
+  <section id="history" class="auto-panel auto-history-panel" aria-labelledby="history-title" hidden>
+    <div class="auto-history-head">
+      <div>
+        <h2 id="history-title">History</h2>
+      </div>
+    </div>
+    <div class="auto-toolbar" role="search">
+      <label class="auto-search"><span class="auto-sr">Search history</span>
+        <span class="auto-input auto-input-search">
+          <svg class="ic auto-lead" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="history-search" placeholder="Search history (candidate name)" autocomplete="off">
+        </span>
+      </label>
+    </div>
+    <div class="auto-history" id="history-scroll">
+      <p id="history-empty">No resumes in the shared history yet.</p>
+      <ul id="history-list"></ul>
+    </div>
+    <div class="auto-footer"><span id="history-count" aria-live="polite"></span></div>
   </section>
 </main>
 </body>

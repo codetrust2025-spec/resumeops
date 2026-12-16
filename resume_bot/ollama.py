@@ -1,9 +1,15 @@
 """Ollama's documented /api/generate endpoint, JSON-only responses."""
 import json
 import os
+import shutil
+import subprocess
+import threading
 import time
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
+
+from .execution import active_stage, ai_retry, total
 
 
 class OllamaError(RuntimeError):
@@ -39,6 +45,9 @@ STREAM_DEADLINE = 600
 NUM_CTX = 8192
 MAX_NUM_CTX = 16384
 CHARS_PER_TOKEN = 3  # conservative for English and JSON; real prompts tokenize to more chars per token
+GPU_SAMPLE_INTERVAL = 2.5
+# Let the first inference begin before reading a device utilization window.
+GPU_FIRST_SAMPLE_DELAY = 0.5
 
 
 class _TopLevelJsonFields:
@@ -112,7 +121,22 @@ class Ollama:
         from .gpu_gate import gpu_slot
 
         # One machine-wide GPU slot per generation: waiting here runs no socket timeout or stream deadline.
-        with gpu_slot():
+        active = active_stage()
+        if active is None:
+            with gpu_slot():
+                return self._generate_unlimited(prompt, schema, on_progress)
+
+        execution, row = active
+        started = time.monotonic()
+
+        def waiting(_seconds):
+            if 'gpu_queue_started' not in row:
+                row['gpu_queue_started'] = execution.clock()
+                execution.publish()
+
+        with gpu_slot(on_wait=waiting):
+            total(row, 'gpu_queue_seconds', time.monotonic() - started)
+            row.pop('gpu_queue_started', None)
             return self._generate_unlimited(prompt, schema, on_progress)
 
     def _generate_unlimited(self, prompt, schema=None, on_progress=None):
@@ -123,6 +147,7 @@ class Ollama:
                 raise
             # Recover the incomplete answer once, in a larger window. The cut answer is discarded,
             # never merged, because text generated after a context shift is not grounded.
+            ai_retry('The model reached its token or context limit. Retrying with a larger window.')
             larger = Ollama(self.model, self.url, self.timeout, self.max_tokens * 2, self.deadline,
                             min(MAX_NUM_CTX, self.num_ctx * 2))
             return larger._generate_once(prompt, schema, on_progress)
@@ -139,11 +164,93 @@ class Ollama:
                 raise
             # The streamed request failed part-way. Run it once without streaming (the request
             # format used before live progress) and say so instead of inventing progress.
+            ai_retry('The streamed response failed. Retrying without streaming.')
             on_progress({'phase': 'fallback', 'chars': 0, 'chunks': 0, 'elapsed': 0.0,
                          'reason': str(exc)[:200]})
             return self._generate(prompt, schema, None)
 
     def _generate(self, prompt, schema=None, on_progress=None):
+        active = active_stage()
+        if active is None:
+            return self._response(prompt, schema, on_progress)
+
+        execution, row = active
+        row['ai_requests'] += 1
+        model = row.setdefault('models', {}).setdefault(self.model, {'requests': 0})
+        model['requests'] += 1
+        previous = next((event['last_model'] for event in reversed(execution.events) if event.get('last_model')), None)
+        switched = previous is not None and previous != self.model
+        row['last_model'] = self.model
+        if switched:
+            total(model, 'switches', 1)
+        request = {'model': self.model, 'started': execution.clock(), 'state': 'unavailable'}
+        row['ai_request'] = request
+        execution.publish()
+        final = {}
+        stop = threading.Event()
+        sampler = threading.Thread(target=self._watch_gpu, args=(execution, row, request, model, stop),
+                                   name='ollama-telemetry', daemon=True)
+        try:
+            sampler.start()
+        except RuntimeError:
+            pass  # A thread allocation failure leaves telemetry unavailable.
+        started = time.monotonic()
+        failed = True
+        try:
+            result = self._response(prompt, schema, on_progress, final_counters=final.update)
+            failed = False
+            return result
+        finally:
+            stop.set()
+            # Never wait for NVIDIA or /api/ps. A read that finishes after the request is discarded.
+            with execution.publish_lock:
+                row.pop('ai_request', None)
+                if failed:
+                    total(model, 'failed_requests', 1)
+                total(model, 'request_seconds', final.get('request_seconds', time.monotonic() - started))
+                if 'eval_duration' in final and 'prompt_eval_duration' in final:
+                    total(model, 'inference_seconds', (final['prompt_eval_duration'] + final['eval_duration']) / 1e9)
+                    total(model, 'inference_samples', 1)
+                if 'load_duration' in final:
+                    total(model, 'load_seconds', final['load_duration'] / 1e9)
+                    total(model, 'load_samples', 1)
+                    if switched:
+                        total(model, 'switch_load_seconds', final['load_duration'] / 1e9)
+                execution.publish()
+
+    def _watch_gpu(self, execution, row, request, model, stop):
+        if stop.wait(GPU_FIRST_SAMPLE_DELAY):
+            return
+        while not stop.is_set():
+            tick = time.monotonic()
+            placement = None
+            try:
+                placement = self._placement(timeout=1)
+                state = ('loading' if placement is None else
+                         'gpu' if placement['size_vram'] > 0 else 'cpu')
+            except (OSError, ValueError):
+                state = 'unavailable'
+            checked = execution.clock()
+            if stop.is_set():
+                return
+            devices = _gpu_devices(self.url)
+            with execution.publish_lock:
+                if stop.is_set() or execution.current is not row:
+                    return
+                request.update(state=state, checked=checked, device_available=bool(devices))
+                if placement is not None:
+                    model['placement'] = dict(placement, sampled_at=checked)
+                if devices:
+                    model['gpu_samples'] = devices
+                    model['gpu_sampled_at'] = execution.clock()
+                try:
+                    execution.publish()
+                except Exception:
+                    # Telemetry is best effort, including persistence. The main request owns its result.
+                    pass
+            stop.wait(max(0, GPU_SAMPLE_INTERVAL - (time.monotonic() - tick)))
+
+    def _response(self, prompt, schema=None, on_progress=None, final_counters=None):
         """Return the model's JSON object.
 
         With ``on_progress`` the request streams, and the callback receives measured metrics as
@@ -180,6 +287,13 @@ class Ollama:
                       data=json.dumps(payload).encode('utf8'),
                       headers={'Content-Type':'application/json'},method='POST')
         started = time.monotonic()
+
+        def capture(item):
+            if final_counters:
+                final_counters({'num_ctx': num_ctx, 'request_seconds': time.monotonic() - started, **{
+                    key: item[key] for key in ('eval_duration', 'prompt_eval_duration', 'load_duration')
+                    if isinstance(item.get(key), (int, float)) and item[key] >= 0}})
+
         try:
             with urlopen(req, timeout=self.timeout) as resp:
                 if not streaming:
@@ -188,6 +302,7 @@ class Ollama:
                     if body.get('error'):
                         raise OllamaRunnerError(f'Ollama could not run {self.model}.')
                     text = body['response']
+                    capture(body)
                     check_budget(body)
                 else:
                     on_progress({'phase': 'waiting', 'chars': 0, 'chunks': 0, 'elapsed': 0.0})
@@ -207,6 +322,7 @@ class Ollama:
                             emitted += len(piece)
                             fields.feed(piece)
                         if item.get('done'):
+                            capture(item)
                             check_budget(item)
                             final = {key: item[key] for key in (
                                 'eval_count', 'eval_duration', 'prompt_eval_count', 'load_duration',
@@ -245,17 +361,54 @@ class Ollama:
         """What Ollama reports for this model right now (/api/ps): bytes in VRAM vs total.
         Returns None when the model is not loaded or Ollama cannot be reached."""
         try:
-            with urlopen(self.url + '/api/ps', timeout=3) as resp:
-                models = json.load(resp).get('models', [])
-        except (URLError, TimeoutError, OSError, ValueError):
+            return self._placement(timeout=3)
+        except (OSError, ValueError):
             return None
+
+    def _placement(self, timeout):
+        with urlopen(self.url + '/api/ps', timeout=timeout) as resp:
+            body = json.load(resp)
+        models = body.get('models') if isinstance(body, dict) else None
+        if not isinstance(models, list) or any(not isinstance(item, dict) for item in models):
+            raise ValueError('Invalid Ollama model inventory')
+        aliases = (self.model, self.model + ':latest')
         for item in models:
-            if item.get('name') in (self.model, self.model + ':latest') or item.get('model') == self.model:
-                size, vram = int(item.get('size') or 0), int(item.get('size_vram') or 0)
-                return {'model': item.get('name'), 'size': size, 'size_vram': vram,
-                        'gpu_percent': round(100 * vram / size) if size else 0,
+            if item.get('name') in aliases or item.get('model') in aliases:
+                size, vram = item.get('size'), item.get('size_vram')
+                if type(size) is not int or type(vram) is not int or not 0 <= vram <= size or size == 0:
+                    raise ValueError('Invalid Ollama placement counters')
+                return {'model': item.get('name') or self.model, 'size': size, 'size_vram': vram,
+                        'gpu_percent': round(100 * vram / size),
                         'context_length': item.get('context_length')}
         return None
+
+
+def _gpu_devices(url):
+    # This is a device-wide snapshot while the local request is active, not process attribution.
+    from urllib.parse import urlsplit
+    if urlsplit(url).hostname not in ('localhost', '127.0.0.1', '::1'):
+        return []
+    executable = shutil.which('nvidia-smi')
+    if executable is None:
+        return []
+    try:
+        result = subprocess.run([executable, '--query-gpu=index,utilization.gpu,memory.used,memory.total',
+                                 '--format=csv,noheader,nounits'], timeout=1,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    except (OSError, UnicodeError, subprocess.TimeoutExpired):
+        return []
+    samples = []
+    if result.returncode == 0:
+        for line in result.stdout.splitlines():
+            try:
+                index, utilization, memory, capacity = map(int, line.split(','))
+            except ValueError:
+                continue
+            if 0 <= utilization <= 100 and 0 <= memory <= capacity and capacity > 0:
+                samples.append({'index': index, 'utilization': utilization,
+                                'memory_mib': memory, 'capacity_mib': capacity})
+    return samples
 
 
 def generate(ai, prompt, schema=None, on_progress=None):

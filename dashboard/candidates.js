@@ -1,10 +1,19 @@
 /* Operator view of public-form applications (/candidates): every application with everything the candidate entered,
    Start processing (the operator's own resume workflow on the candidate's typed details), where each resume is,
-   queue control, downloads, new private links and deletion. Reads /api/intake/candidates (operator accounts only). */
+   queue control, downloads, Preview Input and Download Input (the application exactly as submitted), new private
+   links and deletion. Reads /api/intake/candidates (operator accounts only). */
 'use strict';
 const $ = id => document.getElementById(id);
 let data = {candidates: []};
 const opened = new Set();  // applications whose details are shown (kept across refreshes)
+// The list refreshes every 5 seconds. A row whose application did not change is kept as it is; one whose progress or
+// stage changed is updated in place; any other is rebuilt and takes over what the reader had open, typed or focused.
+// The row the reader is looking at stays where it is on screen (live-update.js).
+const shownRows = new Map();
+const LIVE_JOB_FIELDS = new Set(['stage', 'percent', 'queue_ahead', 'builder_offline']);
+const settledPart = entry => JSON.stringify(entry, function (key, value) {
+  return this === entry.job && LIVE_JOB_FIELDS.has(key) ? undefined : value;
+});
 // /candidates#RO-XXXXXXXXXX (from a resume in My Resumes) opens that application's details once it is listed.
 let linked = (location.hash.match(/^#(RO-[2-9A-HJKMNP-Z]{10})$/) || [])[1] || null;
 
@@ -40,6 +49,7 @@ const ICONS = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
 };
 
 function icon(name) {
@@ -84,7 +94,7 @@ function stats() {
   const items = [['file', 'Applications', data.candidates.filter(entry => !entry.deleted).length],
     ['check', 'Completed', counts.complete || 0],
     ['chip', 'GPU Usage', `${data.gpu?.busy ?? 0} of ${data.gpu?.slots ?? 1}`]];
-  $('cd-stats').replaceChildren(...items.map(([name, label, value]) => {
+  LiveUpdate.patchChildren($('cd-stats'), items.map(([name, label, value]) => {
     const box = el('div', null, 'cd-stat');
     box.append(icon(name), el('strong', String(value)), el('span', label));
     return box;
@@ -92,7 +102,8 @@ function stats() {
   const paused = data.queue?.paused;
   $('cd-queue-state').textContent = paused ? 'Paused. Applications are saved.' :
     'One AI job at a time. Your resumes have priority.';
-  $('cd-pause').replaceChildren(icon(paused ? 'play' : 'pause'), document.createTextNode(paused ? 'Resume processing' : 'Pause processing'));
+  LiveUpdate.patchChildren($('cd-pause'), [icon(paused ? 'play' : 'pause'),
+    document.createTextNode(paused ? 'Resume processing' : 'Pause processing')]);
   $('cd-pause').dataset.paused = paused ? '1' : '';
 }
 
@@ -105,6 +116,28 @@ function download(entry, name, text) {
     catch (error) { $('cd-message').textContent = error.message; }
   });
   return link;
+}
+
+// Preview Input and Download Input: what the candidate submitted, exactly as submitted (never the AI drafts or the
+// resume), at every status. The server builds both from the stored application; Download saves the PDF under the name
+// it sends, Candidate_Name_Designation_Input.pdf.
+function inputActions(entry) {
+  const address = download => '/api/intake/input?' + new URLSearchParams({candidate: entry.candidate,
+    ...(download ? {download: '1'} : {})});
+  const preview = el('a', null, 'cd-small cd-input');
+  preview.append(icon('eye'), document.createTextNode('Preview Input'));
+  preview.href = address(false);
+  preview.target = '_blank';
+  preview.rel = 'noopener';
+  const save = iconButton('download', 'Download Input', 'cd-small cd-input');
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      await ResumeRecovery.download({url: address(true), name: `${entry.candidate}-input.pdf`}, 'input-download');
+    } catch (error) { $('cd-message').textContent = error.message; }
+    finally { save.disabled = false; }
+  });
+  return [preview, save];
 }
 
 function row(entry) {
@@ -126,7 +159,7 @@ function row(entry) {
   }
   if (status !== 'submitted') state.append(el('span', LABELS[job.status] || LABELS[status] || status, `cd-badge cd-${status}`));
   let detail = job.stage || '';
-  if (job.queue_ahead !== undefined) detail += ` · ${job.queue_ahead} ahead`;
+  if (job.queue_ahead !== undefined) detail += ` · ${job.builder_offline ? 'resume builder offline, ' : ''}${job.queue_ahead} ahead`;
   state.append(el('span', detail, 'cd-muted'));
   if (job.percent !== undefined && job.percent !== null && status !== 'complete') {
     const bar = el('progress');
@@ -183,13 +216,14 @@ function row(entry) {
     key.addEventListener('click', () => newLink(entry));
     const drop = iconButton('trash', 'Delete', 'cd-small cd-danger');
     drop.addEventListener('click', () => remove(entry));
-    outputs.append(more, key, drop);
+    outputs.append(...inputActions(entry), more, key, drop);
   }
   // Without a Process again button to carry it, the note on another account's version stays visible.
   if (elsewhere && !outputs.querySelector('[title]')) outputs.append(el('span', elsewhere, 'cd-muted'));
   tr.append(who, contact, role, state, outputs);
   if (!opened.has(entry.candidate) || !entry.form) return [tr];
   const extra = el('tr', null, 'cd-details-row');
+  extra.dataset.id = 'details-' + entry.candidate;
   const cell = el('td');
   cell.colSpan = 5;
   cell.append(details(entry.form, entry.candidate));
@@ -253,6 +287,7 @@ function details(form, candidate) {
     photo.src = '/api/intake/photo?' + new URLSearchParams({candidate});
     photo.alt = 'Passport photo of ' + (form.full_name || 'the candidate');
     photo.width = 120;
+    photo.height = 160;  // its space is kept while it loads, so nothing below it moves
     photo.loading = 'lazy';
     part.append(photo);
     box.append(part);
@@ -260,6 +295,9 @@ function details(form, candidate) {
   section('Recruiter details', [['Date of birth', form.dob], ['Preferred location', form.preferred_location],
     ['Current salary', form.current_salary],
     ['Salary type', form.salary_type]]);
+  // Naukri headline refresh: the candidate's Naukri login went to Daybreak (the password never came here).
+  const naukri = form.naukri && typeof form.naukri === 'object' ? form.naukri : {};
+  section('Naukri (Daybreak)', [['Naukri login email', naukri.email], ['Daybreak candidate', naukri.profile]]);
   section('Target role', [['Role', form.role], ['Total experience (years)', form.years_of_experience],
     ['Fresher', form.fresher ? 'Yes' : '']]);
   section('Skills', [['Skills', form.skills]]);
@@ -310,7 +348,28 @@ function render() {
   // Applications their candidates deleted keep no details; they are only counted above.
   const shown = data.candidates.filter(entry => !entry.deleted && (!wanted || bucket(entry) === wanted) && (!term ||
     [entry.name, entry.email, entry.phone, entry.candidate, entry.role].some(item => (item || '').toLowerCase().includes(term))));
-  $('cd-rows').replaceChildren(...shown.flatMap(row));
+  LiveUpdate.keepPlace('#cd-rows > tr', () => {
+    const refocus = [];
+    const nodes = shown.flatMap(entry => {
+      const json = JSON.stringify(entry) + (opened.has(entry.candidate) ? '+opened' : '');
+      const settled = settledPart(entry) + (opened.has(entry.candidate) ? '+opened' : '');
+      const known = shownRows.get(entry.candidate);
+      if (known && known.json === json) return known.nodes;
+      const built = row(entry);
+      if (known && known.settled === settled && known.nodes.length === built.length &&
+          known.nodes.every((node, index) => LiveUpdate.patch(node, built[index]))) {
+        shownRows.set(entry.candidate, {json, settled, nodes: known.nodes});
+        return known.nodes;
+      }
+      if (known) known.nodes.forEach((node, index) => built[index] && refocus.push(LiveUpdate.carry(node, built[index])));
+      shownRows.set(entry.candidate, {json, settled, nodes: built});
+      return built;
+    });
+    const present = new Set(shown.map(entry => entry.candidate));
+    for (const key of shownRows.keys()) if (!present.has(key)) shownRows.delete(key);
+    LiveUpdate.place($('cd-rows'), nodes);
+    refocus.forEach(restore => restore());
+  });
   $('cd-empty').hidden = data.candidates.some(entry => !entry.deleted);
 }
 

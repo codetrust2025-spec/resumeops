@@ -59,14 +59,27 @@ class DashboardLayoutTests(unittest.TestCase):
         for width in (390, 1440):
             page = self.browser.new_page(viewport={'width': width, 'height': 900})
             try:
-                for route in ('/', '/ai-builder', '/workflow', '/operations', '/candidates',
-                              '/roles', '/apply', '/apply/status'):
+                # The classic addresses (/workflow, /ai-builder, /operations) redirect to / (test_one_dashboard).
+                for route in ('/', '/candidates', '/roles', '/apply', '/apply/status'):
                     with self.subTest(width=width, route=route):
                         response = page.goto(self.origin + route)
                         self.assertEqual(response.status, 200)
                         if route == '/roles':
                             page.locator('#roles-list li').first.wait_for()
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+            finally:
+                page.close()
+
+    def test_the_candidates_header_fits_a_phone_in_a_wide_font(self):
+        # Its header (brand, My Resumes, History, Candidates) fit Windows' Segoe UI but not the Linux CI's wider
+        # fallback font at 390px (December 2026). A wide font on every platform: Verdana, else DejaVu Sans.
+        for width in (320, 390):
+            page = self.browser.new_page(viewport={'width': width, 'height': 900}, bypass_csp=True)
+            try:
+                page.goto(self.origin + '/candidates')
+                page.add_style_tag(content='* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }')
+                with self.subTest(width=width):
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
             finally:
                 page.close()
 
@@ -80,7 +93,7 @@ class DashboardLayoutTests(unittest.TestCase):
         write_json(workspace.inbox / '.resume-bot-health.json', {'last_scan': time.time(), 'code': CODE})
         cls.server = ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 't'))
         cls.origin = f'http://127.0.0.1:{cls.server.server_port}'
-        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't', automation_first=True)
+        cls.server.RequestHandlerClass = handler(workspace, cls.origin, 't')
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     @classmethod
@@ -192,7 +205,7 @@ class DashboardLayoutTests(unittest.TestCase):
                 # Every control of a complete card stays inside the card: nothing overlaps or spills sideways.
                 row = page.locator('#auto-job-list > li[data-status="complete"]').first
                 outside = row.evaluate('''li => { const card = li.getBoundingClientRect();
-                    return [...li.querySelectorAll('.auto-main > *:not(.auto-menu), .auto-actions > *')].filter(el => {
+                    return [...li.querySelectorAll('.auto-main > *, .auto-actions > :is(a, button)')].filter(el => {
                         const box = el.getBoundingClientRect();
                         return box.left < card.left - 0.5 || box.right > card.right + 0.5; }).length; }''')
                 self.assertEqual(outside, 0)
@@ -213,6 +226,117 @@ class DashboardLayoutTests(unittest.TestCase):
                 self.assertAlmostEqual(box['x'] + box['width'], kebab['x'] + kebab['width'], delta=1.5)
                 self.assertTrue(abs(box['y'] - (kebab['y'] + kebab['height'])) < 12 or box['y'] + box['height'] < kebab['y'] + 1)
                 page.close()
+
+    def test_resume_cards_keep_the_identity_and_actions_visible_at_wrap_widths(self):
+        from playwright.sync_api import expect
+
+        jobs = [job for job in fake_jobs(4) if job['status'] != 'blocked']
+        for job in jobs:
+            job.update(candidate='Samantha Elizabeth Robertson-Washington',
+                       role='Senior Enterprise Application and Platform Engineering Specialist')
+            submitted = {'key': 'submission', 'status': 'completed', 'started': job['created'],
+                         'ended': job['created'] + 1, 'seconds': 1, 'ai_requests': 0}
+            status = job['status']
+            current = {'key': 'confirmation' if status == 'needs_input' else 'draft',
+                       'status': 'awaiting_confirmation' if status == 'needs_input' else 'processing',
+                       'started': job['created'] + 1, 'ai_requests': 0}
+            if status == 'complete':
+                job['ats']['standards'] = {'applicable': 6, 'met': 5, 'verified': False}
+                current.update(key='delivery', status='completed', ended=job['created'] + 2, seconds=1)
+            job['execution'] = [submitted, current]
+
+        page = self.open(jobs=jobs, viewport={'width': 1366, 'height': 768})
+        try:
+            # These widths include the CSS viewports reached by browser zoom changes on desktop.
+            for width, height in ((1366, 768), (1518, 854), (1920, 1080), (2560, 1440), (768, 1024), (390, 844)):
+                with self.subTest(width=width):
+                    page.set_viewport_size({'width': width, 'height': height})
+                    cards = page.locator('#auto-job-list > li')
+                    expect(cards).to_have_count(3)
+                    self.assertEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+                    for card in cards.all():
+                        status = card.get_attribute('data-status')
+                        geometry = card.evaluate('''card => {
+                            const rect = node => node.getBoundingClientRect();
+                            const outer = rect(card), head = rect(card.querySelector('.auto-main'));
+                            const meta = card.querySelector('.auto-meta');
+                            const identity = rect(meta);
+                            const targets = [...card.querySelectorAll('.auto-main a, .auto-main button')]
+                                .filter(control => rect(control).width > 0);
+                            const clipped = [...meta.querySelectorAll('.auto-name,.auto-role,time')].some(node => {
+                                const range = document.createRange();
+                                range.selectNodeContents(node);
+                                const bounds = rect(node);
+                                return Array.from(range.getClientRects()).some(line =>
+                                    line.left < bounds.left - 1 || line.right > bounds.right + 1);
+                            });
+                            return {clipped, metadataWidth: identity.width,
+                                    actionsOutside: targets.some(control =>
+                                        rect(control).left < outer.left - 1 || rect(control).right > outer.right + 1),
+                                    actionsBelow: targets.every(control => rect(control).top >= identity.bottom - 1),
+                                    timelineGap: rect(card.querySelector('.auto-execution')).top - head.bottom,
+                                    hasCardScroll: card.scrollWidth > card.clientWidth + 1};
+                        }''')
+                        self.assertFalse(geometry['clipped'], (status, geometry))
+                        self.assertFalse(geometry['actionsOutside'], (status, geometry))
+                        self.assertFalse(geometry['hasCardScroll'], (status, geometry))
+                        self.assertGreaterEqual(geometry['metadataWidth'], 150)
+                        self.assertLessEqual(geometry['timelineGap'], 68)
+                        if status == 'complete':
+                            self.assertLessEqual(geometry['timelineGap'], 16)
+                            if width in (1366, 768, 390):
+                                self.assertTrue(geometry['actionsBelow'], (width, geometry))
+                            expect(card.get_by_text('ATS 63', exact=True)).to_be_visible()
+                        expect(card.locator('.auto-milestones > li')).to_have_count(6)
+                        expect(card.locator('.auto-execution-advanced')).not_to_have_attribute('open', '')
+        finally:
+            page.close()
+
+    def test_live_gpu_reading_and_inference_are_distinct_and_survive_refresh(self):
+        from playwright.sync_api import expect
+
+        job = fake_jobs(2)[1]
+        now = time.time()
+        model = {'requests': 1, 'placement': {'model': 'fixture-model', 'gpu_percent': 71, 'sampled_at': now},
+                 'gpu_samples': [{'index': 0, 'utilization': 87, 'memory_mib': 5512, 'capacity_mib': 8188}],
+                 'gpu_sampled_at': now}
+        request = {'model': 'fixture-model', 'started': now - 3, 'checked': now,
+                   'state': 'gpu', 'device_available': True}
+        draft = {'key': 'draft', 'status': 'processing', 'started': now - 3, 'ai_requests': 1,
+                 'last_model': 'fixture-model', 'ai_request': request, 'models': {'fixture-model': model}}
+        job.update(stage='AI resume generation', execution=[draft])
+        page = self.open(jobs=[job], viewport={'width': 390, 'height': 844})
+        try:
+            flow = page.locator('.auto-execution')
+            flow.locator(':scope > summary').click()
+            strip = flow.locator('.auto-flow-strip')
+            expect(strip).to_contain_text('GPU processing')
+            expect(strip).to_contain_text('71% of model in VRAM')
+            expect(strip).to_contain_text('87% utilization')
+            expect(strip).to_contain_text('5512/8188 MiB VRAM')
+            expect(strip).to_contain_text('Measured inference · Pending final Ollama counters')
+            clock = strip.locator('span[data-since]')
+            expect(clock).to_have_text(re.compile(r'^00:0[3-9]$'))
+            first = clock.inner_text()
+            expect(clock).not_to_have_text(first)
+            for state, label in (('loading', 'Model loading'), ('unavailable', 'Telemetry unavailable'),
+                                 ('cpu', 'CPU processing')):
+                request.update(state=state, checked=time.time(), device_available=False)
+                if state == 'cpu':
+                    model['placement'].update(gpu_percent=0, sampled_at=time.time())
+                expect(strip).to_contain_text(label)
+                expect(strip).to_contain_text('Last reading:')
+                expect(strip).to_contain_text('IST')
+            draft.pop('ai_request')
+            draft.update(status='completed', ended=time.time())
+            model['inference_seconds'] = 2.42
+            expect(strip).to_contain_text('Idle')
+            expect(strip).to_contain_text('Measured inference · 2.4 s')
+            expect(strip).to_contain_text('Last offload: 0%')
+            expect(clock).to_have_count(0)
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        finally:
+            page.close()
 
     def test_three_dot_menu_holds_the_other_actions_and_opens_and_closes(self):
         from playwright.sync_api import expect
@@ -520,6 +644,154 @@ class DashboardLayoutTests(unittest.TestCase):
             'experience.0.bullets': 'Deployed services to Cloud Run with Terraform.', 'experience.1.bullets': '',
             'skills': 'Google Cloud, Terraform, Cloud Run'}, 'decisions': [{'include': False}],
             'certifications': ['Google Cloud Associate Cloud Engineer', 'Udemy: Cloud Run Fundamentals']})
+        page.close()
+
+    def signed_in(self, account, operator, summary_status, **context):
+        """The dashboard as ``account`` sees it: the session answer says whether it is an operator, and the summary
+        (the Candidates badge) answers ``summary_status``. Counts the summary requests in self.summaries."""
+        page = self.browser.new_page(**context)
+        self.summaries = 0
+
+        def session(route):
+            body = route.fetch().json()
+            body.update(account=account, operator=operator)
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(body))
+
+        def summary(route):
+            self.summaries += 1
+            body = {'not_started': 2} if summary_status == 200 else {'error': 'An operator account is required for this route.'}
+            route.fulfill(status=summary_status, content_type='application/json', body=json.dumps(body))
+
+        def jobs(route):
+            if route.request.method != 'GET':
+                return route.continue_()
+            route.fulfill(status=200, content_type='application/json', body=json.dumps({'jobs': fake_jobs(3)}))
+        page.route('**/api/session', session)
+        page.route('**/api/intake/summary', summary)
+        page.route('**/api/automation', jobs)
+        page.goto(self.origin)
+        page.locator('#auto-job-list > li').first.wait_for()
+        deadline = time.monotonic() + 10
+        while not self.summaries and time.monotonic() < deadline:
+            page.wait_for_timeout(100)
+        page.wait_for_timeout(300)
+        return page
+
+    def test_an_operators_tabs_survive_a_failing_summary_and_name_the_account(self):
+        from playwright.sync_api import expect
+        # The summary fails as it does while the dashboard restarts or the tunnel drops: only its 404 (not an operator)
+        # may hide the tabs, so the operator keeps History and Candidates.
+        for status in (502, 503, 500):
+            with self.subTest(status=status):
+                page = self.signed_in('admin@example.com', True, status, viewport={'width': 1366, 'height': 768})
+                self.assertGreaterEqual(self.summaries, 1)
+                expect(page.locator('#auto-history-link')).to_be_visible()
+                expect(page.locator('#auto-candidates-link')).to_be_visible()
+                expect(page.locator('#auto-account')).to_have_text('Signed in as admin@example.com')
+                page.locator('#auto-history-link').click()
+                expect(page.locator('#history')).to_be_visible()
+                expect(page.locator('#auto-jobs')).to_be_hidden()
+                page.close()
+
+    def test_another_account_sees_my_resumes_only_and_which_account_it_is(self):
+        from playwright.sync_api import expect
+        email = 'former.administrator.address@example.com'
+        page = self.signed_in(email, False, 404, **self.playwright.devices['iPhone 13'])
+        expect(page.locator('#auto-account')).to_have_text('Signed in as ' + email)
+        expect(page.locator('#auto-history-link')).to_be_hidden()
+        expect(page.locator('#auto-candidates-link')).to_be_hidden()
+        page.evaluate("location.hash = '#history'")   # History stays closed to it
+        page.wait_for_timeout(200)
+        expect(page.locator('#history')).to_be_hidden()
+        expect(page.locator('#auto-jobs')).to_be_visible()
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
+    def test_skill_suggestions_select_all_needs_confirmation_of_use(self):
+        """Select all / Deselect all reach every category, also outside the visible area; the count follows; nothing
+        is selected by default; and ticked skills are sent only after the candidate's use is confirmed."""
+        from playwright.sync_api import expect
+        jobs = fake_jobs(4)
+        groups = [{'name': f'Category {n}', 'items': [f'Tool {n}{letter}' for letter in 'ABCDEF']} for n in range(1, 7)]
+        names = [item for group in groups for item in group['items']]
+        jobs[0].update(stage='Review AI drafts for Full Stack Developer', role='Full Stack Developer',
+                       error='Keep what you actually did, then confirm once.',
+                       questions=[{'id': 'skills', 'field': 'skills', 'drafted': True, 'value': 'Python, Django',
+                                   'label': 'Skills for Full Stack Developer (AI draft)',
+                                   'explanation': 'Keep only tools you have used.',
+                                   'suggestions': names, 'suggestion_groups': groups}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 500})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        picks = row.locator('.auto-picks')
+        boxes = picks.locator('input[name=skill_suggestion]')
+        count = picks.locator('.auto-pick-count')
+        confirmed = picks.get_by_label('The candidate has actually used every selected or added technology')
+        self.assertEqual(boxes.count(), 36)
+        expect(count).to_have_text('0 of 36 selected')
+        self.assertEqual(sum(boxes.nth(i).is_checked() for i in range(36)), 0, 'no suggestion is preselected')
+        expect(confirmed).to_be_hidden()
+        last = boxes.nth(35)
+        self.assertFalse(page.evaluate('el => el.getBoundingClientRect().top < innerHeight', last.element_handle()),
+                         'the last category starts outside the visible area')
+        picks.get_by_role('button', name='Select all', exact=True).click()
+        expect(count).to_have_text('36 of 36 selected')
+        self.assertTrue(all(boxes.nth(i).is_checked() for i in range(36)), 'every category, in view or not')
+        expect(confirmed).to_be_visible()
+        expect(confirmed).not_to_be_checked()   # selecting is not confirming
+        # Individual choices still work: untick one in the first and one in the last category.
+        boxes.nth(0).uncheck()
+        last.uncheck()
+        expect(count).to_have_text('34 of 36 selected')
+        submit = row.get_by_role('button', name='Confirm and continue')
+        submit.click()
+        expect(row.locator('.field-error')).to_contain_text('has actually used every selected or added')
+        self.assertEqual(self.posts, [], 'nothing is sent before the use is confirmed')
+        confirmed.check()
+        boxes.nth(0).check()   # a larger selection must be confirmed again
+        expect(count).to_have_text('35 of 36 selected')
+        expect(confirmed).not_to_be_checked()
+        picks.get_by_role('button', name='Deselect all').click()
+        expect(count).to_have_text('0 of 36 selected')
+        self.assertEqual(sum(boxes.nth(i).is_checked() for i in range(36)), 0)
+        expect(confirmed).to_be_hidden()
+        boxes.nth(7).check()
+        last.check()
+        confirmed.check()
+        with page.expect_request('**/api/automation/answer'):
+            submit.click()
+        self.assertEqual(self.posts[-1]['answers'], {'skills': 'Python, Django, Tool 2B, Tool 6F'})
+        self.assertIs(self.posts[-1].get('skills_confirmed'), True, 'the confirmation of use reaches the server')
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
+    def test_a_skill_typed_beyond_the_candidates_own_needs_confirmation_of_use(self):
+        """Without suggestions, a skill typed into the box beyond the candidate's own asks for the same explicit
+        confirmation; the candidate's own skills alone never do."""
+        from playwright.sync_api import expect
+        jobs = fake_jobs(4)
+        jobs[0].update(stage='Review AI drafts for Full Stack Developer', role='Full Stack Developer',
+                       error='Keep what you actually did, then confirm once.',
+                       questions=[{'id': 'skills', 'field': 'skills', 'drafted': False, 'value': 'Python, Django',
+                                   'label': 'Skills for Full Stack Developer', 'explanation': 'List the tools.',
+                                   'suggestions': [], 'suggestion_groups': []}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 700})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        field = row.locator('[name=skills]')
+        confirmed = row.get_by_label('The candidate has actually used every selected or added technology')
+        expect(confirmed).to_be_hidden()
+        self.assertEqual(row.get_by_role('button', name='Select all').count(), 0, 'no suggestions, no selection bar')
+        field.fill('Python, Django, Docker')
+        expect(confirmed).to_be_visible()
+        submit = row.get_by_role('button', name='Continue')
+        submit.click()
+        expect(row.locator('.field-error')).to_contain_text('has actually used every selected or added')
+        self.assertEqual(self.posts, [], 'nothing is sent before the use is confirmed')
+        confirmed.check()
+        with page.expect_request('**/api/automation/answer'):
+            submit.click()
+        self.assertEqual(self.posts[-1]['answers'], {'skills': 'Python, Django, Docker'})
+        self.assertIs(self.posts[-1].get('skills_confirmed'), True)
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
         page.close()
 
     def test_delete_one_and_delete_all_need_explicit_confirmation(self):

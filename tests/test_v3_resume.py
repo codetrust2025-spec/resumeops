@@ -109,14 +109,16 @@ class AtsTests(unittest.TestCase):
         before = json.dumps(profile, sort_keys=True)
         report = analyze(profile, self.target())
         self.assertEqual(json.dumps(profile, sort_keys=True), before, 'scoring never edits the resume')
-        self.assertEqual(sum(c['max'] for c in report['categories']), 100)
+        applicable = sum(c['max'] for c in report['categories'])
+        self.assertEqual(applicable, 90, 'project checks do not apply when no projects were provided')
+        self.assertEqual(report['ats_readiness'], round(100 * sum(c['points'] for c in report['categories']) / applicable))
         self.assertEqual(len(report['categories']), 8)
         for skill in ('Java', 'Spring Boot', 'Hibernate', 'JUnit', 'Mockito', 'REST APIs'):
             self.assertIn(skill, report['matched'])
         self.assertGreater(report['ats_readiness'], 60, 'the earlier 60/100 came from the wrong keyword set')
         self.assertEqual(next(c for c in report['categories'] if c['key'] == 'project_relevance')['points'], 0)
         self.assertTrue(set(report['suggested_skills']).isdisjoint(profile['skills']))
-        self.assertIn('Add a project: a real one, or confirm one of the suggested proposals.', report['recommendations'])
+        self.assertFalse(any(tip.startswith('Add a project') for tip in report['recommendations']))
 
     def test_inflated_experience_level_costs_points_and_says_why(self):
         honest = analyze(facts(), self.target())['ats_readiness']
@@ -368,7 +370,7 @@ class PageTests(unittest.TestCase):
             jobs = AutomationJobs(workspace)
             server = ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 't'))
             origin = f'http://127.0.0.1:{server.server_port}'
-            server.RequestHandlerClass = handler(workspace, origin, 't', automation_first=True)
+            server.RequestHandlerClass = handler(workspace, origin, 't')
             threading.Thread(target=server.serve_forever, daemon=True).start()
             owner = hashlib.sha256((origin + '\0loopback').encode()).hexdigest()
             proposals = [WorkflowTests.proposal(None, 'Order Service'), WorkflowTests.proposal(None, 'Inventory Service')]

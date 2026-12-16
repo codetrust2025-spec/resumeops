@@ -289,7 +289,7 @@ class RateLimiter:
     a few hundred applications an hour still fit; a flood from one address stops here. Uploads cost GPU time (the AI
     reading), so they have their own, smaller budget."""
     LIMITS = {'submit': (300, 3600), 'prefill': (200, 3600), 'verify': (600, 600), 'read': (12000, 600),
-              'action': (2000, 600)}
+              'action': (2000, 600), 'naukri': (300, 3600)}
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -444,6 +444,23 @@ class IntakeDesk:
         except ValueError:
             return None
 
+    def submitted_input(self, candidate):
+        """The application exactly as the candidate submitted it, for the operator's Preview Input and Download Input
+        (candidate_input): the form this desk stored at submission (or the candidate's latest correction), photo
+        included, and when it was received. Read only, and never the facts, drafts, resume or profile made from it.
+        None for an unknown ID or a deleted application."""
+        if not isinstance(candidate, str) or not ID_PATTERN.fullmatch(candidate):
+            return None
+        with closing(self.automation.connection()) as db:
+            row = db.execute('SELECT candidate, created, form FROM intake WHERE candidate=? AND scrubbed IS NULL',
+                             (candidate,)).fetchone()
+        try:
+            form = json.loads(row['form']) if row and row['form'] else None
+        except ValueError:
+            return None
+        return {'candidate': row['candidate'], 'created': row['created'], 'form': form} \
+            if isinstance(form, dict) else None
+
     def runs(self, candidate):
         with closing(self.automation.connection()) as db:
             return db.execute('SELECT job_owner, job_id, started, digest FROM intake_runs WHERE candidate=? '
@@ -498,6 +515,10 @@ class IntakeDesk:
         to the application; the earlier versions stay. Refused while a version is still being prepared.
         Returns {'candidate', 'job', 'owner', 'created'}."""
         from resume_bot.automation import CONSENT_VERSION
+        from resume_bot.execution import Execution
+
+        execution = Execution()
+        execution.start('submission')
         with closing(self.automation.connection()) as db:
             row = db.execute('SELECT form, name, role, digest, client, scrubbed FROM intake WHERE candidate=?',
                              (candidate,)).fetchone()
@@ -509,6 +530,7 @@ class IntakeDesk:
         # typed them (the workflow keeps them as stated facts). Seen live: a Word resume made from the form and read
         # back lost structure (every line of Projects became a separate project; a year of completion was dropped).
         request = submission({'consent': CONSENT_VERSION, 'role': row['role'] or role, 'candidate': details})
+        execution.finish()
         identifier = self.automation.request_id(request)[0]
         with closing(self.automation.connection()) as db, db:
             db.execute('BEGIN IMMEDIATE')
@@ -529,7 +551,7 @@ class IntakeDesk:
             created = not db.execute('SELECT 1 FROM automation WHERE owner=? AND id=?',
                                      (operator_owner, identifier)).fetchone()
             job = self.automation.insert(db, operator_owner, request, INTAKE_SOURCE, row['name'], row['client'],
-                                         per_owner=False, identifier=identifier)
+                                         per_owner=False, identifier=identifier, execution=execution)
             # A new job always becomes the latest version. Seen live: after Delete all in My resumes, the link of the
             # deleted job stayed; Start then made a job with the same id, the link kept its old time, and an older
             # version from another account was shown as the latest.
@@ -594,6 +616,7 @@ class IntakeDesk:
                 'role, candidate, NULL AS waiting, facts IS NOT NULL AS regenerable FROM automation WHERE source=?',
                 (INTAKE_SOURCE,))}
             ahead = self.automation.queue_positions(db)
+        offline = bool(ahead) and not self.automation.workspace.automation_ready()  # see AutomationJobs.list
         latest, mine, versions = {}, {}, {}
         for run in runs:
             if (run['job_owner'], run['job_id']) in jobs:
@@ -621,6 +644,7 @@ class IntakeDesk:
                 entry['job']['elsewhere'] = bool(viewer) and run['job_owner'] not in (viewer, person['owner'])
                 if (run['job_owner'], row['id']) in ahead and row['status'] in ('queued', 'retrying'):
                     entry['job']['queue_ahead'] = ahead[(run['job_owner'], row['id'])]
+                    entry['job']['builder_offline'] = offline
             out.append(entry)
         return out
 
@@ -645,7 +669,7 @@ class HumanCheck:
     PASS_USES of each kind, which stops one solved check from feeding a flood. Requests from this machine (the
     operator, release checks) are not checked. The secret never leaves the server: settings() is never sent."""
     PASS_SECONDS = 3600
-    PASS_USES = {'submit': 10, 'prefill': 20}
+    PASS_USES = {'submit': 10, 'prefill': 20, 'naukri': 10}
 
     def __init__(self, root):
         self.root = root

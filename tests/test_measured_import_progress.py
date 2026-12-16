@@ -17,8 +17,7 @@ class MeasuredProgressTests(unittest.TestCase):
         self.assertEqual(_TopLevelJsonFields().feed('{"a":1,"b":[1,2]}'), 2)
 
     def test_real_resume_import_milestones_progress_and_never_100_early(self):
-        phase = lambda status, stage, metrics=None: measured_progress(
-            status, stage, metrics, '.pdf')
+        phase = lambda status, stage, metrics=None: measured_progress(status, stage, metrics)
         queued = phase('queued', 'Reading document')
         reading = phase('processing', 'Reading document')
         ready = phase('processing', 'Document text ready')
@@ -39,17 +38,8 @@ class MeasuredProgressTests(unittest.TestCase):
         self.assertEqual(complete['steps_completed'], 5)
         self.assertEqual(complete['steps_total'], 5)
 
-    def test_ai_draft_has_own_eight_field_total(self):
-        stage = measured_progress('processing', 'Drafting suggestions with Ollama',
-                                  {'fields_emitted': 4}, '.ai')
-        self.assertEqual(stage['fields_total'], 8)
-        self.assertGreater(stage['percent'], 35)
-        self.assertLess(stage['percent'], 80)
-        self.assertEqual(measured_progress(
-            'complete', 'Draft ready for review', extension='.ai')['percent'], 100)
-
     def test_fallback_and_errors_never_claim_completion(self):
-        fallback = measured_progress('processing', 'Ollama retrying without streaming', {}, '.pdf')
+        fallback = measured_progress('processing', 'Ollama retrying without streaming', {})
         self.assertLess(fallback['percent'], 100)
         self.assertLess(measured_progress('error', 'Import failed')['percent'], 100)
 

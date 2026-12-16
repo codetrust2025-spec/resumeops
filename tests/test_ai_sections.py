@@ -76,6 +76,32 @@ class Experience(unittest.TestCase):
 
 
 class Projects(unittest.TestCase):
+    def test_short_project_keeps_the_same_name_stack_and_one_supported_point(self):
+        from resume_bot.ai_sections import split_project
+
+        ai = Scripted({'points': ['Built an inventory report using PostgreSQL']})
+        project, problems = write_project('Stock Report - Tech stack: PostgreSQL | Built inventory report using PostgreSQL',
+                                          [], 'Data Analyst', ai)
+        self.assertEqual(problems, [])
+        self.assertEqual(split_project(project), ('Stock Report', ['PostgreSQL'],
+                                                 ['Built an inventory report using PostgreSQL.']))
+
+    def test_verification_detects_functionality_dropped_from_a_project(self):
+        before = {'experience': [], 'projects': ['Stock Report - Tech stack: PostgreSQL | '
+                  'Built inventory reports with PostgreSQL and filtered discontinued products.']}
+        after = {**before, 'projects': ['Stock Report - Tech stack: PostgreSQL | '
+                                        'Built inventory reports with PostgreSQL.']}
+        self.assertTrue(any('lost functionality' in problem
+                            for problem in rewrite_problems(before, after, preserve_project_details=True)))
+
+    def test_project_rewrite_cannot_reattribute_tools_across_two_tasks(self):
+        from resume_bot.ai_sections import project_point_problem
+
+        details = ['Stored stock data in PostgreSQL.', 'Cached stock reports in Redis.']
+        changed = 'Cached stock reports in PostgreSQL.'
+        self.assertTrue(project_point_problem('Stock Report', ['PostgreSQL', 'Redis'], details, changed))
+        self.assertFalse(project_point_problem('Stock Report', ['PostgreSQL', 'Redis'], details, details[1]))
+
     def test_points_from_the_project_text_only(self):
         ai = Scripted({'points': [
             'Handled end-to-end cloud infrastructure migration for CAF using Azure Migrate',

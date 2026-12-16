@@ -97,6 +97,24 @@ class OllamaBoundsTests(unittest.TestCase):
             Ollama('qwen2.5:7b', self.url, timeout=5).generate('p')
         self.assertEqual(FakeOllama.requests[0]['options'], {'temperature': 0, 'num_ctx': 8192, 'num_predict': 4096})
 
+    def test_a_long_extraction_asks_for_its_whole_budget_at_once(self):
+        # Production 9 Dec 2026: a six-year resume's extraction (2408 prompt tokens) needed 5950 output tokens. Its
+        # first answer was cut at 4096 tokens after 100 s and discarded, then generated again with 8192.
+        from resume_bot.ingest import extract_profile
+        FakeOllama.mode = 'length'
+        budgets = lambda: [(r['options']['num_ctx'], r['options']['num_predict']) for r in FakeOllama.requests]
+        long_resume = 'Asha Example\nSoftware Engineer\n' + 'Built accessible React interfaces with tests.\n' * 100
+        with self.assertRaises(OllamaLimitError):
+            extract_profile(long_resume, Ollama('qwen2.5:7b', self.url, timeout=5), for_review=True)
+        # Only the request that used to come second; a runaway answer is not generated a second time.
+        self.assertEqual(budgets(), [(16384, 8192)])
+        # A short document keeps the default request (and the window every later request uses).
+        FakeOllama.requests = []
+        with self.assertRaises(OllamaLimitError):
+            extract_profile('Asha Example\nSoftware Engineer\nReact, Jest', Ollama('qwen2.5:7b', self.url, timeout=5),
+                            for_review=True)
+        self.assertEqual(budgets(), [(8192, 4096), (16384, 8192)])
+
 
 class RecordingModel:
     def __init__(self, reply):

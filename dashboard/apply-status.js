@@ -60,6 +60,18 @@ async function load() {
   return !done;
 }
 
+// The resume PDF is saved under the name the server gives it (Candidate_Name_Designation_vN.pdf, as on the
+// operator's pages): the UTF-8 filename* of its Content-Disposition; without one, the page's own name.
+function serverName(response) {
+  if (!/^application\/pdf/i.test(response.headers.get('Content-Type') || '')) return '';
+  const header = response.headers.get('Content-Disposition') || '';
+  const utf8 = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(header);
+  if (!utf8) return '';  // a revision the server cannot name keeps the page's own name
+  try { return decodeURIComponent(utf8[1]); } catch { /* malformed: use the ASCII name */ }
+  const ascii = /filename\s*=\s*"([^"]+)"/i.exec(header);
+  return ascii ? ascii[1] : '';
+}
+
 async function download(name, filename) {
   $('st-error').textContent = '';
   try {
@@ -67,7 +79,7 @@ async function download(name, filename) {
       {headers: auth, cache: 'no-store', credentials: 'same-origin'});
     if (!response.ok) throw new Error();
     const url = URL.createObjectURL(await response.blob());
-    const anchor = Object.assign(document.createElement('a'), {href: url, download: filename});
+    const anchor = Object.assign(document.createElement('a'), {href: url, download: serverName(response) || filename});
     document.body.append(anchor);
     anchor.click();
     anchor.remove();

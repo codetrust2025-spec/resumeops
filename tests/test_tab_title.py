@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 DASHBOARD = Path(__file__).resolve().parents[1] / 'dashboard'
-PAGES = ['index', 'ai-builder', 'automation', 'candidates', 'operations', 'roles', 'apply', 'apply-status']
+PAGES = ['automation', 'candidates', 'roles', 'apply', 'apply-status']
 
 
 class TabTitleTest(unittest.TestCase):

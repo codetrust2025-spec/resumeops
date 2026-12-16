@@ -282,15 +282,6 @@ def other_field_tools(text, tools, target):
     return [t for t in named if not fits_role(t, target)]
 
 
-def project_off_role(project, tools, target):
-    """The other fields' tools of a project that is mostly about another field ([] when it is the role's): a
-    FastAPI, PostgreSQL and Celery booking API that also uses Docker is not a DevOps Engineer project."""
-    named = [t for t in matched_terms(tools, project) if not matched_terms(GENERIC_TOOLS, t)]
-    own = [t for t in named if fits_role(t, target)]
-    foreign = [t for t in named if not fits_role(t, target)]
-    return foreign if foreign and len(own) < len(foreign) else []
-
-
 def role_skill_fit(skill, role_title):
     """fits_role by role title (used by production acceptance)."""
     from .ai_review import role_intelligence
@@ -390,7 +381,7 @@ def present_for_role(facts, target, role_title, origin_bullets=None, keep_own=Fa
       the role's technologies is shown only when it came from the candidate's own documents or words
       (``origin_bullets``; None means unknown, so not shown): AI-drafted target-role work is never presented as
       employment. A line repeating another is not shown.
-    * projects: those about the role's technologies.
+    * projects: every supplied project, regardless of the selected role.
     * extraction notes such as "(branch not specified in source)" are removed.
     * each skill is shown once ("node js", "node js." and "Node.js" are one skill), and a shown work line gets the
       space its source lost after a comma ("enhancements,and" -> "enhancements, and"). Nothing else is reworded.
@@ -442,27 +433,10 @@ def present_for_role(facts, target, role_title, origin_bullets=None, keep_own=Fa
                 left.append(f'work line at {job["company"]} naming {", ".join(named[:3])}: not used for {role_title}')
         job['bullets'] = [comma_spaced(line) for line in job['bullets'] if line in kept or line in restored]
         shown.extend(restored)
-    projects = []
-    for project in facts.get('projects', []):
-        if not keep_own and (other_field_tools(project, tools, target) or project_off_role(project, tools, target)):
-            left.append(f'project "{project.split(" - ")[0]}": not about {role_title}')
-        else:
-            projects.append(project)
-    if projects:
-        out['projects'] = projects
-    else:
-        out.pop('projects', None)
     for entry in out['education']:
         entry['degree'] = without_note(entry['degree']) or entry['degree']
         entry['details'] = without_note(entry.get('details', ''))
     return out, left
-
-
-def role_projects(facts, target):
-    """The candidate's projects that are about the selected role's technologies."""
-    tools = sorted(set(named_tools()) | set(catalog_terms()))
-    return [p for p in facts.get('projects', [])
-            if not other_field_tools(p, tools, target) and not project_off_role(p, tools, target)]
 
 
 def work_skills(profile, target):
@@ -501,6 +475,11 @@ def content_problems(profile, role_title):
         problems.append('repeated work lines')
     if EXTRACTION_NOTE.search(' '.join(e.get('degree', '') + ' ' + e.get('details', '') for e in profile['education'])):
         problems.append('an extraction note is printed in education')
+    from .facts_quality import acronym_problems
+    recased = sorted({word for e in profile['education'] for key in ('institution', 'degree', 'details')
+                      for word in acronym_problems(e.get(key, ''))})
+    if recased:
+        problems.append('acronyms printed in the wrong case in education: ' + ', '.join(recased))
     return problems
 
 
@@ -1151,6 +1130,7 @@ def write_summary(profile, role_title, years, keywords, ai, on_progress=None, em
     """Use Ollama to select two role-wide priorities, then render checked prose. ``emphasis``: the priorities a job
     description asks for (AI Edit, tailored to a JD), in its order; when two of them are the role's, they are used."""
     from itertools import permutations
+    from .execution import ai_retry
 
     allowed = _objective_strengths(role_title)
     wanted = [item for item in dict.fromkeys(emphasis or []) if item in allowed]
@@ -1169,7 +1149,9 @@ def write_summary(profile, role_title, years, keywords, ai, on_progress=None, em
     pairs = sorted(permutations(allowed, 2), key=lambda pair: hashlib.sha256(
         f'{seed}{pair}'.encode()).hexdigest())
     feedback = ''
-    for _ in range(2):
+    for attempt in range(2):
+        if attempt:
+            ai_retry('The first pair of priorities did not pass validation.')
         try:
             draft = generate(ai, rules + feedback, schema=schema, on_progress=on_progress)
         except OllamaUnavailableError:
@@ -1282,6 +1264,8 @@ def propose_projects(profile, target, role_title, years, ai, on_progress=None, a
     """2-3 validated project proposals for the role, or [] if the model cannot produce acceptable ones. A bullet
     repeating a work line (``avoid``: the candidate's lines and the drafted experience) is dropped: projects
     describe different work from the experience section."""
+    if profile.get('projects'):
+        return []
     role = role_entry(target)
     vocabulary = role_vocabulary(target)
     # Only the candidate's skills that fit the role: a Frontend resume gets frontend projects, not cloud ones.
@@ -1292,9 +1276,7 @@ def propose_projects(profile, target, role_title, years, ai, on_progress=None, a
              'candidate_skills': profile['skills'][:20],
              **({} if grounded else {'role_technologies': role.get('keywords', target.get('keywords', []))[:30]}),
              'example_themes': role.get('projectThemes', [])}
-    # Balance: a candidate with work experience gets two projects beside it; a fresher, whose projects are the
-    # experience, gets three. Each has up to four complete sentences, never fragments. The model is always asked
-    # for three, so one proposal failing validation never leaves an experienced candidate without any.
+    # Limit the number of options in review. Candidates may skip every option.
     wanted = 2 if profile.get('experience') else 3
     uses = ("uses ONLY the candidate_skills (the technologies the candidate has stated); never name any other "
             'technology, tool, framework, database, cloud or platform' if grounded else
@@ -1344,11 +1326,15 @@ def _top_up_projects(proposals, profile, role_title, ai, avoid=(), on_progress=N
     """A proposal kept with fewer than PROJECT_BULLETS bullets is asked for the missing ones (up to three rounds while
     one has fewer than PROJECT_MIN_BULLETS), about parts of the project its bullets do not cover yet. Every added bullet passes the same checks as the first ones; when the
     model gives nothing usable the proposal keeps its bullets (never fewer: a proposal is never lost to this)."""
+    from .execution import ai_retry
+
     for turn in range(3):
         short = [i for i, p in enumerate(proposals) if len(p['bullets']) < PROJECT_BULLETS]
-        # A project is shown with 4-5 points (the resume standard): asked again while one has fewer than four.
+        # Offer distinct, useful examples for optional review.
         if not short or (turn and all(len(proposals[i]['bullets']) >= PROJECT_MIN_BULLETS for i in short)):
             return
+        if turn:
+            ai_retry('More usable details were needed for the project draft.')
         before = sum(len(p['bullets']) for p in proposals)
         _top_up_round(proposals, short, profile, role_title, ai, avoid, on_progress)
         if sum(len(p['bullets']) for p in proposals) == before:
@@ -1610,9 +1596,13 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
     failed = False
     # Then two more, one job per request, for a job still short of its lines (seen: three of seven after three
     # shared attempts): asked alone, the model writes for that job's own focus instead of the other job's.
+    from .execution import ai_retry
+
     for attempt in range(5):
         if failed or (not pending and not (need_skills and not skills)):
             break
+        if attempt:
+            ai_retry('The previous round did not produce enough usable work lines or skills.')
         rejected = set()
         # At most two jobs per request: asked for four jobs (about 29 lines) at once, the local model left the oldest
         # job without a single usable line. (Shown the other jobs' lines, it copied them, so it is not.)

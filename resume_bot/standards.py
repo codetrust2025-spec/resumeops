@@ -11,8 +11,6 @@ from .workflow import role_name
 
 SECTIONS = ('Career Objective', 'Technical Skills', 'Professional Work Experience', 'Projects', 'Certifications',
             'Education')
-PROJECTS = (2, 3)          # projects on a role resume
-PROJECT_BULLETS = (4, 5)   # bullets per project
 KEYWORD_COVERAGE = 50      # % of the role's search keywords the resume shows
 ATS_READY = 70             # ATS readiness out of 100
 
@@ -34,10 +32,11 @@ def standards_report(profile, target, years=None, ats=None, pdf_checks=None):
     present = {'Career Objective': bool(profile.get('summary')), 'Technical Skills': bool(skills),
                'Professional Work Experience': bool(experience), 'Projects': bool(projects),
                'Certifications': bool(profile.get('certifications')), 'Education': bool(profile.get('education'))}
-    needed = [s for s in SECTIONS if not (s == 'Professional Work Experience' and fresher and not experience)]
+    needed = [s for s in SECTIONS if s != 'Projects'
+              and not (s == 'Professional Work Experience' and fresher and not experience)]
     absent = [s for s in needed if not present[s]]
-    _check(checks, 'sections', 'Six sections in order', not absent,
-           'Career Objective, Technical Skills, Professional Work Experience, Projects, Certifications and Education.'
+    _check(checks, 'sections', 'Applicable sections in order', not absent,
+           'Projects are included when the candidate provides or confirms them.'
            if not absent else 'Missing: ' + ', '.join(absent) + '.')
 
     problems = title_problems(profile.get('headline'), title, skills)
@@ -79,12 +78,11 @@ def standards_report(profile, target, years=None, ats=None, pdf_checks=None):
            applies=bool(experience))
 
     work = [line for job in experience for line in job['bullets']]
-    thin = [name for name, stack, bullets in projects if not stack or not PROJECT_BULLETS[0] <= len(bullets)]
+    thin = [name for name, _, bullets in projects if not bullets]
     echoed = [name for name, _, bullets in projects if any(_near_duplicate(b, work) for b in bullets)]
-    count_ok = PROJECTS[0] <= len(projects) <= (len(projects) if fresher else PROJECTS[1])
-    _check(checks, 'projects', 'Projects: 2-3, 4-5 points each, stack beside the title',
-           count_ok and not thin and not echoed,
-           f'{len(projects)} project(s).' + (' Needs a stack and 4-5 points: ' + ', '.join(thin) + '.' if thin else '')
+    _check(checks, 'projects', 'Projects describe verified contributions',
+           not thin and not echoed,
+           f'{len(projects)} project(s).' + (' Add known details for: ' + ', '.join(thin) + '.' if thin else '')
            + (' Repeats work lines: ' + ', '.join(echoed) + '.' if echoed else ''), applies=bool(projects))
 
     _check(checks, 'certifications', 'Certifications', bool(profile.get('certifications')),
@@ -93,9 +91,16 @@ def standards_report(profile, target, years=None, ats=None, pdf_checks=None):
 
     incomplete = [e.get('degree') or e.get('institution') or 'An entry' for e in profile.get('education') or []
                   if not (e.get('degree') and e.get('institution') and (e.get('end') or e.get('start')))]
-    _check(checks, 'education', 'Education: college, degree and years', bool(profile.get('education')) and not incomplete,
-           'College, degree and duration; CGPA shown only above 8.0.' if not incomplete else
-           'Add the college, degree and years for: ' + ', '.join(incomplete) + '.')
+    from .facts_quality import acronym_problems
+    # "Jntu Anantapur": an institution or board acronym printed in the wrong case.
+    recased = sorted({word for e in profile.get('education') or [] for key in ('institution', 'degree', 'details')
+                      for word in acronym_problems(e.get(key, ''))})
+    _check(checks, 'education', 'Education: college, degree and years',
+           bool(profile.get('education')) and not incomplete and not recased,
+           ' '.join(filter(None, [
+               'College, degree and duration; CGPA shown only above 8.0.' if not incomplete else
+               'Add the college, degree and years for: ' + ', '.join(incomplete) + '.',
+               'Write these acronyms in capitals: ' + ', '.join(recased) + '.' if recased else ''])))
 
     missing = work_skills(profile, target)
     _check(checks, 'consistency', 'Skills, experience and projects consistent', not missing,

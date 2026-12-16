@@ -148,18 +148,32 @@ class AutomationContract(unittest.TestCase):
                 with closing(jobs.connection()) as db:
                     job = db.execute('SELECT * FROM automation').fetchone()
                 jobs._prepare(job)
+                review = jobs.list('a' * 64)[0]
+                self.assertEqual([q['id'] for q in review['questions']], ['projects.0.details'])
+                self.assertEqual(review['proposals'], [])
+                with patch.object(jobs, 'start'):
+                    jobs.answer('a' * 64, job_id, {'projects.0.details': ''})
+                with closing(jobs.connection()) as db:
+                    job = db.execute('SELECT * FROM automation').fetchone()
+                jobs._prepare(job)
                 with closing(jobs.connection()) as db:
                     retry = db.execute('SELECT * FROM automation').fetchone()
                 self.assertEqual(retry['status'], 'retrying')
                 self.assertEqual(retry['attempts'], 1)
                 self.assertGreater(retry['next_retry'], time.time())
                 self.assertEqual(reader.call_count, 1)
+                failed = json.loads(retry['execution'])[-1]
+                self.assertEqual((failed['key'], failed['status']), ('ranking', 'retrying'))
+                self.assertIsNotNone(failed['ended'])
                 jobs._prepare(retry)
                 self.assertEqual(reader.call_count, 1)
             with closing(jobs.connection()) as db:
                 final = db.execute('SELECT * FROM automation').fetchone()
             self.assertEqual(final['status'], 'handed_off')
             self.assertIsNone(final['payload'])
+            ranking = [event for event in json.loads(final['execution']) if event['key'] == 'ranking']
+            self.assertEqual([event['status'] for event in ranking], ['retrying', 'completed'])
+            self.assertEqual(ranking[-1]['retries'], 1)
             self.assertEqual(len(list(workspace.private_inbox.glob('private-*.json'))), 1)
 
     def test_cross_employer_title_is_confirmed_never_assumed(self):
@@ -206,7 +220,7 @@ def check():
         with ThreadingHTTPServer(('127.0.0.1', 0), handler(workspace, '', 'test')) as server:
             origin = f'http://127.0.0.1:{server.server_port}'
             server.RequestHandlerClass = handler(workspace, origin, 'test', web_origin=PUBLIC,
-                                                 access_verifier=AccessFixture(), automation_first=True)
+                                                 access_verifier=AccessFixture())
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 with patch('resume_bot.automation.generate', side_effect=evidence_model),                         patch('resume_bot.generate.generate', side_effect=evidence_model), \
@@ -259,6 +273,7 @@ def check():
                     assert accepted.value.status == 202, accepted.value.text()
                     # SQL and JavaScript are none of Full Stack Developer's own stack: the role's skills are confirmed
                     # once (here the fake model suggests nothing, so the candidate's own skills are kept as listed).
+                    page.locator('#auto-job-list').get_by_role('button', name='Needs your input', exact=True).click()
                     skills = page.get_by_label(re.compile(r'^Skills for Full Stack Developer'))
                     expect(skills).to_have_value('SQL, JavaScript')
                     # A ticked Udemy course asks for its title exactly as on the certificate (titles change with
@@ -298,6 +313,14 @@ def check():
                     with page.expect_download() as downloaded:
                         page.get_by_role('link', name='Download PDF', exact=True).click()
                     assert downloaded.value.path().read_bytes().startswith(b'%PDF')
+                    # Saved as Candidate_Name_Designation_vN.pdf, and the Overleaf PDF under the same name.
+                    expected = 'Fresher_Synthetic_Full_Stack_Developer_v1.pdf'
+                    assert downloaded.value.suggested_filename == expected, downloaded.value.suggested_filename
+                    page.locator('#auto-job-list').get_by_role('button', name=re.compile('^More actions for')).click()
+                    with page.expect_download() as downloaded:
+                        page.get_by_role('link', name='Download Overleaf PDF', exact=True).click()
+                    assert downloaded.value.path().read_bytes().startswith(b'%PDF')
+                    assert downloaded.value.suggested_filename == expected, downloaded.value.suggested_filename
                     assert len(list(workspace.private_inbox.glob('private-*.json'))) == 1
 
                     def request(path, account, payload=None):
@@ -322,12 +345,12 @@ def check():
                             break
                         assert not any(entry['status'] == 'blocked' for entry in entries), entries
                         for entry in entries:
-                            # A UI Developer has none of Azure Data Engineer's own stack: the role's skills are
-                            # confirmed once (kept as listed), the only question these documents raise.
+                            # Review the target-role skills and the supplied project's optional details together.
                             if entry['status'] == 'needs_input' and entry['id'] not in answered:
-                                assert [q['id'] for q in entry['questions']] == ['skills'], entry
+                                assert [q['id'] for q in entry['questions']] == ['skills', 'projects.0.details'], entry
+                                assert not entry['proposals'], entry
                                 request('/api/automation/answer', 'alice', {
-                                    'id': entry['id'], 'answers': {'skills': entry['questions'][0]['value']}})
+                                    'id': entry['id'], 'answers': {q['id']: q['value'] for q in entry['questions']}})
                                 answered.add(entry['id'])
                         time.sleep(.15)
                     else:
@@ -338,6 +361,16 @@ def check():
                     assert len(results) == 3 and all(item['status'] == 'complete' and item['percent'] == 100
                                                      for item in results), results
                     result = results[0]
+                    timeline = result['execution']
+                    keys = [row['key'] for row in timeline]
+                    ordered = ['submission', 'files', 'facts', 'role', 'confirmation', 'experience',
+                               'skills', 'education', 'objective', 'ai_verify', 'ats', 'latex', 'pdf',
+                               'overleaf', 'remote_verify', 'verify', 'delivery']
+                    assert [keys.index(key) for key in ordered] == sorted(keys.index(key) for key in ordered), keys
+                    assert all(row['started'] <= row['ended'] and row['seconds'] >= 0
+                               for row in timeline if row['status'] == 'completed'), timeline
+                    assert result['execution'] == request('/api/automation', 'alice')['jobs'][0]['execution']
+                    assert 'pending_stages' not in result
                     artifact = '/api/revision?' + urlencode({'key': result['revision']})
                     assert request(artifact, 'alice')['profile']['experience'][0]['position'] == 'UI Developer'
                     for path in (artifact, '/api/artifact?' + urlencode({
@@ -350,6 +383,70 @@ def check():
                             raise AssertionError('Cross-account artifact was readable')
                     assert not request('/api/status', 'alice')['revisions']
                     assert not list(workspace.output.glob('*/*/result.json'))
+
+                    # Model a refresh of one owner-scoped card without creating another build.
+                    long_name = 'Synthetic Applicant With a Long Name Used for Responsive Layout Verification'
+                    card_job = {**result, 'candidate': long_name}
+                    view = browser.new_page(viewport={'width': 390, 'height': 840})
+                    view.route('**/api/automation', lambda route: route.fulfill(json={'jobs': [card_job], 'ready': True}))
+                    view.goto(origin)
+                    card = view.locator('#auto-job-list > li').first
+                    expect(card.get_by_text(long_name, exact=True)).to_be_visible()
+                    card.get_by_text('Live Execution Flow').click()
+                    expect(card.locator('.auto-execution')).to_have_attribute('open', '')
+                    expect(card.locator('.auto-milestones > li')).to_have_count(6)
+                    expect(card.locator('.auto-milestones > li').last).to_have_attribute('data-state', 'completed')
+                    expect(card.get_by_text('ATS validation', exact=True)).to_be_hidden()
+                    card.get_by_text('Advanced Details', exact=True).click()
+                    expect(card.get_by_text('ATS validation', exact=True)).to_be_visible()
+                    expect(card.get_by_text('IST', exact=False).first).to_be_visible()
+                    card_job['execution'] = [dict(event) for event in timeline]
+                    card_job['execution'][-1]['reason'] = 'Refreshed verification fixture'
+                    expect(card.get_by_text('Refreshed verification fixture', exact=True)).to_be_visible()
+                    expect(card.locator('.auto-execution')).to_have_attribute('open', '')
+                    expect(card.locator('.auto-execution-advanced')).to_have_attribute('open', '')
+                    for width in (390, 768, 1280):
+                        view.set_viewport_size({'width': width, 'height': 840})
+                        assert view.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+                        assert card.evaluate('node => node.scrollWidth <= node.clientWidth + 1'), (
+                            width, card.evaluate('''node => {
+                              const right = node.getBoundingClientRect().right;
+                              return [...node.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > right + 1)
+                                .map(el => [el.className, Math.round(el.getBoundingClientRect().right - right)]);
+                            }'''))
+                        assert card.locator('.auto-name').evaluate('node => node.scrollWidth <= node.clientWidth + 1'), width
+                    # Current job state supersedes outdated processing on a review or retry.
+                    first = timeline[0]['started']
+                    running = {'key': 'files', 'status': 'processing', 'started': first + .1}
+                    card_job.update(status='needs_input', stage='Needs your input', percent=20, execution=[
+                        timeline[0], running, {'key': 'confirmation', 'status': 'awaiting_confirmation',
+                                               'started': first + .2}],
+                        questions=[{'id': 'source_text', 'field': 'source_text', 'label': 'Confirm the missing fact'}])
+                    milestones = card.locator('.auto-milestones > li')
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'awaiting_confirmation')
+                    expect(card.locator('.auto-milestone[data-state=processing]')).to_have_count(0)
+                    expect(card.get_by_label('Confirm the missing fact')).to_be_hidden()
+                    card.get_by_role('button', name='Review and confirm').click()
+                    expect(card.get_by_label('Confirm the missing fact')).to_be_focused()
+                    card.get_by_text('Live Execution Flow', exact=True).click()
+                    card.get_by_role('button', name='Needs your input', exact=True).click()
+                    expect(card.get_by_label('Confirm the missing fact')).to_be_focused()
+                    card_job.update(status='retrying', stage='Reading candidate evidence', error='Temporary service failure',
+                                    execution=[timeline[0], {**running, 'status': 'retrying'}])
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'retrying')
+                    expect(card.locator('.auto-execution')).not_to_have_attribute('open', '')
+                    card.get_by_text('Live Execution Flow', exact=True).click()
+                    expect(card.locator('.auto-flow-next')).to_contain_text('Temporary service failure')
+                    card_job.update(status='blocked', execution=[timeline[0], {**running, 'status': 'failed'}])
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'failed')
+                    card_job.update(status='processing', execution=[
+                        timeline[0], {'key': 'draft', 'status': 'completed', 'started': first + .1,
+                                      'ended': first + .2, 'seconds': .1},
+                        {**running, 'started': first + .3}])
+                    expect(milestones.nth(1)).to_have_attribute('data-state', 'processing')
+                    expect(milestones.nth(2)).to_have_attribute('data-state', 'pending')
+                    card_job.update(status='complete', execution=None)
+                    expect(card.get_by_text('Execution metrics unavailable for this resume.')).to_be_visible()
                     browser.close()
             finally:
                 server.shutdown()
