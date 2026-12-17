@@ -25,6 +25,7 @@ import json
 import math
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import threading
@@ -135,6 +136,24 @@ def dedicated_url(flash_attention=True):
 
 def dedicated_urls():
     return [dedicated_url(True), dedicated_url(False)]
+
+
+def accepting(url, timeout=0.25):
+    """Whether a server listens at the URL's host and port. Windows answers a connection to a local port nobody listens
+    on only after about 2 s of retries, while it completes one to a listening port at once (18 ms at most, measured
+    while the laptop was paging hard), so a short wait tells the two apart without the 2 s."""
+    parts = urlsplit(url)
+    try:
+        with socket.create_connection((parts.hostname, parts.port or 80), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def running_dedicated_urls():
+    """The ResumeOps servers listening now. They are stopped whenever the default model is in use, and the model list
+    asked each one several times, 2 s a time on Windows."""
+    return [url for url in dedicated_urls() if accepting(url)]
 
 
 def flash_attention(model):

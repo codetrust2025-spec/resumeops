@@ -52,7 +52,7 @@ class ModelSettings:
     def loaded(self):
         records = self.inventory('/api/ps')
         if runtime.dedicated_enabled():
-            for url in runtime.dedicated_urls():
+            for url in runtime.running_dedicated_urls():
                 for item in runtime.resident(url):
                     records.append({'name': item['name'], 'digest': item['digest'], 'size': item['size'],
                                     'size_vram': item['size_vram'], 'server': 'resumeops'})
@@ -107,7 +107,8 @@ class ModelSettings:
             installed = None
         dedicated = runtime.dedicated_enabled()
         shared_loaded = runtime.resident(self.url)
-        own_loaded = [item for url in runtime.dedicated_urls() for item in runtime.resident(url)] if dedicated else []
+        running = runtime.running_dedicated_urls() if dedicated else []
+        own_loaded = [item for url in running for item in runtime.resident(url)]
         gpu = runtime.gpu_memory()
         memory = runtime.system_memory()
         entries = []
@@ -154,5 +155,6 @@ class ModelSettings:
             entries.append(entry)
         return {'models': entries, 'installed_inventory': installed is not None,
                 'dedicated': {'enabled': dedicated, 'url': runtime.dedicated_url() if dedicated else None,
-                              'running': runtime.DedicatedServer(self.root).running() if dedicated else False},
+                              'running': (runtime.dedicated_url() in running
+                                          and runtime.DedicatedServer(self.root).running())},
                 'memory': memory, 'gpu': None if gpu is None else {'total': gpu[0], 'used': gpu[1]}}
