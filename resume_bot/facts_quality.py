@@ -74,8 +74,8 @@ def _spans(text, vocabulary):
     "azure migrate" is Azure Migrate (not the "Azure" alias of Microsoft Azure followed by "migrate")."""
     found = [(match.start(), match.end(), term) for term in vocabulary for match in term_pattern(term).finditer(text)]
     spans = []
-    # Longest typed match first; on a tie, the name typed exactly ("databricks" is Databricks, not the "Azure
-    # Databricks" it is also an alias of), and never a name that adds words the candidate did not type.
+    # Longest typed match first; on a tie, the name typed exactly ("github" is GitHub, not the "Git" it is also an
+    # alias of), and never a name that adds words the candidate did not type.
     for start, end, term in sorted(found, key=lambda item: (item[0] - item[1],
                                                             text[item[0]:item[1]].casefold() != item[2].casefold(),
                                                             _adds_words(text[item[0]:item[1]], item[2]), item[0])):

@@ -43,9 +43,6 @@
   "Spring Boot": [
    "SpringBoot"
   ],
-  "Spring Data JPA": [
-   "JPA"
-  ],
   "Microservices": [
    "Microservice",
    "Microservices architecture"
@@ -77,13 +74,9 @@
   "Azure Data Factory": [
    "ADF"
   ],
-  "Azure Databricks": [
-   "Databricks"
-  ],
   "Azure Data Lake": [
    "ADLS",
-   "Azure Data Lake Storage",
-   "Data Lake"
+   "Azure Data Lake Storage"
   ],
   "Machine Learning": [
    "ML"
