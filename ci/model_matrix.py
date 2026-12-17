@@ -450,7 +450,7 @@ def main():
     # The latest row of each model and candidate counts; a failed one runs again (after a fix).
     latest = {(row['model'], row.get('candidate', 'probe')): row for row in rows}
     results = [row for key, row in latest.items()
-               if row.get('status') != 'failed' or (key[0] not in models and models)]
+               if row.get('status') not in ('failed', 'skipped', 'not_run') or (key[0] not in models and models)]
     finished = {(row['model'], row.get('candidate', 'probe')) for row in results}
     # A first pass gives every model one measured job before any model gets its second.
     queue = [(model, keys[0]) for model in models] + [(model, key) for model in models for key in keys[1:]]
@@ -470,8 +470,10 @@ def main():
             continue
         queue.remove(job)
         model, key = job
-        timed_out = [row for row in results if row['model'] == model and row['status'] == 'timeout' and not args.probe]
-        if timed_out:
+        # A model whose first job ran out of time is not given the others; a later timeout skips nothing.
+        timed_out = [row for row in results if row['model'] == model and row['status'] == 'timeout'
+                     and row['candidate'] == keys[0] and not args.probe]
+        if timed_out and key != keys[0]:
             row = {'model': model, 'candidate': key, 'status': 'skipped', 'memory': {'peak': {}},
                    'failure': f'Not run: its first job did not finish within {args.job_hours:g} h.'}
         else:
