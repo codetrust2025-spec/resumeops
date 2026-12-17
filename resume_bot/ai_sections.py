@@ -856,10 +856,10 @@ def write_skill_groups(skills, categories, role_title, ai, on_progress=None, cat
         if catalog:
             from .generate import _category
             # The catalog decides the category of every skill it lists; Ollama's order inside a category stays.
-            placed = {}
+            placed, context = {}, ', '.join(by_key.values())
             for group in out:
                 for item in group['items']:
-                    placed.setdefault(_category(item, catalog) or group['name'], []).append(item)
+                    placed.setdefault(_category(item, catalog, context) or group['name'], []).append(item)
             order = [g['name'] for g in out]
             order = [name for name in catalog if name in placed] + [n for n in order if n not in catalog and n in placed]
             out = [{'name': name, 'items': placed[name]} for name in dict.fromkeys(order)]
