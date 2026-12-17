@@ -379,6 +379,80 @@ class ServerTests(unittest.TestCase):
 
 
 
+def stopped_port():
+    """A port pair nobody listens on, as the two ResumeOps servers are while the default model is in use."""
+    while True:
+        with socket.socket() as probe:
+            probe.bind(('127.0.0.1', 0))
+            port = probe.getsockname()[1]
+        with socket.socket() as probe:
+            probe.settimeout(0.25)
+            if port < 65535 and probe.connect_ex(('127.0.0.1', port + 1)) != 0:
+                return port
+
+
+class ModelListTests(unittest.TestCase):
+    """The model list (GET /api/ollama-model) took 7 to 10 s on the laptop, every 30 s while a page showed it: it asked
+    the two stopped ResumeOps servers five times, and Windows answers a connection to a stopped local port only after
+    about 2 s of retries (December 2026)."""
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.shared = Fake(self, models=('qwen2.5:7b', 'qwen3:8b'))
+        self.port = stopped_port()
+        self.enterContext(patch.dict(os.environ, {'OLLAMA_URL': self.shared.url,
+                                                  'RESUMEOPS_OLLAMA_PORT': str(self.port),
+                                                  'RESUMEOPS_GPU_GATE': str(self.root / 'gpu')}))
+        self.enterContext(patch.object(rt, 'dedicated_enabled', return_value=True))
+        Machine(self)
+        rt.Profile._shapes.clear()
+        rt.Profile._plans.clear()
+
+    def test_a_stopped_resumeops_server_is_never_asked(self):
+        asked = []
+        resident, version = rt.resident, rt._json
+
+        def recording_resident(url, timeout=3):
+            asked.append(url)
+            return resident(url, timeout)
+
+        def recording_json(url, body=None, timeout=10):
+            asked.append(url)
+            return version(url, body, timeout)
+
+        with patch.object(rt, 'resident', recording_resident), patch.object(rt, '_json', recording_json):
+            settings = ModelSettings(self.root, url=self.shared.url)
+            self.assertEqual([item['name'] for item in settings.loaded()], [])
+            report = settings.catalog()
+        self.assertFalse(report['dedicated']['running'])
+        self.assertEqual(sorted({url.rsplit(':', 1)[-1].split('/')[0] for url in asked}),
+                         [str(self.shared.server.server_port)])
+
+    def test_the_model_list_answers_at_once_when_the_resumeops_servers_are_stopped(self):
+        settings = ModelSettings(self.root, url=self.shared.url)
+        started = time.monotonic()
+        settings.loaded()
+        report = settings.catalog()
+        self.assertLess(time.monotonic() - started, 1.5)
+        models = {item['name']: item for item in report['models']}
+        self.assertTrue(models['qwen3:8b']['installed'])
+        self.assertIsNone(models['qwen3:8b']['loaded'])
+
+    def test_a_running_resumeops_server_is_still_read(self):
+        dedicated = Fake(self, models=('qwen3:8b',))
+        dedicated.loaded = [{'name': 'qwen3:8b', 'size': 6 * LAYER, 'size_vram': 2 * LAYER, 'context_length': 8192,
+                             'digest': 'd' * 64}]
+        self.assertTrue(rt.accepting(dedicated.url))
+        self.assertFalse(rt.accepting(f'http://127.0.0.1:{self.port}'))
+        with patch.dict(os.environ, {'RESUMEOPS_OLLAMA_PORT': str(dedicated.server.server_port)}):
+            settings = ModelSettings(self.root, url=self.shared.url)
+            self.assertEqual([(item['name'], item['server']) for item in settings.loaded()], [('qwen3:8b', 'resumeops')])
+            report = settings.catalog()
+        self.assertTrue(report['dedicated']['running'])
+        self.assertEqual({item['name']: item['loaded'] for item in report['models']}['qwen3:8b'],
+                         {'vram_bytes': 2 * LAYER, 'bytes': 6 * LAYER})
+
+
 class FlashAttentionTests(unittest.TestCase):
     """phi4:14b stops in Ollama 0.40.19's llama-server with flash attention on, on any placement (December 2026)."""
 
