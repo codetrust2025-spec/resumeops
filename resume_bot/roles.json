@@ -17,7 +17,6 @@
    "ReactJS"
   ],
   "Angular": [
-   "AngularJS",
    "Angular 2+"
   ],
   "Node.js": [
@@ -72,7 +71,7 @@
    "Google Cloud Platform"
   ],
   "Azure Data Factory": [
-   "ADF"
+   "Azure ADF"
   ],
   "Azure Data Lake": [
    "ADLS",
@@ -102,9 +101,6 @@
    ".NET Core",
    ".NET 6",
    ".NET 8"
-  ],
-  "ASP.NET Core": [
-   "ASP.NET"
   ],
   "Entity Framework": [
    "EF Core",
