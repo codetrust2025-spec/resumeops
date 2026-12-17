@@ -268,13 +268,34 @@ def term_pattern(term):
     return _term_pattern(term, tuple(ALIASES.get(term, ())))[0]
 
 
+# Spellings that are another product inside these longer names. ADF alone is Azure Data Factory, as Azure data
+# resumes write it; the ADF of "Oracle ADF", "ADF Faces" and "ADF Business Components" is Oracle's Application
+# Development Framework.
+NOT_WITHIN = {'adf': ('Oracle ADF', 'ADF Faces', 'ADF Business Components')}
+
+
+def _spelling(spelling):
+    """The pattern of one spelling, which does not match where the text reads one of its NOT_WITHIN names."""
+    body, guards = re.escape(spelling), []
+    for name in NOT_WITHIN.get(spelling.lower(), ()):
+        at = name.lower().find(spelling.lower())
+        if at < 0:
+            continue
+        before, after = re.escape(name[:at]), re.escape(name[at + len(spelling):])
+        # The name is there when the text before the spelling ends with its start and the text from the spelling on
+        # reads the rest of it; either one missing leaves the spelling free.
+        ahead = rf'(?!{body}{after}(?![\w#+]))'
+        guards.append(rf'(?:(?<!{before})|{ahead})' if before and after else rf'(?<!{before})' if before else ahead)
+    return ''.join(guards) + body
+
+
 @lru_cache(maxsize=16384)
 def _term_pattern(term, aliases):
     """(pattern, lower-case ASCII spellings or None). Built once per term and alias list: the role catalog names
     more technologies than the regex module's own cache holds (512), so every validation recompiled every pattern
     (measured: 70% of a Career Objective check; production ran thousands of checks per resume)."""
     spellings = sorted({' '.join(t.split()) for t in [term, *aliases]}, key=len, reverse=True)
-    body = '|'.join(re.escape(spelling) for spelling in spellings)
+    body = '|'.join(_spelling(spelling) for spelling in spellings)
     pattern = re.compile(r'(?<![\w.#+])(?:' + body + r')s?(?:\s?v?\d+(?:\.\d+)*\+?)?(?![\w#+])', re.IGNORECASE)
     return pattern, (tuple(spelling.lower() for spelling in spellings)
                      if all(spelling.isascii() for spelling in spellings) else None)
