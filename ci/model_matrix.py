@@ -29,7 +29,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / 'tests' / 'fixtures' / 'model_matrix.json'
 PRODUCTION = Path(r'C:\Users\codet\AI_Resume_Builder_v2_Windows')
 CONFIG = Path(r'C:\Users\codet\ResumeOpsDashboard\dashboard-config.json')
-PORT = 11441
+# The scratch ResumeOps servers: the one without flash attention (phi4:14b) listens on PORT + 1. Production's own
+# use 11440 and 11441, so a matrix on 11441 answered production's phi4:14b requests (17 Dec 2026).
+PORT = 11450
 ORDER = ('qwen2.5:7b', 'qwen3:8b', 'granite4.1:8b', 'qwen3.5:9b', 'phi4:14b', 'qwen3:14b',
          'qwen3:30b-a3b-instruct-2507-q4_K_M', 'gemma4:26b-a4b-it-qat', 'mistral-small3.2:24b',
          'qwen3.6:27b-q4_K_M', 'gemma4:31b-it-qat')
@@ -342,12 +344,24 @@ def probe(out, model):
 # ---- the matrix (parent process) -----------------------------------------------------------------------------------
 
 def unload(model):
-    try:
-        body = json.dumps({'model': model, 'keep_alive': 0}).encode()
-        urlopen(Request(f'http://127.0.0.1:{PORT}/api/generate', data=body,
-                        headers={'Content-Type': 'application/json'}), timeout=60).close()
-    except OSError:
-        pass
+    body = json.dumps({'model': model, 'keep_alive': 0}).encode()
+    for port in (PORT, PORT + 1):
+        try:
+            urlopen(Request(f'http://127.0.0.1:{port}/api/generate', data=body,
+                            headers={'Content-Type': 'application/json'}), timeout=60).close()
+        except OSError:
+            pass
+
+
+def skip_reason(results, model, key, first, hours, probe=False):
+    """Why the job (model, key) is not run, or None. A model whose first job ran out of time is not given the others;
+    a timeout on a later job skips nothing (qwen3:8b's dotnet job was skipped after its qa-automation job timed out,
+    17 Dec 2026)."""
+    if probe or key == first:
+        return None
+    if any(row['model'] == model and row['candidate'] == first and row['status'] == 'timeout' for row in results):
+        return f'Not run: its first job did not finish within {hours:g} h.'
+    return None
 
 
 def environment(out, model):
@@ -450,7 +464,7 @@ def main():
     # The latest row of each model and candidate counts; a failed one runs again (after a fix).
     latest = {(row['model'], row.get('candidate', 'probe')): row for row in rows}
     results = [row for key, row in latest.items()
-               if row.get('status') != 'failed' or (key[0] not in models and models)]
+               if row.get('status') not in ('failed', 'skipped', 'not_run') or (key[0] not in models and models)]
     finished = {(row['model'], row.get('candidate', 'probe')) for row in results}
     # A first pass gives every model one measured job before any model gets its second.
     queue = [(model, keys[0]) for model in models] + [(model, key) for model in models for key in keys[1:]]
@@ -470,10 +484,9 @@ def main():
             continue
         queue.remove(job)
         model, key = job
-        timed_out = [row for row in results if row['model'] == model and row['status'] == 'timeout' and not args.probe]
-        if timed_out:
-            row = {'model': model, 'candidate': key, 'status': 'skipped', 'memory': {'peak': {}},
-                   'failure': f'Not run: its first job did not finish within {args.job_hours:g} h.'}
+        reason = skip_reason(results, model, key, keys[0], args.job_hours, args.probe)
+        if reason:
+            row = {'model': model, 'candidate': key, 'status': 'skipped', 'memory': {'peak': {}}, 'failure': reason}
         else:
             print(f'{time.strftime("%H:%M")} {model} / {key}', flush=True)
             command = [sys.executable, str(Path(__file__).resolve()), '--worker', '--out', str(out),
