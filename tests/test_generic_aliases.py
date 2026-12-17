@@ -14,6 +14,7 @@ from pathlib import Path
 
 from resume_bot.automation import (AnswerError, added_skills, apply_answers, skill_evidence, unsupported_skills,
                                    verified_request)
+from resume_bot.facts_quality import canonical_case, split_skills
 from resume_bot.generate import catalog_terms, named_tools, skill_groups, work_skills
 from resume_bot.profile import validate_profile
 from resume_bot.workflow import ROLES, load_roles, matched_terms
@@ -91,7 +92,11 @@ class GenericNamesNameNoVendor(unittest.TestCase):
     CASES = (('data-engineer', 'Meter Data Lake - Built a data lake of partitioned meter readings.', 'Azure Data Lake'),
              ('data-engineer', 'Lake Jobs - Built Delta Lake tables on Databricks with PySpark.', 'Azure Databricks'),
              ('java-backend-developer', 'Order Service - Mapped order entities with JPA and Hibernate in Java.',
-              'Spring Data JPA'))
+              'Spring Data JPA'),
+             ('data-engineer', 'Maintained Oracle ADF applications.', 'Azure Data Factory'),
+             ('data-engineer', 'Built ADF integrations.', 'Azure Data Factory'),
+             ('dotnet-developer', 'Built forms with ASP.NET and SQL Server.', 'ASP.NET Core'),
+             ('angular-developer', 'Maintained AngularJS controllers.', 'Angular'))
 
     def setUp(self):
         load_roles()
@@ -108,8 +113,18 @@ class GenericNamesNameNoVendor(unittest.TestCase):
     def test_the_products_own_names_still_match(self):
         for product, written in (('Azure Databricks', 'Ran notebooks on Azure Databricks.'),
                                  ('Spring Data JPA', 'Wrote Spring Data JPA repositories.'),
+                                 ('Azure Data Factory', 'Built Azure Data Factory pipelines.'),
+                                 ('Azure Data Factory', 'Used Azure ADF pipelines.'),
+                                 ('ASP.NET Core', 'Built ASP.NET Core APIs.'),
+                                 ('Angular', 'Built Angular components.'),
                                  ('Azure Data Lake', 'Landed files in ADLS.')):
             self.assertEqual(matched_terms([product], written), [product], written)
+
+    def test_skill_names_retain_their_own_spelling(self):
+        for name in ('JPA', 'Oracle ADF', 'ADF', 'ASP.NET', 'AngularJS', 'ASP.NET Core', 'Spring Data JPA'):
+            with self.subTest(name=name):
+                self.assertEqual(split_skills([name.lower()]), [name])
+                self.assertEqual(canonical_case(f'Used {name.lower()} here.'), f'Used {name} here.')
 
     def test_generic_data_concepts_match_no_vendor_term(self):
         terms = sorted({*catalog_terms(), *named_tools()})
