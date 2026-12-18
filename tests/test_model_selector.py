@@ -312,9 +312,14 @@ class ModelSelectorTests(unittest.TestCase):
             status = picker.get_by_role('status')
             expect(status).to_have_text('New resumes use qwen2.5:7b.')
             expect(select.locator('option')).to_have_count(11)
-            expect(select.locator('option[value="qwen2.5:7b"]')).to_contain_text('Qwen2.5 7B')
-            expect(select.locator('option[value="qwen2.5:7b"]')).to_contain_text('default')
-            expect(select.locator('option[value="gemma4:31b-it-qat"]')).to_contain_text('Not installed')
+            labels = select.locator('option').all_text_contents()
+            self.assertEqual(labels, [
+                'Qwen2.5 7B · 1.1 GB', 'Qwen3 8B · 2.1 GB',
+                'Granite 4.1 8B · 5.3 GB', 'Qwen3.5 9B · 6.6 GB',
+                'Phi-4 14B · 9.1 GB', 'Qwen3 14B · 9.3 GB',
+                'Mistral 3.2 24B · 15 GB', 'Gemma 4 26B · 16 GB',
+                'Qwen3.6 27B · 17 GB', 'Qwen3 30B · 19 GB', 'Gemma 4 31B · 19 GB',
+            ])
             expect(select.locator('option[value="gemma4:31b-it-qat"]')).to_be_disabled()
             # One compact row; the details open over the page (nothing below it moves) and stay inside the window.
             height = picker.evaluate('node => node.getBoundingClientRect().height')
