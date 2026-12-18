@@ -31,29 +31,33 @@
 
   function placement(model) {
     const a = model.availability || {};
-    if (model.installed === false) return {key: 'missing', short: 'Not installed', text: 'Not installed'};
+    if (model.installed === false) return {key: 'missing', text: 'Not installed'};
     if (model.installed === null || model.installed === undefined) {
-      return {key: 'unknown', short: 'Status unknown', text: 'Status unavailable'};
+      return {key: 'unknown', text: 'Status unavailable'};
     }
-    if (model.load_error) return {key: 'blocked', short: 'Failed to load here', text: 'Did not load on this laptop'};
-    if (a.memory_ok === false) return {key: 'blocked', short: 'Needs more memory', text: 'Needs more free memory'};
-    if (a.mode === 'shared') return {key: 'gpu', short: 'GPU', text: 'GPU · shared Ollama'};
-    if (a.mode === 'gpu') return {key: 'gpu', short: 'GPU', text: 'GPU'};
+    if (model.load_error) return {key: 'blocked', text: 'Did not load on this laptop'};
+    if (a.memory_ok === false) return {key: 'blocked', text: 'Needs more free memory'};
+    if (a.mode === 'shared') return {key: 'gpu', text: 'GPU · shared Ollama'};
+    if (a.mode === 'gpu') return {key: 'gpu', text: 'GPU'};
     if (a.mode === 'hybrid') {
-      return {key: 'hybrid', short: fromDisk(model) ? 'GPU + CPU + disk' : 'GPU + CPU',
+      return {key: 'hybrid',
               text: `GPU + CPU · ${a.gpu_layers}/${a.layers} layers on GPU`};
     }
-    if (a.mode === 'cpu') return {key: 'cpu', short: fromDisk(model) ? 'CPU + disk' : 'CPU', text: 'CPU only'};
-    return {key: 'unknown', short: 'Layout unknown', text: 'Layout unavailable'};
+    if (a.mode === 'cpu') return {key: 'cpu', text: 'CPU only'};
+    return {key: 'unknown', text: 'Layout unavailable'};
   }
 
+  const sizeBytes = model => model.size || model.download_bytes || 0;
+  const shortNames = {
+    'gemma4:26b-a4b-it-qat': 'Gemma 4 26B',
+    'gemma4:31b-it-qat': 'Gemma 4 31B',
+    'qwen3:30b-a3b-instruct-2507-q4_K_M': 'Qwen3 30B',
+    'mistral-small3.2:24b': 'Mistral 3.2 24B',
+  };
+
   function optionText(model) {
-    const parts = [model.label || model.name];
-    const size = gb(model.size || model.download_bytes);
-    if (size) parts.push(size);
-    parts.push(placement(model).short);
-    if (model.default) parts.push('default');
-    return parts.join(' · ');
+    const name = shortNames[model.name] || model.label || model.name;
+    return [name, gb(sizeBytes(model))].filter(Boolean).join(' · ');
   }
 
   const badge = (text, kind) => make('span', `rm-badge rm-badge-${kind}`, text);
@@ -121,7 +125,8 @@
 
   function render() {
     if (!state) return;
-    const models = state.catalog ? state.catalog.models : [];
+    const models = [...(state.catalog ? state.catalog.models : [])]
+      .sort((a, b) => (sizeBytes(a) || Infinity) - (sizeBytes(b) || Infinity));
     const model = models.find(item => item.name === state.current);
     for (const root of instances) {
       const select = root.querySelector('select');
