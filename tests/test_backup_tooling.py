@@ -5,6 +5,7 @@ and the local configuration, the automation database and the private outputs wen
 """
 import json
 import os
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -207,6 +208,52 @@ class RestoreCheckTests(unittest.TestCase):
     def test_restic_snapshot_times_are_read(self):
         self.assertEqual(restore_check.snapshot_time('2026-12-08T12:35:01.123456789+05:30'),
                          restore_check.snapshot_time('2026-12-08T07:05:01.123456Z'))
+
+
+def long_form(path):
+    """The test's own way to create and remove files past 260 characters on Windows while long paths are off."""
+    return Path('\\\\?\\' + os.path.abspath(path)) if os.name == 'nt' else Path(path)
+
+
+class LongRestoredPathTests(unittest.TestCase):
+    """The drill restores into %TEMP%\\resumeops-restore-<time>. On 19 Dec 2026 that pushed a candidate's
+    approvals\\private-<hash>-<hash>\\<file>.json to 282 characters, against 229 on the live side. With Windows long
+    paths off (LongPathsEnabled = 0, as on the production laptop), the check did not see those three files, so a
+    complete backup was reported as lacking them. Where long paths work (Linux, or Windows with them on), these tests
+    pass either way."""
+
+    def setUp(self):
+        base = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, long_form(base), True)
+        self.home = base / 'h'
+        half = max(8, (163 - len(str(self.home))) // 2)  # the live path stays under 260 characters, as in production
+        self.relative = Path('AI_Resume_Builder_v2_Windows', 'approvals', f'private-{"a" * half}-{"b" * half}',
+                             'c' * 32 + '.json')
+        pad = max(1, 300 - len(str(base)) - len(str(self.relative)) - len('resumeops-restore-') - 2)
+        self.restored = base / ('resumeops-restore-' + 'r' * pad)
+        self.live, self.copy = self.home / self.relative, self.restored / self.relative
+        self.assertLess(len(str(self.live)), 260)
+        self.assertGreater(len(str(self.copy)), 260)
+        patcher = patch.object(restore_check, 'EXCLUDES', ['__pycache__', '*.sqlite3'])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.taken = time.time() - 3600
+        write(long_form(self.copy), 'approval', self.taken - 600)
+        taken = datetime.fromtimestamp(self.taken, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')
+        self.snapshot = {'short_id': 'abcdef12', 'time': taken + 'Z',
+                         'paths': [str(self.home / 'AI_Resume_Builder_v2_Windows')]}
+
+    def test_a_restored_file_past_260_characters_is_compared(self):
+        write(long_form(self.live), 'approval', self.taken - 600)
+        report = restore_check.compare(self.restored, self.home, self.snapshot)
+        self.assertEqual(report['identical'], [str(self.relative)])
+        self.assertEqual(report['not_in_backup'], [])
+
+    def test_apply_copies_back_a_file_from_past_260_characters(self):
+        report = restore_check.compare(self.restored, self.home, self.snapshot)
+        self.assertEqual(report['missing_live'], [str(self.relative)])
+        self.assertEqual(restore_check.apply(report, self.restored, self.home), {'files': 1, 'databases': 0})
+        self.assertEqual(self.live.read_text(encoding='utf-8'), 'approval')
 
 
 if __name__ == '__main__':

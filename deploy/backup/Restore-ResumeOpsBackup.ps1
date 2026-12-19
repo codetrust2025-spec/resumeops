@@ -28,6 +28,12 @@ if (-not (Test-Path -LiteralPath (Join-Path $Repository 'config'))) { throw "No 
 if (-not $Target) {
     $Target = Join-Path ([IO.Path]::GetTempPath()) ('resumeops-restore-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 }
+# Absolute, so that its extended form below names the same folder.
+$Target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Target).TrimEnd('\')
+# The restored copy is deeper than the live files: in %TEMP% a candidate's approvals\private-<hash>-<hash>\<file>.json
+# reached 282 characters (19 Dec 2026). With Windows long paths off, a plain Remove-Item stops at the first such file
+# and leaves the rest of the copy behind; the extended form (\\?\C:\...) reaches every file.
+$extendedTarget = if ($Target.StartsWith('\\?\')) { $Target } elseif ($Target.StartsWith('\\')) { '\\?\UNC\' + $Target.Substring(2) } else { '\\?\' + $Target }
 if ((Test-Path -LiteralPath $Target) -and @(Get-ChildItem -LiteralPath $Target -Force).Count) { throw "$Target is not empty." }
 $homePath = $env:USERPROFILE.TrimEnd('\')
 $subtree = '/' + $homePath.Substring(0, 1) + ($homePath.Substring(2) -replace '\\', '/')  # restic's name for C:\Users\<you>
@@ -64,7 +70,7 @@ try {
 } finally {
     Remove-Item -LiteralPath $snapshotFile -ErrorAction Ignore
     if ($Drill -and (Test-Path -LiteralPath $Target)) {
-        Remove-Item -LiteralPath $Target -Recurse -Force
+        Remove-Item -LiteralPath $extendedTarget -Recurse -Force
         Write-Host "Deleted the restored copy $Target"
     }
 }
