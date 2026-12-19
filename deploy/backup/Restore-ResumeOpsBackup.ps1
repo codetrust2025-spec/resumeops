@@ -3,11 +3,11 @@
 #
 # Restore drill (restore into a scratch folder, compare, then delete the restored copy; changes nothing):
 #     powershell -NoProfile -ExecutionPolicy Bypass -File $env:USERPROFILE\ResumeOpsBackup\Restore-ResumeOpsBackup.ps1 -Drill
-# Drill on the OneDrive copy with the key from your password manager (proves both survive a lost laptop):
-#     ... Restore-ResumeOpsBackup.ps1 -Drill -Repository $env:USERPROFILE\OneDrive\ResumeOpsBackup -AskKey
+# -AskKey uses the key from your password manager instead of the laptop's copy; -Repository <folder> reads a copy of
+# the repository kept elsewhere. The repository is on this laptop by default (ResumeOpsBackup\repo).
 # After a Windows reset (docs/DISASTER_RECOVERY.md): stop the dashboard and watcher first, then restore and copy back
 # only what the live side lacks:
-#     ... Restore-ResumeOpsBackup.ps1 -Repository $env:USERPROFILE\OneDrive\ResumeOpsBackup -AskKey -Target C:\restore-resumeops -Apply
+#     ... Restore-ResumeOpsBackup.ps1 -AskKey -Target C:\restore-resumeops -Apply
 param(
     [string]$Repository = (Join-Path $env:USERPROFILE 'ResumeOpsBackup\repo'),
     [ValidatePattern('^(latest|[0-9a-f]{8,64})$')][string]$Snapshot = 'latest',
@@ -51,7 +51,7 @@ try {
     try { $env:RESTIC_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
     try {
-        # --no-lock: reading never writes to the repository, so this is safe beside the hourly backup and on OneDrive.
+        # --no-lock: reading never writes to the repository, so this is safe beside the hourly backup.
         $listed = & $restic -r $Repository --no-cache --no-lock snapshots --json
         if ($LASTEXITCODE) { throw "restic could not open $Repository (exit $LASTEXITCODE): wrong key, or the folder is not fully downloaded." }
         $all = @($listed | ConvertFrom-Json) | Sort-Object time

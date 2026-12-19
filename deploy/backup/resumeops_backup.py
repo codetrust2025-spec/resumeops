@@ -11,9 +11,9 @@ explains the backup and how to restore it.
     history and logs), the Overleaf recovery evidence, the Cloudflare tunnel's credentials, the December 2026
     recovery scripts, and this backup's own settings and log.
  3. Keeps 48 h of hourly snapshots, 30 daily, 12 weekly, 24 monthly; prunes and checks the repository once a day.
- 4. Mirrors the encrypted repository to the "mirror" folder in config.json (OneDrive), and only when that folder is
-    empty or already holds this same repository: a new repository (after a Windows reset) never replaces the
-    off-site copy.
+ 4. Only if config.json names a "mirror" folder (none since 19 Dec 2026: the repository stays on this laptop), mirrors
+    the encrypted repository there, and only when that folder is empty or already holds this same repository: a new
+    repository (after a Windows reset) never replaces the copy.
  5. Writes status.json (last success, snapshot id) for monitoring and the release pipeline.
 """
 import json
