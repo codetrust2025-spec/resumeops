@@ -3,15 +3,19 @@
 # elevated) PowerShell as the account that owns the project:
 #     powershell -NoProfile -ExecutionPolicy Bypass -File deploy\backup\Install-ResumeOpsBackup.ps1
 #
+# The repository stays on this laptop (ResumeOpsBackup\repo). No copy is kept elsewhere unless you ask for one with
+# -Mirror <folder>: every backup then mirrors the encrypted repository there. The operator turned the OneDrive copy
+# off on 19 Dec 2026; it is not required.
+#
 # It never replaces a backup repository or its key:
 #   - An existing repository and key are kept; only the scripts and the task are updated (changed scripts are kept
-#     as <name>.bak-<time>).
-#   - After a Windows reset (no local repository, but the OneDrive copy exists), it first copies the OneDrive copy
-#     back and asks for the key saved in your password manager, so the backup continues in the same repository.
-#   - Only when there is no repository anywhere does it create one, with a new key that you then save in your
+#     as <name>.bak-<time>). An existing config.json is kept unless -Mirror is given.
+#   - With -Mirror, and no local repository but a copy in that folder (after a Windows reset), it first copies the
+#     copy back and asks for the key saved in your password manager, so the backup continues in the same repository.
+#   - Only when there is no repository to keep does it create one, with a new key that you then save in your
 #     password manager (it tells you how).
 # Then it runs one backup and reports the result.
-param([string]$Mirror = (Join-Path $env:USERPROFILE 'OneDrive\ResumeOpsBackup'))
+param([string]$Mirror)
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 if (([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -42,8 +46,10 @@ foreach ($name in 'resumeops_backup.py', 'restore_check.py', 'ResumeOps-Backup.p
     Copy-Item -LiteralPath $source -Destination $target -Force
 }
 $config = Join-Path $base 'config.json'
-if (-not (Test-Path -LiteralPath $config)) {
+if ($Mirror) {
     [IO.File]::WriteAllText($config, (@{ mirror = $Mirror } | ConvertTo-Json))
+} elseif (-not (Test-Path -LiteralPath $config)) {
+    [IO.File]::WriteAllText($config, '{}')  # no mirror: the repository stays on this laptop
 }
 
 # 3. The repository and its key (DPAPI: only this Windows account on this computer can unlock restic-key.dpapi).
@@ -64,14 +70,14 @@ if (-not (Test-Path -LiteralPath (Join-Path $repo 'config'))) {
     if ((Test-Path -LiteralPath $repo) -and @(Get-ChildItem -LiteralPath $repo -Force).Count) {
         throw "$repo exists but is not a backup repository. Move it aside, then run this again."
     }
-    if (Test-Path -LiteralPath (Join-Path $Mirror 'config')) {
-        Write-Host "No local repository. Copying the OneDrive copy back from $Mirror (it must be fully downloaded:"
-        Write-Host 'right-click the folder in Explorer > Always keep on this device).'
+    if ($Mirror -and (Test-Path -LiteralPath (Join-Path $Mirror 'config'))) {
+        Write-Host "No local repository. Copying the copy back from $Mirror (a cloud-synced folder must be fully"
+        Write-Host 'downloaded first).'
         robocopy $Mirror $repo /E /R:2 /W:5 /NP /NFL /NDL | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "Copying $Mirror failed (robocopy $LASTEXITCODE)." }
         Read-SavedKey
     } else {
-        Write-Host 'No backup repository exists yet, here or on OneDrive: creating one with a new key.'
+        Write-Host "No backup repository at $repo$(if ($Mirror) { " or $Mirror" }): creating one with a new key."
         $bytes = New-Object byte[] 32
         [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
         $secure = ConvertTo-SecureString ([Convert]::ToBase64String($bytes)) -AsPlainText -Force
@@ -108,7 +114,9 @@ $status = Get-Content -LiteralPath (Join-Path $base 'status.json') -Raw | Conver
 if ($status.last_error -or $info.LastTaskResult -ne 0) {
     throw "The backup failed (task result $($info.LastTaskResult)): $($status.last_error). See $base\logs\backup.log."
 }
-Write-Host "Backup OK: snapshot $($status.snapshot) at $($status.last_success_text), mirrored to $((Get-Content $config -Raw | ConvertFrom-Json).mirror)." -ForegroundColor Green
+$mirrored = (Get-Content -LiteralPath $config -Raw | ConvertFrom-Json).mirror
+$where = if ($mirrored) { "kept in $repo and mirrored to $mirrored" } else { "kept in $repo (no copy elsewhere)" }
+Write-Host "Backup OK: snapshot $($status.snapshot) at $($status.last_success_text), $where." -ForegroundColor Green
 if ($newKey) {
     Write-Host ''
     Write-Host 'SAVE THE NEW BACKUP KEY NOW. Without it the backup cannot be restored after a reset or on another computer.' -ForegroundColor Yellow

@@ -121,6 +121,62 @@ class MirrorTests(unittest.TestCase):
             self.mirror_with(lambda arguments, **kwargs: type('R', (), {'returncode': 8})())
 
 
+class LocalOnlyTests(unittest.TestCase):
+    """OneDrive is not required (the operator, 19 Dec 2026): the repository stays on the laptop, the installer sets up
+    no copy elsewhere unless it is given -Mirror, and the routine checks need only the local restore drill."""
+
+    def test_an_hourly_backup_without_a_mirror_completes_and_copies_nothing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            (base / 'config.json').write_text('{}', encoding='utf-8')
+            summary = json.dumps({'message_type': 'summary', 'snapshot_id': 'dd121126' + '0' * 56})
+            ran = []
+
+            def restic(*args):
+                ran.append(args[0])
+                return summary + '\n' if args[0] == 'backup' else ''
+
+            def mirror(*args):
+                raise AssertionError('the repository was copied although no mirror is set')
+
+            with patch.multiple(resumeops_backup, BASE=base, STATUS=base / 'status.json',
+                                LOG=base / 'logs' / 'backup.log', restic=restic, stage_databases=lambda *args: 2,
+                                mirror_repository=mirror), patch.dict(os.environ, {'RESTIC_PASSWORD': 'test-only'}):
+                resumeops_backup.main()
+            status = json.loads((base / 'status.json').read_text(encoding='utf-8'))
+            self.assertEqual((status['snapshot'], status['last_error']), ('dd121126', None))
+            self.assertNotIn('last_mirror', status)
+            self.assertEqual(ran, ['backup', 'forget', 'check'])  # the daily prune and check run without a mirror too
+            self.assertNotIn('mirror', (base / 'logs' / 'backup.log').read_text(encoding='utf-8'))
+
+    @staticmethod
+    def code(name):
+        text = (ROOT / 'deploy' / 'backup' / name).read_text(encoding='utf-8')
+        return '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith('#'))
+
+    @staticmethod
+    def naming_onedrive(text):
+        return [line.strip() for line in text.splitlines() if 'onedrive' in line.lower()]
+
+    def test_no_backup_script_points_at_onedrive(self):
+        for name in ('Install-ResumeOpsBackup.ps1', 'Test-BackupKey.ps1', 'Restore-ResumeOpsBackup.ps1',
+                     'ResumeOps-Backup.ps1'):
+            self.assertEqual(self.naming_onedrive(self.code(name)), [], name)
+        # A copy elsewhere is the operator's choice: -Mirror has no default.
+        self.assertRegex(self.code('Install-ResumeOpsBackup.ps1'), r'param\(\s*\[string\]\$Mirror\s*\)')
+
+    def test_the_routine_checks_and_recovery_need_no_onedrive(self):
+        guide = (ROOT / 'docs' / 'DISASTER_RECOVERY.md').read_text(encoding='utf-8')
+        routine = guide.split('## Routine checks', 1)[1].split('\n## ', 1)[0]
+        self.assertIn('Restore-ResumeOpsBackup.ps1 -Drill', routine)  # the monthly local drill stays
+        self.assertEqual(self.naming_onedrive(routine), [])
+        recovery = guide.split('## Recover after a Windows reset', 1)[1].split('\n## ', 1)[0]
+        self.assertEqual(self.naming_onedrive(recovery), [])
+        agents = (ROOT / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertEqual(self.naming_onedrive(agents), [])
+        self.assertIn('monthly restore drill', agents)
+
+
 class RestoreCheckTests(unittest.TestCase):
     """A restored snapshot (C:\\Users\\<account> subtree) compared with a live home folder."""
 
