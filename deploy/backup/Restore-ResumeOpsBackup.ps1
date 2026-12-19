@@ -3,11 +3,11 @@
 #
 # Restore drill (restore into a scratch folder, compare, then delete the restored copy; changes nothing):
 #     powershell -NoProfile -ExecutionPolicy Bypass -File $env:USERPROFILE\ResumeOpsBackup\Restore-ResumeOpsBackup.ps1 -Drill
-# Drill on the OneDrive copy with the key from your password manager (proves both survive a lost laptop):
-#     ... Restore-ResumeOpsBackup.ps1 -Drill -Repository $env:USERPROFILE\OneDrive\ResumeOpsBackup -AskKey
+# -AskKey uses the key from your password manager instead of the laptop's copy; -Repository <folder> reads a copy of
+# the repository kept elsewhere. The repository is on this laptop by default (ResumeOpsBackup\repo).
 # After a Windows reset (docs/DISASTER_RECOVERY.md): stop the dashboard and watcher first, then restore and copy back
 # only what the live side lacks:
-#     ... Restore-ResumeOpsBackup.ps1 -Repository $env:USERPROFILE\OneDrive\ResumeOpsBackup -AskKey -Target C:\restore-resumeops -Apply
+#     ... Restore-ResumeOpsBackup.ps1 -AskKey -Target C:\restore-resumeops -Apply
 param(
     [string]$Repository = (Join-Path $env:USERPROFILE 'ResumeOpsBackup\repo'),
     [ValidatePattern('^(latest|[0-9a-f]{8,64})$')][string]$Snapshot = 'latest',
@@ -28,6 +28,12 @@ if (-not (Test-Path -LiteralPath (Join-Path $Repository 'config'))) { throw "No 
 if (-not $Target) {
     $Target = Join-Path ([IO.Path]::GetTempPath()) ('resumeops-restore-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 }
+# Absolute, so that its extended form below names the same folder.
+$Target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Target).TrimEnd('\')
+# The restored copy is deeper than the live files: in %TEMP% a candidate's approvals\private-<hash>-<hash>\<file>.json
+# reached 282 characters (19 Dec 2026). With Windows long paths off, a plain Remove-Item stops at the first such file
+# and leaves the rest of the copy behind; the extended form (\\?\C:\...) reaches every file.
+$extendedTarget = if ($Target.StartsWith('\\?\')) { $Target } elseif ($Target.StartsWith('\\')) { '\\?\UNC\' + $Target.Substring(2) } else { '\\?\' + $Target }
 if ((Test-Path -LiteralPath $Target) -and @(Get-ChildItem -LiteralPath $Target -Force).Count) { throw "$Target is not empty." }
 $homePath = $env:USERPROFILE.TrimEnd('\')
 $subtree = '/' + $homePath.Substring(0, 1) + ($homePath.Substring(2) -replace '\\', '/')  # restic's name for C:\Users\<you>
@@ -45,7 +51,7 @@ try {
     try { $env:RESTIC_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
     try {
-        # --no-lock: reading never writes to the repository, so this is safe beside the hourly backup and on OneDrive.
+        # --no-lock: reading never writes to the repository, so this is safe beside the hourly backup.
         $listed = & $restic -r $Repository --no-cache --no-lock snapshots --json
         if ($LASTEXITCODE) { throw "restic could not open $Repository (exit $LASTEXITCODE): wrong key, or the folder is not fully downloaded." }
         $all = @($listed | ConvertFrom-Json) | Sort-Object time
@@ -64,7 +70,7 @@ try {
 } finally {
     Remove-Item -LiteralPath $snapshotFile -ErrorAction Ignore
     if ($Drill -and (Test-Path -LiteralPath $Target)) {
-        Remove-Item -LiteralPath $Target -Recurse -Force
+        Remove-Item -LiteralPath $extendedTarget -Recurse -Force
         Write-Host "Deleted the restored copy $Target"
     }
 }

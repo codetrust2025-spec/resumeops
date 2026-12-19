@@ -168,6 +168,14 @@ tr.cd-focus > td { background: #fff7e0; }
 .cd-share label { margin-bottom: 4px; }
 .cd-top > .cd-stats { margin-top: 12px; grid-template-columns: repeat(3, minmax(150px, 210px)); gap: 10px; }
 .cd-top > .cd-queue { margin-top: 12px; justify-content: flex-end; text-align: right; }
+/* The operator's AI model choice (model-selector.css) leads the queue row: the same height as Pause. */
+.cd-queue > #cd-model { margin-right: auto; flex: 0 1 250px; min-width: 170px; }
+.cd-queue > #cd-model:not([hidden]) ~ #cd-queue-state { flex: 1 1 150px; min-width: 0; }
+@media (max-width: 760px) {
+  /* Its own full-width row on a phone: the queue row below otherwise stays on one line (nowrap, further down). */
+  .cd-queue > #cd-model { flex-basis: 100%; min-width: 0; }
+  .cd-top > .cd-queue:has(> #cd-model:not([hidden])) { flex-wrap: wrap; row-gap: 10px; }
+}
 .cd-stat { padding: 8px 12px; }
 .cd-tools { margin-bottom: 4px; }
 th, td { padding: 8px 10px; }

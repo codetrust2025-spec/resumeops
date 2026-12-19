@@ -17,7 +17,6 @@
    "ReactJS"
   ],
   "Angular": [
-   "AngularJS",
    "Angular 2+"
   ],
   "Node.js": [
@@ -42,9 +41,6 @@
   ],
   "Spring Boot": [
    "SpringBoot"
-  ],
-  "Spring Data JPA": [
-   "JPA"
   ],
   "Microservices": [
    "Microservice",
@@ -75,15 +71,12 @@
    "Google Cloud Platform"
   ],
   "Azure Data Factory": [
-   "ADF"
-  ],
-  "Azure Databricks": [
-   "Databricks"
+   "ADF",
+   "Azure ADF"
   ],
   "Azure Data Lake": [
    "ADLS",
-   "Azure Data Lake Storage",
-   "Data Lake"
+   "Azure Data Lake Storage"
   ],
   "Machine Learning": [
    "ML"
@@ -109,9 +102,6 @@
    ".NET Core",
    ".NET 6",
    ".NET 8"
-  ],
-  "ASP.NET Core": [
-   "ASP.NET"
   ],
   "Entity Framework": [
    "EF Core",

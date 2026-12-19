@@ -11,7 +11,7 @@ Read it before you need it.
 | --- | --- | --- |
 | Code, release pipeline, boot and backup scripts, this runbook | GitHub `codetrust2025-spec/resumeops`, `main` | `git clone` |
 | Every production setting, without secrets | `deploy/dashboard-config.template.json` in Git | step 5 |
-| Candidate data, databases, local settings and secrets | Encrypted backup: `C:\Users\codet\ResumeOpsBackup\repo`, hourly, mirrored to `C:\Users\codet\OneDrive\ResumeOpsBackup` | steps 3-4 |
+| Candidate data, databases, local settings and secrets | Encrypted backup on this laptop: `C:\Users\codet\ResumeOpsBackup\repo`, hourly (no off-site copy) | steps 3-4 |
 | The backup key | Your password manager, and on the laptop `ResumeOpsBackup\restic-key.dpapi` (only that Windows account can unlock it) | you |
 | Access policy, tunnel routes, DNS, Turnstile | The Cloudflare account (nothing to restore) | - |
 
@@ -46,7 +46,10 @@ Not in the backup, because each is reinstalled:
 ### The backup
 - The task **ResumeOps Data Backup** runs `ResumeOps-Backup.ps1` → `resumeops_backup.py` at sign-in and every hour while you are signed in.
 - Retention: 48 hours of hourly snapshots, 30 daily, 12 weekly and 24 monthly. Once a day it prunes and checks 10% of the data.
-- After each run it mirrors the encrypted repository to OneDrive with `robocopy /MIR`. It refuses when the OneDrive folder holds a *different* repository: after a reset, a new local repository must never replace the only off-site copy.
+- The repository stays on this laptop. The operator turned the OneDrive copy off on 19 Dec 2026: no off-site copy is required.
+  - The copy made until then is still in `C:\Users\codet\OneDrive\ResumeOpsBackup`, no longer updated.
+  - A failed disk, a lost laptop, or a reset that removes `C:\Users\codet` takes the backup with it (see *When something cannot be restored*).
+  - To keep a copy elsewhere again, run the installer with `-Mirror <folder>`. Each run then mirrors the encrypted repository there with `robocopy /MIR`, and refuses when that folder holds a *different* repository.
 - `ResumeOpsBackup\status.json` shows `last_success`, `snapshot` and `last_error`, and `logs\backup.log` keeps the history. The release pipeline also takes a backup and reads it back before every deploy.
 - Install or update it from a normal PowerShell, in the repository:
   ```powershell
@@ -58,20 +61,16 @@ Not in the backup, because each is reinstalled:
 - **Every month, a restore drill.** It restores the latest snapshot into a scratch folder, compares every file and database with the live ones, and deletes the copy. It changes nothing.
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File $env:USERPROFILE\ResumeOpsBackup\Restore-ResumeOpsBackup.ps1 -Drill
-  powershell -NoProfile -ExecutionPolicy Bypass -File $env:USERPROFILE\ResumeOpsBackup\Restore-ResumeOpsBackup.ps1 -Drill -Repository $env:USERPROFILE\OneDrive\ResumeOpsBackup -AskKey
   ```
-  The second drill uses the OneDrive copy and the key from your password manager: the two things a lost laptop leaves you.
-
   Expect `RESULT: the backup holds every live file that existed when it was taken` and exit code 0. Files "changed on the live side since the snapshot" are normal. Any "LIVE FILES THE BACKUP LACKS" line is not.
-- **After you change your password manager**, run `Test-BackupKey.ps1` (in `ResumeOpsBackup`) from your own terminal.
+- **After you change your password manager**, run `Test-BackupKey.ps1` (in `ResumeOpsBackup`) from your own terminal. It checks the saved key against the repository on this laptop.
 
 ## Recover after a Windows reset or on a new laptop
 Restore the data before anything starts processing. Run each command from the folder the step names.
 
-0. **Windows and OneDrive.**
+0. **Windows and the backup.**
    - Sign in to Windows as `codet`. The paths and the dashboard installer expect that account.
-   - Sign in to OneDrive with the account that holds `OneDrive\ResumeOpsBackup`.
-   - In Explorer, right-click that folder > **Always keep on this device**, and wait until it has downloaded.
+   - Check that the backup repository is still at `C:\Users\codet\ResumeOpsBackup\repo`. It is the only copy. If it did not survive, see *When something cannot be restored*.
 1. **Tools** (normal PowerShell; open a new one afterwards):
    ```powershell
    winget install --id Git.Git -e
@@ -92,9 +91,9 @@ Restore the data before anything starts processing. Run each command from the fo
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    .\.venv\Scripts\python.exe -m playwright install chromium
    ```
-3. **Data.** Restore the latest snapshot from OneDrive into an empty folder, then copy back what is missing. It never overwrites a file, and it restores a database only where the live one is missing or empty.
+3. **Data.** Restore the latest snapshot from the backup repository into an empty folder, then copy back what is missing. It never overwrites a file, and it restores a database only where the live one is missing or empty.
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File deploy\backup\Restore-ResumeOpsBackup.ps1 -Repository $env:USERPROFILE\OneDrive\ResumeOpsBackup -AskKey -Target C:\restore-resumeops -Apply
+   powershell -NoProfile -ExecutionPolicy Bypass -File deploy\backup\Restore-ResumeOpsBackup.ps1 -AskKey -Target C:\restore-resumeops -Apply
    ```
    It asks for the key from your password manager without showing it. It ends with a `RESULT` line and the number of files and databases copied back. This brings back:
    - the candidates' files;
@@ -107,7 +106,7 @@ Restore the data before anything starts processing. Run each command from the fo
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File deploy\backup\Install-ResumeOpsBackup.ps1
    ```
-   It finds no local repository, copies the OneDrive copy back, and asks for the key once. It then registers the hourly task and runs a backup into the **same** repository.
+   It keeps the repository, asks for the key once if `restic-key.dpapi` is missing, registers the hourly task, and runs a backup into the **same** repository. If that backup fails because Windows can no longer unlock the old `restic-key.dpapi`, move that file aside and run the installer again; it then asks for the key.
 5. **Dashboard folder.**
    - **If step 3 restored `ResumeOpsDashboard` with `releases\<active release>`,** only its Python environment is missing:
      ```powershell
@@ -177,6 +176,9 @@ Restore the data before anything starts processing. Run each command from the fo
     - Restart Windows once. Without signing in, check that `https://resumeops.tech/apply` answers. Sign in, then run `check` again.
 
 ## When something cannot be restored
-- **The backup key is lost.** No snapshot can be read; this happened on 3 Dec 2026. Move `OneDrive\ResumeOpsBackup` aside, keeping it in case the key turns up. `Install-ResumeOpsBackup.ps1` then creates a new repository and tells you how to save its new key.
+- **The laptop's disk is lost or wiped.** The backup was on it, so candidate data and local settings cannot be restored from it.
+  - If you kept the OneDrive copy made until 19 Dec 2026 (`OneDrive\ResumeOpsBackup`), it holds the data up to then. Restore from it in step 3 with `-Repository <that folder>`.
+  - Otherwise rebuild from Git and the template (steps 1-2 and 5-10).
+- **The backup key is lost.** No snapshot can be read; this happened on 3 Dec 2026. Move `ResumeOpsBackup\repo` aside, keeping it in case the key turns up. `Install-ResumeOpsBackup.ps1` then creates a new repository and tells you how to save its new key.
 - **The tunnel token is lost.** Find it in Cloudflare Zero Trust > Networks > Tunnels > resumeops-rtx > Configure. `Install-ResumeOpsTunnel.ps1` asks for it.
 - **`dashboard-config.json` is lost.** Rebuild it from the template (step 5).

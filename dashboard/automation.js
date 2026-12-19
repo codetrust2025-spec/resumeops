@@ -209,6 +209,8 @@ async function send() {
   const submit = byId('auto-submit');
   submit.disabled = true;
   progress('Submitting candidate evidence', 0);
+  // A model change that is still being saved applies to this resume (it is pinned to the model saved at submission).
+  await window.ResumeModelSelector?.settled();
   nextSend = Date.now() + sendDelay;
   sendDelay = Math.min(sendDelay * 2, 60000);
   try {
@@ -424,6 +426,7 @@ function showEditPreview(result) {
   // Original vs edited, before approval: each proposed change beside the current value, with its own tick box.
   const box = byId('auto-edit-changes');
   box.replaceChildren(element('strong', 'Original vs edited: untick any change you do not want'));
+  if (result.ai_model) box.append(element('p', 'Model: ' + result.ai_model));
   const table = element('table');
   table.className = 'auto-compare-table';
   const head = element('tr');
@@ -457,9 +460,21 @@ async function previewEdit(event) {
     const document_ = await editDocument();
     if (document_) body.jd_document = document_;
     if (editing.id) body.id = editing.id;
-    const response = await ResumeAuth.call('/api/automation/edit-preview', {method: 'POST',
+    body.async = true;
+    let response = await ResumeAuth.call('/api/automation/edit-preview', {method: 'POST',
       headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-    const result = await response.json();
+    let result = await response.json();
+    // A large model can take minutes: the server prepares the preview in the background and is asked for it.
+    while (response.status === 202 && result.operation) {
+      const seconds = result.elapsed || 0;
+      error.textContent = 'Preparing the changes with ' + (result.model || 'the selected model') + '… ' +
+        (seconds >= 60 ? Math.floor(seconds / 60) + ' min ' : '') + (seconds % 60) + ' s';
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      response = await ResumeAuth.call('/api/automation/edit-preview', {method: 'POST',
+        headers: {'Content-Type': 'application/json'}, body: JSON.stringify({operation: result.operation})});
+      result = await response.json();
+    }
+    error.textContent = '';
     if (!response.ok) throw new Error(result.error || 'Could not prepare the changes.');
     if (result.choose) {
       const box = byId('auto-edit-choose');
@@ -1567,6 +1582,12 @@ function jobItem(job, expanded) {
     role.className = 'auto-role';
     role.title = job.role;
     who.append(role);
+  }
+  if (job.ai_model) {
+    const model = element('span', 'Model: ' + job.ai_model);
+    model.className = 'auto-role';
+    model.title = job.ai_model;
+    who.append(model);
   }
   if (job.created) {
     const date = element('span');

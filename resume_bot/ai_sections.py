@@ -21,6 +21,7 @@ import json
 import re
 
 from .facts_quality import acronym_case, acronym_problems, deliberate_case
+from .ollama import OllamaUnavailableError
 from .polish import INFLATING, NEUTRAL, numbers, stem, tokens, words
 
 VERSION = 'ollama-sections-1'
@@ -49,7 +50,8 @@ def _bounded(ai):
     from .ollama import Ollama
     if not isinstance(ai, Ollama) or ai.max_tokens <= SECTION_TOKENS:
         return ai
-    return Ollama(ai.model, ai.url, ai.timeout, SECTION_TOKENS, min(ai.deadline, SECTION_DEADLINE), ai.num_ctx)
+    return Ollama(ai.model, ai.url, ai.timeout, SECTION_TOKENS, min(ai.deadline, SECTION_DEADLINE), ai.num_ctx,
+                  profile=getattr(ai, 'profile', None))
 
 
 def _plain(text):
@@ -206,6 +208,8 @@ def _ask(ai, prompt, schema, on_progress, check, attempts=2):
             # Through resume_bot.generate's binding, the one every other drafting step (and every test) uses.
             from . import generate as drafting
             answer = drafting.generate(_bounded(ai), feedback + prompt, schema=schema, on_progress=on_progress)
+        except OllamaUnavailableError:
+            raise
         except RuntimeError as error:
             return None, [f'Ollama: {error}']
         value, problems = check(answer)
@@ -712,6 +716,8 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         try:
             from . import generate as drafting
             answer = drafting.generate(_bounded(ai), ask, schema=schema_one, on_progress=on_progress)
+        except OllamaUnavailableError:
+            raise  # the selected model cannot run: report it, never write the point some other way
         except RuntimeError:
             return None
         text = _clean(_plain(answer.get('point') or '')) if isinstance(answer, dict) else ''
@@ -776,6 +782,8 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         try:
             from . import generate as drafting
             answer = drafting.generate(_bounded(ai), ask, schema=schema_one, on_progress=on_progress)
+        except OllamaUnavailableError:
+            raise
         except RuntimeError:
             break
         text = _clean(_plain(answer.get('point') or '')) if isinstance(answer, dict) else ''
@@ -857,10 +865,10 @@ def write_skill_groups(skills, categories, role_title, ai, on_progress=None, cat
         if catalog:
             from .generate import _category
             # The catalog decides the category of every skill it lists; Ollama's order inside a category stays.
-            placed = {}
+            placed, context = {}, ', '.join(by_key.values())
             for group in out:
                 for item in group['items']:
-                    placed.setdefault(_category(item, catalog) or group['name'], []).append(item)
+                    placed.setdefault(_category(item, catalog, context) or group['name'], []).append(item)
             order = [g['name'] for g in out]
             order = [name for name in catalog if name in placed] + [n for n in order if n not in catalog and n in placed]
             out = [{'name': name, 'items': placed[name]} for name in dict.fromkeys(order)]
@@ -1046,6 +1054,8 @@ def write_objective(profile, role_title, brief, ai, on_progress=None):
     try:
         from . import generate as drafting
         repaired = check(drafting.generate(_bounded(ai), ask, schema=schema, on_progress=on_progress))
+    except OllamaUnavailableError:
+        raise
     except RuntimeError:
         return text, problems
     return repaired if repaired and not repaired[1] else (text, problems)

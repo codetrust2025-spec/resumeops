@@ -5,6 +5,7 @@ and the local configuration, the automation database and the private outputs wen
 """
 import json
 import os
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -120,6 +121,62 @@ class MirrorTests(unittest.TestCase):
             self.mirror_with(lambda arguments, **kwargs: type('R', (), {'returncode': 8})())
 
 
+class LocalOnlyTests(unittest.TestCase):
+    """OneDrive is not required (the operator, 19 Dec 2026): the repository stays on the laptop, the installer sets up
+    no copy elsewhere unless it is given -Mirror, and the routine checks need only the local restore drill."""
+
+    def test_an_hourly_backup_without_a_mirror_completes_and_copies_nothing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            (base / 'config.json').write_text('{}', encoding='utf-8')
+            summary = json.dumps({'message_type': 'summary', 'snapshot_id': 'dd121126' + '0' * 56})
+            ran = []
+
+            def restic(*args):
+                ran.append(args[0])
+                return summary + '\n' if args[0] == 'backup' else ''
+
+            def mirror(*args):
+                raise AssertionError('the repository was copied although no mirror is set')
+
+            with patch.multiple(resumeops_backup, BASE=base, STATUS=base / 'status.json',
+                                LOG=base / 'logs' / 'backup.log', restic=restic, stage_databases=lambda *args: 2,
+                                mirror_repository=mirror), patch.dict(os.environ, {'RESTIC_PASSWORD': 'test-only'}):
+                resumeops_backup.main()
+            status = json.loads((base / 'status.json').read_text(encoding='utf-8'))
+            self.assertEqual((status['snapshot'], status['last_error']), ('dd121126', None))
+            self.assertNotIn('last_mirror', status)
+            self.assertEqual(ran, ['backup', 'forget', 'check'])  # the daily prune and check run without a mirror too
+            self.assertNotIn('mirror', (base / 'logs' / 'backup.log').read_text(encoding='utf-8'))
+
+    @staticmethod
+    def code(name):
+        text = (ROOT / 'deploy' / 'backup' / name).read_text(encoding='utf-8')
+        return '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith('#'))
+
+    @staticmethod
+    def naming_onedrive(text):
+        return [line.strip() for line in text.splitlines() if 'onedrive' in line.lower()]
+
+    def test_no_backup_script_points_at_onedrive(self):
+        for name in ('Install-ResumeOpsBackup.ps1', 'Test-BackupKey.ps1', 'Restore-ResumeOpsBackup.ps1',
+                     'ResumeOps-Backup.ps1'):
+            self.assertEqual(self.naming_onedrive(self.code(name)), [], name)
+        # A copy elsewhere is the operator's choice: -Mirror has no default.
+        self.assertRegex(self.code('Install-ResumeOpsBackup.ps1'), r'param\(\s*\[string\]\$Mirror\s*\)')
+
+    def test_the_routine_checks_and_recovery_need_no_onedrive(self):
+        guide = (ROOT / 'docs' / 'DISASTER_RECOVERY.md').read_text(encoding='utf-8')
+        routine = guide.split('## Routine checks', 1)[1].split('\n## ', 1)[0]
+        self.assertIn('Restore-ResumeOpsBackup.ps1 -Drill', routine)  # the monthly local drill stays
+        self.assertEqual(self.naming_onedrive(routine), [])
+        recovery = guide.split('## Recover after a Windows reset', 1)[1].split('\n## ', 1)[0]
+        self.assertEqual(self.naming_onedrive(recovery), [])
+        agents = (ROOT / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertEqual(self.naming_onedrive(agents), [])
+        self.assertIn('monthly restore drill', agents)
+
+
 class RestoreCheckTests(unittest.TestCase):
     """A restored snapshot (C:\\Users\\<account> subtree) compared with a live home folder."""
 
@@ -207,6 +264,52 @@ class RestoreCheckTests(unittest.TestCase):
     def test_restic_snapshot_times_are_read(self):
         self.assertEqual(restore_check.snapshot_time('2026-12-08T12:35:01.123456789+05:30'),
                          restore_check.snapshot_time('2026-12-08T07:05:01.123456Z'))
+
+
+def long_form(path):
+    """The test's own way to create and remove files past 260 characters on Windows while long paths are off."""
+    return Path('\\\\?\\' + os.path.abspath(path)) if os.name == 'nt' else Path(path)
+
+
+class LongRestoredPathTests(unittest.TestCase):
+    """The drill restores into %TEMP%\\resumeops-restore-<time>. On 19 Dec 2026 that pushed a candidate's
+    approvals\\private-<hash>-<hash>\\<file>.json to 282 characters, against 229 on the live side. With Windows long
+    paths off (LongPathsEnabled = 0, as on the production laptop), the check did not see those three files, so a
+    complete backup was reported as lacking them. Where long paths work (Linux, or Windows with them on), these tests
+    pass either way."""
+
+    def setUp(self):
+        base = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, long_form(base), True)
+        self.home = base / 'h'
+        half = max(8, (163 - len(str(self.home))) // 2)  # the live path stays under 260 characters, as in production
+        self.relative = Path('AI_Resume_Builder_v2_Windows', 'approvals', f'private-{"a" * half}-{"b" * half}',
+                             'c' * 32 + '.json')
+        pad = max(1, 300 - len(str(base)) - len(str(self.relative)) - len('resumeops-restore-') - 2)
+        self.restored = base / ('resumeops-restore-' + 'r' * pad)
+        self.live, self.copy = self.home / self.relative, self.restored / self.relative
+        self.assertLess(len(str(self.live)), 260)
+        self.assertGreater(len(str(self.copy)), 260)
+        patcher = patch.object(restore_check, 'EXCLUDES', ['__pycache__', '*.sqlite3'])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.taken = time.time() - 3600
+        write(long_form(self.copy), 'approval', self.taken - 600)
+        taken = datetime.fromtimestamp(self.taken, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')
+        self.snapshot = {'short_id': 'abcdef12', 'time': taken + 'Z',
+                         'paths': [str(self.home / 'AI_Resume_Builder_v2_Windows')]}
+
+    def test_a_restored_file_past_260_characters_is_compared(self):
+        write(long_form(self.live), 'approval', self.taken - 600)
+        report = restore_check.compare(self.restored, self.home, self.snapshot)
+        self.assertEqual(report['identical'], [str(self.relative)])
+        self.assertEqual(report['not_in_backup'], [])
+
+    def test_apply_copies_back_a_file_from_past_260_characters(self):
+        report = restore_check.compare(self.restored, self.home, self.snapshot)
+        self.assertEqual(report['missing_live'], [str(self.relative)])
+        self.assertEqual(restore_check.apply(report, self.restored, self.home), {'files': 1, 'databases': 0})
+        self.assertEqual(self.live.read_text(encoding='utf-8'), 'approval')
 
 
 if __name__ == '__main__':

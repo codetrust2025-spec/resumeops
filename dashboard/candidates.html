@@ -11,6 +11,8 @@
 <script defer src="/recovery.js"></script>
 <script defer src="/live-update.js"></script>
 <script defer src="/candidates.js"></script>
+<script defer src="/model-selector.js"></script>
+<link rel="stylesheet" href="/model-selector.css">
 </head>
 <body class="cd-page">
 <header class="cd-bar">
@@ -38,6 +40,7 @@
     </div>
     <div class="cd-stats" id="cd-stats" aria-live="polite"></div>
     <div class="cd-queue">
+      <div id="cd-model" data-model-selector data-model-align="start" __MODEL_VISIBILITY__></div>
       <span id="cd-queue-state" role="status"></span>
       <button type="button" id="cd-pause">Pause processing</button>
     </div>

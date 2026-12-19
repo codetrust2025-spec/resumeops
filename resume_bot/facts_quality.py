@@ -20,7 +20,8 @@ from .workflow import ALIASES, ROLES, load_roles, matched_terms, term_pattern
 EXTRA_SKILLS = ['Azure Migrate', 'Azure Site Recovery', 'Azure Virtual Machines', 'Azure Backup', 'Azure Monitor',
                 'Azure Active Directory', 'Microsoft Entra ID', 'Azure Kubernetes Service', 'VMware',
                 'Windows Server', 'Active Directory', 'PowerShell', 'Shell Scripting', 'Unix', 'Jenkins', 'Ansible',
-                'Terraform', 'Docker', 'Kubernetes', 'Linux', 'Python', 'SQL', 'Excel', 'Tableau', 'Power BI']
+                'Terraform', 'Docker', 'Kubernetes', 'Linux', 'Python', 'SQL', 'Excel', 'Tableau', 'Power BI',
+                'JPA', 'Oracle ADF', 'ADF Faces', 'ADF Business Components', 'ADF', 'ASP.NET', 'AngularJS']
 PLACEHOLDER = re.compile(r'^\s*(?:n\.?\s*a\.?|n/a|na|nil|none|null|nothing|not applicable|-+|\.+)\s*$', re.IGNORECASE)
 SMALL_WORDS = {'a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with', 'from', 'via'}
 # Short designations that are acronyms when typed in lowercase ("sde ii", "qa engineer").
@@ -74,8 +75,8 @@ def _spans(text, vocabulary):
     "azure migrate" is Azure Migrate (not the "Azure" alias of Microsoft Azure followed by "migrate")."""
     found = [(match.start(), match.end(), term) for term in vocabulary for match in term_pattern(term).finditer(text)]
     spans = []
-    # Longest typed match first; on a tie, the name typed exactly ("databricks" is Databricks, not the "Azure
-    # Databricks" it is also an alias of), and never a name that adds words the candidate did not type.
+    # Longest typed match first; on a tie, the name typed exactly ("github" is GitHub, not the "Git" it is also an
+    # alias of), and never a name that adds words the candidate did not type.
     for start, end, term in sorted(found, key=lambda item: (item[0] - item[1],
                                                             text[item[0]:item[1]].casefold() != item[2].casefold(),
                                                             _adds_words(text[item[0]:item[1]], item[2]), item[0])):

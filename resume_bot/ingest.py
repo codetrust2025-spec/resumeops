@@ -619,7 +619,8 @@ def _extraction_budget(ai, source):
     if not isinstance(ai, Ollama) or ai.max_tokens >= EXTRACTION_TOKENS or len(source) <= LONG_EXTRACTION_CHARS:
         return ai
     # The window the old retry used, which also leaves no second, larger attempt for a runaway answer.
-    return Ollama(ai.model, ai.url, ai.timeout, EXTRACTION_TOKENS, ai.deadline, MAX_NUM_CTX)
+    return Ollama(ai.model, ai.url, ai.timeout, EXTRACTION_TOKENS, ai.deadline, MAX_NUM_CTX,
+                  profile=getattr(ai, 'profile', None))
 
 
 def extract_profile(source, ai, *, for_review=False, on_progress=None):

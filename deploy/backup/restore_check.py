@@ -41,9 +41,33 @@ def snapshot_time(text):
     return datetime.fromisoformat(text).timestamp()
 
 
+def extended(path):
+    """The path in Windows' extended-length form (\\\\?\\C:\\...), which file calls accept past 260 characters even while
+    long paths are off (LongPathsEnabled = 0, as on the production laptop). The drill restores into
+    %TEMP%\\resumeops-restore-<time>, where a candidate's approvals\\private-<hash>-<hash>\\<file>.json reached 282
+    characters: os.walk skipped those folders without a word, and a complete backup was reported as lacking three
+    files (19 Dec 2026). Every file call here goes through this form; matching and the report use plain()."""
+    if os.name != 'nt':
+        return Path(path)
+    text = str(path)
+    if text.startswith('\\\\?\\'):
+        return Path(text)
+    text = os.path.abspath(text)  # the extended form is taken literally: no '..', '/' or relative parts
+    return Path('\\\\?\\UNC\\' + text[2:] if text.startswith('\\\\') else '\\\\?\\' + text)
+
+
+def plain(path):
+    """extended() undone: the path as restic, the exclude patterns and people write it."""
+    text = str(path)
+    if text.startswith('\\\\?\\UNC\\'):
+        return Path('\\\\' + text[len('\\\\?\\UNC\\'):])
+    return Path(text[len('\\\\?\\'):] if text.startswith('\\\\?\\') else text)
+
+
 def excluded(path, patterns=None):
     """restic's --exclude, as resumeops_backup.py uses it: an absolute pattern matches a path or any folder above it;
     a bare pattern matches any one path component."""
+    path = plain(path)
     text = os.path.normcase(str(path))
     for pattern in EXCLUDES if patterns is None else patterns:
         if os.path.isabs(pattern) or re.match(r'^[A-Za-z]:', pattern):
@@ -71,7 +95,9 @@ def modified(path):
 
 
 def row_counts(database):
-    connection = sqlite3.connect(f'file:{database}?mode=ro', uri=True, timeout=30)
+    # The plain form: in a URI, the '?' of \\?\ would start the query. The database copies sit near the top of the
+    # restored tree (ResumeOpsBackup\staging), far from 260 characters.
+    connection = sqlite3.connect(f'file:{plain(database)}?mode=ro', uri=True, timeout=30)
     try:
         tables = [row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         return {table: connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] for table in tables}
@@ -92,7 +118,7 @@ def files_under(root):
 
 
 def compare(restored, home, snapshot):
-    restored, home = Path(restored), Path(home)
+    restored, home = extended(restored), extended(home)
     started = snapshot_time(snapshot['time'])
     covered = [Path(path) for path in snapshot['paths']]
     report = {'snapshot': snapshot.get('short_id') or snapshot.get('id', '')[:8], 'snapshot_time': snapshot['time'],
@@ -115,7 +141,7 @@ def compare(restored, home, snapshot):
             report['differs'].append(str(relative))
     for root in covered:
         try:
-            relative_root = root.relative_to(home)
+            relative_root = root.relative_to(plain(home))
         except ValueError:
             continue
         if relative_root.parts[:len(STAGING.parts)] == STAGING.parts:
@@ -141,7 +167,7 @@ def compare(restored, home, snapshot):
             report['databases'][relative] = {
                 'backup': row_counts(copy),
                 'live': row_counts(live) if live.is_file() and live.stat().st_size else None}
-    if any(os.path.normcase(str(root)) == os.path.normcase(str(data_root)) for root in covered):
+    if any(os.path.normcase(str(root)) == os.path.normcase(str(plain(data_root))) for root in covered):
         for live in files_under_databases(data_root):
             relative = str(live.relative_to(data_root))
             if relative not in report['databases'] and modified(live) < started:
@@ -161,7 +187,7 @@ def files_under_databases(data_root):
 
 def apply(report, restored, home):
     """Copy back what the live side lacks; never overwrite. Returns the counts."""
-    restored, home = Path(restored), Path(home)
+    restored, home = extended(restored), extended(home)
     files = databases = 0
     for relative in report['missing_live']:
         target = home / relative
