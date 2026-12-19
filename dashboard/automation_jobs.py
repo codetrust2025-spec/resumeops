@@ -557,7 +557,7 @@ class AutomationJobs:
             if job['status'] == 'needs_input':
                 job['questions'] = [{key: question.get(key) for key in ('id', 'field', 'label', 'explanation', 'value',
                                                                         'drafted', 'suggestions',
-                                                                        'suggestion_groups')}
+                                                                        'suggestion_groups', 'suggestions_legend')}
                                     for question in waiting.get('questions', [])]
                 job['proposals'] = ([] if (waiting.get('facts') or {}).get('projects')
                                     else waiting.get('proposals', []))
@@ -726,11 +726,16 @@ class AutomationJobs:
         return {'bullets': [line for job in facts['experience'] if not drafted(job) for line in job['bullets']]}
 
     @staticmethod
-    def _draft_question(facts, index, lines, label, carry=()):
+    def _draft_question(facts, index, lines, label, carry=(), grounded=False):
         """The work question for one job: the candidate's own lines first, then the AI drafts for the role, all
         editable; or an empty field when nothing could be drafted. The candidate's lines about another field's
         work (``carry``) are not shown beside the drafts: they stay in the stored facts for other roles and are
-        never printed on this role's resume."""
+        never printed on this role's resume.
+        ``grounded``: a candidate's application, reviewed by the operator on the candidate's behalf. No draft is
+        pre-filled there: the box holds exactly the lines the candidate typed, and every AI draft is an unticked
+        suggestion, printed only if ticked. Seen in a benchmark (13 Dec 2026): pre-filled drafts confirmed with one
+        Continue printed "Configured EC2 instances with Auto Scaling groups for load balancing" for an intern whose
+        application says only "Launched EC2 instances and configured security groups"."""
         entry = facts['experience'][index]
         # A draft naming only tools the candidate listed (or none) is pre-filled for them to keep or edit; a draft
         # naming a role tool they have not listed is a suggestion, unticked, printed only if they tick it.
@@ -738,8 +743,8 @@ class AutomationJobs:
         from resume_bot.workflow import matched_terms
         listed = {tool.casefold() for tool in evidence_tools(facts)}
         unlisted = lambda line: [t for t in matched_terms(named_tools(), line) if t.casefold() not in listed]  # noqa: E731
-        suggested = [line for line in lines or [] if unlisted(line)]
-        lines = [line for line in lines or [] if not unlisted(line)]
+        suggested = [line for line in lines or [] if grounded or unlisted(line)]
+        lines = [line for line in lines or [] if not grounded and not unlisted(line)]
         carry = [line for line in carry if line in (entry.get('bullets') or [])] if (lines or suggested) else []
         own = [line for line in entry.get('bullets') or [] if line not in carry]
         place = ' at ' + entry['company'] if entry.get('company') else ''
@@ -754,7 +759,12 @@ class AutomationJobs:
                        'confirm them.' + (' Your lines about other work are kept for other roles.' if carry else '')
                        if lines else 'In your own simple words, what did you do? One line each. Leave '
                        'it empty to list this job without details.')
-        if suggested:
+        if suggested and grounded:
+            explanation = (f'AI suggested {label} lines from the '
+                           + ('job title and dates' if entry.get('position') else 'employer and dates')
+                           + ('; the candidate\'s own lines are in the box' if own else '')
+                           + '. Tick only work the candidate actually did: an unticked suggestion is never printed.')
+        elif suggested:
             explanation = (explanation if lines else f'AI suggested {label} lines from your '
                            + ('job title and dates.' if entry.get('position') else 'employer and dates.')) + \
                 ' Lines that use tools you have not listed are suggestions: tick only work you actually did.'
@@ -764,6 +774,8 @@ class AutomationJobs:
                     'explanation': explanation}
         if suggested:
             question['suggestions'] = suggested
+            if grounded:
+                question['suggestions_legend'] = 'AI-drafted lines (tick only work the candidate actually did)'
         if carry:
             question['carry'] = carry
         return question
@@ -1070,7 +1082,15 @@ class AutomationJobs:
                         origin['confirmed_skills'] = list(dict.fromkeys([*origin.get('confirmed_skills', []), *added]))
                     db.execute('UPDATE automation SET origin=? WHERE owner=? AND id=?',
                                (json.dumps(origin), owner, identifier))
-                confirmed = [('Reviewed and confirmed by you (AI draft): ' if question.get('drafted') else
+                def kept_draft(question):
+                    """An application's drafts are only suggestions: "AI draft" when one of them was ticked."""
+                    if not question.get('suggestions_legend'):
+                        return bool(question.get('drafted'))
+                    offered = {' '.join(line.split()).rstrip('.').casefold() for line in question['suggestions']}
+                    return any(' '.join(line.split()).rstrip('.').casefold() in offered
+                               for line in facts['experience'][question['entry']]['bullets'])
+
+                confirmed = [('Reviewed and confirmed by you (AI draft): ' if kept_draft(question) else
                               'Confirmed by you: ') + re.sub(r' \((?:AI draft|with AI suggestions)\)$', '',
                                                             question['label']) + '.'
                              for question in questions
@@ -1468,7 +1488,7 @@ class AutomationJobs:
                 # drafts to review (asking it again with nothing new would be an unnecessary question).
                 questions = [self._draft_question(facts, index, work.get(index), label,
                                                   [line for line in facts['experience'][index]['bullets']
-                                                   if other_field_tools(line, tools, target)])
+                                                   if other_field_tools(line, tools, target)], grounded)
                              for index in missing if not facts['experience'][index]['bullets'] or work.get(index)]
                 if need_skills or breadth:
                     # The box holds only the candidate's own skills. AI suggestions arrive unticked beside it and

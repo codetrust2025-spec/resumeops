@@ -1,0 +1,45 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 0,
+ "full_name": "Sana Placeholder",
+ "email": "sana.placeholder@example.com",
+ "phone": "+91 90000 10004",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "example degree college",
+   "graduation_year": "2025",
+   "cgpa": "8.6"
+  },
+  {
+   "degree": "Intermediate",
+   "specialization": "MPC",
+   "university": "Example Junior College",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Expense Tracker API",
+   "stack": "Python, Flask, SQLite",
+   "description": "Developed an expense tracker API using Python, Flask, and SQLite with category reports and monthly summaries."
+  },
+  {
+   "name": "URL Shortener",
+   "stack": "Python, Django",
+   "description": "Built a URL shortener in Django to create short links and count visits."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Flask, Django, SQLite, Git",
+ "certifications": "Python for Everybody (Coursera)",
+ "achievements": "Python for Everybody - Coursera certificate"
+}

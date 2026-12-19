@@ -1,0 +1,54 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 2,
+ "full_name": "Farhan Fixture",
+ "email": "farhan.fixture@example.com",
+ "phone": "+91 90000 10011",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Insightloop Analytics (fictional)",
+   "position": "Junior Data Scientist",
+   "start": "May 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Trained classification models with Scikit-learn to flag late payments.\nPrepared features with Pandas and NumPy.\nPresented model results to the finance team."
+  }
+ ],
+ "education": [
+  {
+   "degree": "M.Sc",
+   "specialization": "Statistics",
+   "university": "university of hyderabad",
+   "graduation_year": "2024",
+   "cgpa": "8.2"
+  },
+  {
+   "degree": "B.Sc",
+   "specialization": "MSCs",
+   "university": "Example Degree College",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Fraud Detection Model",
+   "stack": "Python, Scikit-learn, Pandas",
+   "description": "Developed a fraud detection model using Python, Scikit-learn, and Pandas to identify suspicious financial transactions."
+  }
+ ],
+ "coding_platforms": [
+  {
+   "platform": "Kaggle",
+   "url": "https://www.kaggle.com/farhan-fixture"
+  }
+ ],
+ "skills": "Python, Scikit-learn, Pandas, NumPy, SQL, Matplotlib",
+ "certifications": "",
+ "achievements": ""
+}

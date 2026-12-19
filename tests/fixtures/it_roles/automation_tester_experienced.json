@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 3,
+ "full_name": "Lakshmi Stub",
+ "email": "lakshmi.stub@example.com",
+ "phone": "+91 90000 10012",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Qualitypath Example (fictional)",
+   "position": "QA Engineer",
+   "start": "September 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "- Automated regression tests for a banking web app with Selenium WebDriver and Java.\n- Built a TestNG framework with page objects.\n- Ran the suites in Jenkins on every build.\n- Logged defects in Jira and retested fixes."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Electrical & Electronics Engineering",
+   "university": "jntu kakinada",
+   "graduation_year": "2022",
+   "cgpa": "7.1"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Selenium WebDriver, Java, TestNG, Jenkins, Jira",
+ "certifications": "ISTQB Certified Tester Foundation Level",
+ "achievements": "ISTQB Foundation Level certified"
+}

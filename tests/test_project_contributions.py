@@ -202,6 +202,15 @@ class ProjectWriting(unittest.TestCase):
             'Built a responsive web application using React.js, Node.js, Express.js, and MySQL.',
             'Enabled REST API integration.', 'Implemented database management.'])
 
+    def test_a_point_that_only_says_a_tool_was_utilized_for_the_model_is_a_repeat(self):
+        # 13-designation benchmark (13 Dec 2026): "Utilized Scikit-learn for model building." under the whole point.
+        whole = 'Developed a machine learning model using Python, Scikit-learn, and Pandas to flag spam emails'
+        for padding in ('Utilized Scikit-learn for model building', 'Employed Pandas for the model'):
+            with self.subTest(padding=padding):
+                written, problems = write_project(SPAM, [], 'Data Scientist', Scripted({'points': [whole, padding]}))
+                self.assertEqual(problems, [])
+                self.assertEqual(split_project(written)[2], [whole + '.'])
+
     def test_acronyms_in_a_point_keep_the_casing_of_the_text(self):
         self.assertEqual(deliberate_case('Integrated Mysql with Rest API.', SHOP), 'Integrated MySQL with REST API.')
 

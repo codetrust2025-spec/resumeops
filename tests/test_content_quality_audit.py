@@ -89,6 +89,23 @@ class Duplicates(unittest.TestCase):
                                     'Engineering & Cloud Automation')
         self.assertEqual(len(profile['achievements']), 1)
 
+    def test_a_shortened_restatement_is_printed_once_and_an_achievement_with_its_own_words_is_kept(self):
+        # Seen in the 13-designation benchmark (13 Dec 2026): "ISTQB Foundation Level certified" under Achievements
+        # was printed beside "ISTQB Certified Tester Foundation Level" under Certifications.
+        education = [{'degree': 'B.Tech', 'university': 'Example College', 'graduation_year': '2022',
+                      'specialization': 'EEE', 'cgpa': '7.1'}]
+        for certification, achievement, kept in (
+                ('ISTQB Certified Tester Foundation Level', 'ISTQB Foundation Level certified', False),
+                ('Microsoft Certified: Azure Fundamentals (AZ-900)', 'Microsoft Certified Azure Fundamentals AZ-900',
+                 False),
+                ('AWS Certified Cloud Practitioner', 'Won the AWS Cloud hackathon', True),
+                ('Python for Everybody (Coursera)', 'Python certified', True),
+                ('ISTQB Certified Tester Foundation Level', 'Mentored 3 testers for the ISTQB Foundation Level', True)):
+            with self.subTest(achievement=achievement):
+                profile = form(education=education, certifications=certification, achievements=achievement)
+                self.assertEqual(profile['certifications'], [certification])
+                self.assertEqual(profile.get('achievements', []), [achievement] if kept else [])
+
 
 class Skills(unittest.TestCase):
     FACTS = {'skills': ['HTML', 'CSS', 'React.js', 'JavaScript', 'SQL', 'Node.js', 'Java', 'Python'],
