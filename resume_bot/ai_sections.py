@@ -150,13 +150,15 @@ def coverage(sources, rewrites):
 # Verbs that say only that a tool was used, like "used" (polish.NEUTRAL): no fact of their own. Seen in the
 # 13-designation benchmark (13 Dec 2026): "Utilized Scikit-learn for model building." was printed under the point
 # "Developed a fraud detection model using Python, Scikit-learn, and Pandas ...", because "Utilized" counted as a
-# word that point does not say.
-USAGE_VERBS = {stem(w) for w in 'utilize utilized utilise utilised utilizing utilising employ employed employing'.split()}
+# word that point does not say. Matched as whole words, never by stem: "employee", "employer", "employment" and
+# "utilization" share the stem and are details ("Maintained employee payroll records", "Monitored CPU utilization").
+USAGE_VERBS = set('utilize utilizes utilized utilizing utilise utilises utilised utilising '
+                  'employ employs employed employing'.split())
 
 
 def _content(line):
-    stop = {stem(w) for w in NEUTRAL} | USAGE_VERBS
-    return {stem(w) for w in words(line) if len(w) > 2} - stop
+    stop = {stem(w) for w in NEUTRAL}
+    return {stem(w) for w in words(line) if len(w) > 2 and w.casefold() not in USAGE_VERBS} - stop
 
 
 def unsaid(line, lines, allowance=0):
