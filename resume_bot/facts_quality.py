@@ -21,7 +21,7 @@ EXTRA_SKILLS = ['Azure Migrate', 'Azure Site Recovery', 'Azure Virtual Machines'
                 'Azure Active Directory', 'Microsoft Entra ID', 'Azure Kubernetes Service', 'VMware',
                 'Windows Server', 'Active Directory', 'PowerShell', 'Shell Scripting', 'Unix', 'Jenkins', 'Ansible',
                 'Terraform', 'Docker', 'Kubernetes', 'Linux', 'Python', 'SQL', 'Excel', 'Tableau', 'Power BI',
-                'JPA', 'Oracle ADF', 'ADF', 'ASP.NET', 'AngularJS']
+                'JPA', 'Oracle ADF', 'ADF Faces', 'ADF Business Components', 'ADF', 'ASP.NET', 'AngularJS']
 PLACEHOLDER = re.compile(r'^\s*(?:n\.?\s*a\.?|n/a|na|nil|none|null|nothing|not applicable|-+|\.+)\s*$', re.IGNORECASE)
 SMALL_WORDS = {'a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with', 'from', 'via'}
 # Short designations that are acronyms when typed in lowercase ("sde ii", "qa engineer").

@@ -268,31 +268,62 @@ def term_pattern(term):
     return _term_pattern(term, tuple(ALIASES.get(term, ())))[0]
 
 
+# Aliases that name two products, read as the term only where the text around them shows it: (the term's context,
+# the other product's). ADF is Azure Data Factory on an Azure data resume ("ADF, Databricks, ADLS") and Oracle's
+# Application Development Framework beside its tools (ADF Faces, JDeveloper); a bare ADF with neither names neither,
+# so a line read on its own never gains or loses an Azure product. Azure Data Factory written out (or "Azure ADF")
+# is always Azure's, and an Oracle database is not Oracle's ADF: Azure data engineers copy Oracle tables with ADF.
+AMBIGUOUS = {'adf': (
+    re.compile(r'(?<![\w.#+])(?:Azure|ADLS|Synapse|Databricks|Data Factory|Microsoft Fabric|Event Hubs?|Logic Apps?)'
+               r'(?![\w#+])', re.IGNORECASE),
+    re.compile(r'(?<![\w.#+])(?:Oracle ADF|ADF Faces|ADF Business Components|ADF BC|ADF task flows?|bounded task flows?|'
+               r'JDeveloper|WebLogic|Oracle Fusion Middleware|Oracle Application Development Framework)(?![\w#+])',
+               re.IGNORECASE))}
+
+
+def _spellings_pattern(spellings):
+    if not spellings:
+        return None
+    body = '|'.join(re.escape(spelling) for spelling in spellings)
+    return re.compile(r'(?<![\w.#+])(?:' + body + r')s?(?:\s?v?\d+(?:\.\d+)*\+?)?(?![\w#+])', re.IGNORECASE)
+
+
 @lru_cache(maxsize=16384)
 def _term_pattern(term, aliases):
-    """(pattern, lower-case ASCII spellings or None). Built once per term and alias list: the role catalog names
-    more technologies than the regex module's own cache holds (512), so every validation recompiled every pattern
-    (measured: 70% of a Career Objective check; production ran thousands of checks per resume)."""
+    """(pattern, lower-case ASCII spellings or None, pattern of the unambiguous spellings, AMBIGUOUS contexts). Built
+    once per term and alias list: the role catalog names more technologies than the regex module's own cache holds
+    (512), so every validation recompiled every pattern (measured: 70% of a Career Objective check; production ran
+    thousands of checks per resume)."""
     spellings = sorted({' '.join(t.split()) for t in [term, *aliases]}, key=len, reverse=True)
-    body = '|'.join(re.escape(spelling) for spelling in spellings)
-    pattern = re.compile(r'(?<![\w.#+])(?:' + body + r')s?(?:\s?v?\d+(?:\.\d+)*\+?)?(?![\w#+])', re.IGNORECASE)
-    return pattern, (tuple(spelling.lower() for spelling in spellings)
-                     if all(spelling.isascii() for spelling in spellings) else None)
+    ambiguous = [s for s in spellings if s.lower() in AMBIGUOUS and s.lower() != term.lower()]
+    return (_spellings_pattern(spellings),
+            tuple(spelling.lower() for spelling in spellings) if all(s.isascii() for s in spellings) else None,
+            _spellings_pattern([s for s in spellings if s not in ambiguous]) if ambiguous else None,
+            tuple(AMBIGUOUS[s.lower()] for s in ambiguous))
 
 
-def matched_terms(terms, text):
+def matched_terms(terms, text, context=None):
+    """The ``terms`` that ``text`` names, in any catalog spelling. ``context``: the candidate's wider text (their
+    other skills, their work), which with ``text`` decides an ambiguous alias (AMBIGUOUS)."""
     normalized = ' '.join(text.split())
     # In ASCII text, an ASCII term can match only where one of its spellings occurs, ignoring case (its pattern adds
     # only boundaries, a plural "s" and a version around a spelling): the pattern runs only there. Other text keeps
     # the pattern alone, because Unicode case-insensitive matching is wider than lower() (the Kelvin sign is a "k").
     lowered = normalized.lower() if normalized.isascii() else None
-    found = []
+    found, around = [], None
     for term in terms:
-        pattern, spellings = _term_pattern(term, tuple(ALIASES.get(term, ())))
+        pattern, spellings, plain, contexts = _term_pattern(term, tuple(ALIASES.get(term, ())))
         if lowered is not None and spellings is not None and not any(s in lowered for s in spellings):
             continue
-        if pattern.search(normalized):
-            found.append(term)
+        if not pattern.search(normalized):
+            continue
+        if contexts and not (plain and plain.search(normalized)):
+            # Only an ambiguous alias matched: it names this term where the text around it shows this term's
+            # context and not the other product's.
+            around = around if around is not None else normalized + ' ' + ' '.join(str(context or '').split())
+            if not any(own.search(around) and not other.search(around) for own, other in contexts):
+                continue
+        found.append(term)
     return found
 
 

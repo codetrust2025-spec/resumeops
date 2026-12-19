@@ -449,8 +449,8 @@ def work_skills(profile, target):
     skills = profile.get('skills') or []
     listed = ' '.join(skills)
     extra = []
-    for term in matched_terms(tools, text):
-        if skill_fits_role(term, target) and not matched_terms([term], listed) \
+    for term in matched_terms(tools, text, listed):  # the skills and the work are each other's context ("ADF")
+        if skill_fits_role(term, target) and not matched_terms([term], listed, text) \
                 and not any(matched_terms([skill], term) for skill in skills) \
                 and not any(matched_terms([term], other) or matched_terms([other], term) for other in extra):
             extra.append(term)
@@ -495,13 +495,14 @@ def role_focus(profile, keywords):
     return [s for s in skills if matched_terms(keywords, s)] or skills
 
 
-def _category(skill, source):
+def _category(skill, source, context=None):
     """The category of ``source`` ({name: items}) that lists ``skill``: an exact entry first ("SQL" under
     Programming Languages, not "Spark SQL" under Big Data), then an entry the skill names ("React.js components"),
-    then an entry naming the skill ("JavaScript" for "JavaScript (ES6+)", "Java" for "Java 8/11/17")."""
+    then an entry naming the skill ("JavaScript" for "JavaScript (ES6+)", "Java" for "Java 8/11/17"). ``context``:
+    the candidate's other skills, which decide an ambiguous name (ADF beside JDeveloper is Oracle's, not Azure's)."""
     wanted = ' '.join(str(skill).split()).casefold()
     for test in (lambda items: any(item.casefold() == wanted for item in items),
-                 lambda items: bool(matched_terms(items, skill)),
+                 lambda items: bool(matched_terms(items, skill, context)),
                  lambda items: any(matched_terms([skill], item) for item in items)):
         name = next((group for group, items in source.items() if test(items)), None)
         if name:
@@ -520,10 +521,10 @@ def skill_groups(skills, role):
     sources = [own, role.get('groups') or {}] + [r['resumeGroups'] for r in ROLES.values() if r.get('resumeGroups')] \
         + [r['groups'] for r in ROLES.values() if r.get('groups')]
     order = list(own.keys()) + list((role.get('groups') or {}).keys())
-    assignment = {}
+    assignment, context = {}, ', '.join(skills)
     for skill in skills:
         for source in sources:
-            name = _category(skill, source)
+            name = _category(skill, source, context)
             if name:
                 assignment[skill] = name
                 break

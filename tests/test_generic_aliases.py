@@ -94,7 +94,8 @@ class GenericNamesNameNoVendor(unittest.TestCase):
              ('java-backend-developer', 'Order Service - Mapped order entities with JPA and Hibernate in Java.',
               'Spring Data JPA'),
              ('data-engineer', 'Maintained Oracle ADF applications.', 'Azure Data Factory'),
-             ('data-engineer', 'Built ADF integrations.', 'Azure Data Factory'),
+             ('data-engineer', 'Built ADF integrations.', 'Azure Data Factory'),  # no Azure context: not Azure's
+             ('java-backend-developer', 'Built order pages with ADF Faces.', 'Azure Data Factory'),
              ('dotnet-developer', 'Built forms with ASP.NET and SQL Server.', 'ASP.NET Core'),
              ('angular-developer', 'Maintained AngularJS controllers.', 'Angular'))
 
@@ -133,6 +134,78 @@ class GenericNamesNameNoVendor(unittest.TestCase):
             with self.subTest(concept=concept):
                 line = f'Built the {concept} layer for meter readings.'
                 self.assertEqual([t for t in matched_terms(terms, line) if (words(t) & VENDORS) - words(concept)], [])
+
+
+class BareAdfIsAzureDataFactory(unittest.TestCase):
+    """A bare ADF is Azure Data Factory where the text around it shows Azure ("ADF, Databricks, ADLS", as Azure data
+    resumes and the catalog's own project themes write it), and Oracle's Application Development Framework where it
+    shows Oracle's tools ("Oracle ADF", "ADF Faces", "ADF Business Components", ADF task flows, JDeveloper,
+    WebLogic). With neither it names neither, so a line read on its own never gains an Azure product. Azure Data
+    Factory written out is always Azure's. #164 kept Oracle's apart by dropping the alias, which also cost every bare
+    ADF on an Azure resume the Azure Data Engineer keyword and its Azure Data Services category."""
+    # A fictional Oracle ADF developer who writes ADF alone, as Oracle ADF resumes do.
+    ORACLE = {'skills': ['Java', 'ADF', 'JDeveloper', 'WebLogic', 'Oracle', 'SQL'],
+              'projects': ['Claims Portal - Built ADF task flows and pages for claims entry in JDeveloper.'],
+              'experience': [{'position': 'Java Developer', 'company': 'Example Insurance',
+                              'bullets': ['Developed ADF pages backed by Oracle tables.']}],
+              'certifications': [], 'achievements': []}
+
+    def setUp(self):
+        load_roles()
+
+    def test_a_bare_adf_among_azure_tools_is_azure_data_factory(self):
+        for line in ('ADF, Databricks, ADLS, PySpark', 'Built ADF pipelines that load daily files into ADLS.',
+                     'Orchestrated Databricks notebooks with ADF.', 'Used Azure ADF pipelines.',
+                     'Built ADF pipelines on Microsoft Azure.',
+                     'Copied Oracle tables into ADLS with ADF.'):  # an Oracle database is not Oracle's ADF
+            self.assertEqual(matched_terms(['Azure Data Factory'], line), ['Azure Data Factory'], line)
+
+    def test_a_bare_adf_without_azure_context_names_neither_product(self):
+        for line in ('adf', 'ADF', 'Built ADF integrations.', 'Orchestrated the loads with ADF.'):
+            self.assertEqual(matched_terms(['Azure Data Factory'], line), [], line)
+
+    def test_adf_beside_oracles_tools_is_not_azure_data_factory(self):
+        for line in ('Maintained Oracle ADF applications.', 'Built order pages with ADF Faces.',
+                     'Wrote ADF Business Components for invoices.', 'oracle adf', 'ORACLE ADF 12c',
+                     'Built ADF task flows.', 'Built ADF pages in JDeveloper and deployed them to WebLogic.',
+                     'Moved Oracle ADF reports to ADF pipelines on Azure.'):  # both: Oracle's tools decide
+            self.assertEqual(matched_terms(['Azure Data Factory'], line), [], line)
+        # Azure Data Factory written out is Azure's whatever the context.
+        self.assertEqual(matched_terms(['Azure Data Factory'], 'Moved Oracle ADF reports to Azure Data Factory.'),
+                         ['Azure Data Factory'])
+
+    def test_the_context_may_be_wider_than_the_text(self):
+        # One skill read among the candidate's others, as Technical Skills groups them.
+        self.assertEqual(matched_terms(['Azure Data Factory'], 'ADF', context='ADF, Databricks, ADLS'),
+                         ['Azure Data Factory'])
+        self.assertEqual(matched_terms(['Azure Data Factory'], 'ADF', context='Java, ADF, JDeveloper'), [])
+        self.assertEqual(matched_terms(['Azure Data Factory'], 'ADF', context='Java, ADF, Azure, JDeveloper'), [])
+
+    def test_an_oracle_adf_developer_is_never_given_azure_data_factory(self):
+        evidence = skill_evidence(self.ORACLE)
+        self.assertEqual(unsupported_skills(['Azure Data Factory'], evidence), ['Azure Data Factory'])
+        for role_id in ('java-backend-developer', 'azure-data-engineer', 'data-engineer'):
+            with self.subTest(role=role_id):
+                role = ROLES[role_id]
+                self.assertNotIn('Azure Data Factory', matched_terms(role['keywords'], evidence))
+                self.assertNotIn('Azure Data Factory', work_skills(self.ORACLE, {'role': role_id, 'keywords': []}))
+                groups = {g['name']: g['items'] for g in skill_groups(self.ORACLE['skills'], role)}
+                self.assertIn('ADF', groups.get('Other skills', []), groups)
+
+    def test_a_bare_adf_counts_for_the_azure_data_engineer_role(self):
+        role = ROLES['azure-data-engineer']
+        self.assertIn('Azure Data Factory', matched_terms(role['keywords'], 'ADF, Databricks, ADLS, PySpark'))
+        groups = {g['name']: g['items'] for g in skill_groups(['ADF', 'Databricks', 'ADLS', 'PySpark'], role)}
+        self.assertIn('ADF', groups['Azure Data Services'])
+        facts = {'skills': ['ADF', 'Databricks', 'PySpark'], 'projects': [], 'experience': [], 'certifications': [],
+                 'achievements': []}
+        self.assertEqual(unsupported_skills(['Azure Data Factory'], skill_evidence(facts)), [])
+        bare = {**facts, 'skills': ['ADF', 'PySpark']}  # no Azure anywhere: the candidate named neither product
+        self.assertEqual(unsupported_skills(['Azure Data Factory'], skill_evidence(bare)), ['Azure Data Factory'])
+
+    def test_skills_keep_their_own_names(self):
+        self.assertEqual(split_skills(['adf, oracle adf, ADF Faces, azure data factory']),
+                         ['ADF', 'Oracle ADF', 'ADF Faces', 'Azure Data Factory'])
 
 
 if __name__ == '__main__':
