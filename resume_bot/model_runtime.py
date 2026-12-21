@@ -138,6 +138,12 @@ def dedicated_urls():
     return [dedicated_url(True), dedicated_url(False)]
 
 
+def address(url):
+    """host:port of an Ollama server, for display (never credentials from the URL)."""
+    parts = urlsplit(url)
+    return f'{parts.hostname}:{parts.port}' if parts.port else parts.hostname or ''
+
+
 def accepting(url, timeout=0.25):
     """Whether a server listens at the URL's host and port. Windows answers a connection to a local port nobody listens
     on only after about 2 s of retries, while it completes one to a listening port at once (18 ms at most, measured
