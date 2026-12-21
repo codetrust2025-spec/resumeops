@@ -199,7 +199,10 @@ class Ollama:
         row['last_model'] = self.model
         if switched:
             total(model, 'switches', 1)
-        request = {'model': self.model, 'started': execution.clock(), 'state': 'unavailable'}
+        from .model_runtime import address
+        model['server'] = address(self.url)
+        request = {'model': self.model, 'server': model['server'], 'started': execution.clock(),
+                   'state': 'unavailable'}
         row['ai_request'] = request
         execution.publish()
         final = {}
@@ -226,6 +229,10 @@ class Ollama:
                     model['plan'] = {key: plan[key] for key in ('mode', 'gpu_layers', 'layers', 'num_gpu')}
                 if failed:
                     total(model, 'failed_requests', 1)
+                if isinstance(final.get('model'), str):
+                    # The model Ollama itself named in its answer: what ran, not what was configured.
+                    model['executed'] = final['model']
+                    total(model, 'confirmed', 1)
                 total(model, 'request_seconds', final.get('request_seconds', time.monotonic() - started))
                 if 'eval_duration' in final and 'prompt_eval_duration' in final:
                     total(model, 'inference_seconds', (final['prompt_eval_duration'] + final['eval_duration']) / 1e9)
@@ -348,7 +355,8 @@ class Ollama:
 
         def capture(item):
             if final_counters:
-                final_counters({'num_ctx': num_ctx, 'request_seconds': time.monotonic() - started, **{
+                final_counters({'num_ctx': num_ctx, 'request_seconds': time.monotonic() - started,
+                                'model': item.get('model'), **{
                     key: item[key] for key in ('eval_duration', 'prompt_eval_duration', 'load_duration')
                     if isinstance(item.get(key), (int, float)) and item[key] >= 0}})
             if settings is not None:
