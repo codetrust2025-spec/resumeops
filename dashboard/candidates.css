@@ -74,6 +74,7 @@ td > span, td > strong { display: block; }
 .cd-complete { background: var(--green-bg); color: var(--green); }
 .cd-needs_input { background: var(--amber-bg); color: var(--amber); }
 .cd-blocked { background: var(--red-bg); color: var(--red); }
+.cd-cancelled { background: #eef1f6; color: var(--muted); }
 .cd-submitted { background: #eef1f6; color: var(--muted); }
 progress { width: 140px; height: 8px; }
 .cd-outputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

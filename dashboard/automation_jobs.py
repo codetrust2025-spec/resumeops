@@ -30,6 +30,9 @@ INTAKE_CLIENT_LIMIT = int(os.environ.get('RESUMEOPS_INTAKE_CLIENT_LIMIT', '200')
 QUEUE_PAUSED = '.resumeops-queue-paused'  # operator switch: while present, no new preparation starts
 DELETE_ONE_PHRASE = 'DELETE'
 DELETE_ALL_PHRASE = 'DELETE ALL'
+CANCEL_PHRASE = 'CANCEL'
+# A job can be cancelled until it is handed to the resume builder (another process, which finishes it in moments).
+CANCELLABLE = ('queued', 'processing', 'retrying', 'needs_input')
 PROTECTED_RECORDS = '.resumeops-protected.json'  # operator-managed: {"records": ["<64 hex id>", ...]}
 BUILDER_LOCK = '.resume-bot-watch.sqlite3'  # the watcher holds it on the private inbox for each scan
 RETRY_DIR = '.resume-bot-retry'
@@ -38,6 +41,13 @@ TRASH = '.deleting-'
 
 class AutomationCapacity(ValueError):
     pass
+
+
+class CancelRefused(ValueError):
+    """This job cannot be cancelled by this request; nothing changed."""
+    def __init__(self, message, status):
+        super().__init__(message)
+        self.status = status
 
 
 class DeleteRefused(ValueError):
@@ -314,6 +324,7 @@ class AutomationJobs:
         self.stopping = Event()
         self.lock = Lock()
         self.delete_lock = Lock()
+        self.running = {}  # (owner, id): the cancel signal of the job being prepared
         self.thread = None
         with closing(self.connection()) as db, db:
             db.execute('''CREATE TABLE IF NOT EXISTS automation (
@@ -335,16 +346,17 @@ class AutomationJobs:
             for column in ('notice', 'role', 'candidate', 'facts', 'origin', 'source', 'client', 'execution', 'ai_model'):
                 if column not in columns:
                     db.execute(f'ALTER TABLE automation ADD COLUMN {column} TEXT')
-            # Who deleted what, and when: one row per Delete or Delete all request, kept when the resumes go (it
-            # holds no resume content: the account key, the resume identifier, counts and the requesting client).
+            # Who deleted or cancelled what, and when: one row per Delete or Delete all request and per cancelled
+            # job, kept when the resumes go (it holds no resume content: the account key, the resume identifier,
+            # counts and the requesting client).
             db.execute('''CREATE TABLE IF NOT EXISTS audit (
                 at REAL NOT NULL, owner TEXT NOT NULL, action TEXT NOT NULL, target TEXT, outcome TEXT NOT NULL,
                 deleted INTEGER NOT NULL DEFAULT 0, kept INTEGER NOT NULL DEFAULT 0, client TEXT NOT NULL DEFAULT '{}')''')
 
-    def audit(self, owner, identifier, outcome, client=None, db=None, deleted=0, kept=0):
-        """Record one deletion request. With ``db`` the row joins that transaction (a deletion and its record
-        commit together); without, it is written on its own (refused or failed requests)."""
-        row = (time.time(), owner, 'delete_all' if identifier is None else 'delete', identifier, outcome,
+    def audit(self, owner, identifier, outcome, client=None, db=None, deleted=0, kept=0, action=None):
+        """Record one deletion request (or another ``action``). With ``db`` the row joins that transaction (a deletion
+        and its record commit together); without, it is written on its own (refused or failed requests)."""
+        row = (time.time(), owner, action or ('delete_all' if identifier is None else 'delete'), identifier, outcome,
                deleted, kept, json.dumps(client or {}, sort_keys=True))
         sql = 'INSERT INTO audit (at, owner, action, target, outcome, deleted, kept, client) VALUES (?,?,?,?,?,?,?,?)'
         if db is not None:
@@ -354,7 +366,7 @@ class AutomationJobs:
             own.execute(sql, row)
 
     def audit_log(self, owner=None, limit=200):
-        """The latest deletion records, newest first (one account, or all for the operator)."""
+        """The latest deletion and cancellation records, newest first (one account, or all for the operator)."""
         with closing(self.connection()) as db:
             rows = db.execute('SELECT * FROM audit WHERE ? IS NULL OR owner=? ORDER BY at DESC LIMIT ?',
                               (owner, owner, limit)).fetchall()
@@ -385,6 +397,18 @@ class AutomationJobs:
         raw = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
         return hashlib.sha256(raw.encode()).hexdigest(), raw
 
+    @staticmethod
+    def _version_id(db, owner, identifier):
+        """The job id for a request: its own hash, so the same request is the same job. A cancelled job stays exactly
+        as it was cancelled and never runs again, so the same request after it is a new job with its own id."""
+        candidate, n = identifier, 0
+        while True:
+            row = db.execute('SELECT status FROM automation WHERE owner=? AND id=?', (owner, candidate)).fetchone()
+            if not row or row['status'] != 'cancelled':
+                return candidate
+            n += 1
+            candidate = hashlib.sha256(f'{identifier}:again:{n}'.encode()).hexdigest()
+
     def selected_model(self):
         """The model a job submitted now is pinned to (it keeps it through every AI step and retry)."""
         from resume_bot.ollama import OllamaError
@@ -401,14 +425,14 @@ class AutomationJobs:
         starting candidates' applications, which the intake limits govern instead of an account's four.
         ``identifier``: the job's own id instead of the request's hash (a new version of an application)."""
         hashed, raw = self.request_id(request)
-        identifier = identifier or hashed
+        identifier = identifier or self._version_id(db, owner, hashed)
         if db.execute('SELECT 1 FROM automation WHERE owner=? AND id=?', (owner, identifier)).fetchone():
             return identifier
         pending = db.execute("SELECT count(*) FROM automation WHERE status in ('queued','processing','retrying') AND owner=?",
                              (owner,)).fetchone()[0] if per_owner else 0
         if source == INTAKE_SOURCE:
-            waiting = db.execute('SELECT count(*) FROM automation WHERE payload IS NOT NULL AND source=?',
-                                 (INTAKE_SOURCE,)).fetchone()[0]
+            waiting = db.execute("SELECT count(*) FROM automation WHERE payload IS NOT NULL AND source=? AND "
+                                 "status<>'cancelled'", (INTAKE_SOURCE,)).fetchone()[0]
             if pending >= 4 or waiting >= INTAKE_PENDING_LIMIT:
                 raise AutomationCapacity('Applications are queued to capacity right now. Your form is kept on this '
                                          'device; it is sent again automatically.')
@@ -418,8 +442,8 @@ class AutomationJobs:
                 raise AutomationCapacity('Many applications from your network are waiting to be prepared. Your form '
                                          'is kept on this device; it is sent again automatically.')
         else:
-            global_pending = db.execute('SELECT count(*) FROM automation WHERE payload IS NOT NULL AND source IS NULL'
-                                        ).fetchone()[0]
+            global_pending = db.execute('SELECT count(*) FROM automation WHERE payload IS NOT NULL AND source IS NULL '
+                                        "AND status<>'cancelled'").fetchone()[0]
             if pending >= 4 or global_pending >= 24:
                 raise AutomationCapacity('The automation queue is busy. Try again shortly.')
         now = time.time()
@@ -488,7 +512,7 @@ class AutomationJobs:
         build = state.get(name, {}).get('execution', [])
         events = prep + build
         current['execution'] = events or None
-        if events and current['status'] != 'blocked':
+        if events and current['status'] not in ('blocked', 'cancelled'):
             observed = {row['key'] for row in events}
             current['pending_stages'] = [key for key in (*PREPARATION, *BUILD) if key not in observed]
         if not name:
@@ -545,6 +569,7 @@ class AutomationJobs:
         jobs = []
         for row in rows:
             job = self._status(row, state, owner)
+            job['cancellable'] = row['status'] in CANCELLABLE  # the builder's stage also shows as processing
             if row['status'] in ('queued', 'retrying') and (owner, row['id']) in ahead:
                 job['queue_ahead'] = ahead[(owner, row['id'])]  # jobs to be prepared before this one
                 job['queue_paused'] = self.paused()
@@ -564,6 +589,46 @@ class AutomationJobs:
                 job['certifications'] = waiting.get('certification_options', [])
             jobs.append(job)
         return jobs
+
+    def cancel(self, owner, identifier, client=None):
+        """Stop one job: waiting, being prepared, retrying or waiting for its review. Only this job changes, and only
+        its state: the submission, the answers and every step already saved stay in its record. It never runs again,
+        not even after a restart; the same request sent again is a new job. Cancelling twice is one cancellation.
+
+        The state is saved first, in one transaction, so it holds even if this process stops here. Then the job's AI
+        request is disconnected, which frees the model, and the worker goes on to the next job. Every write of the
+        worker excludes a cancelled job (_update), so nothing it was still doing can undo this."""
+        from resume_bot.execution import Execution
+
+        with closing(self.connection()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT status, execution FROM automation WHERE owner=? AND id=?',
+                             (owner, identifier)).fetchone()
+            if not row:
+                raise CancelRefused('This resume does not exist or was deleted.', 404)
+            if row['status'] == 'cancelled':
+                return
+            if row['status'] not in CANCELLABLE:
+                raise CancelRefused('This resume is already with the resume builder or finished, so it can no longer be '
+                                    'cancelled. Nothing was changed.', 409)
+            execution = Execution(json.loads(row['execution'] or '[]'))
+            execution.finish('cancelled', 'Cancelled before this step finished.')
+            db.execute("UPDATE automation SET status='cancelled',stage='Cancelled',error=NULL,next_retry=0,updated=?,"
+                       'execution=? WHERE owner=? AND id=?',
+                       (time.time(), json.dumps(execution.events) if execution.events else None, owner, identifier))
+            self.audit(owner, identifier, 'cancelled from ' + row['status'], client, db=db, action='cancel')
+        running = self.running.get((owner, identifier))
+        if running:
+            running.cancel()
+
+    def _update(self, db, key, assignments, values):
+        """A write of the worker to the job it is preparing; Cancelled when that job was cancelled meanwhile (it may
+        have been deleted since)."""
+        from resume_bot.cancellation import Cancelled
+
+        if not db.execute(f"UPDATE automation SET {assignments} WHERE owner=? AND id=? AND status<>'cancelled'",
+                          (*values, *key)).rowcount:
+            raise Cancelled()
 
     # Permanent deletion. One resume (identifier) or every resume of one owner is deleted with everything
     # built from it: the record, the build request, the builder's state entry, every output folder (PDF,
@@ -876,7 +941,8 @@ class AutomationJobs:
                 raise AnswerError('Only a finished resume can be regenerated.')
             facts = json.loads(row['facts'])
             origin = json.loads(row['origin']) if row['origin'] else self._legacy_origin(facts, row['notice'])
-            new_id = hashlib.sha256(json.dumps({'from': identifier, 'role': role.casefold()}).encode()).hexdigest()
+            new_id = self._version_id(db, owner, hashlib.sha256(
+                json.dumps({'from': identifier, 'role': role.casefold()}).encode()).hexdigest())
             if not db.execute('SELECT 1 FROM automation WHERE owner=? AND id=?', (owner, new_id)).fetchone():
                 payload = json.dumps({'consent': CONSENT_VERSION, 'role': role, 'regenerated_from': identifier})
                 # The new role decides again: its work lines, skills and projects are drafted for it when the facts lack
@@ -1152,9 +1218,10 @@ class AutomationJobs:
             with closing(self.connection()) as db, db:
                 job = db.execute(self.FAIR.format(where="status IN ('queued','retrying') AND next_retry<=?")
                                  + ' LIMIT 1', (time.time(),)).fetchone()
-                if job:
-                    db.execute("UPDATE automation SET status='processing',updated=? WHERE owner=? AND id=?",
-                               (time.time(), job['owner'], job['id']))
+                if job and not db.execute("UPDATE automation SET status='processing',updated=? WHERE owner=? AND id=? "
+                                          "AND status IN ('queued','retrying')",
+                                          (time.time(), job['owner'], job['id'])).rowcount:
+                    continue  # cancelled or deleted since it was chosen: choose again
             if job:
                 try:
                     self._prepare(job)
@@ -1207,7 +1274,8 @@ class AutomationJobs:
                 execution = Execution(json.loads(row['execution'] or '[]'))
                 execution.finish('cancelled', 'This question was replaced by updated candidate review rules.')
                 db.execute("UPDATE automation SET status='queued',stage='Preparing updated candidate review',"
-                           'error=NULL,next_retry=0,checkpoints=?,updated=?,execution=? WHERE owner=? AND id=?',
+                           "error=NULL,next_retry=0,checkpoints=?,updated=?,execution=? WHERE owner=? AND id=? "
+                           "AND status='needs_input'",
                            (json.dumps(checkpoints), time.time(), json.dumps(execution.events) if execution.events else None,
                             row['owner'], row['id']))
 
@@ -1233,20 +1301,32 @@ class AutomationJobs:
                            'WHERE owner=? AND id=?', (role, candidate, row['owner'], row['id']))
 
     def _prepare(self, job):
+        from resume_bot.cancellation import Cancellation, Cancelled, cancellable
         from resume_bot.execution import Execution, observe
 
         key = (job['owner'], job['id'])
+        running = Cancellation()
 
         def save(events):
-            with closing(self.connection()) as db, db:
-                db.execute('UPDATE automation SET execution=? WHERE owner=? AND id=?',
-                           (json.dumps(events), *key))
+            # Also called from the GPU telemetry thread, every few seconds while the AI works: a cancellation saved by
+            # another process is noticed here.
+            try:
+                with closing(self.connection()) as db, db:
+                    self._update(db, key, 'execution=?', (json.dumps(events),))
+            except Cancelled:
+                running.cancel()
 
         execution = Execution(json.loads(job['execution'] or '[]') if 'execution' in job.keys() else [], save)
-        if execution.current:
-            execution.finish('interrupted', 'Preparation restarted before this stage finished.')
-        with observe(execution):
-            self._prepare_observed(job, execution)
+        self.running[key] = running
+        try:
+            if execution.current:
+                execution.finish('interrupted', 'Preparation restarted before this stage finished.')
+            with observe(execution), cancellable(running):
+                self._prepare_observed(job, execution)
+        except Cancelled:
+            logging.getLogger('resumeops.automation').info('Preparation of %s was cancelled', job['id'][:12])
+        finally:
+            self.running.pop(key, None)
 
     def _prepare_observed(self, job, execution):
         from resume_bot.automation import (EXTRACTION_VERSION, NeedsInput, inferred_years, merge_attested,
@@ -1260,6 +1340,7 @@ class AutomationJobs:
                                          SKILL_SUGGESTIONS)
         from resume_bot.workflow import ROLES
         from resume_bot.workflow import matched_terms
+        from resume_bot.cancellation import check
         from resume_bot.execution import skip, stage
         from resume_bot.facts_quality import normalize_facts
         from resume_bot.ollama import OllamaError, OllamaUnavailableError
@@ -1275,19 +1356,18 @@ class AutomationJobs:
 
         def progress(percent, stage):
             nonlocal previous_progress, previous_write
+            check()
             now = time.monotonic()
             if previous_progress == (percent, stage) and now - previous_write < 1:
                 return  # Streaming chunks often carry the same visible progress; keep one heartbeat per second.
             with closing(self.connection()) as db, db:
-                db.execute('UPDATE automation SET percent=max(percent,?),stage=?,updated=? WHERE owner=? AND id=?',
-                           (percent, stage, updated(), *key))
+                self._update(db, key, 'percent=max(percent,?),stage=?,updated=?', (percent, stage, updated()))
             previous_progress, previous_write = (percent, stage), now
 
         def checkpoint(name, value):
             checkpoints[name] = value
             with closing(self.connection()) as db, db:
-                db.execute('UPDATE automation SET checkpoints=?,updated=? WHERE owner=? AND id=?',
-                           (json.dumps(checkpoints), updated(), *key))
+                self._update(db, key, 'checkpoints=?,updated=?', (json.dumps(checkpoints), updated()))
             return value
 
         def extract():
@@ -1342,9 +1422,9 @@ class AutomationJobs:
 
         def wait_for_confirmation(db, label, message, percent):
             execution.start('confirmation', status='awaiting_confirmation', publish=False)
-            db.execute("UPDATE automation SET status='needs_input',stage=?,error=?,percent=COALESCE(?,percent),"
-                       "checkpoints=?,updated=?,execution=? WHERE owner=? AND id=?",
-                       (label, message, percent, json.dumps(checkpoints), updated(), json.dumps(execution.events), *key))
+            self._update(db, key, "status='needs_input',stage=?,error=?,percent=COALESCE(?,percent),"
+                                  'checkpoints=?,updated=?,execution=?',
+                         (label, message, percent, json.dumps(checkpoints), updated(), json.dumps(execution.events)))
 
         try:
             if 'regenerated_from' in request:
@@ -1381,8 +1461,7 @@ class AutomationJobs:
                 source = checkpoint('source', extract())
             model = self.workspace.ai(job['ai_model'] if 'ai_model' in job.keys() else None)
             with closing(self.connection()) as db, db:
-                db.execute('UPDATE automation SET ai_model=COALESCE(ai_model,?) WHERE owner=? AND id=?',
-                           (model.model, *key))
+                self._update(db, key, 'ai_model=COALESCE(ai_model,?)', (model.model,))
             facts = checkpoints.get('facts')
             if facts is None:
                 stage('facts')
@@ -1406,7 +1485,7 @@ class AutomationJobs:
                 checkpoints.pop('proposals', None)
             execution.finish()
             with closing(self.connection()) as db, db:
-                db.execute('UPDATE automation SET candidate=? WHERE owner=? AND id=?', (facts.get('full_name'), *key))
+                self._update(db, key, 'candidate=?', (facts.get('full_name'),))
             role = request['role']
             years = request.get('years')
             if years is None:
@@ -1438,7 +1517,7 @@ class AutomationJobs:
             if origin is None:
                 origin = {'bullets': [line for entry in facts['experience'] for line in entry['bullets']]}
                 with closing(self.connection()) as db, db:
-                    db.execute('UPDATE automation SET origin=? WHERE owner=? AND id=?', (json.dumps(origin), *key))
+                    self._update(db, key, 'origin=?', (json.dumps(origin),))
             # Work and skill drafts are reviewed together. When no projects were supplied, the same review can
             # offer optional project ideas. Drafts never become resume content unconfirmed.
             # Jobs to draft: those without lines, and technical jobs whose lines barely touch the selected role, when
@@ -1571,7 +1650,7 @@ class AutomationJobs:
             progress(30, 'Candidate facts validated')
             progress(40, 'Role keywords and skill areas prepared')
             with closing(self.connection()) as db, db:  # History label for a job submitted before roles were recorded
-                db.execute('UPDATE automation SET role=COALESCE(role,?) WHERE owner=? AND id=?', (intelligence['label'], *key))
+                self._update(db, key, 'role=COALESCE(role,?)', (intelligence['label'],))
             # Tailor work and skills to the selected role. Every candidate project remains available to the resume.
             presented, left_out = present_for_role(facts, target, label, origin['bullets'], keep_own=grounded)
             tailored = checkpoints.get('broad_objective_tailored')
@@ -1685,18 +1764,22 @@ class AutomationJobs:
             packet['target']['automation_owner'] = job['owner']
             packet['target']['automation_id'] = job['id']
             packet['target']['complete_sections'] = True
-            match = self.workspace.enqueue(json.dumps(packet).encode(), approval=approval)
             notes = json.loads(job['notice'] or '[]')
             if left_out:
                 notes.append(f'Not shown on this {label} resume ({len(left_out)}): ' + '; '.join(left_out[:4])
                              + ('; and more.' if len(left_out) > 4 else '.') + ' Your facts are kept for other roles.')
             execution.finish(publish=False)
             with closing(self.connection()) as db, db:
-                db.execute("UPDATE automation SET status='handed_off',stage='Waiting for the resume builder',percent=65,"
-                           "payload=NULL,checkpoints='{}',error=NULL,updated=?,job=?,facts=?,notice=?,execution=? "
-                           "WHERE owner=? AND id=?",
-                           (updated(), match['name'], json.dumps(final_facts), json.dumps(notes),
-                            json.dumps(execution.events), *key))
+                # The build request is published inside the transaction that ends the preparation: a cancellation
+                # comes before both (nothing is built) or after both (it is refused), never between them.
+                db.execute('BEGIN IMMEDIATE')
+                self._update(db, key, 'updated=?', (updated(),))
+                match = self.workspace.enqueue(json.dumps(packet).encode(), approval=approval)
+                self._update(db, key, "status='handed_off',stage='Waiting for the resume builder',percent=65,"
+                                      "payload=NULL,checkpoints='{}',error=NULL,updated=?,job=?,facts=?,notice=?,"
+                                      'execution=?',
+                             (updated(), match['name'], json.dumps(final_facts), json.dumps(notes),
+                              json.dumps(execution.events)))
         except NeedsInput as gap:
             # Keep the submission and everything already done; ask only for what the resume lacks.
             checkpoints.update(draft=gap.draft, questions=gap.questions, extraction=EXTRACTION_VERSION)
@@ -1712,29 +1795,27 @@ class AutomationJobs:
             execution.finish('retrying' if available else 'failed',
                              'A temporary Ollama or storage problem interrupted preparation.', publish=False)
             with closing(self.connection()) as db, db:
-                db.execute("UPDATE automation SET status=?,stage=?,error=?,attempts=?,next_retry=?,updated=?,execution=? "
-                           "WHERE owner=? AND id=?",
-                           ('retrying' if available else 'blocked',
-                            'Retrying automatically' if available else 'Needs operator attention',
-                            str(error) if isinstance(error, OllamaUnavailableError) else
-                            'A temporary Ollama or storage problem interrupted preparation.' if available else
-                            'Ollama or local storage needs attention.',
-                            count, updated() + min(3600, 30 * 2 ** count) if available else 0, updated(),
-                            json.dumps(execution.events), *key))
+                self._update(db, key, 'status=?,stage=?,error=?,attempts=?,next_retry=?,updated=?,execution=?',
+                             ('retrying' if available else 'blocked',
+                              'Retrying automatically' if available else 'Needs operator attention',
+                              str(error) if isinstance(error, OllamaUnavailableError) else
+                              'A temporary Ollama or storage problem interrupted preparation.' if available else
+                              'Ollama or local storage needs attention.',
+                              count, updated() + min(3600, 30 * 2 ** count) if available else 0, updated(),
+                              json.dumps(execution.events)))
         except ValueError as error:
             # The resume itself lacks mandatory facts, or its content failed validation: say exactly what, and stop.
             # Never stay "in progress", and never reach 100%.
             execution.finish('failed', str(error), publish=False)
             label = 'Content validation failed' if str(error).startswith('Content validation failed') else 'Needs your input'
             with closing(self.connection()) as db, db:
-                db.execute("UPDATE automation SET status='blocked',stage=?,error=?,payload=NULL,"
-                           "checkpoints='{}',updated=?,execution=? WHERE owner=? AND id=?",
-                           (label, str(error), updated(), json.dumps(execution.events), *key))
+                self._update(db, key, "status='blocked',stage=?,error=?,payload=NULL,checkpoints='{}',updated=?,"
+                                      'execution=?', (label, str(error), updated(), json.dumps(execution.events)))
         except Exception:
             execution.finish('failed', 'Unexpected preparation failure. Contact the ResumeOps operator.', publish=False)
             logging.getLogger('resumeops.automation').exception('Unexpected preparation failure for %s', job['id'][:12])
             with closing(self.connection()) as db, db:
-                db.execute("UPDATE automation SET status='blocked',stage='Needs operator attention',error=?,payload=NULL,"
-                           "checkpoints='{}',updated=?,execution=? WHERE owner=? AND id=?",
-                           ('Unexpected preparation failure. Contact the ResumeOps operator.', updated(),
-                            json.dumps(execution.events), *key))
+                self._update(db, key, "status='blocked',stage='Needs operator attention',error=?,payload=NULL,"
+                                      "checkpoints='{}',updated=?,execution=?",
+                             ('Unexpected preparation failure. Contact the ResumeOps operator.', updated(),
+                              json.dumps(execution.events)))

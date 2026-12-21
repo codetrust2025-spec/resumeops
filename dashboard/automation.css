@@ -186,6 +186,7 @@
 li[data-status=complete] .auto-state strong{background:var(--a-green-bg);color:var(--a-green)}
 li[data-status=needs_input] .auto-state strong{background:var(--a-amber-bg);color:var(--a-amber)}
 li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(--a-red)}
+li[data-status=cancelled] .auto-state strong{background:#eef1f6;color:var(--a-muted)}
 .auto-score{padding:6px 14px;border-radius:999px;background:var(--a-tint);color:var(--a-ink);font-size:.95rem;font-weight:700;
   white-space:nowrap;font-variant-numeric:tabular-nums}
 .auto-score.auto-score-todo{background:var(--a-amber-bg);color:var(--a-amber)}
@@ -257,6 +258,7 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-copy-scratch{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0}
 .auto-dialog p.auto-dialog-error{color:var(--bad)}
 .auto-dialog-error:empty{display:none}
+.auto-dialog p.auto-cancel-job{color:var(--a-text);font-weight:600;overflow-wrap:anywhere}
 .auto-dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .auto-page .auto-dialog-actions button{min-height:40px;padding:6px 14px}
 .auto-page #auto-delete-cancel{background:#fff;color:var(--a-text);border-color:var(--a-field)}
@@ -554,6 +556,7 @@ li[data-status=blocked] .auto-state strong{background:var(--a-red-bg);color:var(
 .auto-flow-attention dd{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 8px;border-radius:999px;
   background:var(--a-amber-bg);color:var(--a-amber);font-size:.76rem;white-space:nowrap}
 .auto-flow-attention[data-state=blocked] dd{background:var(--a-red-bg);color:var(--a-red)}
+.auto-flow-attention[data-state=cancelled] dd{background:#eef1f6;color:var(--a-muted)}
 .auto-flow-attention .ic{width:15px;height:15px}
 .auto-flow-strip:not(:has(.auto-flow-attention)){grid-template-columns:1.6fr .82fr .8fr .8fr 1.5fr}
 

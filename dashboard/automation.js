@@ -1025,6 +1025,7 @@ function showCurrent(jobs) {
       : (job.questions || []).length ? 'Answer the questions in My Resumes.'
         : 'Review the suggested projects in My Resumes.', false);
   else if (job.status === 'blocked') progress('Stopped', null, 'See My Resumes for the reason.', false);
+  else if (job.status === 'cancelled') progress('Cancelled', null, cancelledText(job), false);
   else progress(stageText(job), job.percent, job.status === 'retrying' ? retryText(job) : '', false);
 }
 
@@ -1206,11 +1207,58 @@ async function confirmDeleteAll(event) {
   else byId('auto-delete-dialog').close();
 }
 
+// Cancel job: stops one job that is waiting, being prepared or waiting for its review. Nothing is deleted. The server
+// checks the same confirmation, and refuses once the resume builder has the job.
+function cancelledText(job) {
+  return 'Cancelled before it finished. Nothing was deleted. ' + againText(job);
+}
+
+function againText(job) {
+  return job.application ? 'It cannot be continued: to make this resume later, choose Process again on the Candidates page.'
+    : 'It cannot be continued: to make this resume later, start a new one.';
+}
+
+let cancelling = null;
+
+function openCancel(job) {
+  cancelling = job;
+  byId('auto-cancel-job').textContent = [job.candidate || 'Candidate', job.role].filter(Boolean).join(' · ');
+  byId('auto-cancel-after').textContent = againText(job);
+  byId('auto-cancel-error').textContent = '';
+  byId('auto-cancel-confirm').disabled = false;
+  byId('auto-cancel-dialog').showModal();
+  byId('auto-cancel-keep').focus();  // the safe choice; Escape keeps the job too
+}
+
+async function confirmCancel(event) {
+  event.preventDefault();
+  const job = cancelling;
+  const button = byId('auto-cancel-confirm');
+  if (!job || button.disabled) return;
+  button.disabled = true;
+  byId('auto-cancel-error').textContent = '';
+  byId('auto-delete-status').textContent = '';
+  try {
+    const response = await ResumeAuth.call('/api/automation/cancel', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: job.id, confirm: 'CANCEL'}),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Could not cancel the job. Try again.');
+    byId('auto-cancel-dialog').close();
+    byId('auto-delete-status').textContent = 'Cancelled ' + meta(job) + '. Nothing was deleted.';
+    try { await refresh(); } catch { /* the job is cancelled; the next poll refreshes the list */ }
+  } catch (error) {
+    byId('auto-cancel-error').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 // One card per resume, as in the design: initials, name, role and date; the real status and (when complete) the
 // ATS score; Download PDF, Preview and Details; and the three-dot menu for everything else. Questions and project
 // choices stay open on the card; the ATS breakdown and Regenerate open under Details. A card keeps exactly one
 // <strong>: its status.
-const STATUS_ICONS = {complete: 'check', needs_input: 'alert', blocked: 'stop'};
+const STATUS_ICONS = {complete: 'check', needs_input: 'alert', blocked: 'stop', cancelled: 'x'};
 
 
 const executionLabels = {
@@ -1269,7 +1317,7 @@ const milestones = [
 const milestoneLabels = {
   completed: 'Completed', processing: 'In progress', pending: 'Pending', skipped: 'Skipped',
   awaiting_confirmation: 'Needs confirmation', retrying: 'Retrying', failed: 'Failed',
-  interrupted: 'Interrupted', unknown: 'Unavailable'
+  interrupted: 'Interrupted', cancelled: 'Cancelled', unknown: 'Unavailable'
 };
 
 function milestoneTrace(rows) {
@@ -1293,7 +1341,7 @@ function milestoneState(trace, index, latest, status) {
     if (status === 'retrying') return 'retrying';
     const state = latest.row.status;
     if (state === 'processing' && status === 'processing') return state;
-    if (state === 'failed' || state === 'interrupted') return state;
+    if (state === 'failed' || state === 'interrupted' || status === 'cancelled' && state === 'cancelled') return state;
     if (['needs_input', 'awaiting_confirmation', 'retrying'].includes(state) && status !== 'complete') return 'pending';
   }
   if (worked.some(row => row.status === 'completed')) return 'completed';
@@ -1402,7 +1450,8 @@ function executionStrip(job, rows, latest) {
     }
     strip.append(metric);
   }
-  const attention = {needs_input: 'Needs your input', retrying: 'Retrying', blocked: 'Needs attention'}[job.status];
+  const attention = {needs_input: 'Needs your input', retrying: 'Retrying', blocked: 'Needs attention',
+    cancelled: 'Cancelled'}[job.status];
   if (attention) {
     const state = element('div');
     state.className = 'auto-flow-attention';
@@ -1410,7 +1459,7 @@ function executionStrip(job, rows, latest) {
     const term = element('dt', 'Status');
     term.className = 'auto-sr';
     const value = element('dd');
-    value.append(icon(job.status === 'blocked' ? 'stop' : 'alert'), attention);
+    value.append(icon({blocked: 'stop', cancelled: 'x'}[job.status] || 'alert'), attention);
     state.append(term, value);
     strip.append(state);
   }
@@ -1423,6 +1472,7 @@ function executionNextAction(job, confirmation) {
   const message = job.status === 'needs_input' ? 'Waiting for confirmation to continue.'
     : job.status === 'retrying' ? retryText(job)
       : job.status === 'blocked' ? explain(job.error)
+        : job.status === 'cancelled' ? againText(job)
         : job.status === 'complete' ? 'Your verified resume is ready to download.'
           : stageText(job);
   if (!message) return null;
@@ -1466,13 +1516,14 @@ function executionFlow(job, expanded, confirmation) {
     const item = element('li');
     item.className = 'auto-milestone';
     item.dataset.state = state;
-    if (latest?.group === index && !['complete', 'blocked'].includes(job.status)) item.setAttribute('aria-current', 'step');
+    if (latest?.group === index && !['complete', 'blocked', 'cancelled'].includes(job.status)) item.setAttribute('aria-current', 'step');
     const marker = element('span');
     marker.className = 'auto-milestone-marker';
     marker.setAttribute('aria-hidden', 'true');
     if (state === 'completed') marker.append(icon('check'));
     if (state === 'awaiting_confirmation') marker.append(icon('alert'));
     if (state === 'failed' || state === 'interrupted') marker.append(icon('stop'));
+    if (state === 'cancelled') marker.append(icon('x'));
     const chip = element('span', milestoneLabels[state]);
     chip.className = 'auto-milestone-chip';
     item.append(marker, element('strong', label), chip);
@@ -1660,6 +1711,9 @@ function jobItem(job, expanded) {
       detail.append(element('span', job.stage + ' · ' + job.percent + '%'));
     }
     detail.append(element('span', explain(job.error)));
+  } else if (job.status === 'cancelled') {
+    state.append(pill('Cancelled'));
+    detail.append(element('span', cancelledText(job)));
   } else if (job.status === 'complete') {
     state.append(pill('Complete'));
     if (job.ats) {
@@ -1735,6 +1789,14 @@ function jobItem(job, expanded) {
     open(Boolean(expanded?.details) && Boolean(body.children.length));
   }
   const items = menuItems(job, again, remove);
+  if (job.cancellable) {
+    actions = element('div');
+    actions.className = 'auto-actions auto-actions-menu';
+    const cancel = iconControl('button', 'x', 'Cancel job', 'auto-btn auto-cancel');
+    cancel.setAttribute('aria-label', 'Cancel job ' + meta(job));
+    cancel.addEventListener('click', () => openCancel(job));
+    actions.append(cancel);
+  }
   if (items.length) {
     if (!actions) {
       actions = element('div');
@@ -1820,7 +1882,7 @@ function setText(node, text) {
 
 // The summary: Total Resumes, Completed and In Progress (everything not finished or stopped). Each resume card
 // carries its own live progress, so the summary has no progress bar of its own.
-const SETTLED = new Set(['complete', 'blocked', 'failed', 'stopped']);
+const SETTLED = new Set(['complete', 'blocked', 'cancelled', 'failed', 'stopped']);
 function renderStats(jobs) {
   setText(byId('auto-count'), String(jobs.length));
   setText(byId('auto-done'), String(jobs.filter(job => job.status === 'complete').length));
@@ -2154,6 +2216,8 @@ async function init() {
   byId('auto-delete-copy').addEventListener('click', copyDeletePhrase);
   byId('auto-delete-cancel').addEventListener('click', () => byId('auto-delete-dialog').close());
   byId('auto-delete-form').addEventListener('submit', confirmDeleteAll);
+  byId('auto-cancel-keep').addEventListener('click', () => byId('auto-cancel-dialog').close());
+  byId('auto-cancel-form').addEventListener('submit', confirmCancel);
   byId('auto-basics').append(...required.map(field => input(field, true)));
   byId('auto-optional').append(input(skillsField));
   byId('auto-optional').append(...optional.map(field => input(field)));

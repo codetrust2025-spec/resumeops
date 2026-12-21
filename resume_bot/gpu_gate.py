@@ -18,6 +18,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import cancellation
+
 _held = threading.local()
 
 
@@ -45,7 +47,8 @@ def _try(index):
 
 @contextmanager
 def gpu_slot(poll=0.2, on_wait=None):
-    """Hold one GPU slot for the block. ``on_wait(seconds)`` is called while waiting (for progress text)."""
+    """Hold one GPU slot for the block. ``on_wait(seconds)`` is called while waiting (for progress text). A job
+    cancelled while it waits leaves the queue (Cancelled)."""
     if getattr(_held, 'depth', 0):
         _held.depth += 1
         try:
@@ -56,6 +59,7 @@ def gpu_slot(poll=0.2, on_wait=None):
     folder().mkdir(parents=True, exist_ok=True)
     started, connection = time.monotonic(), None
     while connection is None:
+        cancellation.check()
         for index in range(slots()):
             connection = _try(index)
             if connection is not None:

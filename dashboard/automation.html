@@ -46,6 +46,7 @@
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l2 2M10 2h4M12 2v4m5.5 2.5 2-2"/></symbol>
   <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
@@ -172,6 +173,19 @@
         </div>
       </form>
     </dialog>
+    <dialog id="auto-cancel-dialog" class="auto-dialog" aria-labelledby="auto-cancel-title" aria-describedby="auto-cancel-text auto-cancel-after">
+      <form id="auto-cancel-form">
+        <h3 id="auto-cancel-title">Cancel this job?</h3>
+        <p id="auto-cancel-job" class="auto-cancel-job"></p>
+        <p id="auto-cancel-text">Only this job stops. Nothing is deleted, and your other resumes are not affected.</p>
+        <p id="auto-cancel-after"></p>
+        <p id="auto-cancel-error" class="auto-dialog-error" role="alert"></p>
+        <div class="auto-dialog-actions">
+          <button id="auto-cancel-keep" type="button">Keep job</button>
+          <button id="auto-cancel-confirm" type="submit" class="auto-danger">Cancel job</button>
+        </div>
+      </form>
+    </dialog>
     <div class="auto-stats" id="auto-stats">
       <div class="auto-stat">
         <span class="auto-stat-icon" aria-hidden="true"><svg class="ic"><use href="#i-bars"/></svg></span>
@@ -208,6 +222,7 @@
           <option value="active">In progress</option>
           <option value="complete">Complete</option>
           <option value="blocked">Needs attention</option>
+          <option value="cancelled">Cancelled</option>
         </select><svg class="ic auto-trail" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
       </label>
     </div>

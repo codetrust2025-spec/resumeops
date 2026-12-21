@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
+from . import cancellation
 from .execution import active_stage, ai_retry, total
 
 
@@ -305,7 +306,17 @@ class Ollama:
                     self.profile.failed(exc)  # the runner itself stopped while loading: shown in the model list
                 raise
 
-    def _request(self, prompt, schema=None, on_progress=None, final_counters=None, settings=None):
+    def _request(self, *args, **kwargs):
+        """One request (see _send). A cancelled job's request raises Cancelled however its connection ended, so it is
+        never retried, sent again without streaming, or reported as an Ollama problem."""
+        cancellation.check()
+        try:
+            return self._send(*args, **kwargs)
+        except Exception:
+            cancellation.check()
+            raise
+
+    def _send(self, prompt, schema=None, on_progress=None, final_counters=None, settings=None):
         """Return the model's JSON object.
 
         With ``on_progress`` the request streams, and the callback receives measured metrics as
@@ -366,7 +377,8 @@ class Ollama:
                     pass  # learning speeds is best effort; the answer stands
 
         try:
-            with urlopen(req, timeout=timeout) as resp:
+            job = cancellation.active()
+            with (job.open(req, timeout) if job else urlopen(req, timeout=timeout)) as resp:
                 if not streaming:
                     body = json.load(resp)
                     check_model(body)

@@ -54,7 +54,7 @@ PAGES = {'/': ('automation.html', 'text/html'),
 LEGACY_PAGES = ('/automated', '/workflow', '/ai-builder', '/operations')
 # Every signed-in POST: the account's own resumes, and the operator's Candidates and role catalog.
 POST_ROUTES = ('/api/automation', '/api/automation/answer', '/api/automation/projects', '/api/automation/regenerate',
-               '/api/automation/delete', '/api/automation/edit-preview', '/api/automation/edit-apply',
+               '/api/automation/delete', '/api/automation/cancel', '/api/automation/edit-preview', '/api/automation/edit-apply',
                '/api/automation/compare', '/api/intake/key', '/api/intake/queue', '/api/intake/human-check',
                '/api/intake/start', '/api/intake/delete', '/api/roles', '/api/ollama-model')
 PREFILL_BODY = 6 * 1024 * 1024 * 4 // 3 + 4096
@@ -1207,6 +1207,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 request = json.loads(self.rfile.read(size))
                 if action == 'delete':
                     return self.delete_resumes(owner, request, request_origin)
+                if action == 'cancel':
+                    return self.cancel_job(owner, request, request_origin)
                 identifier = request.get('id') if isinstance(request, dict) else None
                 if not isinstance(identifier, str) or not re.fullmatch(r'[0-9a-f]{64}', identifier):
                     return self.send_json({'error': 'Invalid resume identifier.'}, 400)
@@ -1371,6 +1373,25 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                                                               'could not be removed. Run Delete all again.'}, 500)
             return self.send_json(result)
 
+        def cancel_job(self, owner, request, request_origin=None):
+            """Stop one running job of the signed-in account: {"id": <id>, "confirm": "CANCEL"}. The confirmation is
+            checked here, not only in the page. Nothing is deleted and no other job changes (automation.cancel)."""
+            from automation_jobs import CANCEL_PHRASE, CancelRefused
+            identifier = request.get('id') if isinstance(request, dict) else None
+            if not isinstance(identifier, str) or not re.fullmatch(r'[0-9a-f]{64}', identifier) \
+                    or not set(request) <= {'id', 'confirm'}:
+                return self.send_json({'error': 'Invalid resume identifier.'}, 400)
+            if request.get('confirm') != CANCEL_PHRASE:
+                return self.send_json({'error': 'Confirm the cancellation first. Nothing was changed.'}, 400)
+            try:
+                automation.cancel(owner, identifier, client=self.audit_client(request_origin))
+            except CancelRefused as exc:
+                return self.send_json({'error': str(exc)}, exc.status)
+            except sqlite3.OperationalError:
+                return self.send_json({'error': 'ResumeOps is busy saving another change. The job was not cancelled; '
+                                                'try again in a moment.'}, 503)
+            return self.send_json({'id': identifier, 'status': 'cancelled'})
+
         def save_roles(self):
             """Operator: replace the managed role catalog after validation. Takes effect immediately."""
             from resume_bot.workflow import catalog_path, load_roles, validate_catalog
@@ -1413,7 +1434,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                 return self.reject_post('Dashboard access denied for this session.')
             if self.path == '/api/automation':
                 return self.submit_automation(request_origin)
-            if self.path in ('/api/automation/answer', '/api/automation/projects', '/api/automation/regenerate', '/api/automation/delete'):
+            if self.path in ('/api/automation/answer', '/api/automation/projects', '/api/automation/regenerate',
+                             '/api/automation/delete', '/api/automation/cancel'):
                 return self.automation_action(request_origin, self.path.rsplit('/', 1)[1])
             if self.path in ('/api/automation/edit-preview', '/api/automation/edit-apply', '/api/automation/compare'):
                 return self.automation_edit(request_origin, self.path.rsplit('/', 1)[1])
