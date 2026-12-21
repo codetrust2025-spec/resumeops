@@ -605,7 +605,7 @@ class PageTests(unittest.TestCase):
                 job['execution'][-1].update(status='cancelled', ended=time.time(), seconds=60)
             route.fulfill(status=200, content_type='application/json',
                           body=json.dumps({'id': job['id'], 'status': 'cancelled'}))
-        page = self.show(jobs, viewport={'width': width, 'height': height})
+        page = self.show(jobs, viewport={'width': width, 'height': height}, bypass_csp=True)
         page.route('**/api/automation/cancel', cancel)
         return page
 
@@ -621,6 +621,8 @@ class PageTests(unittest.TestCase):
         for width in (320, 390, 1440):
             with self.subTest(width=width):
                 page = self.open(width=width, height=800)
+                # A wide font on every platform: the Linux CI's is wider than Windows' Segoe UI.
+                page.add_style_tag(content='* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }')
                 button = self.card(page, 1).get_by_role('button', name='Cancel job')
                 dialog = page.get_by_role('dialog', name='Cancel this job?')
                 for keep in (lambda: dialog.get_by_role('button', name='Keep job').click(),
@@ -631,10 +633,11 @@ class PageTests(unittest.TestCase):
                     self.assertIn('Candidate 01 Example', text)
                     self.assertIn('Nothing is deleted', text)
                     self.assertEqual(page.evaluate('document.activeElement.textContent'), 'Keep job', 'the safe choice')
-                    box = dialog.bounding_box()
-                    self.assertGreaterEqual(box['x'], 0)
-                    self.assertLessEqual(box['x'] + box['width'], width)
-                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+                    for part in (dialog, dialog.get_by_role('button', name='Cancel job'), self.card(page, 1), button):
+                        box = part.bounding_box()
+                        self.assertGreaterEqual(box['x'], 0)
+                        self.assertLessEqual(box['x'] + box['width'], width)
+                    self.assertLessEqual(dialog.evaluate('node => node.scrollWidth - node.clientWidth'), 0)
                     keep()
                     dialog.wait_for(state='hidden')
                 self.assertEqual(self.sent, [])
