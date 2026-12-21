@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 3,
+ "full_name": "Vikram Stub",
+ "email": "vikram.stub@example.com",
+ "phone": "+91 90000 10007",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Cloudnest Example Pvt Ltd (fictional)",
+   "position": "DevOps Engineer",
+   "start": "January 2023",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Maintained Jenkins pipelines for 12 microservices.\nWrote Terraform modules for AWS VPC, EC2 and S3.\nContainerized services with Docker and deployed them to Kubernetes.\nSet up Prometheus and Grafana dashboards for service health."
+  },
+  {
+   "company": "Example Hosting (fictional)",
+   "position": "System Administrator",
+   "start": "June 2021",
+   "end": "December 2022",
+   "location": "",
+   "responsibilities": "Managed Linux servers and wrote Bash scripts for backups."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Electronics & Communication Engineering",
+   "university": "kl university",
+   "graduation_year": "2021",
+   "cgpa": "7.4"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Jenkins, Terraform, AWS, Docker, Kubernetes, Linux, Bash, Prometheus, Grafana",
+ "certifications": "AWS Certified Cloud Practitioner",
+ "achievements": ""
+}

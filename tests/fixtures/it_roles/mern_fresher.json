@@ -1,0 +1,38 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Kiran Fixture",
+ "email": "kiran.fixture@example.com",
+ "phone": "+91 90000 10005",
+ "location": "Hyderabad, Telangana",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech – Information Technology",
+   "specialization": "Information Technology",
+   "university": "cbit hyderabad",
+   "graduation_year": "2024",
+   "cgpa": "7.6"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Event Booking Platform",
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "description": "Developed an event booking platform using MongoDB, Express.js, React.js, and Node.js with event listings, ticket booking, and an admin dashboard."
+  },
+  {
+   "name": "Chat App",
+   "stack": "Socket.io, React.js, Node.js",
+   "description": "Real-time chat app using Socket.io with private rooms and typing indicators."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "MongoDB, Express.js, React.js, Node.js, JavaScript",
+ "certifications": "",
+ "achievements": "Finalist, Example College Hackathon 2023"
+}

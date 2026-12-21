@@ -247,6 +247,19 @@ class KeepsEveryDetail(unittest.TestCase):
         self.assertIn(JOB['bullets'][1], lines)
         self.assertNotIn('Configured Azure Data Factory pipelines for data ingestion.', lines, 'no partial duplicate')
 
+    def test_a_noun_sharing_the_stem_of_utilized_or_employed_is_a_detail(self):
+        # "Utilized" and "Employed" state no fact, but "employee", "employer" and "utilization" do: a rewrite that
+        # drops one of them loses a detail of the confirmed line (review of #158, 20 Dec 2026).
+        job = {**JOB, 'bullets': ['Maintained employee payroll records in SAP.',
+                                  'Built a job portal for employers to post openings.',
+                                  'Monitored CPU utilization of EC2 instances with CloudWatch.']}
+        trimmed = {'lines': [{'text': 'Maintained payroll records in SAP', 'from': [0]},
+                             {'text': 'Built a job portal to post openings', 'from': [1]},
+                             {'text': 'Monitored CPU of EC2 instances with CloudWatch', 'from': [2]}]}
+        lines, problems = write_experience(job, [], 'SAP Consultant', Scripted(trimmed, trimmed, trimmed))
+        self.assertEqual(problems, [])
+        self.assertEqual(sorted(lines), sorted(job['bullets']), 'each confirmed line, with its detail')
+
 
 class CrossSectionRepeats(unittest.TestCase):
     def test_only_a_fully_stated_line_is_left_to_the_other_section(self):

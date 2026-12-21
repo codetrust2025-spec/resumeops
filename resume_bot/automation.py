@@ -69,7 +69,10 @@ EARNED_WORDS = {'completed', 'complete', 'training', 'trained', 'course', 'cours
 
 def _restated_achievements(achievements, certifications):
     """The achievements that only restate one of the certifications (typed in both form fields): the
-    certification already states every word of it, apart from "completed", "training" and the like."""
+    certification already states every word of it, apart from "completed", "training" and the like. That holds
+    when the achievement repeats the whole certification, and also when it shortens it ("ISTQB Foundation Level
+    certified" for "ISTQB Certified Tester Foundation Level"): every word of its own is in the certification and
+    they cover at least half of it. An achievement with any word of its own ("Won", "hackathon") is kept."""
     words = lambda text: set(re.findall(r'[a-z0-9]+', text.casefold().replace('&', ' and ')))
     restated = []
     for item in achievements:
@@ -77,6 +80,10 @@ def _restated_achievements(achievements, certifications):
         for cert in certifications:
             theirs = words(cert)
             if len(theirs) >= 3 and theirs <= mine and mine - theirs <= EARNED_WORDS:
+                restated.append(item)
+                break
+            own, named = mine - EARNED_WORDS, theirs - EARNED_WORDS
+            if len(own) >= 2 and own <= named and 2 * len(own) >= len(named):
                 restated.append(item)
                 break
     return restated
