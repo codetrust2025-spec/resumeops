@@ -1,4 +1,5 @@
 """The per-model runtime (resume_bot/model_runtime.py) against loopback stand-ins; no real Ollama or GPU is used."""
+import importlib.util
 import json
 import os
 import socket
@@ -147,8 +148,9 @@ class LayoutTests(unittest.TestCase):
 
 class RoutingTests(unittest.TestCase):
     def test_the_default_model_stays_on_the_shared_service_and_tests_never_start_a_server(self):
-        with patch.dict(os.environ, {'OLLAMA_URL': ''}):
+        with patch.dict(os.environ, {'OLLAMA_URL': '', 'RESUMEOPS_OLLAMA_PORT': ''}):
             os.environ.pop('OLLAMA_URL')
+            os.environ.pop('RESUMEOPS_OLLAMA_PORT')
             self.assertTrue(rt.dedicated_enabled())
             self.assertEqual(rt.endpoint('qwen2.5:7b'), 'http://127.0.0.1:11434')
             self.assertEqual(rt.endpoint('qwen3:8b'), 'http://127.0.0.1:11440')
@@ -162,6 +164,14 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual((client.url, client.profile), (url, None))
         with patch.dict(os.environ, {'RESUMEOPS_OLLAMA_DEDICATED': '0'}):
             self.assertFalse(rt.dedicated_enabled())
+
+    def test_the_ci_runner_names_no_production_server(self):
+        path = Path(__file__).resolve().parents[1] / 'ci' / 'run_checks.py'
+        spec = importlib.util.spec_from_file_location('run_checks_environment', path)
+        with patch.dict(os.environ, {'OLLAMA_URL': '', 'RESUMEOPS_OLLAMA_PORT': ''}):
+            spec.loader.exec_module(importlib.util.module_from_spec(spec))
+            named = {rt.shared_url(), *rt.dedicated_urls()}
+        self.assertEqual(named, {'http://127.0.0.1:9', 'http://127.0.0.1:10'})
 
     def test_the_catalog_is_the_eleven_requested_models(self):
         self.assertEqual([spec.name for spec in rt.CATALOG], [
@@ -178,6 +188,9 @@ class ProfileTests(unittest.TestCase):
         self.dedicated = Fake(self)
         self.enterContext(patch.dict(os.environ, {'OLLAMA_URL': self.shared.url,
                                                   'RESUMEOPS_GPU_GATE': str(self.root / 'gpu')}))
+        # A request first unloads the model on every other ResumeOps server. Without this line those are production's
+        # own: a local run told 11440 to unload the model that was writing a real resume (21 Dec 2026).
+        self.enterContext(patch.object(rt, 'dedicated_urls', return_value=[self.dedicated.url]))
         self.machine = Machine(self)
 
     def profile(self, model='qwen3:8b'):
@@ -197,6 +210,19 @@ class ProfileTests(unittest.TestCase):
                          - rt.VRAM_MARGIN)
         self.machine.gpu = None
         self.assertEqual(profile.placement(8192)['mode'], 'cpu')
+
+    def test_a_request_asks_only_the_stand_in_servers(self):
+        ask, others = rt._json, []
+
+        def guarded(url, *args, **kwargs):
+            if url.startswith((self.shared.url + '/', self.dedicated.url + '/')):
+                return ask(url, *args, **kwargs)
+            others.append(url)  # never forwarded: it could be a real server
+            return {'models': [{'name': 'gemma4:31b-it-qat', 'size': LAYER, 'size_vram': LAYER}]}
+
+        with patch.object(rt, '_json', guarded):
+            self.assertEqual(Ollama('qwen3:8b', profile=self.profile()).generate('Synthetic prompt.'), {'ok': True})
+        self.assertEqual(others, [])
 
     def test_requests_carry_the_plan_and_learn_the_measured_speed(self):
         client = Ollama('qwen3:8b', profile=self.profile())
