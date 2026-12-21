@@ -163,6 +163,18 @@ def process(source, output_root, *, ai=None, polish_enabled=True, overleaf=False
                             refresh_overleaf=refresh_overleaf, t=t)
 
 
+def _approved(candidate):
+    """Whether an inbox file is an approved resume, which the builder makes without AI."""
+    if candidate.suffix.lower() != '.json':
+        return False
+    try:
+        request = _read_json(candidate)
+    except (OSError, ValueError):
+        return False  # process() reports what is wrong with the file
+    target = request.get('target') if isinstance(request, dict) else None
+    return isinstance(target, dict) and target.get('approved') is True
+
+
 def _process(source, original_source, output_root, *, ai, polish_enabled, overleaf,
              browser_profile, max_pages, refresh_overleaf, t):
     source_digest = _source_digest(source)
@@ -637,7 +649,9 @@ def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_prof
                 if ai_for_job is not None:
                     # A retry keeps the model the job was first assigned; never another one.
                     job_ai = ai_for_job(previous.get('ai_model') if same else None)
-                if getattr(job_ai, 'model', None):
+                # An approved resume is built without AI: naming the current selection here would show a model that
+                # neither wrote it nor will run.
+                if getattr(job_ai, 'model', None) and not _approved(candidate):
                     with lock:
                         activity['ai_model'] = job_ai.model
             with observe(execution):

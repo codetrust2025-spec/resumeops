@@ -1314,6 +1314,26 @@ function deviceReading(devices) {
   }).join(', ');
 }
 
+// What ran, not what was chosen: the model Ollama named in its own answers, and the server that answered.
+function executedModels(rows) {
+  const used = (rows || []).flatMap(row => Object.values(row.models || {}));
+  const sum = key => used.reduce((count, model) => count + (model[key] || 0), 0);
+  const unique = key => [...new Set(used.map(model => model[key]).filter(Boolean))];
+  return {names: unique('executed'), servers: unique('server'), confirmed: sum('confirmed'), requests: sum('requests')};
+}
+
+function modelLabel(job) {
+  const ran = executedModels(job.execution);
+  if (ran.names.length) {
+    const other = job.ai_model && ran.names.some(name => name !== job.ai_model);
+    return {text: 'Ran on ' + ran.names.join(', ') + (other ? ' (selected: ' + job.ai_model + ')' : ''),
+      title: 'Named by Ollama in ' + ran.confirmed + ' of ' + ran.requests + ' AI requests · ' + ran.servers.join(', ')};
+  }
+  if (!job.ai_model) return null;
+  return {text: 'Selected model: ' + job.ai_model,
+    title: ran.requests ? 'Ollama has not confirmed the model for this resume' : 'No AI request has run yet'};
+}
+
 function executionStrip(job, rows, latest) {
   const strip = element('dl');
   strip.className = 'auto-flow-strip';
@@ -1328,6 +1348,7 @@ function executionStrip(job, rows, latest) {
   const activeRow = rows.at(-1);
   const request = job.status === 'processing' && activeRow?.status === 'processing' ? activeRow.ai_request : null;
   const name = request?.model || observedModel?.last_model;
+  const server = request?.server || observedModel?.models[observedModel.last_model].server;
   const now = Date.now() / 1000;
   const fresh = request && Number.isFinite(request.checked) && now - request.checked <= 8;
   const gpuState = request ? fresh ? request.state : 'unavailable' : 'idle';
@@ -1373,6 +1394,7 @@ function executionStrip(job, rows, latest) {
     }
     if (label === 'Model / GPU') {
       const data = metric.lastChild;
+      if (server) data.append(element('small', 'Ollama server ' + server));
       if (placementText) data.append(element('small', placementText));
       if (deviceText) data.append(element('small', deviceText));
       if (request && !(fresh && request.device_available)) data.append(element('small', 'Device readings unavailable'));
@@ -1521,6 +1543,8 @@ function executionFlow(job, expanded, confirmation) {
     if (!models.length && row.ai_requests !== 0) executionMetric(metrics, 'Ollama model', unavailable);
     for (const [name, model] of models) {
       executionMetric(metrics, 'Ollama model', name + ' · ' + model.requests + ' requests');
+      executionMetric(metrics, 'Confirmed by Ollama', model.executed ? model.executed + ' · ' + model.confirmed +
+        ' of ' + model.requests + ' requests' + (model.server ? ' · ' + model.server : '') : unavailable);
       executionMetric(metrics, 'Ollama request time', duration(model.request_seconds));
       executionMetric(metrics, 'AI inference time', duration(model.inference_seconds) +
         coverageLabel(model.inference_samples, model.requests));
@@ -1582,10 +1606,11 @@ function jobItem(job, expanded) {
     role.title = job.role;
     who.append(role);
   }
-  if (job.ai_model) {
-    const model = element('span', 'Model: ' + job.ai_model);
+  const ran = modelLabel(job);
+  if (ran) {
+    const model = element('span', ran.text);
     model.className = 'auto-role';
-    model.title = job.ai_model;
+    model.title = ran.title;
     who.append(model);
   }
   if (job.created) {

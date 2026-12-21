@@ -50,12 +50,13 @@ class ModelSettings:
         return self.inventory('/api/tags')
 
     def loaded(self):
-        records = self.inventory('/api/ps')
+        records = [{**item, 'address': runtime.address(self.url)} for item in self.inventory('/api/ps')]
         if runtime.dedicated_enabled():
             for url in runtime.running_dedicated_urls():
                 for item in runtime.resident(url):
                     records.append({'name': item['name'], 'digest': item['digest'], 'size': item['size'],
-                                    'size_vram': item['size_vram'], 'server': 'resumeops'})
+                                    'size_vram': item['size_vram'], 'server': 'resumeops',
+                                    'address': runtime.address(url)})
         return records
 
     def inventory(self, endpoint):
@@ -130,6 +131,7 @@ class ModelSettings:
                      'loaded': None if not loaded else {'vram_bytes': loaded['size_vram'], 'bytes': loaded['size']}}
             profile = runtime.Profile(spec.name, self.root, url=self.url if on_shared else
                                       runtime.dedicated_url(spec.flash_attention))
+            entry['address'] = runtime.address(profile.url)
             stats = profile.stats()
             if stats.get('load_error'):
                 entry['load_error'] = stats['load_error']

@@ -85,8 +85,13 @@
     add('Parameters', [model.parameters, model.architecture === 'moe' ? 'mixture of experts' : 'dense']
       .filter(Boolean).join(', '));
     add('Quantization', model.quantization);
-    add('Runs on', model.server === 'shared' ? 'Shared Ollama service (127.0.0.1:11434)'
-      : 'ResumeOps Ollama server, one model at a time');
+    const at = model.address ? ` (${model.address})` : '';
+    add('Runs on', (model.server === 'shared' ? 'Shared Ollama service' : 'ResumeOps Ollama server') + at);
+    // Two Ollama servers run on this laptop, and "ollama ps" lists only the shared one: name both.
+    if (Array.isArray(state.loaded)) {
+      add('In memory now', state.loaded.map(item => `${item.name} on ${item.address}` +
+        (item.server === 'resumeops' ? '' : ' (shared with other programs)')).join('; ') || 'No model');
+    }
     const a = model.availability || {};
     if (a.layers && model.server !== 'shared') {
       add('GPU share', `${a.gpu_layers} of ${a.layers} layers` +
