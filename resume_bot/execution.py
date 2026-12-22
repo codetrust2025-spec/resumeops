@@ -5,6 +5,8 @@ from copy import deepcopy
 from threading import RLock
 import time
 
+from . import cancellation
+
 _active = ContextVar('resume_execution', default=None)
 
 PREPARATION = (
@@ -87,15 +89,18 @@ def observe(execution):
 
 
 def stage(key):
+    """The next step begins; a job cancelled during the last one stops here (Cancelled)."""
     execution = _active.get()
     if execution is not None:
         execution.start(key)
+        cancellation.check()
 
 
 def skip(key, reason):
     execution = _active.get()
     if execution is not None:
         execution.skip(key, reason)
+        cancellation.check()
 
 
 def active_stage():

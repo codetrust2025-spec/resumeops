@@ -30,7 +30,7 @@ function whatsappLink(formUrl) {
 }
 
 const LABELS = {submitted: 'Not started', queued: 'Waiting in queue', retrying: 'Retrying', processing: 'Preparing',
-  handed_off: 'Building', needs_input: 'Waiting for review', complete: 'Complete', blocked: 'Stopped'};
+  handed_off: 'Building', needs_input: 'Waiting for review', complete: 'Complete', blocked: 'Stopped', cancelled: 'Cancelled'};
 
 // Line icons (24px grid, stroked), as in the approved Candidates design.
 const ICONS = {
@@ -160,8 +160,9 @@ function row(entry) {
   if (status !== 'submitted') state.append(el('span', LABELS[job.status] || LABELS[status] || status, `cd-badge cd-${status}`));
   let detail = job.stage || '';
   if (job.queue_ahead !== undefined) detail += ` · ${job.builder_offline ? 'resume builder offline, ' : ''}${job.queue_ahead} ahead`;
+  if (status === 'cancelled') detail = 'Cancelled in My Resumes. Nothing was deleted.';
   state.append(el('span', detail, 'cd-muted'));
-  if (job.percent !== undefined && job.percent !== null && status !== 'complete') {
+  if (job.percent !== undefined && job.percent !== null && !['complete', 'cancelled'].includes(status)) {
     const bar = el('progress');
     bar.max = 100;
     bar.value = job.percent || 0;
@@ -192,8 +193,8 @@ function row(entry) {
       const go = iconButton('play', label, 'cd-start');
       go.addEventListener('click', () => start(entry, go));
       outputs.prepend(go);
-    } else if (status === 'complete' || status === 'blocked') {
-      // A finished or stopped resume can be prepared again from the same details (the earlier one stays).
+    } else if (['complete', 'blocked', 'cancelled'].includes(status)) {
+      // A finished, stopped or cancelled resume can be prepared again from the same details (the earlier one stays).
       const again = iconButton('refresh', 'Process again', 'cd-small');
       if (elsewhere) again.title = elsewhere;
       again.addEventListener('click', () => {

@@ -393,6 +393,7 @@ class DedicatedServer:
             return False
 
     def ensure(self):
+        from . import cancellation
         from .ollama import OllamaUnavailableError
         if self.running():
             return
@@ -406,6 +407,7 @@ class DedicatedServer:
             self.spawn()
             deadline = time.monotonic() + self.start_seconds
             while time.monotonic() < deadline:
+                cancellation.check()
                 if self.running():
                     return
                 time.sleep(0.5)
