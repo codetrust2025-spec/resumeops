@@ -669,7 +669,8 @@ class AutomationJobs:
         try:
             with closing(self.connection()) as db, db:
                 self._update(db, key, "status='blocked',stage=?,error=?,next_retry=0,updated=?,execution=?",
-                             (TOO_SLOW_STAGE, message, time.time(), json.dumps(execution.events)))
+                             (TOO_SLOW_STAGE, f'{message} Nothing this job had done was lost: it can continue on '
+                              f'{self.default_model()}.', time.time(), json.dumps(execution.events)))
         except Cancelled:
             pass  # cancelled meanwhile: it stays cancelled
         logging.getLogger('resumeops.automation').warning('Preparation of %s stopped: %s', key[1][:12], message)

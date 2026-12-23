@@ -483,8 +483,8 @@ class Ollama:
         plan = getattr(self.profile, 'last', None) or {}
         where = (f' (only {plan["gpu_layers"]} of its {plan["layers"]} layers fit on the GPU; the rest is read from '
                  'disk)' if plan.get('layers') and plan.get('gpu_layers', 0) < plan['layers'] else '')
-        message = (f'{self.model} {what} on this computer{where}, so this resume would take many hours. It was '
-                   'stopped and nothing was lost: continue it on a smaller model.')
+        message = (f'{self.model} {what} on this computer{where}, so it would take many hours. It was stopped: choose '
+                   'a smaller model.')
         if cancellation.active() is not None:
             raise ModelTooSlow(message)
         raise OllamaTooSlowError(message)

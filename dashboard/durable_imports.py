@@ -171,7 +171,7 @@ class DurableImports:
                 self.wake.clear()
 
     def process(self, job):
-        from resume_bot.ollama import OllamaUnavailableError
+        from resume_bot.ollama import OllamaTooSlowError, OllamaUnavailableError
         key = (job['owner'], job['id'])
 
         def update(stage, metrics=None):
@@ -183,6 +183,11 @@ class DurableImports:
             options = {'model': job['ai_model']} if job['ai_model'] else {}
             result = self.draft(job['extension'], job['document'], update, **options)
             status, stage = 'complete', 'Draft ready for review'
+        except OllamaTooSlowError as error:
+            # Its own reason, not "check the format and the Ollama service": the file was fine and Ollama answered,
+            # too slowly to finish (23 Dec 2026). The document is removed as after any import.
+            status, stage = 'error', 'Model too slow on this computer'
+            result = {'error': f'{error} Then upload the file again.'}
         except (ValueError, OllamaUnavailableError) as error:
             status, stage = 'error', 'Import failed'
             result = {'error': str(error)}
