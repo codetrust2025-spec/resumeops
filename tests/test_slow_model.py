@@ -119,7 +119,8 @@ class RequestTests(unittest.TestCase):
             Ollama(SLOW_MODEL, self.ollama.url).generate('SLOW answer, please.', on_progress=lambda _: None)
         self.assertLess(time.monotonic() - started, 5)
         self.assertRegex(str(caught.exception), rf'^{SLOW_MODEL} answered at \d+\.\d\d tokens a second on this computer')
-        self.assertIn('nothing was lost: continue it on a smaller model', str(caught.exception))
+        self.assertTrue(str(caught.exception).endswith('so it would take many hours. It was stopped: choose a smaller '
+                                                       'model.'))
         self.assertTrue(until(lambda: self.ollama.left == ['SLOW']), 'Ollama stops generating')
 
     def test_a_model_fast_enough_is_never_stopped(self):
@@ -191,6 +192,8 @@ class TooSlowJobTests(SlowJobs):
         self.assertEqual((after['stage'], after['attempts'], after['next_retry']), (TOO_SLOW_STAGE, 0, 0),
                          'never retried on the same model')
         self.assertIn('tokens a second on this computer', after['error'])
+        self.assertTrue(after['error'].endswith(f'Nothing this job had done was lost: it can continue on '
+                                                f'{self.jobs.default_model()}.'))
         self.assertEqual(self.ollama.asked, [('STREAM', True)], 'never sent again, nor without streaming')
         self.assertEqual(self.fell_back, [], 'no step carried on without the AI')
         self.assertTrue(until(lambda: self.ollama.left == ['STREAM']), 'Ollama stopped generating')
@@ -318,8 +321,8 @@ class PageTests(unittest.TestCase):
         classmethod(layout.DashboardLayoutTests.tearDownClass.__func__)
     setUp, show = layout.DashboardLayoutTests.setUp, layout.DashboardLayoutTests.open
     ERROR = (f'{SLOW_MODEL} answered at 0.03 tokens a second on this computer (only 2 of its 40 layers fit on the GPU; '
-             'the rest is read from disk), so this resume would take many hours. It was stopped and nothing was lost: '
-             'continue it on a smaller model.')
+             'the rest is read from disk), so it would take many hours. It was stopped: choose a smaller model. Nothing '
+             'this job had done was lost: it can continue on qwen2.5:7b.')
 
     def open(self, width=1440, height=900):
         jobs = layout.fake_jobs(6)

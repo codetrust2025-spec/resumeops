@@ -45,6 +45,31 @@ class DurableImportTests(unittest.TestCase):
                 restarted.stop()
 
 
+    def test_a_model_too_slow_for_this_computer_is_named_as_the_reason(self):
+        from resume_bot.ollama import OllamaTooSlowError
+        reason = ('mistral-small3.2:24b answered at 0.03 tokens a second on this computer, so it would take many '
+                  'hours. It was stopped: choose a smaller model.')
+
+        def draft(extension, document, report):
+            raise OllamaTooSlowError(reason)
+
+        with tempfile.TemporaryDirectory() as folder:
+            original = DurableImports(Path(folder), draft)
+            original.stop()
+            original.enqueue('alice', 'request', '.pdf', b'sample')
+            queue = DurableImports(Path(folder), draft)
+            queue.start()
+            try:
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline and queue.get('alice', 'request')['status'] != 'error':
+                    time.sleep(0.05)
+                item = queue.get('alice', 'request')
+                self.assertEqual((item['status'], item['stage']), ('error', 'Model too slow on this computer'))
+                self.assertEqual(item['error'], reason + ' Then upload the file again.',
+                                 'not "check its format and the local Ollama service"')
+            finally:
+                queue.stop()
+
     def test_progress_api_reports_measured_fields_without_time_estimates(self):
         with tempfile.TemporaryDirectory() as folder:
             queue = DurableImports(Path(folder), lambda *args: None)
