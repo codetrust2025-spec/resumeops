@@ -18,7 +18,8 @@ Each request to it carries a placement plan computed from the memory free at tha
 Before a load, the memory the runner must commit (context cache and working buffers) is checked against the free
 commit charge, and the request is refused with an actionable error instead of exhausting memory. A load that still
 fails for lack of GPU memory is retried with fewer GPU layers, down to CPU-only, never with another model. Timeouts
-grow with the model's measured speed, and the token cap of every request keeps a generation finite.
+grow with the model's measured speed down to a floor (resume_bot.ollama.MIN_TOKENS_PER_SECOND), and the token cap of
+every request keeps a generation finite. A model slower than that floor is stopped (ModelTooSlow), never replaced.
 """
 import ctypes
 import json
@@ -532,6 +533,12 @@ class Profile:
             self._shapes[self.model] = result
         return result
 
+    def weights(self):
+        """The model file's size in bytes when its shape is already known (no request is made), else None."""
+        with self._lock:
+            cached = self._shapes.get(self.model)
+        return (cached or {}).get('size') or None
+
     def stats(self):
         try:
             data = json.loads(self.stats_path.read_text(encoding='utf-8'))
@@ -628,9 +635,14 @@ class Profile:
         options = {'num_gpu': plan['num_gpu'], 'use_mmap': True, 'num_thread': _threads()}
         if plan['mode'] != 'gpu':
             options['num_batch'] = 256
+        from .ollama import MIN_PROMPT_TOKENS_PER_SECOND, MIN_TOKENS_PER_SECOND
         stats = self.stats()
-        prompt_rate = stats.get('prompt_tps') or (300.0 if plan['mode'] == 'gpu' else 4.0)
-        gen_rate = stats.get('eval_tps') or (12.0 if plan['mode'] == 'gpu' else 0.25)
+        # Never slower than the speeds a resume can be made at: a model measured while it was read from disk would
+        # otherwise be given hours per request (12 for one answer at 0.03 tokens a second), and the speed check of
+        # the stream stops such a request long before these limits.
+        prompt_rate = max(MIN_PROMPT_TOKENS_PER_SECOND,
+                          stats.get('prompt_tps') or (300.0 if plan['mode'] == 'gpu' else 4.0))
+        gen_rate = max(MIN_TOKENS_PER_SECOND, stats.get('eval_tps') or (12.0 if plan['mode'] == 'gpu' else 0.25))
         load = stats.get('load_seconds', LOAD_SECONDS) if not mine else 0
         first_token = min(4 * 3600, max(base_timeout, 2 * load + 3 * prompt_tokens / prompt_rate + 300))
         deadline = min(12 * 3600, max(base_deadline, first_token + 3 * num_predict / gen_rate))

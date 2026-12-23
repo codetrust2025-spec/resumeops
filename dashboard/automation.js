@@ -1254,6 +1254,25 @@ async function confirmCancel(event) {
   }
 }
 
+async function continueJob(job, button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  byId('auto-delete-status').textContent = '';
+  try {
+    const response = await ResumeAuth.call('/api/automation/continue', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: job.id}),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Could not continue the job. Try again.');
+    byId('auto-delete-status').textContent = meta(job) + ' continues on ' + result.model +
+      ' from where it stopped. Nothing was deleted.';
+    try { await refresh(); } catch { /* it is queued; the next poll refreshes the list */ }
+  } catch (error) {
+    byId('auto-delete-status').textContent = error.message;
+    button.disabled = false;
+  }
+}
+
 // One card per resume, as in the design: initials, name, role and date; the real status and (when complete) the
 // ATS score; Download PDF, Preview and Details; and the three-dot menu for everything else. Questions and project
 // choices stay open on the card; the ATS breakdown and Regenerate open under Details. A card keeps exactly one
@@ -1796,6 +1815,19 @@ function jobItem(job, expanded) {
     cancel.setAttribute('aria-label', 'Cancel job ' + meta(job));
     cancel.addEventListener('click', () => openCancel(job));
     actions.append(cancel);
+  }
+  if (job.continue_model) {
+    // A stopped job that keeps its preparation (its model was too slow here, or Ollama needs attention): the same
+    // job goes on from where it stopped, on the default model.
+    if (!actions) {
+      actions = element('div');
+      actions.className = 'auto-actions auto-actions-menu';
+    }
+    const label = 'Continue on ' + job.continue_model;
+    const resume = iconControl('button', 'refresh', label, 'auto-btn auto-continue');
+    resume.setAttribute('aria-label', label + ': ' + meta(job));
+    resume.addEventListener('click', () => continueJob(job, resume));
+    actions.append(resume);
   }
   if (items.length) {
     if (!actions) {
