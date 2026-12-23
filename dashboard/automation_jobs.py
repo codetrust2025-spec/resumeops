@@ -33,6 +33,9 @@ DELETE_ALL_PHRASE = 'DELETE ALL'
 CANCEL_PHRASE = 'CANCEL'
 # A job can be cancelled until it is handed to the resume builder (another process, which finishes it in moments).
 CANCELLABLE = ('queued', 'processing', 'retrying', 'needs_input')
+# A stopped job that still has its preparation can continue on the default model (continue_on_default).
+CONTINUABLE = ('blocked', 'retrying')
+TOO_SLOW_STAGE = 'Model too slow on this computer'
 PROTECTED_RECORDS = '.resumeops-protected.json'  # operator-managed: {"records": ["<64 hex id>", ...]}
 BUILDER_LOCK = '.resume-bot-watch.sqlite3'  # the watcher holds it on the private inbox for each scan
 RETRY_DIR = '.resume-bot-retry'
@@ -558,7 +561,8 @@ class AutomationJobs:
                   'candidate, execution, ai_model')
         with closing(self.connection()) as db:
             rows = db.execute(f"SELECT {fields}, CASE status WHEN 'needs_input' THEN checkpoints END AS waiting, "
-                              "facts IS NOT NULL AS regenerable, CASE WHEN json_valid(payload) THEN json_extract(payload, '$.edited_from') END AS edited_from "
+                              "facts IS NOT NULL AS regenerable, payload IS NOT NULL AS kept, "
+                              "CASE WHEN json_valid(payload) THEN json_extract(payload, '$.edited_from') END AS edited_from "
                               'FROM automation WHERE owner=? AND (? IS NULL OR id=?) ORDER BY created DESC LIMIT 50',
                               (owner, identity, identity)).fetchall()
         state = self.workspace.automation_state()
@@ -566,10 +570,14 @@ class AutomationJobs:
         # Nothing is prepared while the resume builder is offline or runs other code (automation_ready); a waiting job
         # says so instead of showing the same place in the queue for days (27 Nov - 2 Dec 2026).
         offline = bool(ahead) and not self.workspace.automation_ready()
+        default = self.default_model()
         jobs = []
         for row in rows:
             job = self._status(row, state, owner)
             job['cancellable'] = row['status'] in CANCELLABLE  # the builder's stage also shows as processing
+            job.pop('kept', None)
+            if self._continuable(row['status'], row['kept'], row['ai_model'], default):
+                job['continue_model'] = default
             if row['status'] in ('queued', 'retrying') and (owner, row['id']) in ahead:
                 job['queue_ahead'] = ahead[(owner, row['id'])]  # jobs to be prepared before this one
                 job['queue_paused'] = self.paused()
@@ -620,6 +628,51 @@ class AutomationJobs:
         running = self.running.get((owner, identifier))
         if running:
             running.cancel()
+
+    def default_model(self):
+        settings = getattr(self.workspace, 'model_settings', None)
+        return getattr(settings, 'default', None) or 'qwen2.5:7b'
+
+    @staticmethod
+    def _continuable(status, kept, model, default):
+        return status in CONTINUABLE and bool(kept) and model not in (None, default)
+
+    def continue_on_default(self, owner, identifier, client=None):
+        """Continue one stopped job on the default model: the same job, with its submission, its answers and every
+        step already done; only the steps still to do run on the default model, and the record names both models.
+        For a job whose model was too slow on this computer (ModelTooSlow) or that needs attention after another
+        Ollama problem. Nothing else changes, and no other job: a new job is never made for it."""
+        model = self.default_model()
+        with closing(self.connection()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT status, ai_model, payload IS NOT NULL AS kept FROM automation '
+                             'WHERE owner=? AND id=?', (owner, identifier)).fetchone()
+            if not row:
+                raise CancelRefused('This resume does not exist or was deleted.', 404)
+            if not self._continuable(row['status'], row['kept'], row['ai_model'], model):
+                raise CancelRefused(f'Only a stopped job that still has its preparation can continue on {model}. '
+                                    'Nothing was changed.', 409)
+            db.execute("UPDATE automation SET ai_model=?,status='queued',stage=?,error=NULL,attempts=0,next_retry=0,"
+                       'updated=? WHERE owner=? AND id=?',
+                       (model, f'Waiting to continue on {model}', time.time(), owner, identifier))
+            self.audit(owner, identifier, f'continue on {model} after {row["ai_model"]} ({row["status"]})', client,
+                       db=db, action='continue')
+        self.wake.set()
+        return model
+
+    def _too_slow(self, key, execution, message):
+        """The job's model was too slow on this computer: stop the job, keep everything, and never retry it on that
+        model (the same request would be as slow). It can continue on the default model."""
+        from resume_bot.cancellation import Cancelled
+
+        execution.finish('failed', message, publish=False)
+        try:
+            with closing(self.connection()) as db, db:
+                self._update(db, key, "status='blocked',stage=?,error=?,next_retry=0,updated=?,execution=?",
+                             (TOO_SLOW_STAGE, message, time.time(), json.dumps(execution.events)))
+        except Cancelled:
+            pass  # cancelled meanwhile: it stays cancelled
+        logging.getLogger('resumeops.automation').warning('Preparation of %s stopped: %s', key[1][:12], message)
 
     def _update(self, db, key, assignments, values):
         """A write of the worker to the job it is preparing; Cancelled when that job was cancelled meanwhile (it may
@@ -1303,6 +1356,7 @@ class AutomationJobs:
     def _prepare(self, job):
         from resume_bot.cancellation import Cancellation, Cancelled, cancellable
         from resume_bot.execution import Execution, observe
+        from resume_bot.ollama import ModelTooSlow
 
         key = (job['owner'], job['id'])
         running = Cancellation()
@@ -1323,6 +1377,8 @@ class AutomationJobs:
                 execution.finish('interrupted', 'Preparation restarted before this stage finished.')
             with observe(execution), cancellable(running):
                 self._prepare_observed(job, execution)
+        except ModelTooSlow as stop:
+            self._too_slow(key, execution, str(stop))
         except Cancelled:
             logging.getLogger('resumeops.automation').info('Preparation of %s was cancelled', job['id'][:12])
         finally:

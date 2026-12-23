@@ -313,17 +313,23 @@ class ProfileTests(unittest.TestCase):
         self.assertIsInstance(caught.exception, OllamaUnavailableError)
         self.assertEqual(self.dedicated.bodies, [])
 
-    def test_timeouts_grow_with_slow_models_and_stay_finite(self):
+    def test_timeouts_grow_with_slow_models_down_to_the_speed_a_resume_needs(self):
+        from resume_bot.ollama import MIN_PROMPT_TOKENS_PER_SECOND, MIN_TOKENS_PER_SECOND
         profile = self.profile()
-        fast = profile.request(8192, 3000, 4096, 240, 600)
-        self.assertGreaterEqual(fast['timeout'], 240)
-        profile._save_stats({'eval_tps': 0.2, 'prompt_tps': 3.0, 'load_seconds': 600})
-        rt.Profile._plans.clear()
-        slow = profile.request(8192, 3000, 4096, 240, 600)
-        self.assertGreater(slow['deadline'], fast['deadline'])
-        self.assertEqual(slow['deadline'], 12 * 3600)  # the cap: a request may never run longer
-        self.assertLessEqual(slow['timeout'], 4 * 3600)
-        self.assertGreater(slow['timeout'], fast['timeout'])
+        self.assertGreaterEqual(profile.request(8192, 3000, 4096, 240, 600)['timeout'], 240)
+        limits = {}
+        for name, stats in (('fast', {'eval_tps': 8.0, 'prompt_tps': 200.0}), ('slow', {'eval_tps': 2.0, 'prompt_tps': 20.0}),
+                            # measured while the model was read from disk (mistral-small3.2:24b, 23 Dec 2026)
+                            ('crawl', {'eval_tps': 0.031, 'prompt_tps': 0.98})):
+            profile._save_stats({**stats, 'load_seconds': 600})
+            rt.Profile._plans.clear()
+            limits[name] = profile.request(8192, 3000, 4096, 240, 600)
+        self.assertGreater(limits['slow']['timeout'], limits['fast']['timeout'])
+        self.assertGreater(limits['slow']['deadline'], limits['fast']['deadline'])
+        first_token = 2 * 600 + 3 * 3000 / MIN_PROMPT_TOKENS_PER_SECOND + 300
+        self.assertEqual(limits['crawl']['timeout'], first_token)
+        self.assertEqual(limits['crawl']['deadline'], first_token + 3 * 4096 / MIN_TOKENS_PER_SECOND,
+                         'never the 12 hours its measured speed asked for')
 
     def test_the_catalog_reports_installation_placement_and_memory(self):
         self.shared.models = ['qwen2.5:7b', 'qwen3:8b']

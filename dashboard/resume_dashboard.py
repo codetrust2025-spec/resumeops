@@ -54,7 +54,7 @@ PAGES = {'/': ('automation.html', 'text/html'),
 LEGACY_PAGES = ('/automated', '/workflow', '/ai-builder', '/operations')
 # Every signed-in POST: the account's own resumes, and the operator's Candidates and role catalog.
 POST_ROUTES = ('/api/automation', '/api/automation/answer', '/api/automation/projects', '/api/automation/regenerate',
-               '/api/automation/delete', '/api/automation/cancel', '/api/automation/edit-preview', '/api/automation/edit-apply',
+               '/api/automation/delete', '/api/automation/cancel', '/api/automation/continue', '/api/automation/edit-preview', '/api/automation/edit-apply',
                '/api/automation/compare', '/api/intake/key', '/api/intake/queue', '/api/intake/human-check',
                '/api/intake/start', '/api/intake/delete', '/api/roles', '/api/ollama-model')
 PREFILL_BODY = 6 * 1024 * 1024 * 4 // 3 + 4096
@@ -1209,6 +1209,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                     return self.delete_resumes(owner, request, request_origin)
                 if action == 'cancel':
                     return self.cancel_job(owner, request, request_origin)
+                if action == 'continue':
+                    return self.continue_job(owner, request, request_origin)
                 identifier = request.get('id') if isinstance(request, dict) else None
                 if not isinstance(identifier, str) or not re.fullmatch(r'[0-9a-f]{64}', identifier):
                     return self.send_json({'error': 'Invalid resume identifier.'}, 400)
@@ -1392,6 +1394,22 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                                                 'try again in a moment.'}, 503)
             return self.send_json({'id': identifier, 'status': 'cancelled'})
 
+        def continue_job(self, owner, request, request_origin=None):
+            """Continue one stopped job of the signed-in account on the default model: {"id": <id>}. The same job and
+            everything it has done; no new job is made (automation.continue_on_default)."""
+            from automation_jobs import CancelRefused
+            identifier = request.get('id') if isinstance(request, dict) else None
+            if not isinstance(identifier, str) or not re.fullmatch(r'[0-9a-f]{64}', identifier) or set(request) != {'id'}:
+                return self.send_json({'error': 'Invalid resume identifier.'}, 400)
+            try:
+                model = automation.continue_on_default(owner, identifier, client=self.audit_client(request_origin))
+            except CancelRefused as exc:
+                return self.send_json({'error': str(exc)}, exc.status)
+            except sqlite3.OperationalError:
+                return self.send_json({'error': 'ResumeOps is busy saving another change. Nothing was changed; try '
+                                                'again in a moment.'}, 503)
+            return self.send_json({'id': identifier, 'status': 'queued', 'model': model})
+
         def save_roles(self):
             """Operator: replace the managed role catalog after validation. Takes effect immediately."""
             from resume_bot.workflow import catalog_path, load_roles, validate_catalog
@@ -1435,7 +1453,7 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
             if self.path == '/api/automation':
                 return self.submit_automation(request_origin)
             if self.path in ('/api/automation/answer', '/api/automation/projects', '/api/automation/regenerate',
-                             '/api/automation/delete', '/api/automation/cancel'):
+                             '/api/automation/delete', '/api/automation/cancel', '/api/automation/continue'):
                 return self.automation_action(request_origin, self.path.rsplit('/', 1)[1])
             if self.path in ('/api/automation/edit-preview', '/api/automation/edit-apply', '/api/automation/compare'):
                 return self.automation_edit(request_origin, self.path.rsplit('/', 1)[1])

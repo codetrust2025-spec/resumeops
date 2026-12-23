@@ -37,6 +37,17 @@ class OllamaLimitError(OllamaError):
     """The model used its whole token or time budget. An identical request cannot do better."""
 
 
+class OllamaTooSlowError(OllamaLimitError):
+    """The model answers far too slowly on this computer: it does not fit in the free GPU and system memory, so its
+    weights are read from disk for every token. The same request on the same model would be as slow."""
+
+
+class ModelTooSlow(BaseException):
+    """OllamaTooSlowError inside a job. A BaseException, as Cancelled is: several AI steps catch Exception and carry
+    on with fallback text, which here would only repeat a slow request per step and finish a resume without the AI.
+    The job stops once instead, keeps everything it has done, and can continue on another model."""
+
+
 class OllamaBudgetError(OllamaLimitError):
     """The output was cut by the token cap or the context window. When the context fills, Ollama
     silently discards the oldest tokens (the instructions and the source) and keeps generating,
@@ -49,6 +60,14 @@ class OllamaBudgetError(OllamaLimitError):
 # the single Ollama slot that every other job is queued behind.
 MAX_TOKENS = 4096
 STREAM_DEADLINE = 600
+# A model that does not fit in the free GPU and system memory reads its weights from disk for every token. On the
+# 16 GB laptop, with TeleAutomation's model resident on the GPU, the 14-31B models measured 0.026-0.057 tokens a
+# second (December 2026) against 7.0-8.5 for the 8-9B models: one resume took 11 hours and another ran all day,
+# shown as running the whole time. A request whose answer stays below this speed for SPEED_GRACE seconds after its
+# first token is stopped, and so is one on a ResumeOps server that sends nothing for its whole timeout.
+MIN_TOKENS_PER_SECOND = float(os.environ.get('RESUMEOPS_MIN_TOKENS_PER_SECOND') or 1.0)
+MIN_PROMPT_TOKENS_PER_SECOND = 5.0  # the slowest prompt reading the first-token timeout allows for
+SPEED_GRACE = 120
 # Ollama's default window (4096) cannot hold a resume plus its quoted extraction. Every request
 # asks for an explicit window; one budget error retries once in a window twice as large.
 NUM_CTX = 8192
@@ -391,6 +410,7 @@ class Ollama:
                     on_progress({'phase': 'waiting', 'chars': 0, 'chunks': 0, 'elapsed': 0.0})
                     parts, chunks, final = [], 0, {}
                     emitted, fields = 0, _TopLevelJsonFields()
+                    first, tokens = None, 0  # Ollama streams one token per line
                     for line in resp:
                         if not line.strip():
                             continue
@@ -398,6 +418,13 @@ class Ollama:
                         check_model(item)
                         if item.get('error'):
                             raise OllamaRunnerError(f'Ollama could not run {self.model}.')
+                        now = time.monotonic()
+                        if first is None:
+                            first = now
+                        elif not item.get('done'):
+                            tokens += 1
+                            if now - first >= SPEED_GRACE and tokens / (now - first) < MIN_TOKENS_PER_SECOND:
+                                self._too_slow(f'answered at {tokens / (now - first):.2f} tokens a second')
                         piece = item.get('response', '')
                         if piece:
                             parts.append(piece)
@@ -429,6 +456,10 @@ class Ollama:
         except (URLError, TimeoutError, OSError) as exc:
             if isinstance(exc, HTTPError) and exc.code == 404:
                 raise OllamaUnavailableError(f'Ollama model {self.model} is unavailable on this server.') from exc
+            if settings is not None and _timed_out(exc):
+                # A ResumeOps server is started for this request and answers on this computer: silence for the
+                # whole timeout (which allows for the model's measured speeds) is the model, not the service.
+                self._too_slow(f'did not answer within {round(timeout / 60)} minutes')
             from .model_runtime import is_memory_error, read_error
             detail = read_error(exc)
             if settings is not None and is_memory_error(detail):
@@ -445,6 +476,18 @@ class Ollama:
         if not isinstance(result, dict):
             raise OllamaError('Model JSON must be an object')
         return result
+
+    def _too_slow(self, what):
+        """Stop this request: the model {what} on this computer. Leaving the stream closes the connection, so Ollama
+        stops generating. Inside a job, ModelTooSlow stops the job, which is kept; elsewhere OllamaTooSlowError."""
+        plan = getattr(self.profile, 'last', None) or {}
+        where = (f' (only {plan["gpu_layers"]} of its {plan["layers"]} layers fit on the GPU; the rest is read from '
+                 'disk)' if plan.get('layers') and plan.get('gpu_layers', 0) < plan['layers'] else '')
+        message = (f'{self.model} {what} on this computer{where}, so this resume would take many hours. It was '
+                   'stopped and nothing was lost: continue it on a smaller model.')
+        if cancellation.active() is not None:
+            raise ModelTooSlow(message)
+        raise OllamaTooSlowError(message)
 
     def runtime(self):
         """What Ollama reports for this model right now (/api/ps): bytes in VRAM vs total.
@@ -466,8 +509,13 @@ class Ollama:
                 size, vram = item.get('size'), item.get('size_vram')
                 if type(size) is not int or type(vram) is not int or not 0 <= vram <= size or size == 0:
                     raise ValueError('Invalid Ollama placement counters')
+                # A model whose weights stay memory-mapped from its file leaves the part on the CPU out of "size":
+                # mistral-small3.2:24b reported 2.3 GB with 1.1 GB on the GPU (49%) while 14 GB was read from disk.
+                # The share is of the whole model file when it is known.
+                weights = getattr(self.profile, 'weights', None)
+                whole = max(size, int((weights() if callable(weights) else 0) or 0))
                 return {'model': item.get('name') or self.model, 'size': size, 'size_vram': vram,
-                        'gpu_percent': round(100 * vram / size),
+                        'gpu_percent': round(100 * vram / whole),
                         'context_length': item.get('context_length')}
         return None
 
@@ -498,6 +546,10 @@ def _gpu_devices(url):
                 samples.append({'index': index, 'utilization': utilization,
                                 'memory_mib': memory, 'capacity_mib': capacity})
     return samples
+
+
+def _timed_out(exc):
+    return isinstance(exc, TimeoutError) or isinstance(getattr(exc, 'reason', None), TimeoutError)
 
 
 def generate(ai, prompt, schema=None, on_progress=None):
