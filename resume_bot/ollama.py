@@ -39,13 +39,22 @@ class OllamaLimitError(OllamaError):
 
 class OllamaTooSlowError(OllamaLimitError):
     """The model answers far too slowly on this computer: it does not fit in the free GPU and system memory, so its
-    weights are read from disk for every token. The same request on the same model would be as slow."""
+    weights are read from disk for every token. The same request on the same model would be as slow. ``rate``: the
+    tokens a second it answered at, or None when it sent nothing at all."""
+
+    def __init__(self, message, rate=None):
+        super().__init__(message)
+        self.rate = rate
 
 
 class ModelTooSlow(BaseException):
     """OllamaTooSlowError inside a job. A BaseException, as Cancelled is: several AI steps catch Exception and carry
     on with fallback text, which here would only repeat a slow request per step and finish a resume without the AI.
     The job stops once instead, keeps everything it has done, and can continue on another model."""
+
+    def __init__(self, message, rate=None):
+        super().__init__(message)
+        self.rate = rate
 
 
 class OllamaBudgetError(OllamaLimitError):
@@ -64,8 +73,10 @@ STREAM_DEADLINE = 600
 # 16 GB laptop, with TeleAutomation's model resident on the GPU, the 14-31B models measured 0.026-0.057 tokens a
 # second (December 2026) against 7.0-8.5 for the 8-9B models: one resume took 11 hours and another ran all day,
 # shown as running the whole time. A request whose answer stays below this speed for SPEED_GRACE seconds after its
-# first token is stopped, and so is one on a ResumeOps server that sends nothing for its whole timeout.
-MIN_TOKENS_PER_SECOND = float(os.environ.get('RESUMEOPS_MIN_TOKENS_PER_SECOND') or 1.0)
+# first token is stopped, and so is one on a ResumeOps server that sends nothing for its whole timeout. The floor sits
+# well between those and gemma4:26b-a4b-it-qat, which uses 4B of its 26B parameters per token: it answered at 0.93
+# tokens a second (24 Dec 2026), about an hour for a resume, and a floor of 1.0 stopped it.
+MIN_TOKENS_PER_SECOND = float(os.environ.get('RESUMEOPS_MIN_TOKENS_PER_SECOND') or 0.5)
 MIN_PROMPT_TOKENS_PER_SECOND = 5.0  # the slowest prompt reading the first-token timeout allows for
 SPEED_GRACE = 120
 # Ollama's default window (4096) cannot hold a resume plus its quoted extraction. Every request
@@ -424,7 +435,8 @@ class Ollama:
                         elif not item.get('done'):
                             tokens += 1
                             if now - first >= SPEED_GRACE and tokens / (now - first) < MIN_TOKENS_PER_SECOND:
-                                self._too_slow(f'answered at {tokens / (now - first):.2f} tokens a second')
+                                rate = tokens / (now - first)
+                                self._too_slow(f'answered at {rate:.2f} tokens a second', rate)
                         piece = item.get('response', '')
                         if piece:
                             parts.append(piece)
@@ -477,17 +489,18 @@ class Ollama:
             raise OllamaError('Model JSON must be an object')
         return result
 
-    def _too_slow(self, what):
-        """Stop this request: the model {what} on this computer. Leaving the stream closes the connection, so Ollama
-        stops generating. Inside a job, ModelTooSlow stops the job, which is kept; elsewhere OllamaTooSlowError."""
+    def _too_slow(self, what, rate=None):
+        """Stop this request: the model {what} on this computer, at ``rate`` tokens a second (None: it sent nothing).
+        Leaving the stream closes the connection, so Ollama stops generating. Inside a job, ModelTooSlow stops the job,
+        which is kept; elsewhere OllamaTooSlowError."""
         plan = getattr(self.profile, 'last', None) or {}
         where = (f' (only {plan["gpu_layers"]} of its {plan["layers"]} layers fit on the GPU; the rest is read from '
                  'disk)' if plan.get('layers') and plan.get('gpu_layers', 0) < plan['layers'] else '')
-        message = (f'{self.model} {what} on this computer{where}, so it would take many hours. It was stopped: choose '
-                   'a smaller model.')
+        need = f', below the {MIN_TOKENS_PER_SECOND:g} tokens a second ResumeOps needs' if rate is not None else ''
+        message = f'{self.model} {what} on this computer{where}{need}. It was stopped: choose a smaller model.'
         if cancellation.active() is not None:
-            raise ModelTooSlow(message)
-        raise OllamaTooSlowError(message)
+            raise ModelTooSlow(message, rate)
+        raise OllamaTooSlowError(message, rate)
 
     def runtime(self):
         """What Ollama reports for this model right now (/api/ps): bytes in VRAM vs total.

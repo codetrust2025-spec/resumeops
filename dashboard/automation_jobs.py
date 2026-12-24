@@ -36,10 +36,24 @@ CANCELLABLE = ('queued', 'processing', 'retrying', 'needs_input')
 # A stopped job that still has its preparation can continue on the default model (continue_on_default).
 CONTINUABLE = ('blocked', 'retrying')
 TOO_SLOW_STAGE = 'Model too slow on this computer'
+# Tokens of AI output one resume needs, for the time a stopped model would have taken: 1,200-2,300 in the runs of
+# one application on six models (22 Dec 2026).
+RESUME_OUTPUT_TOKENS = 2000
 PROTECTED_RECORDS = '.resumeops-protected.json'  # operator-managed: {"records": ["<64 hex id>", ...]}
 BUILDER_LOCK = '.resume-bot-watch.sqlite3'  # the watcher holds it on the private inbox for each scan
 RETRY_DIR = '.resume-bot-retry'
 TRASH = '.deleting-'
+
+
+def writing_time(rate):
+    """How long a resume's AI writing takes at ``rate`` tokens a second, as a sentence; '' when the model sent
+    nothing."""
+    if not rate:
+        return ''
+    seconds = RESUME_OUTPUT_TOKENS / rate
+    minutes = max(1, round(seconds / 60))
+    took = f'{minutes} minute{"s" if minutes != 1 else ""}' if minutes < 120 else f'{round(seconds / 3600)} hours'
+    return f" At that speed a resume's AI writing would take about {took}."
 
 
 class AutomationCapacity(ValueError):
@@ -660,7 +674,7 @@ class AutomationJobs:
         self.wake.set()
         return model
 
-    def _too_slow(self, key, execution, message):
+    def _too_slow(self, key, execution, message, rate=None):
         """The job's model was too slow on this computer: stop the job, keep everything, and never retry it on that
         model (the same request would be as slow). It can continue on the default model."""
         from resume_bot.cancellation import Cancelled
@@ -669,8 +683,8 @@ class AutomationJobs:
         try:
             with closing(self.connection()) as db, db:
                 self._update(db, key, "status='blocked',stage=?,error=?,next_retry=0,updated=?,execution=?",
-                             (TOO_SLOW_STAGE, f'{message} Nothing this job had done was lost: it can continue on '
-                              f'{self.default_model()}.', time.time(), json.dumps(execution.events)))
+                             (TOO_SLOW_STAGE, f'{message}{writing_time(rate)} Nothing this job had done was lost: '
+                              f'it can continue on {self.default_model()}.', time.time(), json.dumps(execution.events)))
         except Cancelled:
             pass  # cancelled meanwhile: it stays cancelled
         logging.getLogger('resumeops.automation').warning('Preparation of %s stopped: %s', key[1][:12], message)
@@ -1379,7 +1393,7 @@ class AutomationJobs:
             with observe(execution), cancellable(running):
                 self._prepare_observed(job, execution)
         except ModelTooSlow as stop:
-            self._too_slow(key, execution, str(stop))
+            self._too_slow(key, execution, str(stop), stop.rate)
         except Cancelled:
             logging.getLogger('resumeops.automation').info('Preparation of %s was cancelled', job['id'][:12])
         finally:
