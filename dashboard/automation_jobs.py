@@ -1391,8 +1391,13 @@ class AutomationJobs:
         try:
             if execution.current:
                 execution.finish('interrupted', 'Preparation restarted before this stage finished.')
-            # privacy.scope: what this job learns of its candidate (to withhold from a cloud model) ends with it.
-            with observe(execution), cancellable(running), privacy.scope(job['id']):
+            # privacy.scope: what this job learns of its candidate (to withhold from a cloud model) ends with it. Its
+            # name in the cloud usage log is this row's: its id and when the row was made. Both preparations of the row
+            # (the drafts, then the sections) and its retries share it; the same request sent again after its job was
+            # deleted is a new row, not held to the models the earlier one moved off.
+            created = job['created'] if 'created' in job.keys() else None
+            name = job['id'] if created is None else f"{job['id']}@{created:.3f}"
+            with observe(execution), cancellable(running), privacy.scope(name):
                 self._prepare_observed(job, execution)
         except ModelTooSlow as stop:
             self._too_slow(key, execution, str(stop), stop.rate)

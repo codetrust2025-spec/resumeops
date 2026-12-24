@@ -354,6 +354,26 @@ class GroqTests(CloudCase):
         self.assertIn('needs about 12 requests', row['model_fallback']['reason'])
         self.assertEqual(row['model_fallback']['to'], QWEN)
 
+    def test_a_resume_starts_only_when_the_quota_covers_the_largest_recent_one(self):
+        # Admitted on the average resume (8 requests here), Qwen 3.8 27B's DevOps resume, which needs 10 requests and a
+        # plan check, ran out one request before its end and moved its last section to this laptop.
+        spec, pool, groq, now = cloud.SPECS[GPT_OSS], self.pool(GPT_OSS), cloud.PROVIDERS['groq'], time.time()
+        for job, requests in (('old-1', 6), ('old-2', 10)):
+            self.ledger.record(spec, pool, 'probe', job=job, usage={'total_tokens': 18}, at=now - 7200)
+            for _ in range(requests):
+                self.ledger.record(spec, pool, 'ok', job=job, usage={'total_tokens': 400}, at=now - 7200)
+        self.assertEqual(groq.need(self.ledger, spec)['requests'], 11)
+        self.ledger.record(spec, pool, 'ok', usage={'total_tokens': 400}, at=now - 60,
+                           reported=groq.parse({**FREE_HEADERS, 'x-ratelimit-remaining-requests': '12'}))
+        _, row = self.job(PROMPT)
+        self.assertEqual(self.groq.chats('openai/gpt-oss-120b'), [])
+        self.assertIn('needs about 11 requests', row['model_fallback']['reason'])
+        self.assertEqual(row['model_fallback']['to'], QWEN)
+        # The plan check sent before the job's first Qwen 3.8 request is counted as part of the job.
+        with closing(sqlite3.connect(self.ledger.path)) as db:
+            self.assertEqual(db.execute("SELECT job FROM requests WHERE model=? AND outcome='probe'",
+                                        (QWEN,)).fetchall(), [('job-1',)])
+
     def test_a_jobs_later_stages_stay_on_the_model_it_began_on(self):
         # The sections are written after the candidate confirms the drafts, in a scope of their own. They once asked
         # again for a whole resume's quota (14 requests) and moved, so one resume was written by two models.
@@ -567,6 +587,20 @@ class OpenRouterTests(CloudCase):
         left = cloud.PROVIDERS['openrouter'].left(self.ledger, cloud.SPECS[GLM_53], self.pool(GLM_53))
         self.assertEqual(left['requests'], 39)  # 40 left at the check, less the one sent since
 
+    def test_a_request_saved_in_the_same_clock_tick_as_the_quota_report_is_counted(self):
+        # Windows' clock can give two rows one time: the request sent right after the key check was then not counted,
+        # and one request too many was left (the test above failed now and then).
+        spec, pool, now = cloud.SPECS[GLM_53], self.pool(GLM_53), time.time()
+        self.ledger.record(spec, pool, 'check', reported={'limit_requests': 50, 'remaining_requests': 40}, at=now)
+        self.ledger.record(spec, pool, 'ok', job='job-1', usage={'total_tokens': 400}, at=now)
+        self.assertEqual(cloud.PROVIDERS['openrouter'].left(self.ledger, spec, pool, now)['requests'], 39)
+        # Groq reports in every answer: of two answers saved at one time, the later one's count is the one that holds.
+        groq, spec, pool = cloud.PROVIDERS['groq'], cloud.SPECS[GPT_OSS], self.pool(GPT_OSS)
+        for remaining in ('9', '8'):
+            self.ledger.record(spec, pool, 'ok', usage={'total_tokens': 400}, at=now,
+                               reported=groq.parse({**FREE_HEADERS, 'x-ratelimit-remaining-requests': remaining}))
+        self.assertEqual(groq.left(self.ledger, spec, pool, now)['requests'], 8)
+
     def test_a_real_candidate_is_never_sent_to_an_openrouter_model(self):
         answers, row = self.job(PROMPT, PROMPT, learn=REAL)
         self.assertEqual(self.openrouter.received, [])  # not even the account check
@@ -715,6 +749,33 @@ class SettingsTests(CloudCase):
             AutomationJobs._prepare(jobs, {'owner': 'o', 'id': 'job-7', 'execution': '[]'})
         self.assertEqual(seen, [('job-7', None), True])
         self.assertIsNone(privacy.current())
+
+    def test_a_request_sent_again_as_a_new_job_is_not_held_to_where_the_earlier_one_went(self):
+        # A job's cloud usage is logged under its queue row: the drafts and the sections (two preparations) and the
+        # retries of one row share it, so the sections stay on the model the drafts began on. The same request sent
+        # again after its job was deleted is a new row with the same id; under the id alone it was refused by every
+        # model the earlier row had moved off, for 7 days (the benchmark's reruns of one designation were too).
+        sys.path.insert(0, str(ROOT / 'dashboard'))
+        from automation_jobs import AutomationJobs
+        names = []
+        jobs = AutomationJobs.__new__(AutomationJobs)
+        jobs.running = {}
+        rows = ({'owner': 'o', 'id': 'job-7', 'execution': '[]', 'created': 1766620000.25},
+                {'owner': 'o', 'id': 'job-7', 'execution': '[]', 'created': 1766620000.25},
+                {'owner': 'o', 'id': 'job-7', 'execution': '[]', 'created': 1766706400.5})
+        with patch.object(AutomationJobs, '_prepare_observed',
+                          lambda jobs, job, execution: names.append(privacy.current().job)):
+            for row in rows:
+                AutomationJobs._prepare(jobs, row)
+        self.assertEqual(names, ['job-7@1766620000.250', 'job-7@1766620000.250', 'job-7@1766706400.500'])
+        # What that means for a model the earlier row moved off before it ran there.
+        self.ledger.record(cloud.SPECS[GPT_OSS], self.pool(GPT_OSS), 'fallback', job=names[0],
+                           detail='GPT-OSS 120B (Groq, free) reached a free daily limit')
+        _, row = self.job(PROMPT, job=names[1])
+        self.assertIn('began on another model', row['model_fallback']['reason'])
+        _, row = self.job(PROMPT, job=names[2])
+        self.assertNotIn('model_fallback', row)
+        self.assertEqual(len(self.groq.chats('openai/gpt-oss-120b')), 1)
 
 
 if __name__ == '__main__':

@@ -315,20 +315,26 @@ class Ledger:
                 f"pool=? AND at > ? AND outcome IN {COUNTED}", (pool, now - seconds)).fetchone()
         return requests, tokens, neurons
 
-    def since(self, pool, at):
+    def since(self, pool, at, row=None):
+        """(counted requests, their neurons) after ``at``. With ``row`` (a report's own row): also those saved after
+        it at the same time, since Windows' clock can give two rows one time (a request sent just after OpenRouter's
+        key check was once not counted, which left one request too many)."""
         with closing(self.connect()) as db:
-            return db.execute(f"SELECT COUNT(*), COALESCE(SUM(neurons),0) FROM requests WHERE pool=? AND at > ? AND "
-                              f"outcome IN {COUNTED}", (pool, at)).fetchone()
+            return db.execute(f"SELECT COUNT(*), COALESCE(SUM(neurons),0) FROM requests WHERE pool=? AND (at > ? OR "
+                              f"(at = ? AND rowid > ?)) AND outcome IN {COUNTED}",
+                              (pool, at, at, 1 << 62 if row is None else row)).fetchone()
 
     def reported(self, pool, seconds=86400, now=None):
-        """The quota the provider last reported for ``pool`` (Groq: in each answer; OpenRouter: by its key check)."""
+        """The quota the provider last reported for ``pool`` (Groq: in each answer; OpenRouter: by its key check), with
+        its ``row`` for ``since``."""
         now = time.time() if now is None else now
         with closing(self.connect()) as db:
             row = db.execute('SELECT at, limit_requests, remaining_requests, limit_tokens, remaining_tokens, '
-                             'reset_tokens, reset_requests FROM requests WHERE pool=? AND remaining_requests IS NOT '
-                             'NULL AND at > ? ORDER BY at DESC LIMIT 1', (pool, now - seconds)).fetchone()
+                             'reset_tokens, reset_requests, rowid FROM requests WHERE pool=? AND remaining_requests IS '
+                             'NOT NULL AND at > ? ORDER BY at DESC, rowid DESC LIMIT 1',
+                             (pool, now - seconds)).fetchone()
         return None if row is None else dict(zip(('at', 'limit_requests', 'remaining_requests', 'limit_tokens',
-                                                  'remaining_tokens', 'reset_tokens', 'reset_requests'), row))
+                                                  'remaining_tokens', 'reset_tokens', 'reset_requests', 'row'), row))
 
     def began(self, pool, model, job, days=7, now=None):
         """How ``job`` went on ``model`` so far: True when it ran there, the reason when it moved off before it ran,
@@ -344,18 +350,20 @@ class Ledger:
         return None if moved is None else (moved[0] or 'it moved on')
 
     def per_resume(self, model, days=7, now=None):
-        """(requests, tokens, neurons) a resume needed on ``model`` lately: the average of jobs that ran fully on it,
-        or None before there is one."""
+        """(requests, tokens, neurons) a resume needed on ``model`` lately: the most any job that ran fully on it
+        needed (its answers, the answers cut short and sent again, and the plan checks it caused), or None before
+        there is one. The most, not the average: a resume admitted on the average ran out before its end whenever it
+        was larger than most (Qwen 3.8 27B's DevOps resume needs 10 requests and a plan check, the average was 8)."""
         now = time.time() if now is None else now
         with closing(self.connect()) as db:
             rows = db.execute(
                 "SELECT COUNT(*), COALESCE(SUM(total_tokens),0), COALESCE(SUM(neurons),0) FROM requests WHERE "
-                "model=? AND at > ? AND job IS NOT NULL AND outcome='ok' AND job NOT IN (SELECT job FROM requests "
-                "WHERE job IS NOT NULL AND model=? AND outcome='fallback') GROUP BY job HAVING COUNT(*) >= 5",
-                (model, now - days * 86400, model)).fetchall()
+                "model=? AND at > ? AND job IS NOT NULL AND outcome IN ('ok', 'retry', 'probe') AND job NOT IN "
+                "(SELECT job FROM requests WHERE job IS NOT NULL AND model=? AND outcome='fallback') GROUP BY job "
+                "HAVING SUM(outcome='ok') >= 5", (model, now - days * 86400, model)).fetchall()
         if not rows:
             return None
-        return tuple(sum(row[index] for row in rows) / len(rows) for index in range(3))
+        return tuple(max(row[index] for row in rows) for index in range(3))
 
     def history(self, model, days=7, now=None):
         """Per day, newest first: requests, tokens, neurons, resumes written, requests and resumes moved on."""
@@ -571,7 +579,7 @@ class Groq(Provider):
                         self.limits['requests_per_day'])
             refilled = int(max(0.0, now - reported['at']) // (86400 / limit))
             requests_left = (min(limit, reported['remaining_requests'] + refilled)
-                             - ledger.since(pool, reported['at'])[0])
+                             - ledger.since(pool, reported['at'], reported['row'])[0])
         return {'requests': max(0, requests_left), 'tokens': max(0, self.limits['tokens_per_day'] - tokens),
                 'neurons': None}
 
@@ -606,8 +614,10 @@ class Groq(Provider):
             client.ledger.record(spec, pool, 'error', detail=f'plan check: {failed}')
             raise Fallback(f'Groq could not be reached ({failed}).') from None
         reported = self.parse(headers)
-        client.ledger.record(spec, pool, 'probe', usage=result.get('usage'), seconds=seconds, reported=reported,
-                             detail='plan check')
+        # Recorded with the job that needed it: a plan check uses one of the day's requests, and so is part of what
+        # a resume needs (Ledger.per_resume).
+        client.ledger.record(spec, pool, 'probe', job=getattr(privacy.current(), 'job', None),
+                             usage=result.get('usage'), seconds=seconds, reported=reported, detail='plan check')
         self.observe(client, spec, credentials, pool, reported, result)
 
     def observe(self, client, spec, credentials, pool, reported, result):
@@ -679,7 +689,7 @@ class OpenRouter(Provider):
         now = time.time() if now is None else now
         reported = ledger.reported(pool, now=now)
         if reported is not None and _utc_day(reported['at']) == _utc_day(now):
-            left = reported['remaining_requests'] - ledger.since(pool, reported['at'])[0]
+            left = reported['remaining_requests'] - ledger.since(pool, reported['at'], reported['row'])[0]
         else:
             midnight = _next_utc_midnight(now) - 86400
             left = self.limits['requests_per_day'] - ledger.since(pool, midnight)[0]
@@ -1225,9 +1235,10 @@ def usage(root, spec, credentials=None, now=None):
     left = provider.left(ledger, spec, pool, now)
     history, last = ledger.history(spec.name, now=now)
     blocked = ledger.blocked(pool, now)
+    reported = ledger.reported(pool, now=now)
     return {'today': time.strftime('%Y-%m-%d', time.localtime(now or time.time())), 'history': history,
             'left': {**left, 'resumes': provider.resumes(left, need)}, 'per_resume': need,
-            'reported': ledger.reported(pool, now=now),
+            'reported': None if reported is None else {k: v for k, v in reported.items() if k != 'row'},
             'blocked_until': None if blocked is None else {'until': blocked[0], 'reason': blocked[1]},
             'last_fallback': last}
 
