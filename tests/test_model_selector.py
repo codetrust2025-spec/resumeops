@@ -1,5 +1,6 @@
 """Model selection with a loopback Ollama stand-in and a disposable workspace."""
 import json
+import os
 import sqlite3
 import sys
 import tempfile
@@ -75,8 +76,11 @@ class ModelSelectorTests(unittest.TestCase):
                     self.reply({}, 404)
 
         _, self.ollama_url = self.serve(FakeOllama)
+        # Groq: never the real API or the operator's key (tests/test_groq_model.py covers it with a stand-in).
         self.enterContext(patch.dict('os.environ', {'OLLAMA_URL': self.ollama_url,
-                                                   'RESUMEOPS_GPU_GATE': str(self.root / 'gpu')}))
+                                                   'RESUMEOPS_GPU_GATE': str(self.root / 'gpu'),
+                                                   'RESUMEOPS_GROQ_URL': 'http://127.0.0.1:9'}))
+        os.environ.pop('GROQ_API_KEY', None)
         self.workspace = Workspace(self.root, 'qwen2.5:7b', ROOT)
         server, self.origin = self.serve(BaseHTTPRequestHandler)
         verifier = SimpleNamespace(accepts=lambda token: token == 'member',
@@ -106,9 +110,12 @@ class ModelSelectorTests(unittest.TestCase):
         self.assertEqual(status['models'][2], {'name': 'qwen3:8b', 'size': 2 * 1024 ** 3, 'digest': 'b' * 64,
                                               'parameters': None, 'quantization': None})
         self.assertEqual(status['allowed'][:2], ['qwen2.5:7b', 'gemma4:26b-a4b-it-qat'])
-        self.assertEqual(len(status['allowed']), 11)
+        self.assertEqual(len(status['allowed']), 12)  # the 11 Ollama models and GPT-OSS 120B on Groq
+        self.assertEqual(status['allowed'][-1], 'groq/openai/gpt-oss-120b')
         listed = {item['name']: item for item in status['catalog']['models']}
-        self.assertEqual(len(listed), 11)
+        self.assertEqual(len(listed), 12)
+        self.assertEqual((listed['groq/openai/gpt-oss-120b']['installed'], listed['groq/openai/gpt-oss-120b']['server']),
+                         (False, 'groq'))
         self.assertTrue(listed['qwen3:8b']['installed'])
         self.assertFalse(listed['gemma4:31b-it-qat']['installed'])
         self.assertEqual(listed['gemma4:31b-it-qat']['download_bytes'], 18851736234)
@@ -125,7 +132,8 @@ class ModelSelectorTests(unittest.TestCase):
         restarted = Workspace(self.root, 'qwen2.5:7b', ROOT)
         self.assertEqual(restarted.model, 'qwen3:8b')
         for rejected in ({}, {'model': 3}, {'model': 'unknown'}, {'model': 'remote:latest'},
-                         {'model': 'llama3:latest'}, {'model': 'gemma4:31b-it-qat'}):
+                         {'model': 'llama3:latest'}, {'model': 'gemma4:31b-it-qat'},
+                         {'model': 'groq/openai/gpt-oss-120b'}):  # no GROQ_API_KEY
             with self.subTest(rejected=rejected):
                 self.assertEqual(self.api(rejected)[0], 400)
                 self.assertEqual(restarted.model, 'qwen3:8b')
@@ -311,7 +319,7 @@ class ModelSelectorTests(unittest.TestCase):
             select = picker.get_by_label('AI model')
             status = picker.get_by_role('status')
             expect(status).to_have_text('New resumes use qwen2.5:7b.')
-            expect(select.locator('option')).to_have_count(11)
+            expect(select.locator('option')).to_have_count(12)
             labels = select.locator('option').all_text_contents()
             self.assertEqual(labels, [
                 'Qwen2.5 7B · 1.1 GB', 'Qwen3 8B · 2.1 GB',
@@ -319,8 +327,10 @@ class ModelSelectorTests(unittest.TestCase):
                 'Phi-4 14B · 9.1 GB', 'Qwen3 14B · 9.3 GB',
                 'Mistral 3.2 24B · 15 GB', 'Gemma 4 26B · 16 GB',
                 'Qwen3.6 27B · 17 GB', 'Qwen3 30B · 19 GB', 'Gemma 4 31B · 19 GB',
+                'GPT-OSS 120B (Groq, free) · no API key',
             ])
             expect(select.locator('option[value="gemma4:31b-it-qat"]')).to_be_disabled()
+            expect(select.locator('option[value="groq/openai/gpt-oss-120b"]')).to_be_disabled()
             # One compact row; the details open over the page (nothing below it moves) and stay inside the window.
             height = picker.evaluate('node => node.getBoundingClientRect().height')
             self.assertLessEqual(height, 56 if width < 560 else 46)
@@ -360,3 +370,40 @@ class ModelSelectorTests(unittest.TestCase):
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
             page.close()
         self.assertEqual(Workspace(self.root, 'qwen2.5:7b', ROOT).model, 'qwen2.5:7b')
+
+    def test_groq_model_shows_its_free_limits_usage_and_what_happens_past_them(self):
+        from playwright.sync_api import expect
+        from resume_bot import groq
+
+        os.environ['GROQ_API_KEY'] = 'gsk_fictional0123456789'  # restored by setUp's patch.dict
+        ledger = groq.Ledger(self.root)
+        ledger.save_plan(groq.fingerprint('gsk_fictional0123456789'), True, 100, 8000)
+        for job in ('job-a', 'job-a', 'job-b'):
+            ledger.record('ok', job=job, usage={'prompt_tokens': 2000, 'completion_tokens': 500, 'total_tokens': 2500},
+                          headers={'x-ratelimit-limit-requests': '100', 'x-ratelimit-remaining-requests': '61',
+                                   'x-ratelimit-limit-tokens': '8000', 'x-ratelimit-remaining-tokens': '5500'})
+        ledger.record('fallback', job='job-b', detail='GPT-OSS 120B reached a free daily limit.')
+        self.assertEqual(self.api({'model': groq.MODEL})[0], 200)
+        playwright, browser = browser_or_skip(self)
+        self.addCleanup(playwright.stop)
+        self.addCleanup(browser.close)
+        for width in (1280, 390):
+            page = browser.new_page(viewport={'width': width, 'height': 900})
+            page.goto(self.origin + '/')
+            picker = page.locator('#auto-model')
+            expect(picker.get_by_role('status')).to_have_text('New resumes use groq/openai/gpt-oss-120b.')
+            expect(picker.get_by_label('AI model')).to_have_value(groq.MODEL)
+            picker.get_by_role('button', name='Model information').click()
+            card = picker.locator('.rm-model-card')
+            expect(card).to_contain_text('API key set')
+            expect(card).to_contain_text('Groq cloud · free plan')
+            expect(card).to_contain_text('10 requests and 8,000 tokens a minute; 100 requests and 200,000 tokens a day')
+            expect(card).to_contain_text('Free plan confirmed')
+            expect(card).to_contain_text('3 requests · 7,500 tokens · 2 resumes · 1 moved to qwen2.5:7b')
+            expect(card).to_contain_text('61 requests · about 192,500 tokens')
+            expect(card).to_contain_text('Requests run on qwen2.5:7b')
+            expect(card).to_contain_text('uploaded resumes are read on this laptop')
+            self.assertNotIn('gsk_', page.content())
+            box = picker.get_by_role('region', name='Selected model details').bounding_box()
+            self.assertLessEqual(box['x'] + box['width'], width)
+            page.close()

@@ -17,6 +17,7 @@ from .claim_audit import claim_violations, matches_pdf_text, records_for
 from .compile import BuildError, compile_latex, page_lines, verify_pdf, verify_remote_pdf
 from .overleaf import OVERLEAF_STEP_COUNT, OverleafAuthError, OverleafError, import_zip, sign_in_time
 from .execution import Execution, observe, skip, stage, total, active_stage
+from . import privacy
 from .progress import LegacyTracker, Tracker
 from .storage import workspace_lock, write_json
 from .profile import ProfileError, validate_profile
@@ -227,6 +228,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
         t.candidate = original['full_name']
         t.unmeasured('Candidate facts extracted and validated')
     t.enter('job', 'Creating job fingerprint')
+    privacy.learn(original)  # a cloud model sees this candidate's facts only with the identity withheld
     owner = target.get('automation_owner') if target else None
     if owner and not original_source.name.startswith('private-' + owner + '-'):
         raise BuildError('Automation owner does not match the private inbox job.')
@@ -654,7 +656,7 @@ def _scan_once(inbox, output_root, *, ai, polish_enabled, overleaf, browser_prof
                 if getattr(job_ai, 'model', None) and not _approved(candidate):
                     with lock:
                         activity['ai_model'] = job_ai.model
-            with observe(execution):
+            with observe(execution), privacy.scope(hashlib.sha256(key.encode()).hexdigest()[:16]):
                 result = process(candidate, output_root, ai=job_ai, polish_enabled=polish_enabled,
                                  overleaf=overleaf, browser_profile=browser_profile, max_pages=max_pages,
                                  progress=tracker)

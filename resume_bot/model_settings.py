@@ -2,13 +2,16 @@
 
 The operator chooses one model from the ResumeOps list (resume_bot.model_runtime.CATALOG). Every job records the
 model selected when it was submitted and keeps it through extraction, drafting, AI edits and retries; a model that
-cannot run is reported, never replaced by another one.
+cannot run is reported, never replaced by another one. The one exception is GPT-OSS 120B on Groq's free plan
+(resume_bot.groq), which runs off this laptop: past its free limits, or when Groq cannot answer, a request runs on the
+default model instead, and the job's record says so.
 """
 import json
 import os
 from pathlib import Path
 from urllib.request import urlopen
 
+from . import groq
 from . import model_runtime as runtime
 from .ollama import Ollama, OllamaUnavailableError
 from .storage import write_json
@@ -41,10 +44,18 @@ class ModelSettings:
         """A client for ``model`` (or the current selection). The default model runs on the shared service exactly
         as before; any other model runs on the dedicated ResumeOps server with its runtime plan."""
         name = model if model is not None else self.current()
+        if groq.is_groq(name):
+            return groq.GroqModel(self.root, self.fallback_client)
         profile = None
         if runtime.canonical(name) != runtime.canonical(runtime.DEFAULT_MODEL) and runtime.dedicated_enabled():
             profile = runtime.Profile(name, self.root)
         return Ollama(name, self.url, profile=profile)
+
+    def fallback_client(self, max_tokens=None, deadline=None, num_ctx=None):
+        """The default model on the shared service, with one request's limits: where Groq's requests go instead."""
+        name = self.default if not groq.is_groq(self.default) else runtime.DEFAULT_MODEL
+        client = Ollama(name, self.url)
+        return client.derive(max_tokens, deadline, num_ctx)
 
     def installed(self):
         return self.inventory('/api/tags')
@@ -87,7 +98,7 @@ class ModelSettings:
 
     def allowed(self):
         """The models the operator may select: the ResumeOps list, plus the configured default."""
-        names = [spec.name for spec in runtime.CATALOG]
+        names = [spec.name for spec in runtime.CATALOG] + [groq.MODEL]
         return names if self.default in names else [self.default, *names]
 
     def update(self, model):
@@ -95,9 +106,33 @@ class ModelSettings:
             raise ValueError('Choose an installed Ollama model.')
         if model is not None and model not in self.allowed():
             raise ValueError('That model is not in the ResumeOps model list.')
-        if model is not None and not any(item['name'] == model for item in self.installed()):
+        if groq.is_groq(model):
+            if groq.api_key() is None:
+                raise ValueError(f'Set the {groq.KEY_VARIABLE} environment variable on the RTX laptop first.')
+            ledger = groq.Ledger(self.root)
+            plan = ledger.plan(groq.fingerprint(groq.api_key())) if ledger.path.exists() else None
+            if plan is not None and not plan['free']:
+                raise ValueError('That Groq key belongs to a paid plan; ResumeOps uses only the free plan.')
+        elif model is not None and not any(item['name'] == model for item in self.installed()):
             raise ValueError('That model is not installed on this Ollama server.')
         write_json(self.path, {'model': model})
+
+    def cloud_entry(self):
+        """GPT-OSS 120B on Groq: "installed" when a key is set; its free-plan limits and the usage per day."""
+        cloud = groq.status(self.root)
+        plan = cloud['plan']
+        if not cloud['key']:
+            message = f'Set the {groq.KEY_VARIABLE} environment variable on the RTX laptop to use it.'
+        elif plan is not None and not plan['free']:
+            message = 'This Groq key belongs to a paid plan: ResumeOps will not use it.'
+        else:
+            message = None
+        return {'name': groq.MODEL, 'label': groq.LABEL, 'architecture': 'moe', 'license': groq.LICENSE,
+                'download_bytes': None, 'default': groq.MODEL == self.default, 'installed': cloud['key'],
+                'size': None, 'digest': None, 'parameters': '117B (5.1B active)', 'quantization': None,
+                'server': 'groq', 'address': groq.HOST, 'loaded': None, 'cloud': cloud,
+                'fallback': self.default if not groq.is_groq(self.default) else runtime.DEFAULT_MODEL,
+                'availability': {'mode': 'cloud', 'memory_ok': plan is None or bool(plan['free']), 'message': message}}
 
     def catalog(self, num_ctx=8192):
         """Each listed model with its installation, where it runs and whether it can load with the memory free now.
@@ -155,6 +190,7 @@ class ModelSettings:
             elif item:
                 entry['availability'] = {'mode': 'shared', 'memory_ok': True, 'message': None}
             entries.append(entry)
+        entries.append(self.cloud_entry())
         return {'models': entries, 'installed_inventory': installed is not None,
                 'dedicated': {'enabled': dedicated, 'url': runtime.dedicated_url() if dedicated else None,
                               'running': (runtime.dedicated_url() in running

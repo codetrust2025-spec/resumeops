@@ -1369,6 +1369,7 @@ class AutomationJobs:
                            'WHERE owner=? AND id=?', (role, candidate, row['owner'], row['id']))
 
     def _prepare(self, job):
+        from resume_bot import privacy
         from resume_bot.cancellation import Cancellation, Cancelled, cancellable
         from resume_bot.execution import Execution, observe
         from resume_bot.ollama import ModelTooSlow
@@ -1390,7 +1391,8 @@ class AutomationJobs:
         try:
             if execution.current:
                 execution.finish('interrupted', 'Preparation restarted before this stage finished.')
-            with observe(execution), cancellable(running):
+            # privacy.scope: what this job learns of its candidate (to withhold from a cloud model) ends with it.
+            with observe(execution), cancellable(running), privacy.scope(job['id']):
                 self._prepare_observed(job, execution)
         except ModelTooSlow as stop:
             self._too_slow(key, execution, str(stop), stop.rate)
@@ -1550,6 +1552,8 @@ class AutomationJobs:
             # lower-case titles and institutions title-cased, a sentence typed as both work and project kept once
             # (with the project), placeholders dropped. Only spelling and case change (resume_bot.facts_quality).
             facts = normalize_facts(facts)
+            from resume_bot import privacy
+            privacy.learn(facts)  # from here on a cloud model sees these facts only with the identity withheld
             supplied_projects = facts.get('projects') or []
             offer_projects = not supplied_projects and not checkpoints.get('projects_reviewed')
             if supplied_projects:

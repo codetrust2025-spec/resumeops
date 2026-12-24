@@ -11,9 +11,9 @@ Exception, and a cancelled job must never continue on a fallback, be retried, or
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import partial
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPSConnection
 from threading import Event, Lock
-from urllib.request import HTTPHandler, build_opener
+from urllib.request import HTTPHandler, HTTPSHandler, build_opener
 import socket
 
 _active = ContextVar('job_cancellation', default=None)
@@ -43,10 +43,14 @@ class Cancellation:
         if self.cancelled:
             raise Cancelled()
 
+    def wait(self, seconds):
+        """Sleep up to ``seconds``; a cancellation ends the sleep at once (True)."""
+        return self._event.wait(seconds)
+
     def open(self, request, timeout):
         """urlopen for this job: ``cancel()`` ends the request even while no byte has arrived yet."""
         self.check()
-        return build_opener(_Handler(self)).open(request, timeout=timeout)
+        return build_opener(_Handler(self), _SecureHandler(self)).open(request, timeout=timeout)
 
     def attach(self, connection):
         with self._lock:
@@ -81,6 +85,28 @@ class _Handler(HTTPHandler):
 
     def http_open(self, request):
         return self.do_open(partial(_Connection, cancellation=self.cancellation), request)
+
+
+class _SecureConnection(HTTPSConnection):
+    def __init__(self, *args, cancellation, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cancellation = cancellation
+
+    def connect(self):
+        super().connect()
+        self.cancellation.attach(self.sock)
+
+
+class _SecureHandler(HTTPSHandler):
+    """HTTPS (the Groq API) with the same cancellation, and the default certificate checks."""
+
+    def __init__(self, cancellation):
+        super().__init__()
+        self.cancellation = cancellation
+
+    def https_open(self, request):
+        return self.do_open(partial(_SecureConnection, cancellation=self.cancellation), request,
+                            context=self._context)
 
 
 @contextmanager

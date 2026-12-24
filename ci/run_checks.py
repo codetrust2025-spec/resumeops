@@ -20,6 +20,10 @@ import os  # noqa: E402
 os.environ['OLLAMA_URL'] = 'http://127.0.0.1:9'
 # The ResumeOps Ollama servers as well (11440 and 11441 in production): closed ports 9 and 10.
 os.environ['RESUMEOPS_OLLAMA_PORT'] = '9'
+# And never Groq: no check reads the operator's GROQ_API_KEY (from the environment or the account's variables) or
+# spends the free plan's daily requests. Checks of the Groq model start their own stand-in (tests/test_groq_model.py).
+os.environ.pop('GROQ_API_KEY', None)
+os.environ['RESUMEOPS_GROQ_URL'] = 'http://127.0.0.1:9'
 SLOW_UNIT_MODULES = {'test_live_progress', 'test_acceptance'}
 # 'live' is the dashboard's live progress end to end: one submit, a real watcher, a stand-in model. (Until December
 # 2026 it was check_live.py on the classic builder, which the one dashboard replaced.)

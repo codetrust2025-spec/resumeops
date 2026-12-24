@@ -3,7 +3,8 @@
 // The operator's AI model dropdown (Create Resume and Candidates). One persisted choice for the workspace: a resume
 // submitted now is pinned to the model selected now and keeps it through every AI step and retry. The list shows
 // each model's size, whether it is installed and where it runs on this laptop; the details panel (an overlay, so the
-// page never moves) shows its memory layout, measured speed and what to expect.
+// page never moves) shows its memory layout, measured speed and what to expect. GPT-OSS 120B runs on Groq's free plan
+// instead of this laptop: its panel shows the free limits, the usage per day and what is left.
 (function () {
   const instances = [...document.querySelectorAll('[data-model-selector]')].filter(node => !node.hidden);
   let state = null;
@@ -31,6 +32,11 @@
 
   function placement(model) {
     const a = model.availability || {};
+    if (model.server === 'groq') {
+      if (!model.installed) return {key: 'missing', text: 'No Groq API key'};
+      if (a.memory_ok === false) return {key: 'blocked', text: 'Paid-plan key: not used'};
+      return {key: 'gpu', text: 'Groq cloud · free plan'};
+    }
     if (model.installed === false) return {key: 'missing', text: 'Not installed'};
     if (model.installed === null || model.installed === undefined) {
       return {key: 'unknown', text: 'Status unavailable'};
@@ -53,11 +59,51 @@
     'gemma4:31b-it-qat': 'Gemma 4 31B',
     'qwen3:30b-a3b-instruct-2507-q4_K_M': 'Qwen3 30B',
     'mistral-small3.2:24b': 'Mistral 3.2 24B',
+    'groq/openai/gpt-oss-120b': 'GPT-OSS 120B (Groq, free)',
   };
 
   function optionText(model) {
     const name = shortNames[model.name] || model.label || model.name;
+    if (model.server === 'groq') return [name, model.installed ? '' : 'no API key'].filter(Boolean).join(' · ');
     return [name, gb(sizeBytes(model))].filter(Boolean).join(' · ');
+  }
+
+  const count = value => Number.isFinite(value) ? value.toLocaleString() : '?';
+  const clock = seconds => Number.isFinite(seconds)
+    ? new Date(seconds * 1000).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'}) : '';
+
+  // Groq's free plan: its limits, today's use and what is left, and where requests go past them.
+  function cloudFacts(model, add) {
+    const cloud = model.cloud || {};
+    const limits = cloud.limits || {};
+    const usage = cloud.usage;
+    add('Runs on', `Groq cloud (${model.address}), free plan only`);
+    add('Free plan limits', `${count(limits.requests_per_minute)} requests and ${count(limits.tokens_per_minute)} ` +
+      `tokens a minute; ${count(limits.requests_per_day)} requests and ${count(limits.tokens_per_day)} tokens a day`);
+    if (cloud.plan) {
+      add('Plan check', cloud.plan.free ? `Free plan confirmed ${clock(cloud.plan.checked)}`
+        : `Paid plan (${count(cloud.plan.limit_requests)} requests a day): not used`);
+    } else if (cloud.key) {
+      add('Plan check', 'Checked before the first resume is sent');
+    }
+    if (usage) {
+      const today = (usage.history || []).find(day => day.day === usage.today) ||
+        {requests: 0, tokens: 0, resumes: 0, fallback_requests: 0, fallback_resumes: 0};
+      add('Today', `${count(today.requests)} requests · ${count(today.tokens)} tokens · ${count(today.resumes)} ` +
+        `resume${today.resumes === 1 ? '' : 's'}` + (today.fallback_resumes ? ` · ${count(today.fallback_resumes)} ` +
+        `moved to ${model.fallback}` : ''));
+      add('Left now', `${count(usage.left.requests)} requests · about ${count(usage.left.tokens)} tokens · about ` +
+        `${count(usage.left.resumes)} resume${usage.left.resumes === 1 ? '' : 's'} (about ` +
+        `${count(usage.per_resume.requests)} requests and ${count(usage.per_resume.tokens)} tokens each)`);
+      if (usage.blocked_until) add('Daily limit reached', `Until ${clock(usage.blocked_until.until)}`);
+      const past = (usage.history || []).filter(day => day.day !== usage.today);
+      if (past.length) {
+        add('Earlier days', past.map(day => `${day.day}: ${count(day.requests)} requests, ${count(day.tokens)} ` +
+          `tokens, ${count(day.resumes)} resumes`).join('; '));
+      }
+    }
+    add('Past the limits', `Requests run on ${model.fallback}, and the resume says which model wrote what`);
+    add('Privacy', 'Name, contact details, links and ID numbers are withheld; uploaded resumes are read on this laptop');
   }
 
   const badge = (text, kind) => make('span', `rm-badge rm-badge-${kind}`, text);
@@ -69,7 +115,9 @@
     box.append(head);
     const badges = make('div', 'rm-badges');
     const where = placement(model);
-    badges.append(badge(model.installed ? 'Installed' : model.installed === false ? 'Not installed' : 'Unknown',
+    const cloud = model.server === 'groq';
+    badges.append(badge(cloud ? (model.installed ? 'API key set' : 'No API key')
+                        : model.installed ? 'Installed' : model.installed === false ? 'Not installed' : 'Unknown',
                         model.installed ? 'ok' : 'warn'));
     if (model.installed) {
       badges.append(badge(where.text, where.key === 'gpu' ? 'ok' : where.key === 'blocked' ? 'bad' : 'info'));
@@ -86,9 +134,10 @@
       .filter(Boolean).join(', '));
     add('Quantization', model.quantization);
     const at = model.address ? ` (${model.address})` : '';
-    add('Runs on', (model.server === 'shared' ? 'Shared Ollama service' : 'ResumeOps Ollama server') + at);
+    if (cloud) cloudFacts(model, add);
+    else add('Runs on', (model.server === 'shared' ? 'Shared Ollama service' : 'ResumeOps Ollama server') + at);
     // Two Ollama servers run on this laptop, and "ollama ps" lists only the shared one: name both.
-    if (Array.isArray(state.loaded)) {
+    if (!cloud && Array.isArray(state.loaded)) {
       add('In memory now', state.loaded.map(item => `${item.name} on ${item.address}` +
         (item.server === 'resumeops' ? '' : ' (shared with other programs)')).join('; ') || 'No model');
     }
@@ -100,13 +149,13 @@
     if (model.measured) {
       add('Measured speed', `${model.measured.tokens_per_second.toLocaleString(undefined, {maximumFractionDigits: 1})}` +
         ' tokens/s' + (model.measured.load_seconds ? ` · load ${Math.round(model.measured.load_seconds)} s` : ''));
-    } else if (model.installed && model.server !== 'shared') {
+    } else if (model.installed && model.server !== 'shared' && !cloud) {
       add('Measured speed', 'Not measured yet');
     }
     add('Licence', model.license);
     box.append(facts);
     const notes = [];
-    if (model.installed === false) notes.push(`Install it on the RTX laptop with: ollama pull ${model.name}`);
+    if (model.installed === false && !cloud) notes.push(`Install it on the RTX laptop with: ollama pull ${model.name}`);
     if (model.load_error) {
       notes.push(`Its last load stopped on this laptop: ${model.load_error} A resume with it fails; it is never ` +
                  'switched to another model. It may work after an Ollama update.');

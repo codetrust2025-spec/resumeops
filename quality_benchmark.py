@@ -10,7 +10,11 @@ workspace: no MongoDB, no Overleaf upload, nothing in production's inbox or data
 same GPU queue as production's (RESUMEOPS_GPU_GATE), so a benchmark never competes with a candidate's job.
 
 Writes <out>/<name>/run.json (timings, Ollama requests and their answers, the job's notices) beside the PDF and its
-text. Evaluate with quality_report.py."""
+text. Evaluate with quality_report.py.
+
+With --model groq/openai/gpt-oss-120b the requests go to Groq's free plan (GROQ_API_KEY), with the candidates' names
+and contact details withheld (resume_bot.privacy); its usage log is <out>/groq-usage.sqlite. Requests past the free
+limits run on qwen2.5:7b and are counted as such."""
 import argparse
 import hashlib
 import json
@@ -43,10 +47,31 @@ def main():
         del os.environ[key]
     os.environ['PYTHONUTF8'] = '1'
 
+    from resume_bot import groq as groq_module
     from resume_bot import ollama as ollama_module
 
+    os.environ.setdefault('RESUMEOPS_GROQ_LEDGER', str(args.out.resolve() / 'groq-usage.sqlite'))
+    args.out.mkdir(parents=True, exist_ok=True)
     calls = []
     original = ollama_module.Ollama._response
+    original_groq = groq_module.GroqModel._send
+
+    def counted_groq(self, key, body, *rest, **kwargs):
+        started = time.monotonic()
+        prompt = body['messages'][-1]['content']
+        entry = {'started': time.time(), 'model': groq_module.MODEL, 'prompt_chars': len(prompt),
+                 'prompt_head': prompt[:160]}
+        calls.append(entry)
+        try:
+            result, usage = original_groq(self, key, body, *rest, **kwargs)
+            entry['answer'] = result['choices'][0]['message'].get('content')
+            entry['usage'] = usage
+            return result, usage
+        except BaseException as error:
+            entry['error'] = f'{type(error).__name__}: {error}'
+            raise
+        finally:
+            entry['seconds'] = round(time.monotonic() - started, 2)
 
     def counted(self, prompt, *rest, **kwargs):
         started = time.monotonic()
@@ -63,6 +88,7 @@ def main():
             entry['seconds'] = round(time.monotonic() - started, 2)
 
     ollama_module.Ollama._response = counted
+    groq_module.GroqModel._send = counted_groq
 
     names = args.only or sorted(path.stem for path in FIXTURES.glob('*.json'))
     for name in names:
@@ -77,11 +103,21 @@ def main():
         except Exception as error:  # noqa: BLE001 - record the failure and go on with the next designation
             import traceback
             run = {'status': 'harness_error', 'error': traceback.format_exc()}
+        cloud = [c for c in calls if c.get('model') == groq_module.MODEL]
         run.update(name=name, role=form['role'], code=str(code), model=args.model,
-                   ollama={'requests': len(calls), 'seconds': round(sum(c.get('seconds', 0) for c in calls), 1),
-                           'errors': sum('error' in c for c in calls)})
+                   ollama={'requests': len(calls) - len(cloud),
+                           'seconds': round(sum(c.get('seconds', 0) for c in calls if c not in cloud), 1),
+                           'errors': sum('error' in c for c in calls if c not in cloud)})
+        if args.model == groq_module.MODEL:
+            run['groq'] = {'requests': len(cloud), 'seconds': round(sum(c.get('seconds', 0) for c in cloud), 1),
+                           'errors': sum('error' in c for c in cloud),
+                           'prompt_tokens': sum((c.get('usage') or {}).get('prompt_tokens') or 0 for c in cloud),
+                           'completion_tokens': sum((c.get('usage') or {}).get('completion_tokens') or 0
+                                                    for c in cloud),
+                           'fallback_requests': len(calls) - len(cloud)}
         (folder / 'run.json').write_text(json.dumps({**run, 'calls': calls}, indent=1, default=str), encoding='utf-8')
-        print(json.dumps({k: run.get(k) for k in ('name', 'status', 'seconds', 'ollama', 'error')}, default=str)[:600],
+        print(json.dumps({k: run.get(k) for k in ('name', 'status', 'seconds', 'ollama', 'groq', 'error')},
+                         default=str)[:600],
               flush=True)
 
 

@@ -85,6 +85,39 @@ probe uses a disposable preference and synthetic JSON. Its output records both m
 selections, and nonzero VRAM from Ollama after each inference. Review the selector on loopback staging before
 following the production release steps in `AGENTS.md`.
 
+### GPT-OSS 120B on Groq (optional, free plan only)
+
+The list also offers **GPT-OSS 120B (Groq, free)**, the one model that runs off this laptop (`resume_bot/groq.py`). It
+is never the default, and it can be chosen only once a key is set.
+
+- **Key.** Create a key at console.groq.com on the Free plan, with no payment method. Set it as the user environment
+  variable `GROQ_API_KEY` on the RTX laptop, typed into a prompt so it never appears on screen or in history:
+  `$k = Read-Host 'Groq API key' -AsSecureString; [Environment]::SetEnvironmentVariable('GROQ_API_KEY', [Net.NetworkCredential]::new('', $k).Password, 'User')`.
+  The dashboard and watcher read it from the account's variables, so no restart is needed. It is never stored in a
+  file, log, job record or page, and it is sent only to `api.groq.com`. Data Controls → Zero Data Retention in the Groq
+  console stops Groq's own abuse logging as well.
+- **Free plan only.** Before candidate facts are first sent with a key (and every 6 hours), ResumeOps sends one
+  request without candidate data and reads the limits Groq reports. Limits above the free plan's mean the
+  organization is on a paid plan, and the key is not used again. A Free-plan organization has no payment method, so
+  Groq cannot charge it.
+- **Limits.** The free plan allows 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day.
+  Requests wait for the per-minute limits. If the day's remaining requests or tokens cannot finish a resume (about
+  20 requests and 60,000 tokens until measured), the resume runs on the default model from its start. A daily limit
+  reached part-way moves the rest of the job there.
+- **Fallback.** These all run on the default model (qwen2.5:7b): no key, a paid plan, a daily limit, a refused or
+  failed request, a request larger than the free plan's tokens a minute, or an answer that cannot be used. Nothing is
+  hidden: the card says "Ran on" both models, and its timeline gives the reason.
+- **Privacy.** Only a job whose candidate is known sends anything. The name, email, phone, location, profile links,
+  identity numbers and labelled personal details become placeholders such as `[NAME_1]`, and the answer is restored
+  before use (`resume_bot/privacy.py`). An uploaded resume is always read on this laptop.
+- **Usage.** `.resumeops-groq-usage.sqlite` in the data root records each request's tokens and the quota Groq
+  reported. It holds no prompts, answers or candidate data. The model's details panel shows today's requests, tokens
+  and resumes, what is left, and the last 7 days.
+
+To compare it with qwen2.5:7b on the 13 fictional IT applications, run `quality_benchmark.py --model
+groq/openai/gpt-oss-120b` and `quality_report.py` on the two output folders. On the free plan that takes about three
+days, at about 5 resumes a day.
+
 ## Restarting the watcher after a deployment
 
 The watcher keeps the code it loaded at startup. To load new `resume_bot` code without an administrator console, create an empty file named `.resume-bot-restart` in the inbox. The watcher finishes the job it is running, removes the file, and exits between jobs. `start_windows.ps1` restarts it about 30 seconds later with the code now on disk. To confirm which code is running, read `inbox/.resume-bot-health.json`: `code` lists the git blob id of every loaded `resume_bot/*.py` file, and `pid` and `started` identify the process. Each generated `result.json` records `ollama_runtime`, which is Ollama's `/api/ps` report of how much of the model sat in GPU memory.
