@@ -354,6 +354,28 @@ class GroqTests(CloudCase):
         self.assertIn('needs about 12 requests', row['model_fallback']['reason'])
         self.assertEqual(row['model_fallback']['to'], QWEN)
 
+    def test_a_jobs_later_stages_stay_on_the_model_it_began_on(self):
+        # The sections are written after the candidate confirms the drafts, in a scope of their own. They once asked
+        # again for a whole resume's quota (14 requests) and moved, so one resume was written by two models.
+        self.groq.remaining = 15
+        self.job(PROMPT, PROMPT)  # the drafts: Groq has 12 left afterwards
+        (answer,), row = self.job(PROMPT)  # the sections, the same job
+        self.assertNotIn('model_fallback', row)
+        self.assertEqual(len(self.groq.chats('openai/gpt-oss-120b')), 3)
+        self.assertEqual(self.ledger.began(self.pool(GPT_OSS), GPT_OSS, 'job-1'), True)
+        _, row = self.job(PROMPT, job='job-2')  # a new resume still needs a whole one's quota
+        self.assertIn('cannot finish a resume', row['model_fallback']['reason'])
+        # And a job that moved off a model before it ran there stays where it moved, even once the quota refills.
+        self.groq.remaining = 90
+        self.ledger.record(cloud.SPECS[GPT_OSS], self.pool(GPT_OSS), 'ok', usage={'total_tokens': 400},
+                           reported=cloud.PROVIDERS['groq'].parse({**FREE_HEADERS,
+                                                                    'x-ratelimit-remaining-requests': '90'}))
+        _, row = self.job(PROMPT, job='job-2')
+        self.assertIn('began on another model', row['model_fallback']['reason'])
+        self.assertEqual(len(self.groq.chats('openai/gpt-oss-120b')), 3)
+        self.job(PROMPT, job='job-3')
+        self.assertEqual(len(self.groq.chats('openai/gpt-oss-120b')), 4)
+
     def test_the_daily_requests_groq_refilled_since_its_last_answer_are_counted(self):
         # Groq said 6 requests were left three hours ago and refills one every 864 seconds: 18 now. Counting only the 6
         # turned every later resume away, so no request was sent and no newer count could ever arrive.

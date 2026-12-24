@@ -328,6 +328,19 @@ class Ledger:
         return None if row is None else dict(zip(('at', 'limit_requests', 'remaining_requests', 'limit_tokens',
                                                   'remaining_tokens', 'reset_tokens', 'reset_requests'), row))
 
+    def began(self, pool, model, job, days=7, now=None):
+        """How ``job`` went on ``model`` so far: True when it ran there, the reason when it moved off before it ran,
+        None when it has not reached it."""
+        since = (time.time() if now is None else now) - days * 86400
+        with closing(self.connect()) as db:
+            ran = db.execute("SELECT COUNT(*) FROM requests WHERE pool=? AND model=? AND job=? AND at > ? AND outcome "
+                             "IN ('ok', 'retry')", (pool, model, job, since)).fetchone()[0]
+            if ran:
+                return True
+            moved = db.execute("SELECT detail FROM requests WHERE pool=? AND model=? AND job=? AND at > ? AND "
+                               "outcome='fallback' ORDER BY at LIMIT 1", (pool, model, job, since)).fetchone()
+        return None if moved is None else (moved[0] or 'it moved on')
+
     def per_resume(self, model, days=7, now=None):
         """(requests, tokens, neurons) a resume needed on ``model`` lately: the average of jobs that ran fully on it,
         or None before there is one."""
@@ -908,10 +921,17 @@ class CloudModel:
         if blocked is not None:
             raise Fallback(f'{spec.short} reached a free limit: {blocked[1]}')
         if 'admitted' not in state:
-            left, need = provider.left(self.ledger, spec, pool), provider.need(self.ledger, spec)
-            if provider.resumes(left, need) < 1:
-                raise Fallback(f'{spec.short}’s free quota for today ({_quota(left)}) cannot finish a resume, which '
-                               f'needs about {_quota(need)}.', outcome='admission')
+            # A job's later stages (its sections, after the candidate confirms the drafts) run in a scope of their own:
+            # they stay on the model the job began on, rather than asking again for a whole resume's quota.
+            job = getattr(identity, 'job', None)
+            began = self.ledger.began(pool, spec.name, job) if job else None
+            if isinstance(began, str):
+                raise Fallback(f'This resume began on another model ({began}), so it stays there.', outcome='admission')
+            if began is None:
+                left, need = provider.left(self.ledger, spec, pool), provider.need(self.ledger, spec)
+                if provider.resumes(left, need) < 1:
+                    raise Fallback(f'{spec.short}’s free quota for today ({_quota(left)}) cannot finish a resume, '
+                                   f'which needs about {_quota(need)}.', outcome='admission')
             state['admitted'] = time.time()
         provider.check(self, spec, credentials, pool)
         text, mapping = identity.redact(prompt)
