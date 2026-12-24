@@ -157,6 +157,9 @@ class PrivacyTests(unittest.TestCase):
         _, mapping = identity.redact(PROMPT)
         with self.assertRaisesRegex(PrivacyError, r'\[NAME_9\]'):
             Identity.restore({'summary': '[NAME_9] led the team.'}, mapping)
+        for rewritten in ('NAME_1 led the team.', 'Write to [Email 1].', 'Call {PHONE_1}.'):
+            with self.subTest(rewritten=rewritten), self.assertRaisesRegex(PrivacyError, 'changed a placeholder'):
+                Identity.restore({'summary': rewritten}, mapping)
 
     def test_the_identity_belongs_to_one_job(self):
         self.assertIsNone(privacy.current())

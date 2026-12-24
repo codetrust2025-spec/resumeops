@@ -34,6 +34,8 @@ PERSONAL_LINE = re.compile(
     r'wife(?:\'s)?\s+name|passport(?:\s+(?:no|number))?\.?|aadhaa?r(?:\s+(?:no|number))?\.?|pan(?:\s+(?:no|number))?\.?|'
     r'(?:permanent|current|residential|home|postal)?\s*address|pin\s*code|zip\s*code|visa(?:\s+status)?)[ \t]*[:\-–][ \t]*)(\S[^\n]*)$')
 PLACEHOLDER = re.compile(r'\[(NAME|EMAIL|PHONE|LINK|LOCATION|ID|PERSONAL)_(\d+)\]')
+# What is left of a placeholder the model rewrote ("NAME_1", "[Name 1]", "{EMAIL_2}"): never printed.
+MANGLED = re.compile(r'\b(?:NAME|EMAIL|PHONE|LINK|LOCATION|ID|PERSONAL)[ _-]?\d+\b', re.IGNORECASE)
 PROFILE_LINKS = ('linkedin', 'github', 'portfolio')
 
 
@@ -120,8 +122,12 @@ class Identity:
             def put(match):
                 if match.group(0) not in mapping:
                     raise PrivacyError(f'The answer used the placeholder {match.group(0)}, which stands for nothing.')
-                return mapping[match.group(0)]
-            return PLACEHOLDER.sub(put, value)
+                return '\0' + str(list(mapping).index(match.group(0))) + '\0'
+            held = PLACEHOLDER.sub(put, value)
+            # Checked before the values go back in, so a candidate's own text ("ID 12") is never mistaken for one.
+            if MANGLED.search(held.replace('\0', ' ')):
+                raise PrivacyError(f'The answer changed a placeholder ({MANGLED.search(held).group(0)}).')
+            return re.sub('\0(\\d+)\0', lambda match: mapping[list(mapping)[int(match.group(1))]], held)
 
         def walk(value):
             if isinstance(value, str):
