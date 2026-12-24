@@ -376,6 +376,20 @@ class GroqTests(CloudCase):
         self.job(PROMPT, job='job-3')
         self.assertEqual(len(self.groq.chats('openai/gpt-oss-120b')), 4)
 
+    def test_a_resume_under_way_uses_the_last_free_requests(self):
+        # The 2 requests kept back decide whether a resume starts. Qwen 3.8 27B's DevOps resume once moved its last two
+        # requests with 2 left; Groq refuses past its free limit (and never charges), so they are used.
+        spec, pool, groq = cloud.SPECS[GPT_OSS], self.pool(GPT_OSS), cloud.PROVIDERS['groq']
+        self.ledger.record(spec, pool, 'ok', job='job-1', usage={'total_tokens': 400},
+                           reported=groq.parse({**FREE_HEADERS, 'x-ratelimit-remaining-requests': '2'}))
+        self.groq.remaining = 2  # its answers report 1, then 0
+        (answer,), row = self.job(PROMPT)
+        self.assertNotIn('model_fallback', row)
+        self.assertEqual(answer['contact'], 'arjun.testcase@example.com')
+        _, row = self.job(PROMPT, PROMPT)
+        self.assertEqual(len(self.groq.chats('openai/gpt-oss-120b')), 2)
+        self.assertIn('reached its free daily requests', row['model_fallback']['reason'])
+
     def test_the_daily_requests_groq_refilled_since_its_last_answer_are_counted(self):
         # Groq said 6 requests were left three hours ago and refills one every 864 seconds: 18 now. Counting only the 6
         # turned every later resume away, so no request was sent and no newer count could ever arrive.

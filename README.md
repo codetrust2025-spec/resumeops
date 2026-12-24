@@ -123,10 +123,12 @@ even with personal details withheld (below).
 - **Limits and capacity.** Requests are spaced to keep within a provider's per-minute limits, and one it still refuses
   for its minute's limit is sent again after the wait it names (Groq counts its minute a little differently from any
   60-second window: 16 of 100 back-to-back requests to Qwen 3.8 27B were sent again, none moved and none counted
-  against the day). A resume that a model's remaining daily quota cannot finish starts on the next model; the model
+  against the day). A resume starts on a model only when its remaining daily quota can finish it with 2 requests to
+  spare (Groq refills a model's requests one every 14.4 minutes, and the count includes that); once started, its
+  later stages stay on that model and may use the last requests. Otherwise it starts on the next model. The model
   panel shows each model's use today, what is left, about how many resumes that is, who shares the quota, and when Groq
   reports its requests full again. On the fictional applications GPT-OSS 120B needed 6 to 11 requests and about 6,500
-  tokens a resume, and Qwen 3.8 27B 6 to 9 requests and about 3,700 tokens: about 12 resumes a day each. One resume
+  tokens a resume, and Qwen 3.8 27B 6 to 10 requests and about 3,700 tokens: about 12 resumes a day each. One resume
   takes Groq a few seconds; back to back, the 10 requests a minute allow about one a minute.
 - **Fallback.** Past a model's limits, or when its provider refuses or fails, a request moves along the chain GPT-OSS
   120B → Qwen 3.8 27B → Gemma 4 26B → GLM 4.7 Flash (skipping the selected one and any without keys), then to the
@@ -144,7 +146,7 @@ even with personal details withheld (below).
 To compare a cloud model with qwen2.5:7b on the 13 fictional IT applications, run `quality_benchmark.py --model <name>`
 (for example `groq/openai/gpt-oss-120b`) and `quality_report.py` on the two output folders. The 13 need about 100
 requests: on Groq that is a model's whole day, so run them in two batches with `--only`; on OpenRouter's 50 free
-requests a day, all four of its models take about 8 days.
+requests a day, all four of its models take about 10 days.
 
 ## Restarting the watcher after a deployment
 

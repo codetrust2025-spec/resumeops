@@ -52,7 +52,9 @@ from .execution import active_stage, total
 
 LEDGER = '.resumeops-cloud-usage.sqlite'
 LEDGER_VARIABLE = 'RESUMEOPS_CLOUD_LEDGER'  # another log (quality_benchmark.py keeps its own, beside its results)
-# Never planned for: another program on the same key, or a count that differs a little from the provider's.
+# Kept back when deciding whether a resume starts on a model, for what is never planned for: another program on the
+# same key, or a count that differs a little from the provider's. A resume under way may use them: past its free
+# limit a provider refuses (and the request moves on), it never charges.
 RESERVE_REQUESTS = 2
 RESERVE_TOKENS = 4000
 # What a resume needs until this laptop has measured it on a model: 6-11 requests and about 6,500 tokens on GPT-OSS
@@ -469,7 +471,7 @@ class Provider:
     def affordable(self, ledger, spec, pool, estimate, answer):
         """During a job: raise Fallback when this request would go past the day's free quota."""
         left = self.left(ledger, spec, pool)
-        if left.get('requests') is not None and left['requests'] <= RESERVE_REQUESTS:
+        if left.get('requests') is not None and left['requests'] < 1:
             raise Fallback(f'{spec.short} reached its free daily requests while writing this resume.')
         if left.get('tokens') is not None and left['tokens'] - RESERVE_TOKENS < estimate + answer // 2:
             raise Fallback(f'{spec.short} reached its free daily tokens while writing this resume.')
