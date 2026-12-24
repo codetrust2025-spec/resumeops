@@ -101,9 +101,11 @@ is never the default, and it can be chosen only once a key is set.
   organization is on a paid plan, and the key is not used again. A Free-plan organization has no payment method, so
   Groq cannot charge it.
 - **Limits.** The free plan allows 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day.
-  Requests wait for the per-minute limits. If the day's remaining requests or tokens cannot finish a resume (about
-  20 requests and 60,000 tokens until measured), the resume runs on the default model from its start. A daily limit
-  reached part-way moves the rest of the job there.
+  Requests wait only as long as Groq's continuous per-minute refill needs. The daily allowance also refills
+  gradually, and the model panel shows when Groq reports it full again. If the remaining requests or tokens cannot
+  finish a resume (12 requests and 25,000 tokens until this laptop has measured its own; on the 13 fictional
+  applications a resume took 6 to 11 requests, about 6,500 tokens), the resume runs on the default model from its
+  start. A daily limit reached part-way moves the rest of the job there.
 - **Fallback.** These all run on the default model (qwen2.5:7b): no key, a paid plan, a daily limit, a refused or
   failed request, a request larger than the free plan's tokens a minute, or an answer that cannot be used. Nothing is
   hidden: the card says "Ran on" both models, and its timeline gives the reason.
@@ -115,8 +117,8 @@ is never the default, and it can be chosen only once a key is set.
   and resumes, what is left, and the last 7 days.
 
 To compare it with qwen2.5:7b on the 13 fictional IT applications, run `quality_benchmark.py --model
-groq/openai/gpt-oss-120b` and `quality_report.py` on the two output folders. On the free plan that takes about three
-days, at about 5 resumes a day.
+groq/openai/gpt-oss-120b` and `quality_report.py` on the two output folders. The 13 need about 100 requests, the
+free plan's whole day, so run them in two batches with `--only` (about 12 resumes a day).
 
 ## Restarting the watcher after a deployment
 
