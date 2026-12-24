@@ -157,6 +157,8 @@ class Ledger:
                    'outcome TEXT NOT NULL, prompt_tokens INTEGER, completion_tokens INTEGER, total_tokens INTEGER, '
                    'seconds REAL, limit_requests INTEGER, remaining_requests INTEGER, limit_tokens INTEGER, '
                    'remaining_tokens INTEGER, reset_tokens REAL, detail TEXT)')
+        if 'reset_requests' not in {row[1] for row in db.execute('PRAGMA table_info(requests)')}:
+            db.execute('ALTER TABLE requests ADD COLUMN reset_requests REAL')  # how long until the day's quota is full
         db.execute('CREATE INDEX IF NOT EXISTS requests_at ON requests(at)')
         db.execute('CREATE TABLE IF NOT EXISTS plan(key TEXT PRIMARY KEY, checked REAL NOT NULL, free INTEGER NOT NULL, '
                    'limit_requests INTEGER, limit_tokens INTEGER, detail TEXT)')
@@ -168,13 +170,16 @@ class Ledger:
         usage = usage or {}
         headers = headers or {}
         with self.lock, closing(self.connect()) as db, db:
-            db.execute('INSERT INTO requests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (
+            db.execute('INSERT INTO requests (at, day, job, outcome, prompt_tokens, completion_tokens, total_tokens, '
+                       'seconds, limit_requests, remaining_requests, limit_tokens, remaining_tokens, reset_tokens, '
+                       'detail, reset_requests) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (
                 at, time.strftime('%Y-%m-%d', time.localtime(at)), job, outcome,
                 _int(usage.get('prompt_tokens')), _int(usage.get('completion_tokens')),
                 _int(usage.get('total_tokens')), None if seconds is None else round(seconds, 3),
                 _int(headers.get('x-ratelimit-limit-requests')), _int(headers.get('x-ratelimit-remaining-requests')),
                 _int(headers.get('x-ratelimit-limit-tokens')), _int(headers.get('x-ratelimit-remaining-tokens')),
-                _seconds(headers.get('x-ratelimit-reset-tokens')), None if detail is None else _scrub(detail)))
+                _seconds(headers.get('x-ratelimit-reset-tokens')), None if detail is None else _scrub(detail),
+                _seconds(headers.get('x-ratelimit-reset-requests'))))
 
     def block(self, until, reason):
         with self.lock, closing(self.connect()) as db, db:
@@ -211,10 +216,10 @@ class Ledger:
         now = time.time() if now is None else now
         with closing(self.connect()) as db:
             row = db.execute('SELECT at, limit_requests, remaining_requests, limit_tokens, remaining_tokens, '
-                             'reset_tokens FROM requests WHERE remaining_requests IS NOT NULL AND at > ? '
-                             'ORDER BY at DESC LIMIT 1', (now - seconds,)).fetchone()
+                             'reset_tokens, reset_requests FROM requests WHERE remaining_requests IS NOT NULL AND '
+                             'at > ? ORDER BY at DESC LIMIT 1', (now - seconds,)).fetchone()
         return None if row is None else dict(zip(('at', 'limit_requests', 'remaining_requests', 'limit_tokens',
-                                                  'remaining_tokens', 'reset_tokens'), row))
+                                                  'remaining_tokens', 'reset_tokens', 'reset_requests'), row))
 
     def left(self, now=None):
         """(requests, tokens) the free plan has left for the next 24 hours. Requests: what Groq last reported, less
@@ -381,7 +386,7 @@ class GroqModel:
         started = time.monotonic()
         if on_progress is not None:
             on_progress({'phase': 'waiting', 'chars': 0, 'chunks': 0, 'elapsed': 0.0})
-        result, usage = self._send(key, body, estimate + min(answer, 1500), identity, schema)
+        result, usage = self._send(key, body, estimate + min(answer, 1000), identity, schema)
         content = result['choices'][0]['message'].get('content') or ''
         try:
             parsed = json.loads(content)
@@ -451,20 +456,35 @@ class GroqModel:
                 active[1].pop('ai_request', None)
                 active[0].publish()
 
+    def room(self, estimate, now=None):
+        """Seconds to wait before a request of about ``estimate`` tokens fits the per-minute limits (0: now).
+
+        Groq refills the minute's tokens continuously (8,000 a minute: about 133 a second) and reports in each answer
+        how many are left, so the wait is only what the refill needs. Without a recent answer to go by, the tokens of
+        the last minute counted here stand in. Requests: at most 10 in any minute."""
+        now = time.time() if now is None else now
+        wait = 0.0
+        with closing(self.ledger.connect()) as db:
+            recent = [row[0] for row in db.execute(
+                "SELECT at FROM requests WHERE at > ? AND outcome IN ('ok','probe','retry','limit') ORDER BY at",
+                (now - 60,))]
+        if len(recent) >= FREE['requests_per_minute']:
+            wait = recent[len(recent) - FREE['requests_per_minute']] + 60 - now + 0.2
+        reported = self.ledger.last_headers(seconds=60, now=now)
+        rate = FREE['tokens_per_minute'] / 60
+        if reported and reported['remaining_tokens'] is not None:
+            available = min(FREE['tokens_per_minute'], reported['remaining_tokens'] + (now - reported['at']) * rate)
+            if available < estimate:
+                wait = max(wait, (estimate - available) / rate + 0.2)
+        elif self.ledger.window(60, now)[1] + estimate > FREE['tokens_per_minute']:
+            wait = max(wait, 5.0)
+        return max(0.0, wait)
+
     def _wait_for_room(self, estimate, active):
         waited = 0.0
         job = cancellation.active()
         while True:
-            requests, tokens = self.ledger.window(60)
-            reported = self.ledger.last_headers(seconds=60)
-            wait = 0.0
-            if requests >= FREE['requests_per_minute']:
-                wait = 6.0
-            if tokens + estimate > FREE['tokens_per_minute']:
-                wait = max(wait, 5.0)
-            if reported and reported['remaining_tokens'] is not None and reported['remaining_tokens'] < estimate:
-                passed = time.time() - reported['at']
-                wait = max(wait, min(60.0, (reported['reset_tokens'] or 6.0) - passed + 0.5))
+            wait = min(self.room(estimate), 60.0)
             if wait <= 0:
                 return waited
             if waited + wait > MAX_WAIT:

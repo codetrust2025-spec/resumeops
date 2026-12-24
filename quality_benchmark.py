@@ -59,8 +59,9 @@ def main():
     def counted_groq(self, key, body, *rest, **kwargs):
         started = time.monotonic()
         prompt = body['messages'][-1]['content']
+        # The whole prompt as sent (fictional candidates only), so a run can show no personal detail left this laptop.
         entry = {'started': time.time(), 'model': groq_module.MODEL, 'prompt_chars': len(prompt),
-                 'prompt_head': prompt[:160]}
+                 'prompt_head': prompt[:160], 'sent': json.dumps(body, ensure_ascii=False)}
         calls.append(entry)
         try:
             result, usage = original_groq(self, key, body, *rest, **kwargs)

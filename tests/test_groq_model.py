@@ -31,7 +31,8 @@ PROMPT = (f'Write the summary of this candidate as JSON.\nFull name: {FORM["full
           'Arjun built REST APIs with Java 17 and Spring Boot in 2022-2023, cutting response time from 900 ms to '
           '300 ms on servers with 16 GB RAM.\n' + json.dumps({'full_name': FORM['full_name'], 'email': FORM['email']}))
 FREE_HEADERS = {'x-ratelimit-limit-requests': '100', 'x-ratelimit-limit-tokens': '8000',
-                'x-ratelimit-remaining-tokens': '7400', 'x-ratelimit-reset-tokens': '4.5s'}
+                'x-ratelimit-remaining-tokens': '7400', 'x-ratelimit-reset-tokens': '4.5s',
+                'x-ratelimit-reset-requests': '2h52m48s'}
 
 
 class FakeGroq:
@@ -208,11 +209,22 @@ class RequestTests(GroqCase):
                           today['fallback_requests']), (time.strftime('%Y-%m-%d'), 3, 1290, 1, 0))
         self.assertEqual(usage['left']['requests'], 87)  # what Groq reported after the last request
         self.assertEqual(usage['left']['tokens'], 200000 - 1290)
-        self.assertEqual(usage['reported']['remaining_tokens'], 7400)
+        self.assertEqual((usage['reported']['remaining_tokens'], usage['reported']['reset_requests']), (7400, 10368))
         status = groq.status(self.root)
         self.assertEqual((status['key'], status['plan']['free'], status['limits']['requests_per_day']),
                          (True, True, 100))
         self.assertNotIn('gsk_', json.dumps(status))
+
+    def test_a_usage_log_from_the_first_version_gains_the_refill_time(self):
+        with closing(sqlite3.connect(self.ledger.path)) as db, db:
+            db.execute('CREATE TABLE requests(at REAL NOT NULL, day TEXT NOT NULL, job TEXT, outcome TEXT NOT NULL, '
+                       'prompt_tokens INTEGER, completion_tokens INTEGER, total_tokens INTEGER, seconds REAL, '
+                       'limit_requests INTEGER, remaining_requests INTEGER, limit_tokens INTEGER, '
+                       'remaining_tokens INTEGER, reset_tokens REAL, detail TEXT)')
+            db.execute("INSERT INTO requests VALUES (?, ?, 'old', 'ok', 1, 1, 2, 1, 100, 90, 8000, 7000, 1, NULL)",
+                       (time.time() - 60, time.strftime('%Y-%m-%d', time.localtime(time.time() - 60))))
+        self.job(PROMPT)
+        self.assertEqual(sum(day['requests'] for day in self.ledger.summary()['history']), 3)
 
     def test_reading_the_model_list_creates_no_usage_log(self):
         status = groq.status(self.root)
@@ -312,6 +324,20 @@ class RequestTests(GroqCase):
         retried = self.fake.candidate_requests()[-1]['body']
         self.assertEqual(retried['response_format'], {'type': 'json_object'})
         self.assertIn('must match this JSON schema', retried['messages'][0]['content'])
+
+    def test_requests_wait_only_as_long_as_the_per_minute_limits_need(self):
+        now = time.time()
+        self.assertEqual(self.client.room(2000, now), 0.0)  # nothing sent yet
+        self.ledger.record('ok', usage={'total_tokens': 900}, at=now - 3,
+                           headers={**FREE_HEADERS, 'x-ratelimit-remaining-requests': '90',
+                                    'x-ratelimit-remaining-tokens': '1000'})
+        # 1,000 left 3 seconds ago, refilled at 8,000 a minute: 1,400 now, so 2,000 tokens wait 4.5 seconds, not a minute.
+        self.assertAlmostEqual(self.client.room(2000, now), 4.7, places=1)
+        self.assertEqual(self.client.room(1200, now), 0.0)
+        for second in range(9):
+            self.ledger.record('ok', usage={'total_tokens': 10}, at=now - 50 + second)
+        # Ten requests in the last minute: the next waits until the oldest of them is a minute old.
+        self.assertAlmostEqual(self.client.room(100, now), 10.2, places=1)
 
     def test_a_cancelled_job_stops_while_waiting_for_the_per_minute_limit(self):
         for _ in range(groq.FREE['requests_per_minute']):

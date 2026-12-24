@@ -95,6 +95,10 @@
       add('Left now', `${count(usage.left.requests)} requests · about ${count(usage.left.tokens)} tokens · about ` +
         `${count(usage.left.resumes)} resume${usage.left.resumes === 1 ? '' : 's'} (about ` +
         `${count(usage.per_resume.requests)} requests and ${count(usage.per_resume.tokens)} tokens each)`);
+      const reported = usage.reported;
+      if (reported && Number.isFinite(reported.reset_requests) && reported.remaining_requests < reported.limit_requests) {
+        add('Daily requests full again', clock(reported.at + reported.reset_requests) + ' (as Groq reported)');
+      }
       if (usage.blocked_until) add('Daily limit reached', `Until ${clock(usage.blocked_until.until)}`);
       const past = (usage.history || []).filter(day => day.day !== usage.today);
       if (past.length) {
