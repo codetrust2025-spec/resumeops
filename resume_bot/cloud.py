@@ -539,15 +539,24 @@ class Groq(Provider):
                 and reported['limit_tokens'] <= self.limits['tokens_per_minute'])
 
     def left(self, ledger, spec, pool, now=None):
-        """Requests: what Groq last reported, less what was sent since (or the local count of the last 24 hours);
-        tokens: the local count of the last 24 hours (Groq reports no daily token figure)."""
+        """Requests: what Groq last reported, plus what its daily limit has refilled since, less what was sent since
+        (or the local count of the last 24 hours); tokens: the local count of the last 24 hours (Groq reports no daily
+        token figure).
+
+        Groq refills the day's requests one at a time, one every 86,400 / limit seconds (864 on the free plan: its
+        reset-requests header is always (limit - remaining) x 864). Without the refill, a count reported before a quiet
+        spell would stay low for a whole day: too low for a resume, no request would be sent, and so no newer count
+        would ever arrive."""
         now = time.time() if now is None else now
         requests, tokens, _ = ledger.window(pool, 86400, now)
         requests_left = self.limits['requests_per_day'] - requests
         reported = ledger.reported(pool, now=now)
         if reported is not None:
-            requests_left = min(self.limits['requests_per_day'],
-                                reported['remaining_requests'] - ledger.since(pool, reported['at'])[0])
+            limit = min(reported['limit_requests'] or self.limits['requests_per_day'],
+                        self.limits['requests_per_day'])
+            refilled = int(max(0.0, now - reported['at']) // (86400 / limit))
+            requests_left = (min(limit, reported['remaining_requests'] + refilled)
+                             - ledger.since(pool, reported['at'])[0])
         return {'requests': max(0, requests_left), 'tokens': max(0, self.limits['tokens_per_day'] - tokens),
                 'neurons': None}
 

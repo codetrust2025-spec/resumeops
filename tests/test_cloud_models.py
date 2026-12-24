@@ -354,6 +354,21 @@ class GroqTests(CloudCase):
         self.assertIn('needs about 12 requests', row['model_fallback']['reason'])
         self.assertEqual(row['model_fallback']['to'], QWEN)
 
+    def test_the_daily_requests_groq_refilled_since_its_last_answer_are_counted(self):
+        # Groq said 6 requests were left three hours ago and refills one every 864 seconds: 18 now. Counting only the 6
+        # turned every later resume away, so no request was sent and no newer count could ever arrive.
+        groq, spec, pool, now = cloud.PROVIDERS['groq'], cloud.SPECS[GPT_OSS], self.pool(GPT_OSS), time.time()
+        self.ledger.record(spec, pool, 'ok', usage={'total_tokens': 400}, at=now - 10800,
+                           reported=groq.parse({**FREE_HEADERS, 'x-ratelimit-remaining-requests': '6'}))
+        self.assertEqual(groq.left(self.ledger, spec, pool, now)['requests'], 18)
+        self.ledger.record(spec, pool, 'ok', usage={'total_tokens': 400}, at=now - 60)  # sent since, no headers
+        self.assertEqual(groq.left(self.ledger, spec, pool, now)['requests'], 17)
+        self.assertEqual(groq.left(self.ledger, spec, pool, now + 72000)['requests'], 99)  # never past the limit
+        (answer,), row = self.job(PROMPT)
+        self.assertEqual(answer['contact'], 'arjun.testcase@example.com')
+        self.assertNotIn('model_fallback', row)
+        self.assertEqual(len(self.groq.chats('openai/gpt-oss-120b')), 1)
+
     def test_an_answer_that_invents_a_placeholder_moves_that_request_only(self):
         self.groq.script.append(lambda body: (200, self.groq.headers(), self.groq.completion(
             json.dumps({'summary': '[NAME_7] builds Java services.'}), body['model'])))
