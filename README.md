@@ -120,10 +120,14 @@ even with personal details withheld (below).
   stops OpenRouter for good. Cloudflare: the neurons used today (counted from each answer's tokens and Cloudflare's
   published rates) stay under 9,000 with this request's largest answer, so an account on Workers Paid is never billed
   either. A `402 Payment Required` from any provider moves the request on.
-- **Limits and capacity.** Requests wait only as long as a provider's per-minute limits need. A resume that a model's
-  remaining daily quota cannot finish starts on the next model; the model panel shows each model's use today, what is
-  left, about how many resumes that is, who shares the quota, and when Groq reports its requests full again. On the 13
-  fictional applications GPT-OSS 120B needed 6 to 11 requests and about 6,500 tokens a resume: about 12 a day.
+- **Limits and capacity.** Requests are spaced to keep within a provider's per-minute limits, and one it still refuses
+  for its minute's limit is sent again after the wait it names (Groq counts its minute a little differently from any
+  60-second window: 16 of 100 back-to-back requests to Qwen 3.8 27B were sent again, none moved and none counted
+  against the day). A resume that a model's remaining daily quota cannot finish starts on the next model; the model
+  panel shows each model's use today, what is left, about how many resumes that is, who shares the quota, and when Groq
+  reports its requests full again. On the fictional applications GPT-OSS 120B needed 6 to 11 requests and about 6,500
+  tokens a resume, and Qwen 3.8 27B 6 to 9 requests and about 3,700 tokens: about 12 resumes a day each. One resume
+  takes Groq a few seconds; back to back, the 10 requests a minute allow about one a minute.
 - **Fallback.** Past a model's limits, or when its provider refuses or fails, a request moves along the chain GPT-OSS
   120B → Qwen 3.8 27B → Gemma 4 26B → GLM 4.7 Flash (skipping the selected one and any without keys), then to the
   default model (qwen2.5:7b). The OpenRouter models are never in it. Nothing is hidden: the card says "Ran on" each
