@@ -98,7 +98,7 @@ class _SecureConnection(HTTPSConnection):
 
 
 class _SecureHandler(HTTPSHandler):
-    """HTTPS (the Groq API) with the same cancellation, and the default certificate checks."""
+    """HTTPS (the free cloud models' APIs) with the same cancellation, and the default certificate checks."""
 
     def __init__(self, cancellation):
         super().__init__()

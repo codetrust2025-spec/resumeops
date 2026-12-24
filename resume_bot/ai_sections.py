@@ -47,9 +47,9 @@ def _text(limit):
 
 def _bounded(ai):
     """The same model and server with the section budget (tests pass their own stand-in, used as it is)."""
-    from .groq import GroqModel
+    from .cloud import CloudModel
     from .ollama import Ollama
-    if isinstance(ai, GroqModel) and ai.max_tokens > SECTION_TOKENS:
+    if isinstance(ai, CloudModel) and ai.max_tokens > SECTION_TOKENS:
         return ai.derive(SECTION_TOKENS, min(ai.deadline, SECTION_DEADLINE))
     if not isinstance(ai, Ollama) or ai.max_tokens <= SECTION_TOKENS:
         return ai

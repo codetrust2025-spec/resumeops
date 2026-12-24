@@ -338,7 +338,7 @@ class ProfileTests(unittest.TestCase):
             rt.Profile._shapes.clear()
             report = ModelSettings(self.root, url=self.shared.url).catalog()
         models = {item['name']: item for item in report['models']}
-        self.assertEqual(len(models), 12)
+        self.assertEqual(len(models), 19)  # with the 8 free cloud models
         self.assertEqual(models['groq/openai/gpt-oss-120b']['availability']['mode'], 'cloud')  # nothing loads here
         self.assertEqual(models['qwen2.5:7b']['availability']['mode'], 'shared')
         self.assertEqual(models['qwen3:8b']['server'], 'resumeops')

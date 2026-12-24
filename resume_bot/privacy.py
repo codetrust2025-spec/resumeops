@@ -1,6 +1,6 @@
 """What a cloud model may see of a candidate.
 
-A job that may send prompts off this laptop (resume_bot.groq) runs inside ``scope()``. Once the job knows its candidate
+A job that may send prompts off this laptop (resume_bot.cloud) runs inside ``scope()``. Once the job knows its candidate
 (the verified facts, or the application form), ``learn(profile)`` records the candidate's identity: name, email,
 phone, location and profile links. Every prompt to a cloud model is then redacted first: those values, and anything
 else that looks like contact details, a link, an identity number or a personal-details line ("Date of birth: ..."),
@@ -9,7 +9,13 @@ so the resume is unchanged; an answer that mangles a placeholder is refused, nev
 
 Outside a job, or before the candidate is known (an uploaded resume being read), there is no identity to hide by
 name: such prompts are not sent to a cloud model at all (``scope_identity()`` is None).
+
+Some cloud models' providers keep or may use what is sent (the OpenRouter models of resume_bot.cloud). They are for
+fictional test candidates only: ``Identity.synthetic`` is True only for a candidate that quality_benchmark.py or a
+test registered (``register_synthetic``; production never does) and whose email is on a domain reserved for examples
+(RFC 2606 and 6761), which no real person has. Every other candidate's facts never go to those models, redacted or not.
 """
+import hashlib
 import json
 import re
 from contextlib import contextmanager
@@ -37,6 +43,22 @@ PLACEHOLDER = re.compile(r'\[(NAME|EMAIL|PHONE|LINK|LOCATION|ID|PERSONAL)_(\d+)\
 # What is left of a placeholder the model rewrote ("NAME_1", "[Name 1]", "{EMAIL_2}"): never printed.
 MANGLED = re.compile(r'\b(?:NAME|EMAIL|PHONE|LINK|LOCATION|ID|PERSONAL)[ _-]?\d+\b', re.IGNORECASE)
 PROFILE_LINKS = ('linkedin', 'github', 'portfolio')
+RESERVED_EMAIL = re.compile(r'[^@\s]+@(?:[a-z0-9-]+\.)*(?:example\.(?:com|net|org)|[a-z0-9-]+\.(?:example|test|invalid|'
+                            r'localhost))', re.IGNORECASE)
+_synthetic = set()  # the fictional candidates registered in this process
+
+
+def _candidate(name, email):
+    return hashlib.sha256(f'{_text(name).casefold()}\0{_text(email).casefold()}'.encode()).hexdigest()
+
+
+def register_synthetic(forms):
+    """Mark these fictional application forms as test candidates (quality_benchmark.py and tests only). A form
+    whose email is not on a reserved example domain is never registered."""
+    for form in forms:
+        name, email = _text(form.get('full_name')), _text(form.get('email'))
+        if name and RESERVED_EMAIL.fullmatch(email):
+            _synthetic.add(_candidate(name, email))
 
 
 class PrivacyError(ValueError):
@@ -44,16 +66,24 @@ class PrivacyError(ValueError):
 
 
 class Identity:
-    """One job's candidate, and what that job's cloud requests may do (resume_bot.groq keeps its state here)."""
+    """One job's candidate, and what that job's cloud requests may do (resume_bot.cloud keeps its state here)."""
 
     def __init__(self, job=None):
         self.job = job
         self.values = {}  # value -> (placeholder kind, matched in any letter case), for the values this job knows
-        self.state = {}  # the cloud client's per-job state: a fallback that holds for the rest of the job
+        self.state = {}  # the cloud clients' per-job state: a fallback that holds for the rest of the job
+        self.people = set()  # (name, email) of each profile learned, to tell a fictional test candidate
 
     @property
     def known(self):
         return any(kind == 'NAME' for kind, _ in self.values.values())
+
+    @property
+    def synthetic(self):
+        """True only when every profile this job learned is a registered fictional candidate on a reserved example
+        domain."""
+        return bool(self.people) and all(RESERVED_EMAIL.fullmatch(email) and _candidate(name, email) in _synthetic
+                                         for name, email in self.people)
 
     def _add(self, value, kind, any_case=True):
         self.values.setdefault(value, (kind, any_case))
@@ -65,6 +95,8 @@ class Identity:
         if not isinstance(profile, dict):
             return
         name = _text(profile.get('full_name'))
+        if name or profile.get('email'):
+            self.people.add((name, _text(profile.get('email'))))
         if name:
             self._add(name, 'NAME')
             # Each part of the name on its own ("Arjun" in "Arjun led the team"), when it is long enough to be a name

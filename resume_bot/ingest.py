@@ -615,9 +615,9 @@ LONG_EXTRACTION_CHARS = 4000  # source characters; about 1000 tokens, which can 
 
 def _extraction_budget(ai, source):
     """The client for this document's extraction (tests pass their own stand-in, used as it is)."""
-    from .groq import GroqModel
+    from .cloud import CloudModel
     from .ollama import MAX_NUM_CTX, Ollama
-    if isinstance(ai, GroqModel) and ai.max_tokens < EXTRACTION_TOKENS and len(source) > LONG_EXTRACTION_CHARS:
+    if isinstance(ai, CloudModel) and ai.max_tokens < EXTRACTION_TOKENS and len(source) > LONG_EXTRACTION_CHARS:
         return ai.derive(EXTRACTION_TOKENS, ai.deadline, MAX_NUM_CTX)  # read on this laptop: see resume_bot.privacy
     if not isinstance(ai, Ollama) or ai.max_tokens >= EXTRACTION_TOKENS or len(source) <= LONG_EXTRACTION_CHARS:
         return ai

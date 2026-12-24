@@ -85,40 +85,62 @@ probe uses a disposable preference and synthetic JSON. Its output records both m
 selections, and nonzero VRAM from Ollama after each inference. Review the selector on loopback staging before
 following the production release steps in `AGENTS.md`.
 
-### GPT-OSS 120B on Groq (optional, free plan only)
+### Free cloud models (optional, free plans only)
 
-The list also offers **GPT-OSS 120B (Groq, free)**, the one model that runs off this laptop (`resume_bot/groq.py`). It
-is never the default, and it can be chosen only once a key is set.
+The list also offers eight models that run off this laptop, on their providers' free plans (`resume_bot/cloud.py`).
+None is ever the default, and each can be chosen only once its provider's keys are set.
 
-- **Key.** Create a key at console.groq.com on the Free plan, with no payment method. Set it as the user environment
-  variable `GROQ_API_KEY` on the RTX laptop, typed into a prompt so it never appears on screen or in history:
+| Model | Provider | Free limits (24 Dec 2026) | Who may receive |
+|---|---|---|---|
+| GPT-OSS 120B | Groq | 10 requests and 8,000 tokens a minute, 100 requests and 200,000 tokens a day, per model | real candidates |
+| Qwen 3.8 27B (preview) | Groq | the same, its own quota | real candidates |
+| Gemma 4 26B | Cloudflare Workers AI | 10,000 neurons a day for the account, reset 00:00 UTC; ResumeOps stops at 9,000 | real candidates |
+| GLM 4.7 Flash | Cloudflare Workers AI | shares those neurons | real candidates |
+| GLM 5.3 | OpenRouter (Decart) | 20 requests a minute and 50 a day for all the account's free models | fictional test candidates only |
+| Nemotron 3 Ultra 550B, 3.5 Super VL, 3.5 Lightning | OpenRouter (NVIDIA) | share those 50 | fictional test candidates only |
+
+Google's Gemini 4 Hydrogen and Gemini Helium are not offered: on the free tier Google uses what is sent to improve its
+products, people may read it, and its terms ask for no personal information. Groq and Cloudflare keep and train on
+nothing sent to these models; NVIDIA logs what is sent "to improve NVIDIA products", and Decart's terms let it use
+content "to develop, improve ... the Platform", so the OpenRouter models never receive a real candidate's facts, not
+even with personal details withheld (below).
+
+- **Keys.** Set each as a user environment variable on the RTX laptop, typed into a prompt so it never appears on
+  screen or in history, for example
   `$k = Read-Host 'Groq API key' -AsSecureString; [Environment]::SetEnvironmentVariable('GROQ_API_KEY', [Net.NetworkCredential]::new('', $k).Password, 'User')`.
-  The dashboard and watcher read it from the account's variables, so no restart is needed. It is never stored in a
-  file, log, job record or page, and it is sent only to `api.groq.com`. Data Controls → Zero Data Retention in the Groq
-  console stops Groq's own abuse logging as well.
-- **Free plan only.** Before candidate facts are first sent with a key (and every 6 hours), ResumeOps sends one
-  request without candidate data and reads the limits Groq reports. Limits above the free plan's mean the
-  organization is on a paid plan, and the key is not used again. A Free-plan organization has no payment method, so
-  Groq cannot charge it.
-- **Limits.** The free plan allows 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day.
-  Requests wait only as long as Groq's continuous per-minute refill needs. The daily allowance also refills
-  gradually, and the model panel shows when Groq reports it full again. If the remaining requests or tokens cannot
-  finish a resume (12 requests and 25,000 tokens until this laptop has measured its own; on the 13 fictional
-  applications a resume took 6 to 11 requests, about 6,500 tokens), the resume runs on the default model from its
-  start. A daily limit reached part-way moves the rest of the job there.
-- **Fallback.** These all run on the default model (qwen2.5:7b): no key, a paid plan, a daily limit, a refused or
-  failed request, a request larger than the free plan's tokens a minute, or an answer that cannot be used. Nothing is
-  hidden: the card says "Ran on" both models, and its timeline gives the reason.
+  The variables: `GROQ_API_KEY` (console.groq.com, Free plan, no payment method); `CLOUDFLARE_WORKERS_AI_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID` (a token from the "Workers AI" template, for one account on the Workers Free plan);
+  `OPENROUTER_API_KEY` (an account that never bought credits). The dashboard and watcher read them from the account's
+  variables, so no restart is needed. A key is never stored in a file, log, job record or page, and goes only to its
+  own provider. Groq's Data Controls → Zero Data Retention stops Groq's own abuse logging as well.
+- **Nothing is paid.** Before every request ResumeOps checks that the provider will not charge it. Groq: the limits it
+  reported in the last 10 minutes are the free plan's, or a request without candidate data reads them; a paid plan's
+  key is never used again. OpenRouter: the account has never bought credits and spent nothing, the model is a `:free`
+  one priced at 0 in OpenRouter's list, and its free requests for the day are not used up; an answer that cost anything
+  stops OpenRouter for good. Cloudflare: the neurons used today (counted from each answer's tokens and Cloudflare's
+  published rates) stay under 9,000 with this request's largest answer, so an account on Workers Paid is never billed
+  either. A `402 Payment Required` from any provider moves the request on.
+- **Limits and capacity.** Requests wait only as long as a provider's per-minute limits need. A resume that a model's
+  remaining daily quota cannot finish starts on the next model; the model panel shows each model's use today, what is
+  left, about how many resumes that is, who shares the quota, and when Groq reports its requests full again. On the 13
+  fictional applications GPT-OSS 120B needed 6 to 11 requests and about 6,500 tokens a resume: about 12 a day.
+- **Fallback.** Past a model's limits, or when its provider refuses or fails, a request moves along the chain GPT-OSS
+  120B → Qwen 3.8 27B → Gemma 4 26B → GLM 4.7 Flash (skipping the selected one and any without keys), then to the
+  default model (qwen2.5:7b). The OpenRouter models are never in it. Nothing is hidden: the card says "Ran on" each
+  model, and its timeline gives every move and its reason.
 - **Privacy.** Only a job whose candidate is known sends anything. The name, email, phone, location, profile links,
   identity numbers and labelled personal details become placeholders such as `[NAME_1]`, and the answer is restored
-  before use (`resume_bot/privacy.py`). An uploaded resume is always read on this laptop.
-- **Usage.** `.resumeops-groq-usage.sqlite` in the data root records each request's tokens and the quota Groq
-  reported. It holds no prompts, answers or candidate data. The model's details panel shows today's requests, tokens
-  and resumes, what is left, and the last 7 days.
+  before use (`resume_bot/privacy.py`); an answer that invents or rewrites a placeholder is refused. An uploaded resume
+  is always read on this laptop. An OpenRouter model receives a job only when its candidate is one of the fictional
+  fixtures that `quality_benchmark.py` registers and has an address on a domain reserved for examples
+  (`example.com`): production registers none, so no real job ever qualifies.
+- **Usage.** `.resumeops-cloud-usage.sqlite` in the data root records each request's provider, model, tokens, neurons
+  and the quota the provider reported. It holds no prompts, answers or candidate data.
 
-To compare it with qwen2.5:7b on the 13 fictional IT applications, run `quality_benchmark.py --model
-groq/openai/gpt-oss-120b` and `quality_report.py` on the two output folders. The 13 need about 100 requests, the
-free plan's whole day, so run them in two batches with `--only` (about 12 resumes a day).
+To compare a cloud model with qwen2.5:7b on the 13 fictional IT applications, run `quality_benchmark.py --model <name>`
+(for example `groq/openai/gpt-oss-120b`) and `quality_report.py` on the two output folders. The 13 need about 100
+requests: on Groq that is a model's whole day, so run them in two batches with `--only`; on OpenRouter's 50 free
+requests a day, all four of its models take about 8 days.
 
 ## Restarting the watcher after a deployment
 
