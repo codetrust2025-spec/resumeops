@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 6,
+ "full_name": "Farhan Truth",
+ "email": "farhan.truth@example.com",
+ "phone": "+91 90000 30005",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Streamhouse Example Data (fictional)",
+   "position": "Senior Data Engineer",
+   "start": "April 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the Airflow DAG structure and naming standards for the team's ingestion and transformation pipelines.\nBuilt PySpark jobs on Amazon EMR that read clickstream Parquet files from S3 and load sessionised tables into Snowflake.\nModelled sales and customer data in Snowflake as a star schema with dbt models and tests.\nConsumed order events from Apache Kafka into staging tables for near-real-time reporting.\nAdded Great Expectations checks to the pipelines and routed failures to the on-call channel.\nReviewed pull requests for pipeline code and paired with junior engineers on Spark tuning.\nPackaged pipeline dependencies in Docker images built by Jenkins."
+  },
+  {
+   "company": "Example Analytics Services (fictional)",
+   "position": "Data Engineer",
+   "start": "July 2019",
+   "end": "March 2022",
+   "location": "",
+   "responsibilities": "Built Python ETL jobs that moved CRM and billing extracts from PostgreSQL into Snowflake.\nScheduled the daily loads as Apache Airflow DAGs with retries and SLA alerts.\nWrote SQL transformations for finance reporting tables and reconciled totals with the source.\nMigrated cron-based shell scripts to Airflow tasks."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2019",
+   "cgpa": "7.8"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, SQL, PySpark, Apache Airflow, Snowflake, AWS, Amazon S3, dbt, Docker, Git, Apache Kafka, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

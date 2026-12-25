@@ -1,0 +1,33 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 0,
+ "full_name": "Esha Unseen",
+ "email": "unseen2.1.0@example.com",
+ "phone": "+91 90000 60100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Bookshop Checkout Tests",
+   "stack": "Python, Selenium, Pytest",
+   "description": "Automated the checkout steps of a demo bookshop."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Selenium, HTML",
+ "certifications": "",
+ "achievements": ""
+}

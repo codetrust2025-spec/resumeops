@@ -1,0 +1,39 @@
+{
+ "role": "Frontend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Nuxt.js",
+  "Pinia",
+  "REST APIs",
+  "SCSS",
+  "TypeScript",
+  "Vitest",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "Vue Developer",
+   "tools": [
+    "Vue.js",
+    "JavaScript",
+    "Nuxt.js",
+    "SCSS",
+    "Pinia",
+    "TypeScript",
+    "Vitest",
+    "Git",
+    "HTML",
+    "CSS",
+    "REST APIs"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

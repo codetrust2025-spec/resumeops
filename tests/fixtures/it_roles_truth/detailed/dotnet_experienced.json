@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 5,
+ "full_name": "Sneha Truth",
+ "email": "sneha.truth@example.com",
+ "phone": "+91 90000 30008",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Ledger Systems (fictional)",
+   "position": "Software Engineer",
+   "start": "January 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Developed ASP.NET Core Web APIs in C# for invoice creation, approval and payment status.\nDesigned the SQL Server schema and wrote stored procedures for month-end reconciliation.\nUsed Entity Framework Core with LINQ for data access and migrations.\nSecured the APIs with JWT bearer authentication and role-based policies.\nWrote unit tests with xUnit and Moq for the approval rules.\nBuilt Azure DevOps pipelines that deploy the APIs to Azure App Service.\nPublished invoice events to Azure Service Bus for the reporting service.\nReviewed pull requests and documented API contracts in Swagger."
+  }
+ ],
+ "education": [
+  {
+   "degree": "MCA",
+   "specialization": "Computer Applications",
+   "university": "Example University",
+   "graduation_year": "2019",
+   "cgpa": "8.1"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, SQL Server, Entity Framework Core, Azure DevOps, xUnit, LINQ, Git, Microsoft Azure, Angular",
+ "certifications": "",
+ "achievements": ""
+}

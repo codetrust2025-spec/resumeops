@@ -1,0 +1,41 @@
+{
+ "role": "Android Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Git",
+  "Glide",
+  "Java",
+  "Jira",
+  "Kotlin",
+  "LiveData",
+  "Retrofit",
+  "Room",
+  "ViewModel"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Room",
+    "Git",
+    "Retrofit",
+    "ViewModel",
+    "LiveData",
+    "Android Studio",
+    "Jira",
+    "Glide"
+   ],
+   "lines": [
+    "Developed the grocery cart and address screens in Kotlin.",
+    "Cached product lists with Room for offline browsing.",
+    "Supported the QA team with test builds before each release."
+   ]
+  }
+ ],
+ "projects": {}
+}

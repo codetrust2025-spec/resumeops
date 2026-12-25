@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Celery",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "GitLab CI",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "Redis",
+  "SQLAlchemy"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "Celery",
+    "Redis",
+    "Docker",
+    "Git",
+    "Pytest",
+    "REST APIs",
+    "GitLab CI",
+    "SQLAlchemy"
+   ],
+   "lines": [
+    "Developed FastAPI services for storing and searching legal documents.",
+    "Moved document conversion to Celery workers.",
+    "Wrote Pytest suites that run in GitLab CI.",
+    "Assisted with PostgreSQL index and query tuning."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,46 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Axios",
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "LocalStorage",
+  "Netlify",
+  "OpenWeather API",
+  "React.js",
+  "Vite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Quiz Night": {
+   "stack": "HTML, CSS, JavaScript",
+   "tools": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "LocalStorage",
+    "Netlify",
+    "Git"
+   ],
+   "details": []
+  },
+  "Weather Card": {
+   "stack": "React.js, CSS",
+   "tools": [
+    "React.js",
+    "CSS",
+    "JavaScript",
+    "Axios",
+    "OpenWeather API",
+    "Vite",
+    "Git"
+   ],
+   "details": []
+  }
+ }
+}

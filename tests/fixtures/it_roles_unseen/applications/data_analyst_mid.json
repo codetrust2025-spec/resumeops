@@ -1,0 +1,36 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 5,
+ "full_name": "Charvi Unseen",
+ "email": "unseen.3.2@example.com",
+ "phone": "+91 90000 50302",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Data Analyst",
+   "start": "September 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Python, Looker, BigQuery",
+ "certifications": "",
+ "achievements": ""
+}

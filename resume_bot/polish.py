@@ -48,7 +48,11 @@ def stem(word):
         return IRREGULAR[word]
     for suffix in SUFFIXES:
         if len(word) - len(suffix) >= 3 and word.endswith(suffix):
-            return word[:-len(suffix)].rstrip('e') or word
+            base = word[:-len(suffix)]
+            # "setting" is a form of "set", "running" of "run" (never "adding": "ad").
+            if suffix in ('ing', 'ed') and re.search(r'^\w{2,}([bdgmnprt])\1$', base) and len(base) > 3:
+                base = base[:-1]
+            return base.rstrip('e') or word
     return word.rstrip('e') or word
 
 
@@ -129,6 +133,9 @@ def grounded(original, rewrite, context, extra_numbers=()):
             return f'adds a term not in the candidate profile: "{word}"'
         if key not in allowed and key not in neutral:
             return f'adds wording not supported by the source: "{word}"'
+    from .claims import overstates
+    if overstates([original], rewrite):
+        return 'claims work the candidate only helped with'
     source_terms = {stem(w) for w, term in tokens(original) if term}
     missing = source_terms - {stem(w) for w in words(rewrite)}
     if missing:
@@ -173,14 +180,15 @@ def build_prompt(source, role=None, keywords=None, years=None, has_summary=True)
 {SUMMARY_RULE if has_summary else '- There is no summary in this array.'}
 - {'Every other' if has_summary else 'Every'} string is a work bullet: start with a strong past-tense verb that matches what was done
   (Built, Developed, Implemented, Integrated, Delivered, Fixed, Collaborated, Maintained, Documented,
-  Tested, Reviewed), put the technology and purpose first, and remove filler such as "worked on",
-  "was responsible for", "helped with".
+  Tested, Reviewed), put the technology and purpose first, and remove filler such as "worked on" and
+  "was responsible for". Work the candidate helped or assisted with stays that: open with Supported or
+  Contributed to.
 - Never add tools, technologies, numbers, results, team size, leadership or responsibilities that the
   same string does not state. Keep every technology, number and name from the string.
 Examples:
 "Worked on fixing login page bugs using Angular." -> "Fixed login page bugs in Angular."
 "Was responsible for writing unit tests for the payments service." -> "Wrote unit tests for the payments service."
-"Helped the team with migrating reports to SQL Server." -> "Collaborated on migrating reports to SQL Server."
+"Helped the team with migrating reports to SQL Server." -> "Contributed to migrating reports to SQL Server."
 Return exactly {len(source)} string{'s' if len(source) != 1 else ''}: one rewrite per input string, in the same order. Never add or remove strings.
 Return one JSON object with exactly one key, "edits", containing the array of rewritten strings.
 INPUT ARRAY:''')

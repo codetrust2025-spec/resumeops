@@ -1,0 +1,38 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 0,
+ "full_name": "Ishaan Unseen",
+ "email": "unseen3.4.0@example.com",
+ "phone": "+91 90000 70400",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Traffic Sensor Stream",
+   "stack": "Python, Kafka, PostgreSQL",
+   "description": ""
+  },
+  {
+   "name": "Library Data Mart",
+   "stack": "SQL, Python",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, SQL, Kafka",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 3,
+ "full_name": "Varun Truth",
+ "email": "varun.truth@example.com",
+ "phone": "+91 90000 30002",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Testwise Example Labs (fictional)",
+   "position": "QA Engineer",
+   "start": "August 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Electronics and Communication",
+   "university": "Example Engineering College",
+   "graduation_year": "2022",
+   "cgpa": "7.4"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Selenium, Java, TestNG",
+ "certifications": "",
+ "achievements": ""
+}

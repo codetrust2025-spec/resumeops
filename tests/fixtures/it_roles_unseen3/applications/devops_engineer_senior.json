@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 10,
+ "full_name": "Lata Unseen",
+ "email": "unseen3.6.3@example.com",
+ "phone": "+91 90000 70603",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Staff DevOps Engineer",
+   "start": "January 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Introduced ArgoCD deployments for the trading services.\nWrote runbooks and troubleshooting guides for on-call engineers."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Build Engineer",
+   "start": "June 2016",
+   "end": "December 2020",
+   "location": "",
+   "responsibilities": "Maintained Jenkins build jobs for Java products."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "GCP, Kubernetes, Terraform, ArgoCD, Python",
+ "certifications": "",
+ "achievements": ""
+}

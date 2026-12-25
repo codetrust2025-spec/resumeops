@@ -1,0 +1,52 @@
+{
+ "role": "Data Analyst",
+ "years": 8,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Git",
+  "Jira",
+  "MySQL",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Snowflake",
+  "Tableau",
+  "VBA",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Snowflake",
+    "Python",
+    "dbt",
+    "Pandas",
+    "Git",
+    "Jira"
+   ],
+   "lines": [
+    "Own the freight cost dashboards in Tableau.",
+    "Write SQL models on Snowflake for the finance and planning teams."
+   ]
+  },
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Excel",
+    "Tableau",
+    "MySQL",
+    "VBA"
+   ],
+   "lines": [
+    "Report generation in Excel for the sales offices."
+   ]
+  }
+ ],
+ "projects": {}
+}

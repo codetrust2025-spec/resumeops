@@ -1,0 +1,54 @@
+{
+ "role": "Android Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Android Studio",
+  "Bluetooth",
+  "Coroutines",
+  "Dagger",
+  "Espresso",
+  "Firebase",
+  "Git",
+  "Gradle",
+  "Java",
+  "Jenkins",
+  "Kotlin",
+  "MVVM",
+  "Retrofit",
+  "SQLite"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Gradle",
+    "Bluetooth",
+    "Coroutines",
+    "Dagger",
+    "Git",
+    "Jenkins",
+    "Espresso",
+    "Android Studio",
+    "MVVM"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Mobile Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Retrofit",
+    "Git",
+    "Android Studio",
+    "Firebase"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

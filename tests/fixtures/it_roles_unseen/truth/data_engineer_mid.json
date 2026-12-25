@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Apache Airflow",
+  "BigQuery",
+  "Cloud Composer",
+  "Cloud Storage",
+  "Dataflow",
+  "Git",
+  "Google Cloud Platform",
+  "Pub/Sub",
+  "Python",
+  "SQL",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "BigQuery",
+    "Airflow",
+    "Apache Airflow",
+    "Cloud Storage",
+    "Dataflow",
+    "Pub/Sub",
+    "Git",
+    "Google Cloud Platform",
+    "Cloud Composer",
+    "Terraform"
+   ],
+   "lines": [
+    "Built Airflow DAGs that load partner files into BigQuery.",
+    "Supported the analytics team with SQL query tuning."
+   ]
+  }
+ ],
+ "projects": {}
+}

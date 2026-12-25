@@ -1,0 +1,77 @@
+{
+ "role": "DevOps Engineer",
+ "years": 8,
+ "level": "senior",
+ "tools": [
+  "AWS",
+  "Amazon Web Services",
+  "Docker",
+  "Kubernetes",
+  "Terraform",
+  "Jenkins",
+  "Linux",
+  "Ansible",
+  "Prometheus",
+  "Grafana",
+  "Helm",
+  "Bash",
+  "Python",
+  "Git",
+  "Nginx",
+  "Amazon EKS",
+  "EKS",
+  "EC2",
+  "IAM",
+  "VPC",
+  "CloudWatch",
+  "Argo CD",
+  "GitHub",
+  "Shell Scripting",
+  "CI/CD",
+  "Infrastructure as Code",
+  "Amazon S3",
+  "S3",
+  "Apache",
+  "Alertmanager",
+  "Trivy"
+ ],
+ "jobs": [
+  {
+   "position": "Senior DevOps Engineer",
+   "lines": [
+    "Designed reusable Terraform modules for VPC, EKS and IAM used by every product team.",
+    "Built Jenkins shared libraries for build, test and Docker image publishing across services.",
+    "Moved deployments to Helm charts released through Argo CD with a pull-request approval step.",
+    "Set up Prometheus, Alertmanager and Grafana dashboards for cluster and service health.",
+    "Led incident reviews and wrote runbooks for the on-call rotation.",
+    "Added Trivy image scanning to the pipelines and blocked images with critical findings.",
+    "Mentored two junior engineers on Kubernetes troubleshooting and Terraform reviews."
+   ],
+   "themes": [
+    "infrastructure",
+    "deployment",
+    "monitoring",
+    "security",
+    "incident",
+    "mentoring",
+    "review"
+   ]
+  },
+  {
+   "position": "System Administrator",
+   "lines": [
+    "Administered Linux web servers running Nginx and Apache for hosted customer sites.",
+    "Automated server setup and patching with Ansible playbooks.",
+    "Wrote Bash scripts for log rotation and nightly backups to S3.",
+    "Containerised internal tools with Docker."
+   ],
+   "themes": [
+    "operations",
+    "automation",
+    "backup",
+    "deployment"
+   ]
+  }
+ ],
+ "projects": {}
+}

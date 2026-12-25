@@ -1,0 +1,39 @@
+{
+ "role": "Java Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JPA",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Postman",
+  "REST APIs",
+  "Spring Boot",
+  "Spring Data JPA"
+ ],
+ "jobs": [],
+ "projects": {
+  "Parking Slot API": {
+   "stack": "Java, Spring Boot, MySQL",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Hibernate",
+    "JPA",
+    "Spring Data JPA",
+    "Postman",
+    "Maven",
+    "Git",
+    "REST APIs"
+   ],
+   "details": [
+    "Built REST APIs in Spring Boot to book and release parking slots."
+   ]
+  }
+ }
+}

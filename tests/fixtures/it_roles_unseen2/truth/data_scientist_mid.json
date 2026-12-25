@@ -1,0 +1,41 @@
+{
+ "role": "Data Scientist",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "Hugging Face",
+  "MLflow",
+  "PyTorch",
+  "Python",
+  "S3",
+  "SageMaker",
+  "Transformers",
+  "spaCy"
+ ],
+ "jobs": [
+  {
+   "position": "NLP Engineer",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "Transformers",
+    "Hugging Face",
+    "AWS",
+    "SageMaker",
+    "S3",
+    "Docker",
+    "FastAPI",
+    "Git",
+    "spaCy",
+    "MLflow"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

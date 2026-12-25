@@ -1,0 +1,38 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Docker",
+  "Git",
+  "Python",
+  "S3",
+  "SQL",
+  "Snowflake",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Airflow",
+    "Snowflake",
+    "dbt",
+    "Git",
+    "AWS",
+    "S3",
+    "Docker"
+   ],
+   "lines": [
+    "Wrote Airflow DAGs that load supplier files into Snowflake.",
+    "Helped write dbt tests for the finance models."
+   ]
+  }
+ ],
+ "projects": {}
+}

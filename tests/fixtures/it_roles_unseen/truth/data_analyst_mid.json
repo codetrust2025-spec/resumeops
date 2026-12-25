@@ -1,0 +1,37 @@
+{
+ "role": "Data Analyst",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "BigQuery",
+  "Git",
+  "Google Cloud Platform",
+  "Google Sheets",
+  "LookML",
+  "Looker",
+  "Pandas",
+  "Python",
+  "SQL",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Python",
+    "Looker",
+    "BigQuery",
+    "Pandas",
+    "Google Sheets",
+    "dbt",
+    "LookML",
+    "Git",
+    "Google Cloud Platform"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

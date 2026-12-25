@@ -1,0 +1,38 @@
+{
+ "role": "Automation Tester",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "MySQL",
+  "Postman",
+  "Rest Assured",
+  "Swagger",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "API Test Engineer",
+   "tools": [
+    "Java",
+    "Rest Assured",
+    "Postman",
+    "Jenkins",
+    "Git",
+    "TestNG",
+    "Swagger",
+    "MySQL",
+    "Jira"
+   ],
+   "lines": [
+    "Automated the loan API checks with Rest Assured.",
+    "Worked on Jenkins jobs that run the suite every night."
+   ]
+  }
+ ],
+ "projects": {}
+}

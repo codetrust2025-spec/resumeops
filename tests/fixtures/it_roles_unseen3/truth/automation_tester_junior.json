@@ -1,0 +1,34 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Cypress",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Jira",
+  "Postman"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "JavaScript",
+    "Cypress",
+    "Postman",
+    "Git",
+    "Jira",
+    "GitHub Actions",
+    "HTML"
+   ],
+   "lines": [
+    "Wrote Cypress tests for the login and billing pages.",
+    "Helped the team triage failed nightly runs."
+   ]
+  }
+ ],
+ "projects": {}
+}

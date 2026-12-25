@@ -1,0 +1,37 @@
+{
+ "role": "Full Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "MySQL",
+  "Node.js",
+  "Postman",
+  "REST APIs",
+  "React.js"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "JavaScript",
+    "React.js",
+    "Node.js",
+    "Express.js",
+    "MySQL",
+    "Git",
+    "HTML",
+    "CSS",
+    "REST APIs",
+    "Postman"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

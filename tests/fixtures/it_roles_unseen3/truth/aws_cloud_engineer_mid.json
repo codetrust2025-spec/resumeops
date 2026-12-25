@@ -1,0 +1,41 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "API Gateway",
+  "AWS",
+  "AWS CDK",
+  "CDK",
+  "CloudWatch",
+  "DynamoDB",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Node.js",
+  "SQS",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "CDK",
+    "AWS CDK",
+    "TypeScript",
+    "Lambda",
+    "API Gateway",
+    "DynamoDB",
+    "SQS",
+    "CloudWatch",
+    "IAM",
+    "Git",
+    "Node.js"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

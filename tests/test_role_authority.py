@@ -108,13 +108,21 @@ class AcceptanceCases(unittest.TestCase):
             self.jobs._prepare(self.row(ident))
         return enqueue
 
+    def ticked(self, questions):
+        """Every suggested line ticked and every fact it adds confirmed by name, as the page sends them."""
+        answers = {q['id']: '\n'.join(filter(None, [q['value'], *(q.get('suggestions') or [])]))
+                   if q['field'] in ('bullets', 'project_details') else q['value'] for q in questions}
+        return answers, {q['id']: q.get('confirm_facts') or [] for q in questions}
+
     def confirm(self, ident, model):
-        """Prepare, then confirm the review card exactly as drafted (the first suggested project included)."""
+        """Prepare, then tick every suggested line of the review card (the first suggested project included)."""
         self.prepare(ident, model)
         job = self.jobs.list(OWNER, ident)[0]
         self.assertEqual(job['status'], 'needs_input', job.get('error'))
-        self.jobs.answer(OWNER, ident, {q['id']: q['value'] for q in job['questions']},
-                         [{'include': index == 0} for index, _ in enumerate(job.get('proposals') or [])] or None)
+        answers, facts = self.ticked(job['questions'])
+        self.jobs.answer(OWNER, ident, answers,
+                         [{'include': index == 0} for index, _ in enumerate(job.get('proposals') or [])] or None,
+                         facts_confirmed=facts)
         enqueue = self.prepare(ident, model)
         self.assertEqual(self.row(ident)['status'], 'handed_off', self.row(ident)['error'])
         packet, approval = json.loads(enqueue.call_args.args[0]), enqueue.call_args.kwargs['approval']
@@ -145,7 +153,8 @@ class AcceptanceCases(unittest.TestCase):
         ident = self.jobs.enqueue(OWNER, {'consent': CONSENT_VERSION, 'role': 'GCP Data Engineer', 'candidate': candidate})
         job, packet = self.confirm(ident, GCP_MODEL())
         work = next(q for q in job['questions'] if q['field'] == 'bullets')
-        self.assertEqual(work['value'].split('\n'), GCP_DRAFTS[:5], 'the React.js line is not on the GCP review card')
+        self.assertEqual((work['value'], work['suggestions']), ('', GCP_DRAFTS[:5]),
+                         'every draft is an unticked suggestion; the React.js line is not on the GCP review card')
         self.assertIn('kept for other roles', work['explanation'])
         self.assertTrue(job['proposals'][0]['name'].startswith('Clickstream'))
 
@@ -192,7 +201,7 @@ class AcceptanceCases(unittest.TestCase):
         drafts_prompt = next(p for p in model.prompts if p.startswith('Draft the professional experience'))
         self.assertNotIn('Cloud Composer DAGs', drafts_prompt, 'the model never sees the other field\'s lines')
         work = next(q for q in job['questions'] if q['field'] == 'bullets')
-        self.assertEqual(work['value'].split('\n'), JAVA_DRAFTS[:5])
+        self.assertEqual((work['value'], work['suggestions']), ('', JAVA_DRAFTS[:5]))
 
         profile = packet['profile']
         self.assertTrue(re.match(r'I am .*Java Backend Developer.* focused on ', profile['summary']), profile['summary'])
@@ -341,18 +350,21 @@ class DraftQualityTests(unittest.TestCase):
     WEAK = ['Configured Cloud Composer to automate ETL processes, reducing manual intervention.',
             'Developed data models using Apache Spark for efficient data processing and analysis.',
             'Automated data ingestion into Cloud Storage using Dataflow.']
-    # As offered: a fill line loses its generic ending (tests/test_writing_quality.py).
-    FILLED = ['Configured Cloud Composer to automate ETL processes.', *WEAK[1:]]
+    # As offered and judged (Dec 2026): a line is judged as the candidate would see it, so the first is too short
+    # once its generic ending is cut, and filler ("efficient") is refused rather than offered as fill. Only the thin
+    # but complete line may fill the job.
+    FILLED = [WEAK[2]]
 
     def test_detailed_lines_from_the_retry_come_first(self):
         lines, prompts = self.draft(self.WEAK, GCP_DRAFTS[:5])
         self.assertEqual(len(prompts), 3, 'a job still short of its lines is asked twice more')
         self.assertIn('previous draft was rejected', prompts[1])
-        self.assertIn('Configured Cloud Composer to automate ETL processes', prompts[1], 'the retry sees kept lines')
-        # The five detailed lines; thinner ones are never used to pad a job up to eight (only to reach three).
+        self.assertIn('Automated data ingestion into Cloud Storage using Dataflow.', prompts[1],
+                      'the retry sees kept lines')
+        # The five detailed lines; thinner ones are never used to pad a job (only to reach three).
         self.assertEqual(lines, GCP_DRAFTS[:5])
 
-    def test_short_or_vague_lines_still_fill_the_job_when_nothing_better_comes(self):
+    def test_only_complete_lines_without_filler_fill_the_job_when_nothing_better_comes(self):
         lines, prompts = self.draft(self.WEAK, self.WEAK)
         self.assertEqual(len(prompts), 3)
         self.assertEqual(lines, self.FILLED)

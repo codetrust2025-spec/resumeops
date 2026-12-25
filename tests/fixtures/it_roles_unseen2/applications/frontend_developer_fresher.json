@@ -1,0 +1,38 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 0,
+ "full_name": "Esha Unseen",
+ "email": "unseen2.8.0@example.com",
+ "phone": "+91 90000 60800",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Plant Care Tracker",
+   "stack": "Vue.js, CSS",
+   "description": ""
+  },
+  {
+   "name": "Quiz Night",
+   "stack": "JavaScript, HTML",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "HTML, CSS, JavaScript, Vue.js",
+ "certifications": "",
+ "achievements": ""
+}

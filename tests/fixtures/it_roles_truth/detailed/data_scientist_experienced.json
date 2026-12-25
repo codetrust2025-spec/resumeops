@@ -1,0 +1,42 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 2,
+ "full_name": "Riya Truth",
+ "email": "riya.truth@example.com",
+ "phone": "+91 90000 30006",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Insight Labs (fictional)",
+   "position": "Data Scientist",
+   "start": "June 2023",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built customer churn models with Scikit-learn and XGBoost from subscription and support data.\nEngineered features from usage logs in Pandas and validated them with cross-validation.\nWrote SQL queries in PostgreSQL to assemble training datasets.\nAnalysed A/B test results for pricing experiments and presented findings to product managers.\nServed the scoring model behind a small Flask API for the retention team."
+  }
+ ],
+ "education": [
+  {
+   "degree": "M.Sc",
+   "specialization": "Statistics",
+   "university": "Example University",
+   "graduation_year": "2023",
+   "cgpa": "8.5"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Loan Default Prediction",
+   "stack": "Python, Scikit-learn, Pandas",
+   "description": "Trained logistic regression and gradient boosting models to predict loan default on a public dataset.\nHandled class imbalance with class weights and compared models with ROC AUC.\nExplained the main risk factors with feature importance plots in Matplotlib."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Scikit-learn, Pandas, SQL, NumPy, XGBoost, Matplotlib, Jupyter Notebook, Git",
+ "certifications": "",
+ "achievements": ""
+}

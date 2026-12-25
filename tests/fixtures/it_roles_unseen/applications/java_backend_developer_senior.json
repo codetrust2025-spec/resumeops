@@ -1,0 +1,44 @@
+{
+ "role": "Java Backend Developer",
+ "years_of_experience": 12,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.10.3@example.com",
+ "phone": "+91 90000 51003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Senior Java Engineer",
+   "start": "May 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Java Developer",
+   "start": "June 2014",
+   "end": "April 2020",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, Oracle, Redis, Microservices",
+ "certifications": "",
+ "achievements": ""
+}

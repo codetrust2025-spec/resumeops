@@ -1,0 +1,42 @@
+{
+ "role": "Full Stack Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "JavaScript",
+  "Jest",
+  "Node.js",
+  "PostgreSQL",
+  "Prisma",
+  "REST APIs",
+  "React.js",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "PostgreSQL",
+    "Express.js",
+    "Prisma",
+    "TypeScript",
+    "Git",
+    "Docker",
+    "REST APIs",
+    "JavaScript",
+    "Jest"
+   ],
+   "lines": [
+    "Built the vendor onboarding form in React.js with an Express.js API.",
+    "Assisted with database migrations in Prisma."
+   ]
+  }
+ ],
+ "projects": {}
+}

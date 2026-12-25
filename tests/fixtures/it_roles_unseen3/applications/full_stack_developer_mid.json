@@ -1,0 +1,36 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 4,
+ "full_name": "Kabir Unseen",
+ "email": "unseen3.9.2@example.com",
+ "phone": "+91 90000 70902",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Web Application Developer",
+   "start": "April 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Design and develop Laravel modules for the tender portal, write unit tests, and prepare release notes.\nAssist with server moves to Docker."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "PHP, Laravel, Vue.js, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

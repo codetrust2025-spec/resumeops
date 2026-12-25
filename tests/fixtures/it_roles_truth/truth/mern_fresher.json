@@ -1,0 +1,44 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tools": [
+  "MongoDB",
+  "Express.js",
+  "React.js",
+  "Node.js",
+  "JavaScript",
+  "Redux",
+  "JWT",
+  "Git",
+  "Tailwind CSS",
+  "Mongoose",
+  "REST APIs",
+  "Socket.IO",
+  "GitHub",
+  "Postman",
+  "Stripe",
+  "bcrypt"
+ ],
+ "jobs": [],
+ "projects": {
+  "Food Delivery App": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "details": [
+    "Built a food ordering app with a React.js menu, cart and order tracking pages.",
+    "Designed Mongoose schemas for restaurants, menu items and orders in MongoDB.",
+    "Wrote Express.js REST APIs with JWT authentication for customers and restaurant owners.",
+    "Pushed order status updates to customers with Socket.IO.",
+    "Managed the cart in Redux and styled the pages with Tailwind CSS."
+   ],
+   "themes": [
+    "interface",
+    "database",
+    "api",
+    "security",
+    "realtime",
+    "state"
+   ]
+  }
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "role": "Android Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Android Studio",
+  "Bitbucket",
+  "Coroutines",
+  "Git",
+  "Hilt",
+  "JUnit",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Git",
+    "Hilt",
+    "Retrofit",
+    "Room",
+    "Coroutines",
+    "Android Studio",
+    "JUnit",
+    "Bitbucket"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

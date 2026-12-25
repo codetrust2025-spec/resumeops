@@ -1,0 +1,50 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "API Gateway",
+  "AWS",
+  "AWS Lambda",
+  "DynamoDB",
+  "EC2",
+  "Git",
+  "IAM",
+  "Linux",
+  "Python",
+  "RDS",
+  "S3",
+  "SES",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [],
+ "projects": {
+  "Three Tier VPC Lab": {
+   "stack": "AWS, Terraform",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "EC2",
+    "VPC",
+    "RDS",
+    "Git",
+    "IAM"
+   ],
+   "details": []
+  },
+  "Serverless Contact Form": {
+   "stack": "AWS Lambda, API Gateway, DynamoDB",
+   "tools": [
+    "AWS Lambda",
+    "API Gateway",
+    "DynamoDB",
+    "Python",
+    "SES",
+    "S3"
+   ],
+   "details": []
+  }
+ }
+}

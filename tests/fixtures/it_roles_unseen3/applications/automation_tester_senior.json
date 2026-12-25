@@ -1,0 +1,44 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 9,
+ "full_name": "Lata Unseen",
+ "email": "unseen3.1.3@example.com",
+ "phone": "+91 90000 70103",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Test Lead",
+   "start": "January 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Software Tester",
+   "start": "July 2017",
+   "end": "December 2021",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Selenium, Rest Assured, Cucumber",
+ "certifications": "",
+ "achievements": ""
+}

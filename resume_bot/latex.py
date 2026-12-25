@@ -5,6 +5,8 @@ so the strict PDF text check always matches the template exactly.
 """
 import re
 
+# Characters of a project's title and tech stack that fit on the heading's line beside each other.
+STACK_BESIDE_TITLE = 85
 LIST_MARKER = re.compile(r'^\s*(?:[-*\u2022\u2023\u25aa\u25cf\u2013\u00b7]|\d+[.)])\s+')
 PREAMBLE = r'''\documentclass[10pt,a4paper]{article}
 \usepackage[margin=1.45cm,top=1.25cm,bottom=1.3cm]{geometry}
@@ -201,8 +203,13 @@ def _build(profile, template='standard', years=None, *, complete_sections=False,
             doc.section('Projects')
         for project in profile.get('projects', []):
             name, stack, details = _split_project(project)
-            # The technologies sit beside the project title, comma-separated.
-            doc.entry(name, ', '.join(stack), '', muted_place=True)
+            # The technologies sit beside the project title, comma-separated; a stack too long for the title's line
+            # gets a line of its own under it, instead of wrapping the heading (seen in the V1-V10 resumes).
+            listed = ', '.join(stack)
+            if len(name) + len(listed) > STACK_BESIDE_TITLE:
+                doc.entry(name, '', '', 'Tech stack: ' + listed)
+            else:
+                doc.entry(name, listed, '', muted_place=True)
             doc.bullets(details, terms)
 
     def education():

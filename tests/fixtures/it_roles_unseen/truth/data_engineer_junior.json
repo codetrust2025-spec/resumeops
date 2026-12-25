@@ -1,0 +1,35 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Azure Data Factory",
+  "Azure Data Lake Storage",
+  "Azure DevOps",
+  "Azure SQL Database",
+  "Git",
+  "Microsoft Azure",
+  "Python",
+  "SQL",
+  "T-SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Azure Data Factory",
+    "Azure Data Lake Storage",
+    "Azure SQL Database",
+    "Azure DevOps",
+    "Git",
+    "Microsoft Azure",
+    "T-SQL"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

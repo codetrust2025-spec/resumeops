@@ -322,6 +322,12 @@ li[data-status=cancelled] .auto-state strong{background:#eef1f6;color:var(--a-mu
 .auto-page .auto-picks label.auto-pick-confirm[hidden]{display:none}
 /* A skills question without suggestions: only the confirmation of use, shown once a skill is typed beyond the
    candidate's own. */
+.auto-page .auto-pick-adds{width:100%;margin:-4px 0 4px;padding-left:22px;font-size:.8rem;color:var(--a-muted);overflow-wrap:anywhere}
+.auto-proposal .auto-pick-adds{margin:0;padding-left:0}
+.auto-pick-facts{width:100%;margin-top:6px;padding-top:8px;border-top:1px solid var(--a-line)}
+.auto-pick-facts[hidden]{display:none}
+.auto-pick-facts p{margin:0 0 4px}
+.auto-pick-fact-list{display:flex;flex-wrap:wrap;gap:4px 14px}
 .auto-picks.auto-picks-confirm-only{border:0!important;padding:0!important}
 .auto-picks.auto-picks-confirm-only:not(:has(label:not([hidden]))){display:none}
 .auto-regenerate{display:flex;flex-wrap:wrap;gap:8px;align-items:end}

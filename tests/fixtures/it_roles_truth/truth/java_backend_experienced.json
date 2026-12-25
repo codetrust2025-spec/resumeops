@@ -1,0 +1,57 @@
+{
+ "role": "Java Backend Developer",
+ "years": 4,
+ "level": "mid",
+ "tools": [
+  "Java",
+  "Spring Boot",
+  "MySQL",
+  "Hibernate",
+  "JUnit",
+  "Mockito",
+  "Maven",
+  "Docker",
+  "Git",
+  "Apache Kafka",
+  "Kafka",
+  "Spring Data JPA",
+  "Spring Security",
+  "REST APIs",
+  "Microservices",
+  "Postman",
+  "Swagger",
+  "Redis",
+  "Jenkins",
+  "GitHub",
+  "JWT",
+  "Flyway",
+  "Spring MVC"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "lines": [
+    "Developed Spring Boot REST APIs for merchant onboarding and payment refunds.",
+    "Mapped the payments schema in MySQL with Spring Data JPA and Hibernate, using Flyway migrations.",
+    "Published refund events to Apache Kafka and consumed settlement events from the ledger service.",
+    "Cached merchant configuration in Redis to cut repeated database reads.",
+    "Secured the APIs with Spring Security and JWT.",
+    "Wrote JUnit and Mockito tests for the refund rules and integration tests for the repositories.",
+    "Built Docker images with Maven and deployed them through Jenkins.",
+    "Documented the APIs with Swagger and reviewed teammates' pull requests."
+   ],
+   "themes": [
+    "api",
+    "database",
+    "messaging",
+    "caching",
+    "security",
+    "testing",
+    "deployment",
+    "documentation",
+    "review"
+   ]
+  }
+ ],
+ "projects": {}
+}

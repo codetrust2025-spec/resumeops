@@ -1,0 +1,36 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 5,
+ "full_name": "Kabir Unseen",
+ "email": "unseen3.11.2@example.com",
+ "phone": "+91 90000 71102",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Full Stack JavaScript Developer",
+   "start": "January 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Node.js, MongoDB, AWS",
+ "certifications": "",
+ "achievements": ""
+}

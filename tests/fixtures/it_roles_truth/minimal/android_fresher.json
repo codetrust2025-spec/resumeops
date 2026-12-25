@@ -1,0 +1,38 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 0,
+ "full_name": "Nila Truth",
+ "email": "nila.truth@example.com",
+ "phone": "+91 90000 30001",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science and Engineering",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2024",
+   "cgpa": "8.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Habit Tracker App",
+   "stack": "Kotlin, Jetpack Compose, Room",
+   "description": ""
+  },
+  {
+   "name": "Campus News App",
+   "stack": "Java, Retrofit, Firebase",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Android Studio",
+ "certifications": "",
+ "achievements": ""
+}

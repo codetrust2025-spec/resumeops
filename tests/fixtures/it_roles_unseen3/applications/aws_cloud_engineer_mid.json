@@ -1,0 +1,36 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 4,
+ "full_name": "Kabir Unseen",
+ "email": "unseen3.2.2@example.com",
+ "phone": "+91 90000 70202",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Cloud Engineer",
+   "start": "July 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, CDK, TypeScript, Lambda",
+ "certifications": "",
+ "achievements": ""
+}

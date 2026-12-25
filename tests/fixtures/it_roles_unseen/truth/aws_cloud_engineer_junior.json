@@ -1,0 +1,46 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Linux",
+  "Python",
+  "SNS",
+  "Systems Manager",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Support Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Linux",
+    "Python",
+    "Git",
+    "Lambda",
+    "CloudWatch",
+    "IAM",
+    "SNS",
+    "EC2",
+    "VPC",
+    "Systems Manager"
+   ],
+   "lines": [
+    "Wrote Lambda functions in Python that stop unused EC2 instances every evening.",
+    "Created CloudWatch alarms that notify the team through SNS.",
+    "Assisted with moving VPC settings into Terraform.",
+    "Patched Linux servers with Systems Manager."
+   ]
+  }
+ ],
+ "projects": {}
+}

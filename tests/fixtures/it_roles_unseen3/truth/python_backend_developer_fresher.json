@@ -1,0 +1,33 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "FastAPI",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "SQLAlchemy"
+ ],
+ "jobs": [],
+ "projects": {
+  "Clinic Queue API": {
+   "stack": "FastAPI, PostgreSQL",
+   "tools": [
+    "FastAPI",
+    "PostgreSQL",
+    "Python",
+    "SQLAlchemy",
+    "Docker",
+    "Git",
+    "Pytest"
+   ],
+   "details": [
+    "Patients take a queue number and see the waiting time."
+   ]
+  }
+ }
+}

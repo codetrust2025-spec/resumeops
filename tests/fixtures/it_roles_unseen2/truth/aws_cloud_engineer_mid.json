@@ -1,0 +1,48 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "ALB",
+  "AWS",
+  "CloudWatch",
+  "Docker",
+  "ECS",
+  "Git",
+  "GitHub Actions",
+  "IAM",
+  "Python",
+  "RDS",
+  "S3",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "ECS",
+    "Python",
+    "GitHub Actions",
+    "Docker",
+    "IAM",
+    "VPC",
+    "CloudWatch",
+    "ALB",
+    "RDS",
+    "S3",
+    "Git"
+   ],
+   "lines": [
+    "Wrote Terraform modules for ECS services and their load balancers.",
+    "Built GitHub Actions workflows that deploy container images to ECS.",
+    "Set up CloudWatch dashboards for the order services.",
+    "Helped the security team review IAM policies."
+   ]
+  }
+ ],
+ "projects": {}
+}

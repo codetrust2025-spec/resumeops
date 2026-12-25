@@ -1,0 +1,45 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "AlarmManager",
+  "Android Studio",
+  "Git",
+  "Glide",
+  "Kotlin",
+  "Material Design",
+  "RecyclerView",
+  "Retrofit",
+  "SQLite",
+  "XML"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bus Pass Reminder": {
+   "stack": "Kotlin, SQLite",
+   "tools": [
+    "Kotlin",
+    "SQLite",
+    "AlarmManager",
+    "Android Studio",
+    "Git",
+    "Material Design"
+   ],
+   "details": []
+  },
+  "Recipe Box": {
+   "stack": "Kotlin, Retrofit",
+   "tools": [
+    "Kotlin",
+    "Retrofit",
+    "Glide",
+    "RecyclerView",
+    "Android Studio",
+    "Git"
+   ],
+   "details": []
+  }
+ }
+}

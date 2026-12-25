@@ -1,0 +1,71 @@
+{
+ "role": "Full Stack Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Bootstrap",
+  "CSS",
+  "Celery",
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "EC2",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Laravel",
+  "MySQL",
+  "PHP",
+  "PostgreSQL",
+  "Python",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "S3",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Full Stack Developer",
+   "tools": [
+    "React.js",
+    "Python",
+    "Django",
+    "AWS",
+    "PostgreSQL",
+    "TypeScript",
+    "Docker",
+    "Redis",
+    "Celery",
+    "S3",
+    "EC2",
+    "Git",
+    "Django REST Framework",
+    "GitHub Actions",
+    "REST APIs",
+    "JavaScript"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "MySQL",
+    "JavaScript",
+    "jQuery",
+    "Git",
+    "HTML",
+    "CSS",
+    "Bootstrap"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,58 @@
+{
+ "role": "Data Scientist",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "A/B Testing",
+  "Airflow",
+  "Databricks",
+  "Excel",
+  "Git",
+  "MLflow",
+  "Pandas",
+  "PySpark",
+  "Python",
+  "R",
+  "Regression Analysis",
+  "SAS",
+  "SQL",
+  "Scikit-learn",
+  "Spark",
+  "TensorFlow",
+  "ggplot2"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Scientist",
+   "tools": [
+    "Python",
+    "SQL",
+    "Spark",
+    "PySpark",
+    "TensorFlow",
+    "Scikit-learn",
+    "Airflow",
+    "Pandas",
+    "Git",
+    "MLflow",
+    "Databricks",
+    "A/B Testing"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Statistical Analyst",
+   "tools": [
+    "R",
+    "SQL",
+    "SAS",
+    "Excel",
+    "ggplot2",
+    "Regression Analysis"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

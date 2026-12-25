@@ -1,0 +1,38 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 0,
+ "full_name": "Esha Unseen",
+ "email": "unseen2.5.0@example.com",
+ "phone": "+91 90000 60500",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Crop Yield Prediction",
+   "stack": "Python, Scikit-learn",
+   "description": "Predicted district crop yield with a random forest.\nCompared the model with linear regression by mean absolute error."
+  },
+  {
+   "name": "News Topic Classifier",
+   "stack": "Python, NLTK",
+   "description": "Classified headlines into topics with TF-IDF and logistic regression."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Scikit-learn, Pandas",
+ "certifications": "",
+ "achievements": ""
+}

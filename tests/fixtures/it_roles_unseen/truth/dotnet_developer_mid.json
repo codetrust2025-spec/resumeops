@@ -1,0 +1,43 @@
+{
+ "role": ".NET Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  ".NET",
+  "ASP.NET Core",
+  "Blazor",
+  "C#",
+  "Dapper",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "NUnit",
+  "PostgreSQL",
+  "REST APIs",
+  "RabbitMQ",
+  "SignalR"
+ ],
+ "jobs": [
+  {
+   "position": ".NET Developer",
+   "tools": [
+    "C#",
+    ".NET",
+    "ASP.NET Core",
+    "Blazor",
+    "PostgreSQL",
+    "Dapper",
+    "Docker",
+    "SignalR",
+    "Git",
+    "NUnit",
+    "RabbitMQ",
+    "REST APIs",
+    "GitHub Actions"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

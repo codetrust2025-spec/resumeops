@@ -1,0 +1,33 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Leaflet",
+  "React Router",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Trek Planner": {
+   "stack": "React.js, CSS",
+   "tools": [
+    "React.js",
+    "CSS",
+    "JavaScript",
+    "HTML",
+    "React Router",
+    "Leaflet",
+    "Git"
+   ],
+   "details": [
+    "Users plan a trek and see the route on a map."
+   ]
+  }
+ }
+}

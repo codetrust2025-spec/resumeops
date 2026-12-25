@@ -1,0 +1,39 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Flask",
+  "Git",
+  "Matplotlib",
+  "NumPy",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL",
+  "Scikit-learn"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Scientist",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "SQL",
+    "Pandas",
+    "NumPy",
+    "Flask",
+    "Git",
+    "PostgreSQL",
+    "Matplotlib"
+   ],
+   "lines": [
+    "Trained late payment models in Scikit-learn.",
+    "Served the model through a Flask API.",
+    "Helped with feature and training data checks."
+   ]
+  }
+ ],
+ "projects": {}
+}

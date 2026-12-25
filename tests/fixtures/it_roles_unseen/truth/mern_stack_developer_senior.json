@@ -1,0 +1,70 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "CSS",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "GraphQL",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "Lambda",
+  "MongoDB",
+  "NestJS",
+  "Node.js",
+  "React.js",
+  "Redis",
+  "Redux",
+  "S3",
+  "SCSS",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Senior MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "NestJS",
+    "AWS",
+    "TypeScript",
+    "Docker",
+    "Lambda",
+    "Git",
+    "Jest",
+    "GraphQL",
+    "GitHub Actions",
+    "S3",
+    "JavaScript",
+    "Redis"
+   ],
+   "lines": [
+    "Built the tutor scheduling service in NestJS with MongoDB.",
+    "Mentored three developers through code reviews."
+   ]
+  },
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "JavaScript",
+    "React.js",
+    "Redux",
+    "HTML",
+    "CSS",
+    "SCSS",
+    "Git",
+    "Jest"
+   ],
+   "lines": [
+    "Developed student progress pages in React.js."
+   ]
+  }
+ ],
+ "projects": {}
+}

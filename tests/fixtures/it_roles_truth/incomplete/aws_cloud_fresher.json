@@ -1,0 +1,42 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 1,
+ "full_name": "Ishaan Truth",
+ "email": "ishaan.truth@example.com",
+ "phone": "+91 90000 30003",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Skyrise Example Cloud (fictional)",
+   "position": "Associate Cloud Engineer",
+   "start": "September 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Provisioned EC2 instances, security groups and IAM roles for development environments with Terraform.\nSet up a VPC with public and private subnets and NAT for the internal web application."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science and Engineering",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2024",
+   "cgpa": "8.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Serverless Image Resizer",
+   "stack": "AWS Lambda, S3, API Gateway",
+   "description": "Built an image resizing service where uploads to an S3 bucket trigger a Python AWS Lambda function."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "AWS, Linux, Python, EC2, S3, IAM",
+ "certifications": "",
+ "achievements": ""
+}

@@ -672,6 +672,53 @@ class DashboardLayoutTests(unittest.TestCase):
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
         page.close()
 
+    def test_a_ticked_line_asks_for_each_fact_the_details_never_state(self):
+        """What a suggested line adds is named beside it; a tool found nowhere in the candidate's details gets its own
+        unticked box, only while its line is ticked; and only the confirmed ones are sent."""
+        from playwright.sync_api import expect
+        jobs = fake_jobs(2)
+        lines = ['Developed Jenkins pipelines using Groovy to automate testing and deployment of services.',
+                 'Automated load balancing and DNS updates with Terraform for the staging environment.',
+                 'Wrote runbooks that explain how to restart each service after a failed release.']
+        jobs[0].update(stage='Review AI drafts for DevOps Engineer', role='DevOps Engineer', error='Then confirm once.',
+                       questions=[{'id': 'experience.0.bullets', 'field': 'bullets', 'drafted': True, 'value': '',
+                                   'label': 'Work as DevOps Engineer at Example Systems (AI draft)',
+                                   'explanation': 'Tick only work the candidate actually did.', 'suggestions': lines,
+                                   'suggestions_legend': 'AI-drafted lines (tick only work the candidate actually did)',
+                                   'suggestion_facts': [['Jenkins', 'Groovy'], ['Terraform', 'DNS'], []],
+                                   'confirm_facts': ['Groovy', 'DNS']}],
+                       proposals=[{'name': 'Practice Cluster', 'problem': 'Fictional.', 'architecture': 'One node.',
+                                   'features': [], 'responsibilities': 'Build it.', 'stack': ['Docker', 'Helm'],
+                                   'bullets': ['Packaged a practice service as a Helm chart.'], 'added': ['Helm']}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 844})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        facts = row.locator('.auto-pick-facts')
+        notes = row.locator('.auto-picks .auto-pick-adds')
+        self.assertEqual(notes.all_text_contents(), ['Adds: Jenkins, Groovy', 'Adds: Terraform, DNS'])
+        expect(row.locator('.auto-proposal .auto-pick-adds')).to_contain_text('not in the candidate\u2019s details: Helm')
+        expect(facts).to_be_hidden()
+        row.get_by_label(lines[2]).check()
+        expect(facts).to_be_hidden()  # that line adds nothing
+        row.get_by_label(lines[0]).check()
+        row.get_by_label(lines[1]).check()
+        expect(facts).to_be_visible()
+        boxes = facts.locator('input[type=checkbox]')
+        self.assertEqual([boxes.nth(i).get_attribute('value') for i in range(boxes.count())], ['Groovy', 'DNS'])
+        self.assertFalse(any(boxes.nth(i).is_checked() for i in range(2)), 'nothing is confirmed in advance')
+        facts.get_by_label('Groovy').check()
+        facts.get_by_label('DNS').check()
+        row.get_by_label(lines[0]).uncheck()
+        self.assertEqual(boxes.count(), 1, 'a fact is asked only while its line is ticked')
+        row.get_by_label(lines[0]).check()
+        expect(facts.get_by_label('Groovy')).not_to_be_checked()  # and is confirmed again when the line comes back
+        row.get_by_label('Skip').check()
+        with page.expect_request('**/api/automation/answer'):
+            row.get_by_role('button', name='Confirm and continue').click()
+        self.assertEqual(self.posts[-1]['answers'], {'experience.0.bullets': '\n'.join(lines)})
+        self.assertEqual(self.posts[-1]['facts_confirmed'], {'experience.0.bullets': ['DNS']})
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
     def signed_in(self, account, operator, summary_status, **context):
         """The dashboard as ``account`` sees it: the session answer says whether it is an operator, and the summary
         (the Candidates badge) answers ``summary_status``. Counts the summary requests in self.summaries."""

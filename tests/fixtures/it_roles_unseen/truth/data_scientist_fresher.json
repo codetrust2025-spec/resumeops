@@ -1,0 +1,45 @@
+{
+ "role": "Data Scientist",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Jupyter Notebook",
+  "Matplotlib",
+  "NLTK",
+  "NumPy",
+  "Pandas",
+  "Python",
+  "Random Forest",
+  "Scikit-learn",
+  "TF-IDF"
+ ],
+ "jobs": [],
+ "projects": {
+  "Crop Yield Prediction": {
+   "stack": "Python, Pandas, Scikit-learn",
+   "tools": [
+    "Python",
+    "Pandas",
+    "Scikit-learn",
+    "NumPy",
+    "Matplotlib",
+    "Jupyter Notebook",
+    "Random Forest"
+   ],
+   "details": []
+  },
+  "Movie Review Sentiment": {
+   "stack": "Python, NLTK",
+   "tools": [
+    "Python",
+    "NLTK",
+    "Scikit-learn",
+    "Pandas",
+    "TF-IDF",
+    "Jupyter Notebook"
+   ],
+   "details": []
+  }
+ }
+}

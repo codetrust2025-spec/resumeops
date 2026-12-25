@@ -1,0 +1,73 @@
+{
+ "role": "Data Engineer",
+ "years": 8,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Apache Kafka",
+  "Apache Spark",
+  "Azure",
+  "Control-M",
+  "Databricks",
+  "Delta Lake",
+  "Git",
+  "Informatica PowerCenter",
+  "Kafka",
+  "Microsoft Azure",
+  "Oracle",
+  "PL/SQL",
+  "Python",
+  "SQL",
+  "Scala",
+  "Shell Scripting",
+  "Spark",
+  "Structured Streaming",
+  "Unity Catalog",
+  "Unix"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Engineer",
+   "tools": [
+    "Scala",
+    "Spark",
+    "Apache Spark",
+    "Kafka",
+    "Apache Kafka",
+    "Databricks",
+    "Python",
+    "SQL",
+    "Delta Lake",
+    "Azure",
+    "Microsoft Azure",
+    "Git",
+    "Structured Streaming",
+    "Unity Catalog"
+   ],
+   "lines": [
+    "Built Spark Structured Streaming jobs in Scala that read meter events from Kafka into Delta Lake.",
+    "Designed bronze, silver and gold tables in Databricks for billing.",
+    "Set up Unity Catalog permissions with the security team.",
+    "Mentored one junior engineer on Spark tuning."
+   ]
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "Informatica PowerCenter",
+    "Oracle",
+    "SQL",
+    "PL/SQL",
+    "Unix",
+    "Control-M",
+    "Shell Scripting"
+   ],
+   "lines": [
+    "Developed Informatica PowerCenter mappings that load policy data into Oracle.",
+    "Scheduled the nightly loads in Control-M.",
+    "Assisted with the Oracle version upgrade."
+   ]
+  }
+ ],
+ "projects": {}
+}

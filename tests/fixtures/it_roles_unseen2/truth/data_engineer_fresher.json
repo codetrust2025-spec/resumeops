@@ -1,0 +1,32 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Apache Spark",
+  "Databricks",
+  "Delta Lake",
+  "Git",
+  "PySpark",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Taxi Trips Lakehouse": {
+   "stack": "PySpark, Delta Lake",
+   "tools": [
+    "PySpark",
+    "Delta Lake",
+    "Python",
+    "SQL",
+    "Databricks",
+    "Git"
+   ],
+   "details": [
+    "Loaded trip files into bronze, silver and gold tables."
+   ]
+  }
+ }
+}

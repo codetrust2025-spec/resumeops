@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Angular",
+  "Angular Material",
+  "CSS",
+  "Git",
+  "HTML",
+  "Jasmine",
+  "Jira",
+  "Karma",
+  "NgRx",
+  "REST APIs",
+  "RxJS",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "UI Developer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "RxJS",
+    "HTML",
+    "CSS",
+    "NgRx",
+    "Jasmine",
+    "Karma",
+    "Git",
+    "Angular Material",
+    "REST APIs",
+    "Jira"
+   ],
+   "lines": [
+    "Built the loan application wizard in Angular with reactive forms.",
+    "Helped move shared components into a library."
+   ]
+  }
+ ],
+ "projects": {}
+}

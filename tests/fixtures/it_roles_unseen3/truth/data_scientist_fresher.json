@@ -1,0 +1,33 @@
+{
+ "role": "Data Scientist",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Google Colab",
+  "Keras",
+  "Matplotlib",
+  "NumPy",
+  "OpenCV",
+  "Python",
+  "TensorFlow"
+ ],
+ "jobs": [],
+ "projects": {
+  "Leaf Disease Detector": {
+   "stack": "Python, TensorFlow",
+   "tools": [
+    "Python",
+    "TensorFlow",
+    "Keras",
+    "OpenCV",
+    "NumPy",
+    "Google Colab",
+    "Matplotlib"
+   ],
+   "details": [
+    "Trained an image classifier on leaf photos."
+   ]
+  }
+ }
+}

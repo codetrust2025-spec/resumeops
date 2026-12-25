@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 10,
+ "full_name": "Harish Unseen",
+ "email": "unseen2.12.3@example.com",
+ "phone": "+91 90000 61203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Lead Python Engineer",
+   "start": "February 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed FastAPI services for the insurance quote engine.\nSupported the cloud team with the move to GKE."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Software Engineer",
+   "start": "June 2016",
+   "end": "January 2021",
+   "location": "",
+   "responsibilities": "Developed Django modules for hotel inventory."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, FastAPI, PostgreSQL, GCP, Kubernetes",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,40 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "HTML",
+  "JWT",
+  "JavaScript",
+  "MongoDB",
+  "Node.js",
+  "REST APIs",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Tutor Match": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "JavaScript",
+    "JWT",
+    "Git",
+    "HTML",
+    "CSS",
+    "REST APIs"
+   ],
+   "details": [
+    "Built search and filtering for tutors by subject and area.",
+    "Added login with JWT."
+   ]
+  }
+ }
+}

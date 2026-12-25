@@ -1,0 +1,74 @@
+{
+ "role": "Frontend Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Apollo Client",
+  "Bootstrap",
+  "CSS",
+  "Cypress",
+  "Git",
+  "GitHub Actions",
+  "GraphQL",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "Next.js",
+  "PHP",
+  "React.js",
+  "Redux",
+  "Redux Toolkit",
+  "Storybook",
+  "Tailwind CSS",
+  "TypeScript",
+  "Webpack",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Frontend Engineer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Next.js",
+    "Redux",
+    "Redux Toolkit",
+    "Jest",
+    "Storybook",
+    "Cypress",
+    "CSS",
+    "Git",
+    "GitHub Actions",
+    "GraphQL",
+    "Apollo Client",
+    "Tailwind CSS"
+   ],
+   "lines": [
+    "Rebuilt the product catalogue in Next.js with server-side rendering.",
+    "Created a Storybook component library in React.js and TypeScript.",
+    "Fetched catalogue data with Apollo Client from a GraphQL API.",
+    "Reviewed pull requests for a team of five."
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "JavaScript",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "Bootstrap",
+    "Webpack",
+    "PHP",
+    "Git"
+   ],
+   "lines": [
+    "Developed campaign pages in HTML, CSS and jQuery.",
+    "Bundled scripts with Webpack.",
+    "Assisted in the redesign of the careers site."
+   ]
+  }
+ ],
+ "projects": {}
+}

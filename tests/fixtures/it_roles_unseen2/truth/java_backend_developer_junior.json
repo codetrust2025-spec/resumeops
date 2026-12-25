@@ -1,0 +1,41 @@
+{
+ "role": "Java Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Flyway",
+  "Git",
+  "IntelliJ IDEA",
+  "JUnit",
+  "Java",
+  "Maven",
+  "Mockito",
+  "PostgreSQL",
+  "REST APIs",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "JUnit",
+    "Mockito",
+    "Maven",
+    "Git",
+    "REST APIs",
+    "IntelliJ IDEA",
+    "Flyway"
+   ],
+   "lines": [
+    "Developed REST APIs for travel claims with Spring Boot.",
+    "Wrote JUnit and Mockito tests for the approval rules.",
+    "Supported the migration of old tables with Flyway scripts."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,40 @@
+{
+ "role": "Full Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Django",
+  "Docker",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "MySQL",
+  "Python",
+  "REST APIs",
+  "React.js"
+ ],
+ "jobs": [
+  {
+   "position": "Software Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "React.js",
+    "MySQL",
+    "JavaScript",
+    "Git",
+    "REST APIs",
+    "HTML",
+    "CSS",
+    "Docker"
+   ],
+   "lines": [
+    "Developed Django views for the visitor pass system.",
+    "Assisted in building React.js forms."
+   ]
+  }
+ ],
+ "projects": {}
+}

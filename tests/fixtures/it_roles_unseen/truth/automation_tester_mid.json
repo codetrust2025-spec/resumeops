@@ -1,0 +1,40 @@
+{
+ "role": "Automation Tester",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Azure DevOps",
+  "Cucumber",
+  "Cypress",
+  "Docker",
+  "Git",
+  "JavaScript",
+  "Jira",
+  "Newman",
+  "Postman"
+ ],
+ "jobs": [
+  {
+   "position": "SDET",
+   "tools": [
+    "JavaScript",
+    "Cypress",
+    "Postman",
+    "Newman",
+    "Jira",
+    "Azure DevOps",
+    "Git",
+    "Cucumber",
+    "Docker"
+   ],
+   "lines": [
+    "Built a Cypress framework in JavaScript for the policy renewal site.",
+    "Ran Postman collections with Newman in an Azure DevOps pipeline.",
+    "Wrote Cucumber scenarios with the business analysts.",
+    "Assisted in performance test planning."
+   ]
+  }
+ ],
+ "projects": {}
+}

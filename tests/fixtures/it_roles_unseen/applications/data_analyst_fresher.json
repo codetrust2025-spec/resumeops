@@ -1,0 +1,38 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 0,
+ "full_name": "Asmi Unseen",
+ "email": "unseen.3.0@example.com",
+ "phone": "+91 90000 50300",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Rainfall Trends Dashboard",
+   "stack": "Tableau, Excel",
+   "description": "Cleaned ten years of district rainfall data in Excel.\nBuilt a Tableau dashboard that compares monsoon rainfall by district and year.\nPublished the dashboard on Tableau Public."
+  },
+  {
+   "name": "Library Loans Analysis",
+   "stack": "SQL, Python, Pandas",
+   "description": "Queried the loan records with SQL to find the most borrowed categories.\nPlotted monthly loans with Pandas and Matplotlib."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Excel, SQL, Tableau, Python",
+ "certifications": "",
+ "achievements": ""
+}

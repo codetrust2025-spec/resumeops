@@ -548,12 +548,28 @@ def unsupported_skills(skills, evidence):
             and ' '.join(skill.split()).casefold() not in lines]
 
 
-def apply_answers(draft, questions, answers, skills_confirmed=False):
+def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confirmed=None, ticked=None):
     """Finish a NeedsInput draft with the candidate's answers (their own attested facts). ``skills_confirmed``: the
-    explicit confirmation that the candidate has used every skill added beyond their own facts (added_skills)."""
+    explicit confirmation that the candidate has used every skill added beyond their own facts (added_skills).
+    ``facts_confirmed``: {question id: [facts confirmed by name]} for the ticked AI lines; a line stating any other fact
+    beyond the candidate's details is kept without it, or refused when it cannot be said without it (resume_bot.claims).
+    ``ticked`` (a dict) receives, per question, the answered lines that came from an AI suggestion."""
+    from .claims import confirmed_lines
     if not isinstance(answers, dict):
         raise AnswerError('Answer each question.')
     known = {question['id']: question for question in questions}
+
+    def reviewed(question, lines):
+        """The answered lines as they may be printed: nothing an AI line adds goes in unconfirmed."""
+        named = facts_confirmed.get(question['id']) if isinstance(facts_confirmed, dict) else None
+        lines, suggested, refused = confirmed_lines(question, lines, named if isinstance(named, list) else [])
+        if refused:
+            raise AnswerError('Confirm that this is true for the candidate (' + ', '.join(refused[:8]) + '), or untick or '
+                              'edit the line that says so.', question['id'])
+        if suggested and ticked is not None:
+            ticked[question['id']] = suggested
+        return lines
+
     for unknown in set(answers) - set(known):
         raise AnswerError('That question is not part of this resume.', unknown)
     for qid, question in known.items():
@@ -561,7 +577,7 @@ def apply_answers(draft, questions, answers, skills_confirmed=False):
         if question['field'] == 'project_details':
             from .ai_sections import join_project, split_project
 
-            add = _drafted_answer(answers.get(qid), 'project_details', qid)
+            add = reviewed(question, _drafted_answer(answers.get(qid), 'project_details', qid))
             if any(' | ' in line for line in add):
                 raise AnswerError('Separate project details with line breaks.', qid)
             if add:
@@ -571,7 +587,8 @@ def apply_answers(draft, questions, answers, skills_confirmed=False):
             continue
         if question['field'] in DRAFTED_FIELDS:
             target = draft if question['entry'] is None else draft[question['section']][question['entry']]
-            target[question['field']] = _drafted_answer(answers.get(qid), question['field'], qid)
+            given = _drafted_answer(answers.get(qid), question['field'], qid)
+            target[question['field']] = reviewed(question, given) if question['field'] == 'bullets' else given
             if question['field'] == 'skills' and not target['skills']:
                 # A resume always has a Technical Skills section, so the candidate keeps at least one.
                 raise AnswerError('Keep or add at least one tool or technology you have used.', qid)
@@ -821,14 +838,16 @@ def verified_automation(profile, target, approval):
     return {**evidence, **expected} == profile
 
 
-def verified_request(profile, title, years, intelligence, confirmed_skills=()):
+def verified_request(profile, title, years, intelligence, confirmed_skills=(), own_lines=None):
     """Record every watcher-checked phrase from the approved one-submit evidence contract.
 
     The summary of a V3 resume is generated from verified facts and re-checked by the watcher
     (provenance generated_from_verified_facts). A project with details carries them as one
     candidate-confirmed 'Project detail' claim. ``confirmed_skills``: skills the candidate's own facts never named,
     added with the explicit confirmation of use; their claims are candidate_confirmed, every other skill's
-    verified_from_source."""
+    verified_from_source. ``own_lines``: per job, the candidate's own lines, when the job also has AI suggestions they
+    ticked: a printed line that says more than their own lines is candidate_confirmed."""
+    from .ai_sections import additions
     confirmed = {skill.casefold() for skill in confirmed_skills}
     claims = []
     def add(section, text, index=None, provenance='verified_from_source'):
@@ -844,8 +863,10 @@ def verified_request(profile, title, years, intelligence, confirmed_skills=()):
             add(label, item, provenance='generated_from_verified_facts' if key == 'summary' else
                 'candidate_confirmed' if key == 'skills' and item.casefold() in confirmed else 'verified_from_source')
     for index, job in enumerate(profile['experience']):
+        own = ' '.join(own_lines[index]) if own_lines is not None else None
         for line in job['bullets']:
-            add('Responsibility', line, index)
+            stated = own is None or line in own_lines[index] or bool(own) and not additions(own, line, own)
+            add('Responsibility', line, index, 'verified_from_source' if stated else 'candidate_confirmed')
     for index, project in enumerate(profile.get('projects') or []):
         if ' - ' in project:
             add('Project detail', project.split(' - ', 1)[1], index, provenance='candidate_confirmed')

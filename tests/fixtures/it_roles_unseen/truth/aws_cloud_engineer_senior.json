@@ -1,0 +1,70 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Amazon EKS",
+  "Apache",
+  "Bash",
+  "CloudWatch",
+  "EC2",
+  "EKS",
+  "Git",
+  "GitLab",
+  "GitLab CI",
+  "Helm",
+  "IAM",
+  "KMS",
+  "Kubernetes",
+  "Linux",
+  "Nagios",
+  "Python",
+  "S3",
+  "Terraform",
+  "VMware",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Kubernetes",
+    "Amazon EKS",
+    "EKS",
+    "Python",
+    "Linux",
+    "IAM",
+    "VPC",
+    "Helm",
+    "GitLab CI",
+    "GitLab",
+    "CloudWatch",
+    "S3",
+    "EC2",
+    "KMS",
+    "Git",
+    "Bash"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Systems Engineer",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Nagios",
+    "VMware",
+    "Apache",
+    "AWS",
+    "EC2",
+    "Python"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

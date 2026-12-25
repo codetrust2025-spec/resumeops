@@ -11,7 +11,8 @@ _active = ContextVar('resume_execution', default=None)
 
 PREPARATION = (
     'submission', 'files', 'facts', 'role', 'draft', 'certifications', 'confirmation',
-    'ranking', 'summary', 'experience', 'projects', 'skills', 'education', 'objective', 'ai_verify', 'handoff',
+    'ranking', 'summary', 'experience', 'projects', 'skills', 'education', 'objective', 'language',
+    'ai_verify', 'handoff',
 )
 BUILD = (
     'packet', 'build_claims', 'ats', 'latex', 'pdf', 'ats_standards', 'publish',

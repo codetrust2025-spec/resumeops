@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 9,
+ "full_name": "Lata Unseen",
+ "email": "unseen3.0.3@example.com",
+ "phone": "+91 90000 70003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Android Developer",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Moved the ticket booking app from Java to Kotlin.\nSet up GitHub Actions builds and release signing."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Android Developer",
+   "start": "August 2017",
+   "end": "April 2021",
+   "location": "",
+   "responsibilities": "Developed delivery and tracking screens for a courier app."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Jetpack Compose, Firebase",
+ "certifications": "",
+ "achievements": ""
+}

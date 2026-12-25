@@ -1,0 +1,42 @@
+{
+ "role": "Android Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "Dagger",
+  "Espresso",
+  "Firebase Crashlytics",
+  "Git",
+  "Gradle",
+  "Java",
+  "Kotlin",
+  "MVVM",
+  "Retrofit",
+  "RxJava"
+ ],
+ "jobs": [
+  {
+   "position": "Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "MVVM",
+    "Dagger",
+    "RxJava",
+    "Retrofit",
+    "Espresso",
+    "Gradle",
+    "Git",
+    "Firebase Crashlytics",
+    "Android Studio"
+   ],
+   "lines": [
+    "Built the ticket booking screens in Kotlin with MVVM.",
+    "Assisted the release engineer with Gradle build flavours."
+   ]
+  }
+ ],
+ "projects": {}
+}

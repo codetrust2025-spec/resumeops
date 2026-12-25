@@ -1,0 +1,41 @@
+{
+ "role": "Frontend Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Axios",
+  "CSS",
+  "Figma",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Pinia",
+  "REST APIs",
+  "SCSS",
+  "Vite",
+  "Vitest",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "Vue.js",
+    "JavaScript",
+    "SCSS",
+    "Pinia",
+    "Vite",
+    "Git",
+    "Figma",
+    "Axios",
+    "HTML",
+    "CSS",
+    "REST APIs",
+    "Vitest"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

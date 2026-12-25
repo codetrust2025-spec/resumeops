@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Angular",
+  "Azure DevOps",
+  "Git",
+  "HTML",
+  "Jasmine",
+  "Karma",
+  "NgRx",
+  "RxJS",
+  "SCSS",
+  "Storybook",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Engineer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "RxJS",
+    "SCSS",
+    "NgRx",
+    "Jasmine",
+    "Karma",
+    "Git",
+    "HTML",
+    "Storybook",
+    "Azure DevOps"
+   ],
+   "lines": [
+    "Built the shipment tracking dashboard in Angular with NgRx.",
+    "Wrote reusable form components and documented them in Storybook.",
+    "Tested components with Jasmine and Karma.",
+    "Supported the design team with accessibility checks."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,45 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "CSV",
+  "DAX",
+  "Excel",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "MySQL",
+  "Pandas",
+  "Power BI",
+  "Power Query",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Movie Ratings Report": {
+   "stack": "Power BI, Excel",
+   "tools": [
+    "Power BI",
+    "Excel",
+    "DAX",
+    "Power Query",
+    "CSV"
+   ],
+   "details": []
+  },
+  "Cricket Scores Study": {
+   "stack": "SQL, Python",
+   "tools": [
+    "SQL",
+    "Python",
+    "Pandas",
+    "Matplotlib",
+    "MySQL",
+    "Jupyter Notebook"
+   ],
+   "details": []
+  }
+ }
+}

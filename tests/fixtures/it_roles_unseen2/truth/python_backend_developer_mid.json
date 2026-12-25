@@ -1,0 +1,43 @@
+{
+ "role": "Python Backend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "EC2",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "Redis",
+  "S3"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "PostgreSQL",
+    "AWS",
+    "Django REST Framework",
+    "Celery",
+    "Redis",
+    "S3",
+    "EC2",
+    "Docker",
+    "Git",
+    "Pytest",
+    "REST APIs"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

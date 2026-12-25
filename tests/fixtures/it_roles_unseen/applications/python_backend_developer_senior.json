@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 9,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.12.3@example.com",
+ "phone": "+91 90000 51203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Backend Engineer",
+   "start": "October 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed asynchronous FastAPI services for the claims workflow.\nPublished claim events to Kafka for the reporting service.\nTraced requests across services with OpenTelemetry.\nAssisted the platform team with the Kubernetes move."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Python Developer",
+   "start": "June 2017",
+   "end": "September 2021",
+   "location": "",
+   "responsibilities": "Developed Flask APIs for supplier invoices.\nQueued invoice emails with Celery and RabbitMQ."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, FastAPI, Kafka, AWS, PostgreSQL, Docker, Kubernetes",
+ "certifications": "",
+ "achievements": ""
+}

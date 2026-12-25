@@ -1,0 +1,39 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Bash",
+  "Boto3",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Linux",
+  "Python",
+  "S3"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Python",
+    "CloudWatch",
+    "Linux",
+    "EC2",
+    "S3",
+    "IAM",
+    "Lambda",
+    "Boto3",
+    "Git",
+    "Bash"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

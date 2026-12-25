@@ -1,0 +1,38 @@
+{
+ "role": "Python Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Flask",
+  "Git",
+  "Linux",
+  "MongoDB",
+  "Postman",
+  "Pytest",
+  "Python",
+  "REST APIs"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Flask",
+    "MongoDB",
+    "Docker",
+    "Git",
+    "Pytest",
+    "REST APIs",
+    "Postman",
+    "Linux"
+   ],
+   "lines": [
+    "Wrote Flask APIs for the delivery slots page.",
+    "Helped with Docker setup for local development."
+   ]
+  }
+ ],
+ "projects": {}
+}

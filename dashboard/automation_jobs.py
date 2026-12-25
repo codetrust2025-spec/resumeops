@@ -332,6 +332,10 @@ def submission(payload):
             'document': base64.b64encode(raw).decode('ascii')}
 
 
+# A project with fewer points than this is offered AI-suggested details to tick (projects.N.details).
+PROJECT_THIN = 3
+
+
 class AutomationJobs:
     def __init__(self, workspace):
         self.workspace = workspace
@@ -602,12 +606,15 @@ class AutomationJobs:
                 job.pop('edited_from', None)  # only an AI Edit version names the resume it came from
             waiting = json.loads(job.pop('waiting') or '{}')  # only the questions and proposals leave the server
             if job['status'] == 'needs_input':
+                from resume_bot.claims import reviewable, with_added_tools
                 job['questions'] = [{key: question.get(key) for key in ('id', 'field', 'label', 'explanation', 'value',
                                                                         'drafted', 'suggestions',
-                                                                        'suggestion_groups', 'suggestions_legend')}
-                                    for question in waiting.get('questions', [])]
-                job['proposals'] = ([] if (waiting.get('facts') or {}).get('projects')
-                                    else waiting.get('proposals', []))
+                                                                        'suggestion_groups', 'suggestions_legend',
+                                                                        'suggestion_facts', 'confirm_facts')}
+                                    for question in (reviewable(q, waiting.get('draft'))
+                                                     for q in waiting.get('questions', []))]
+                job['proposals'] = ([] if (waiting.get('facts') or {}).get('projects') else with_added_tools(
+                    waiting.get('proposals', []), waiting.get('draft') or waiting.get('facts')))
                 job['certifications'] = waiting.get('certification_options', [])
             jobs.append(job)
         return jobs
@@ -860,58 +867,44 @@ class AutomationJobs:
 
     @staticmethod
     def _draft_question(facts, index, lines, label, carry=(), grounded=False):
-        """The work question for one job: the candidate's own lines first, then the AI drafts for the role, all
-        editable; or an empty field when nothing could be drafted. The candidate's lines about another field's
-        work (``carry``) are not shown beside the drafts: they stay in the stored facts for other roles and are
-        never printed on this role's resume.
-        ``grounded``: a candidate's application, reviewed by the operator on the candidate's behalf. No draft is
-        pre-filled there: the box holds exactly the lines the candidate typed, and every AI draft is an unticked
-        suggestion, printed only if ticked. Seen in a benchmark (13 Dec 2026): pre-filled drafts confirmed with one
-        Continue printed "Configured EC2 instances with Auto Scaling groups for load balancing" for an intern whose
-        application says only "Launched EC2 instances and configured security groups"."""
+        """The work question for one job. The box holds exactly the candidate's own lines (or nothing); every AI line
+        is an unticked suggestion beside it, with the facts it adds to that job (resume_bot.claims.reviewable), and is
+        printed only when ticked. The candidate's lines about another field's work (``carry``) are not shown beside the
+        drafts: they stay in the stored facts for other roles and are never printed on this role's resume.
+        ``grounded``: a candidate's application, reviewed by the operator on the candidate's behalf.
+
+        No line is ever pre-filled. Seen in a benchmark (13 Dec 2026): pre-filled drafts confirmed with one Continue
+        printed "Configured EC2 instances with Auto Scaling groups for load balancing" for an intern whose application
+        says only "Launched EC2 instances and configured security groups". Applications stopped pre-filling then;
+        uploads and typed details did so until 25 Dec 2026."""
+        from resume_bot.claims import reviewable
         entry = facts['experience'][index]
-        # A draft naming only tools the candidate listed (or none) is pre-filled for them to keep or edit; a draft
-        # naming a role tool they have not listed is a suggestion, unticked, printed only if they tick it.
-        from resume_bot.generate import evidence_tools, named_tools
-        from resume_bot.workflow import matched_terms
-        listed = {tool.casefold() for tool in evidence_tools(facts)}
-        unlisted = lambda line: [t for t in matched_terms(named_tools(), line) if t.casefold() not in listed]  # noqa: E731
-        suggested = [line for line in lines or [] if grounded or unlisted(line)]
-        lines = [line for line in lines or [] if not grounded and not unlisted(line)]
-        carry = [line for line in carry if line in (entry.get('bullets') or [])] if (lines or suggested) else []
+        suggested = list(lines or [])
+        carry = [line for line in carry if line in (entry.get('bullets') or [])] if suggested else []
         own = [line for line in entry.get('bullets') or [] if line not in carry]
         place = ' at ' + entry['company'] if entry.get('company') else ''
         dates = ' - '.join(value for value in (entry.get('start'), entry.get('end')) if value)
         # A job the documents give only an employer and dates for is named by them (no title is invented).
         title = ('Work as ' + entry['position'] + place if entry.get('position') else
                  'Work' + place + (f' ({dates})' if dates else ''))
-        explanation = (f'AI drafted {label} lines from your '
-                       + ('job title and dates' if entry.get('position') else 'employer and dates')
-                       + (' below your own lines' if own else '')
-                       + '. Keep only what you actually did; edit or delete any line. These are drafts until you '
-                       'confirm them.' + (' Your lines about other work are kept for other roles.' if carry else '')
-                       if lines else 'In your own simple words, what did you do? One line each. Leave '
-                       'it empty to list this job without details.')
-        if suggested and grounded:
+        who, whose = ('the candidate', "the candidate's") if grounded else ('you', 'your')
+        explanation = ('In your own simple words, what did you do? One line each. Leave it empty to list this job '
+                       'without details.')
+        if suggested:
             explanation = (f'AI suggested {label} lines from the '
                            + ('job title and dates' if entry.get('position') else 'employer and dates')
-                           + ('; the candidate\'s own lines are in the box' if own else '')
-                           + '. Tick only work the candidate actually did: an unticked suggestion is never printed.')
-        elif suggested:
-            explanation = (explanation if lines else f'AI suggested {label} lines from your '
-                           + ('job title and dates.' if entry.get('position') else 'employer and dates.')) + \
-                ' Lines that use tools you have not listed are suggestions: tick only work you actually did.'
+                           + (f'; {whose} own lines are in the box' if own else '')
+                           + f'. Tick only work {who} actually did: an unticked suggestion is never printed.'
+                           + (' Lines about other work are kept for other roles.' if carry else ''))
         question = {'id': f'experience.{index}.bullets', 'section': 'experience', 'entry': index, 'field': 'bullets',
-                    'drafted': bool(lines or suggested), 'value': '\n'.join([*own, *(lines or [])]),
-                    'label': title + (' (AI draft)' if lines or suggested else ''),
-                    'explanation': explanation}
+                    'drafted': bool(suggested), 'value': '\n'.join(own),
+                    'label': title + (' (AI draft)' if suggested else ''), 'explanation': explanation}
         if suggested:
             question['suggestions'] = suggested
-            if grounded:
-                question['suggestions_legend'] = 'AI-drafted lines (tick only work the candidate actually did)'
+            question['suggestions_legend'] = f'AI-drafted lines (tick only work {who} actually did)'
         if carry:
             question['carry'] = carry
-        return question
+        return reviewable(question, facts)
 
     @staticmethod
     def _project_choices(checkpoints, notes, decisions):
@@ -1142,11 +1135,15 @@ class AutomationJobs:
         self.wake.set()
         return new_id
 
-    def answer(self, owner, identifier, answers, decisions=None, certifications=None, skills_confirmed=False):
+    def answer(self, owner, identifier, answers, decisions=None, certifications=None, skills_confirmed=False,
+               facts_confirmed=None):
         """Apply the candidate's answers to a job that needs input, then continue it where it stopped. When the
         same review also holds project suggestions, their decisions come with the answers (one confirmation).
-        ``skills_confirmed``: the reviewer confirmed that the candidate has actually used every added skill."""
+        ``skills_confirmed``: the reviewer confirmed that the candidate has actually used every added skill.
+        ``facts_confirmed``: {question id: [facts the candidate confirmed by name]}, the tools, numbers and leadership a
+        ticked AI line states beyond the candidate's own details (resume_bot.claims)."""
         from resume_bot.automation import AnswerError, added_skills, apply_answers
+        from resume_bot.claims import line_facts, reviewable
 
         with closing(self.connection()) as db, db:
             db.execute('BEGIN IMMEDIATE')
@@ -1181,9 +1178,11 @@ class AutomationJobs:
                 checkpoints.pop('questions', None)
                 confirmed = ['Candidate supplied additional source facts for AI extraction.']
             else:
-                questions = checkpoints.pop('questions')
-                facts = apply_answers(checkpoints.pop('draft'), questions, answers,
-                                      skills_confirmed=skills_confirmed is True)
+                draft = checkpoints.pop('draft')
+                questions = [reviewable(question, draft) for question in checkpoints.pop('questions')]
+                ticked = {}  # question id -> the confirmed lines that came from an AI suggestion
+                facts = apply_answers(draft, questions, answers, skills_confirmed=skills_confirmed is True,
+                                      facts_confirmed=facts_confirmed, ticked=ticked)
                 # Skills the candidate's own facts never named, added with the explicit confirmation of use: listed,
                 # but recorded as candidate-confirmed, never as verified from the source (verified_request).
                 added = list(dict.fromkeys(skill for question in questions if question['field'] == 'skills'
@@ -1209,26 +1208,34 @@ class AutomationJobs:
                 # attested work. An unconfirmed draft never reaches the resume: it only ever lives in the review card.
                 typed = [line for question in questions if question['field'] == 'bullets'
                          for line in facts['experience'][question['entry']]['bullets']]
-                if typed or added:
+                suggested = [line for lines in ticked.values() for line in lines]
+                if typed or added or suggested:
                     origin = json.loads(row['origin']) if row['origin'] else {'bullets': []}
                     origin['bullets'] = list(dict.fromkeys([*origin['bullets'], *typed]))
+                    if suggested:
+                        # AI lines the candidate confirmed: theirs to print, but never "verified from the source".
+                        origin['confirmed_lines'] = list(dict.fromkeys([*origin.get('confirmed_lines', []), *suggested]))
                     if added:
                         origin['confirmed_skills'] = list(dict.fromkeys([*origin.get('confirmed_skills', []), *added]))
                     db.execute('UPDATE automation SET origin=? WHERE owner=? AND id=?',
                                (json.dumps(origin), owner, identifier))
                 def kept_draft(question):
-                    """An application's drafts are only suggestions: "AI draft" when one of them was ticked."""
-                    if not question.get('suggestions_legend'):
-                        return bool(question.get('drafted'))
-                    offered = {' '.join(line.split()).rstrip('.').casefold() for line in question['suggestions']}
-                    return any(' '.join(line.split()).rstrip('.').casefold() in offered
-                               for line in facts['experience'][question['entry']]['bullets'])
+                    """Drafts are only suggestions: "AI draft" when one of them was ticked."""
+                    return bool(ticked.get(question['id']) if question['field'] in ('bullets', 'project_details')
+                                else question.get('drafted'))
 
                 confirmed = [('Reviewed and confirmed by you (AI draft): ' if kept_draft(question) else
                               'Confirmed by you: ') + re.sub(r' \((?:AI draft|with AI suggestions)\)$', '',
                                                             question['label']) + '.'
                              for question in questions
                              if question['field'] != 'project_details' or (answers.get(question['id']) or '').strip()]
+                named = list(dict.fromkeys(fact for question in questions if ticked.get(question['id'])
+                                           for fact in question.get('confirm_facts') or []
+                                           if any(fact in (line_facts(question, line) or []) for line in ticked[question['id']])))
+                if named:
+                    confirmed.append("Confirmed by name for the ticked lines, not in the candidate's own details "
+                                     f'({len(named)}): ' + ', '.join(named[:12]) + ('...' if len(named) > 12 else '')
+                                     + '.')
                 if added:
                     confirmed.append("Added with your confirmation of use, not in the candidate's own details "
                                      f'({len(added)}): ' + ', '.join(added[:12]) + ('...' if len(added) > 12 else '')
@@ -1414,6 +1421,7 @@ class AutomationJobs:
                                          lacks_role_core, present_for_role, propose_projects,
                                          role_vocabulary, same_field, skill_fits_role, skill_groups, split_project,
                                          technical_job, without_note, work_skills, named_tools, catalog_terms, draft_lines,
+                                         draft_project_details, job_level,
                                          other_field_tools, catalog_skill_suggestions, SKILL_BREADTH,
                                          SKILL_SUGGESTIONS)
         from resume_bot.workflow import ROLES
@@ -1605,6 +1613,7 @@ class AutomationJobs:
             # resume regenerated from GCP lines): the selected role decides the experience section.
             core = [t for t in role_vocabulary(target) if not matched_terms(GENERIC_TOOLS, t)]
             tools = sorted(set(named_tools()) | set(catalog_terms()))
+            from resume_bot.claims import without_points
             thin = lambda entry: (technical_job(entry['position'])
                                   and sum(bool(matched_terms(core, line)) for line in entry['bullets']) < 2
                                   and (not same_field(entry['position'], label)
@@ -1616,7 +1625,7 @@ class AutomationJobs:
             # content keep exactly what the candidate wrote.
             sparse = lambda index, entry: (technical_job(entry['position']) and 2 * len(
                 [line for line in entry['bullets'] if not other_field_tools(line, tools, target)])
-                < draft_lines(index, entry['position']))
+                < draft_lines(index, entry['position'], job_level(index, entry['position'], years)))
             # Every upload gets this, including one that states only employers and dates (a candidate form): the
             # AI drafts the work and skills for the selected role and the candidate confirms them once. A resume
             # asks about sparse work and skills. Projects come from candidate evidence or explicit confirmation.
@@ -1677,14 +1686,38 @@ class AutomationJobs:
                     checkpoints['skills_review_role'] = label
             if not checkpoints.get('project_details_reviewed'):
                 from resume_bot.ai_sections import needs_points
-                for index, project in enumerate(supplied_projects):
+                from resume_bot.claims import reviewable
+                # A project told in a line or two gets AI-suggested details (its architecture, data, integrations,
+                # testing, deployment, a problem solved), each an unticked suggestion printed only when ticked.
+                thin_projects = [(index, project) for index, project in enumerate(supplied_projects)
+                                 if len(split_project(project)[2]) < PROJECT_THIN and not needs_points(project)]
+                details = checkpoints.get('project_suggestions')
+                if details is None and thin_projects:
+                    stage('draft')
+                    progress(29, 'AI drafting project detail suggestions for your review')
+                    work_lines = [line for entry in facts['experience'] for line in entry['bullets']]
+                    details = checkpoint('project_suggestions', {str(index): draft_project_details(
+                        facts, project, label, years, model, draft_progress, avoid=work_lines)
+                        for index, project in thin_projects})
+                for index, project in thin_projects:
                     name, _, points = split_project(project)
-                    if len(points) < 2 and not needs_points(project):
-                        questions.append({'id': f'projects.{index}.details', 'section': 'projects', 'entry': index,
-                                          'field': 'project_details', 'label': f'Additional details for {name}',
-                                          'value': '', 'explanation': 'Add any missing facts about what you built, '
-                                          'what you personally did, and the technologies you used. Enter one fact '
-                                          'per line, or leave this blank to keep the details already provided.'})
+                    offered = (details or {}).get(str(index)) or []
+                    if len(points) >= 2 and not offered:
+                        continue  # two complete points and nothing to suggest: nothing to ask
+                    question = {'id': f'projects.{index}.details', 'section': 'projects', 'entry': index,
+                                'field': 'project_details', 'drafted': bool(offered),
+                                'label': f'Additional details for {name}' + (' (with AI suggestions)' if offered else ''),
+                                'value': '', 'explanation': (
+                                    'AI suggested details from the project\'s name and tech stack. Tick only what was '
+                                    'actually done in this project; add any other fact, one per line, or leave it '
+                                    'blank to keep the details already provided.' if offered else
+                                    'Add any missing facts about what you built, what you personally did, and the '
+                                    'technologies you used. Enter one fact per line, or leave this blank to keep the '
+                                    'details already provided.')}
+                    if offered:
+                        question['suggestions'] = offered
+                        question['suggestions_legend'] = 'AI-suggested project details (tick only work actually done)'
+                    questions.append(reviewable(question, facts))
             if questions:
                 proposals = []
                 if offer_projects:
@@ -1723,7 +1756,7 @@ class AutomationJobs:
                     'Add any details you can verify for your projects.' if has('project_details', False) else '',
                     'Tick any other skills you have used.' if offered else '', 'Then confirm once.']))
                 if proposals:
-                    message += ' Suggested projects are included as drafts: skip any you have not built.'
+                    message += ' Suggested projects are drafts: include only those you built, and skip the others.'
                 with closing(self.connection()) as db, db:
                     wait_for_confirmation(db, f'Review AI drafts for {intelligence["label"]}', message, 30)
                 return
@@ -1756,8 +1789,8 @@ class AutomationJobs:
                     offer_certifications(facts)
                     with closing(self.connection()) as db, db:
                         wait_for_confirmation(db, 'Review suggested projects',
-                                              f'{len(proposals)} suggested projects are included as drafts. Edit them, '
-                                              'skip any you have not built, then save.', 60)
+                                              f'{len(proposals)} suggested projects are drafts. Include only those you '
+                                              'built, edited as needed, skip the others, then save.', 60)
                     return
             skip('draft', 'The verified facts did not require review drafts.')
             skip('confirmation', 'No additional confirmation was required.')
@@ -1777,12 +1810,13 @@ class AutomationJobs:
             # those added in the skills review, and those only reviewer-confirmed AI drafts (work lines, suggested
             # projects) use. The candidate's own facts: their skills, their own work lines and supplied projects.
             confirmed_skills = list((origin or {}).get('confirmed_skills') or [])
+            ai_lines = set((origin or {}).get('confirmed_lines') or [])  # AI suggestions the candidate ticked
             own_text = skill_evidence({
                 **facts, 'skills': [s for s in facts['skills'] if s.casefold() not in
                                     {c.casefold() for c in confirmed_skills}],
-                'projects': list(supplied_projects or []),
-                'experience': [{**entry, 'bullets': [line for line in entry['bullets'] if line in origin['bullets']]}
-                               for entry in facts['experience']]})
+                'projects': [without_points(project, ai_lines) for project in supplied_projects or []],
+                'experience': [{**entry, 'bullets': [line for line in entry['bullets'] if line in origin['bullets']
+                                                     and line not in ai_lines]} for entry in facts['experience']]})
             confirmed_skills += [s for s in extra if unsupported_skills([s], own_text)
                                  and s.casefold() not in {c.casefold() for c in confirmed_skills}]
             if extra:
@@ -1820,7 +1854,10 @@ class AutomationJobs:
             if problems:
                 # Never marked verified: the candidate sees exactly what failed.
                 raise ValueError('Content validation failed: ' + '; '.join(problems) + '.')
-            packet, claims = verified_request(profile, role, years, intelligence, confirmed_skills)
+            packet, claims = verified_request(
+                profile, role, years, intelligence, confirmed_skills,
+                own_lines=[[line for line in entry['bullets'] if line not in ai_lines]
+                           for entry in sources['experience']] if ai_lines else None)
             stage('handoff')
             progress(65, 'Projects confirmed; facts and claims verified')
             source_kind = request.get('extension', 'attested form')

@@ -1,0 +1,36 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 5,
+ "full_name": "Gauri Unseen",
+ "email": "unseen2.2.2@example.com",
+ "phone": "+91 90000 60202",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Cloud Engineer",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Wrote Terraform modules for ECS services and their load balancers.\nBuilt GitHub Actions workflows that deploy container images to ECS.\nSet up CloudWatch dashboards for the order services.\nHelped the security team review IAM policies."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Terraform, ECS, Python, GitHub Actions",
+ "certifications": "",
+ "achievements": ""
+}

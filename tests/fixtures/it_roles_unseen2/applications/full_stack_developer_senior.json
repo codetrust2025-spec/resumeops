@@ -1,0 +1,44 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 10,
+ "full_name": "Harish Unseen",
+ "email": "unseen2.9.3@example.com",
+ "phone": "+91 90000 60903",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Senior Full Stack Developer",
+   "start": "May 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built the vendor onboarding module with NestJS and React.js.\nStored contract files in S3 with signed URLs.\nAdded Redis caching to the catalogue API.\nHelped the platform team move two services to Lambda."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "PHP Developer",
+   "start": "June 2016",
+   "end": "April 2020",
+   "location": "",
+   "responsibilities": "Developed Laravel modules for school fee collection."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "TypeScript, Node.js, React.js, AWS, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

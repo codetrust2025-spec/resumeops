@@ -1,0 +1,38 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 0,
+ "full_name": "Nila Truth",
+ "email": "nila.truth@example.com",
+ "phone": "+91 90000 30001",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science and Engineering",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2024",
+   "cgpa": "8.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Habit Tracker App",
+   "stack": "Kotlin, Jetpack Compose, Room",
+   "description": "Built a habit tracker in Kotlin with Jetpack Compose screens for creating habits and marking daily check-ins.\nStored habits and check-in history in a Room database with DAOs and a repository layer.\nUsed ViewModel with StateFlow so the Compose screens update when a habit is checked in.\nScheduled daily reminder notifications with WorkManager.\nWrote JUnit tests for the streak calculation logic."
+  },
+  {
+   "name": "Campus News App",
+   "stack": "Java, Retrofit, Firebase",
+   "description": "Developed a campus news reader in Java that fetches articles from a REST API with Retrofit.\nSent new-article alerts with Firebase Cloud Messaging.\nCached the latest articles so the feed opens without a network connection."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Android Studio, Jetpack Compose, Room, Retrofit, Coroutines, Git, MVVM, Firebase",
+ "certifications": "",
+ "achievements": ""
+}

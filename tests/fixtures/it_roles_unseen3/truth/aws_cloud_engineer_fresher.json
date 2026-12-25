@@ -1,0 +1,35 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "AWS Lambda",
+  "CloudWatch",
+  "Git",
+  "IAM",
+  "Linux",
+  "Pillow",
+  "Python",
+  "S3"
+ ],
+ "jobs": [],
+ "projects": {
+  "Photo Thumbnail Service": {
+   "stack": "AWS Lambda, S3, Python",
+   "tools": [
+    "AWS Lambda",
+    "S3",
+    "Python",
+    "IAM",
+    "CloudWatch",
+    "Git",
+    "Pillow"
+   ],
+   "details": [
+    "Created thumbnails with a Lambda function when a photo reaches S3."
+   ]
+  }
+ }
+}

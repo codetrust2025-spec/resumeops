@@ -1,0 +1,42 @@
+{
+ "role": "Android Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Bitbucket",
+  "Dagger",
+  "Espresso",
+  "Git",
+  "JUnit",
+  "Kotlin",
+  "Retrofit",
+  "Room",
+  "WorkManager"
+ ],
+ "jobs": [
+  {
+   "position": "Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Room",
+    "WorkManager",
+    "Dagger",
+    "Retrofit",
+    "Git",
+    "JUnit",
+    "Espresso",
+    "Android Studio",
+    "Bitbucket"
+   ],
+   "lines": [
+    "Built the tyre inspection forms in Kotlin with offline drafts in Room.",
+    "Scheduled photo uploads with WorkManager.",
+    "Wrote Espresso tests for the inspection flow.",
+    "Helped the backend team test the sync API."
+   ]
+  }
+ ],
+ "projects": {}
+}

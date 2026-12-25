@@ -1,0 +1,39 @@
+{
+ "role": "Python Backend Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Alembic",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "PostgreSQL",
+  "Pydantic",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "SQLAlchemy",
+  "Swagger"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "SQLAlchemy",
+    "Alembic",
+    "Pydantic",
+    "Docker",
+    "Pytest",
+    "Git",
+    "REST APIs",
+    "Swagger"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

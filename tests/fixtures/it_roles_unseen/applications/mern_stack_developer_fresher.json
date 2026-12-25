@@ -1,0 +1,33 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Asmi Unseen",
+ "email": "unseen.11.0@example.com",
+ "phone": "+91 90000 51100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Second Hand Books",
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "description": "Built listing and search pages in React.js for used textbooks.\nWrote Express.js APIs with JWT login for sellers.\nUploaded book photos to Cloudinary with Multer.\nModelled books and sellers with Mongoose."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "MongoDB, Express.js, React.js, Node.js, JavaScript",
+ "certifications": "",
+ "achievements": ""
+}

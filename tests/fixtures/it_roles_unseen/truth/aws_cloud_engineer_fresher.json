@@ -1,0 +1,52 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudFront",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Linux",
+  "Python",
+  "Route 53",
+  "S3"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Intern",
+   "tools": [
+    "AWS",
+    "EC2",
+    "S3",
+    "IAM",
+    "Linux",
+    "CloudWatch",
+    "Bash"
+   ],
+   "lines": [
+    "Helped set up EC2 instances and S3 buckets for a training environment."
+   ]
+  }
+ ],
+ "projects": {
+  "Static Site Hosting": {
+   "stack": "AWS, S3, CloudFront",
+   "tools": [
+    "AWS",
+    "S3",
+    "CloudFront",
+    "Route 53",
+    "IAM",
+    "Git"
+   ],
+   "details": [
+    "Hosted a personal site on S3 behind CloudFront."
+   ]
+  }
+ }
+}

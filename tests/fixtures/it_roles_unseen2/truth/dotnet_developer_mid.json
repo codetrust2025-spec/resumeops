@@ -1,0 +1,41 @@
+{
+ "role": ".NET Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  ".NET",
+  "ASP.NET Core",
+  "Angular",
+  "Azure",
+  "Azure App Service",
+  "Azure DevOps",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "REST APIs",
+  "SQL Server",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack .NET Developer",
+   "tools": [
+    "C#",
+    ".NET",
+    "Azure",
+    "Angular",
+    "ASP.NET Core",
+    "Azure DevOps",
+    "Azure App Service",
+    "SQL Server",
+    "Entity Framework Core",
+    "TypeScript",
+    "Git",
+    "REST APIs"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

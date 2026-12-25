@@ -1,0 +1,47 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Express.js",
+  "Git",
+  "JavaScript",
+  "Jest",
+  "MongoDB",
+  "Next.js",
+  "Node.js",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "S3",
+  "Socket.IO",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "TypeScript",
+    "Redis",
+    "Socket.IO",
+    "Docker",
+    "Jest",
+    "Git",
+    "AWS",
+    "S3",
+    "REST APIs",
+    "JavaScript",
+    "Next.js"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

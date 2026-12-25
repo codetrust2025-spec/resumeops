@@ -1,0 +1,37 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Axios",
+  "CSS",
+  "Figma",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "React.js",
+  "SCSS",
+  "Webpack"
+ ],
+ "jobs": [
+  {
+   "position": "UI Developer",
+   "tools": [
+    "React.js",
+    "JavaScript",
+    "SCSS",
+    "HTML",
+    "CSS",
+    "Git",
+    "Figma",
+    "Axios",
+    "Jest",
+    "Webpack"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

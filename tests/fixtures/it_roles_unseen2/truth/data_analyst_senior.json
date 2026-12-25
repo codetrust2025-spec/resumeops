@@ -1,0 +1,52 @@
+{
+ "role": "Data Analyst",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Airflow",
+  "Amazon Redshift",
+  "Excel",
+  "Git",
+  "Jira",
+  "Pandas",
+  "Python",
+  "Redshift",
+  "S3",
+  "SQL",
+  "SQL Server",
+  "SSRS",
+  "Tableau",
+  "VBA"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Analyst",
+   "tools": [
+    "SQL",
+    "Python",
+    "Tableau",
+    "Redshift",
+    "Amazon Redshift",
+    "Airflow",
+    "Pandas",
+    "Git",
+    "Jira",
+    "S3"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Reporting Analyst",
+   "tools": [
+    "SQL",
+    "Excel",
+    "SSRS",
+    "SQL Server",
+    "VBA"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

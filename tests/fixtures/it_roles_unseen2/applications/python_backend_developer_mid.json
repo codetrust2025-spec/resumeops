@@ -1,0 +1,36 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 4,
+ "full_name": "Gauri Unseen",
+ "email": "unseen2.12.2@example.com",
+ "phone": "+91 90000 61202",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Backend Engineer",
+   "start": "May 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Django, PostgreSQL, AWS",
+ "certifications": "",
+ "achievements": ""
+}

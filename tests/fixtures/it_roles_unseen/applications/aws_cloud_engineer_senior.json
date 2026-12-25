@@ -1,0 +1,44 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 10,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.2.3@example.com",
+ "phone": "+91 90000 50203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Senior Cloud Engineer",
+   "start": "February 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Systems Engineer",
+   "start": "June 2016",
+   "end": "January 2021",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Terraform, Kubernetes, Python, Linux",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,78 @@
+{
+ "role": "Data Engineer",
+ "years": 6,
+ "level": "senior",
+ "tools": [
+  "Python",
+  "SQL",
+  "PySpark",
+  "Apache Spark",
+  "Apache Airflow",
+  "Snowflake",
+  "AWS",
+  "Amazon Web Services",
+  "Amazon S3",
+  "S3",
+  "dbt",
+  "Docker",
+  "Git",
+  "Apache Kafka",
+  "Kafka",
+  "PostgreSQL",
+  "Amazon EMR",
+  "Delta Lake",
+  "Parquet",
+  "Great Expectations",
+  "GitHub",
+  "Jenkins",
+  "Star Schema",
+  "Data Modeling",
+  "ETL",
+  "ELT",
+  "CI/CD",
+  "Spark SQL",
+  "Data Quality"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Engineer",
+   "lines": [
+    "Designed the Airflow DAG structure and naming standards for the team's ingestion and transformation pipelines.",
+    "Built PySpark jobs on Amazon EMR that read clickstream Parquet files from S3 and load sessionised tables into Snowflake.",
+    "Modelled sales and customer data in Snowflake as a star schema with dbt models and tests.",
+    "Consumed order events from Apache Kafka into staging tables for near-real-time reporting.",
+    "Added Great Expectations checks to the pipelines and routed failures to the on-call channel.",
+    "Reviewed pull requests for pipeline code and paired with junior engineers on Spark tuning.",
+    "Packaged pipeline dependencies in Docker images built by Jenkins."
+   ],
+   "themes": [
+    "orchestration",
+    "transformation",
+    "modeling",
+    "streaming",
+    "quality",
+    "review",
+    "deployment",
+    "ingestion",
+    "mentoring"
+   ]
+  },
+  {
+   "position": "Data Engineer",
+   "lines": [
+    "Built Python ETL jobs that moved CRM and billing extracts from PostgreSQL into Snowflake.",
+    "Scheduled the daily loads as Apache Airflow DAGs with retries and SLA alerts.",
+    "Wrote SQL transformations for finance reporting tables and reconciled totals with the source.",
+    "Migrated cron-based shell scripts to Airflow tasks."
+   ],
+   "themes": [
+    "ingestion",
+    "orchestration",
+    "transformation",
+    "quality",
+    "migration"
+   ]
+  }
+ ],
+ "projects": {}
+}

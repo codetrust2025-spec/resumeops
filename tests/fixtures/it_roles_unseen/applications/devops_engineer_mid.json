@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 4,
+ "full_name": "Charvi Unseen",
+ "email": "unseen.6.2@example.com",
+ "phone": "+91 90000 50602",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "DevOps Engineer",
+   "start": "November 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Azure, Azure DevOps, Docker, Terraform",
+ "certifications": "",
+ "achievements": ""
+}

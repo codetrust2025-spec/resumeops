@@ -1,0 +1,30 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Java",
+  "Maven",
+  "Page Object Model",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [],
+ "projects": {
+  "Hotel Site Test Suite": {
+   "stack": "Java, Selenium, TestNG",
+   "tools": [
+    "Java",
+    "Selenium",
+    "TestNG",
+    "Maven",
+    "Git",
+    "Page Object Model"
+   ],
+   "details": []
+  }
+ }
+}

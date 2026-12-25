@@ -1,0 +1,38 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Tara Truth",
+ "email": "tara.truth@example.com",
+ "phone": "+91 90000 30010",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science and Engineering",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2024",
+   "cgpa": "8.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Online Bookstore",
+   "stack": "React.js, Node.js, Express.js, MongoDB",
+   "description": ""
+  },
+  {
+   "name": "Task Manager",
+   "stack": "JavaScript, HTML, CSS",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "JavaScript, React.js, Node.js, MongoDB",
+ "certifications": "",
+ "achievements": ""
+}

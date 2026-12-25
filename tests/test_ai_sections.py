@@ -13,6 +13,11 @@ JOB = {'company': 'LTM', 'position': 'Senior Data Engineer', 'start': 'Mar 2022'
 PROJECT = ('CAF - Tech stack: Azure Migrate | Handled end-to-end cloud infrastructure migration, Azure VM '
            'provisioning, network configuration, replication, cutover, and post-migration validation using '
            'Azure Migrate and ASR.')
+# The same work told as one long paragraph: rewritten into complete points that keep related items together.
+LONG_PROJECT = ('CAF - Tech stack: Azure Migrate, ASR | Handled end-to-end cloud infrastructure migration for the finance '
+                'workloads of the company, covering discovery and assessment of on-premises servers, Azure VM '
+                'provisioning, network configuration, replication, test failover, cutover, and post-migration '
+                'validation of every application using Azure Migrate and ASR.')
 
 
 class Scripted:
@@ -76,15 +81,11 @@ class Experience(unittest.TestCase):
 
 
 class Projects(unittest.TestCase):
-    def test_short_project_keeps_the_same_name_stack_and_one_supported_point(self):
-        from resume_bot.ai_sections import split_project
-
+    def test_a_complete_point_is_kept_as_written_without_a_request(self):
         ai = Scripted({'points': ['Built an inventory report using PostgreSQL']})
-        project, problems = write_project('Stock Report - Tech stack: PostgreSQL | Built inventory report using PostgreSQL',
-                                          [], 'Data Analyst', ai)
-        self.assertEqual(problems, [])
-        self.assertEqual(split_project(project), ('Stock Report', ['PostgreSQL'],
-                                                 ['Built an inventory report using PostgreSQL.']))
+        source = 'Stock Report - Tech stack: PostgreSQL | Built inventory report using PostgreSQL'
+        project, problems = write_project(source, [], 'Data Analyst', ai)
+        self.assertEqual((project, problems, ai.prompts), (source, [], []))
 
     def test_verification_detects_functionality_dropped_from_a_project(self):
         before = {'experience': [], 'projects': ['Stock Report - Tech stack: PostgreSQL | '
@@ -104,18 +105,22 @@ class Projects(unittest.TestCase):
 
     def test_points_from_the_project_text_only(self):
         ai = Scripted({'points': [
-            'Handled end-to-end cloud infrastructure migration for CAF using Azure Migrate',
-            'Provisioned Azure VM and network configuration',
-            'Performed replication and cutover using ASR',
-            'Completed post-migration validation for CAF']})
-        project, problems = write_project(PROJECT, [], 'Azure Data Engineer', ai)
+            'Migrated the cloud infrastructure of the finance workloads of the company end-to-end',
+            'Performed discovery and assessment of on-premises servers, Azure VM provisioning and network '
+            'configuration',
+            'Performed replication, test failover, cutover, and post-migration validation of every application using '
+            'Azure Migrate and ASR']})
+        project, problems = write_project(LONG_PROJECT, [], 'Azure Data Engineer', ai)
         self.assertEqual(problems, [])
-        self.assertEqual(project.count(' | '), 4)
-        self.assertTrue(project.startswith('CAF - Tech stack: Azure Migrate | '))
+        self.assertEqual(project.count(' | '), 3, 'the tech stack and three complete points')
+        self.assertTrue(project.startswith('CAF - Tech stack: Azure Migrate, ASR | Migrated the cloud'))
+        sources = {'experience': [], 'projects': [LONG_PROJECT], 'education': []}
+        self.assertEqual(rewrite_problems(sources, {**sources, 'projects': [project]}, preserve_project_details=True),
+                         [])
 
     def test_invented_result_rejected(self):
         bad = {'points': ['Migrated 200 servers to Azure with zero downtime using Azure Migrate and ASR.']}
-        _, problems = write_project(PROJECT, [], 'Azure Data Engineer', Scripted(bad, bad, bad))
+        _, problems = write_project(LONG_PROJECT, [], 'Azure Data Engineer', Scripted(bad, bad, bad))
         self.assertTrue(problems)
 
 
@@ -189,11 +194,11 @@ class WholeResume(unittest.TestCase):
     def test_failed_sections_keep_verified_text_and_watcher_check_passes(self):
         source = self.profile()
         broken = {'lines': [{'text': 'Led Snowflake work.', 'from': [0, 1, 2]}]}
-        ai = Scripted(broken, broken, broken,
-                      {'points': ['Handled end-to-end cloud infrastructure migration using Azure Migrate',
-                                  'Provisioned Azure VM and network configuration',
-                                  'Performed replication and cutover using ASR',
-                                  'Completed post-migration validation for CAF']},
+        # The same rejected answer twice ends the retries. The project opens weakly ("Handled ..."): it is
+        # rewritten as one complete point, with nothing cut out of it.
+        point = ('Migrated cloud infrastructure end-to-end, covering Azure VM provisioning, network configuration, '
+                 'replication, cutover, and post-migration validation using Azure Migrate and ASR')
+        ai = Scripted(broken, broken, {'points': [point]},
                       {'groups': [{'name': 'Cloud', 'items': ['Azure Migrate']},
                                   {'name': 'Programming Languages', 'items': ['PySpark']}]},
                       {'education': [{'institution': 'X College', 'degree': 'B.Tech', 'details': ''}]})
@@ -201,6 +206,7 @@ class WholeResume(unittest.TestCase):
         self.assertEqual(out['experience'][0]['bullets'], JOB['bullets'])
         self.assertEqual(report['sections']['experience_0']['by'], 'verified text kept')
         self.assertEqual(report['sections']['project_0']['by'], 'ollama')
+        self.assertEqual(out['projects'], ['CAF - Tech stack: Azure Migrate | ' + point + '.'])
         self.assertEqual(out['skills'], ['PySpark', 'Azure Migrate'])  # catalog category order
         self.assertEqual(out['education'][0]['institution'], 'X College')
         self.assertEqual(rewrite_problems(source, out), [])

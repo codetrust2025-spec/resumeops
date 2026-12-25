@@ -1,0 +1,68 @@
+{
+ "role": "Android Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Coroutines",
+  "Detekt",
+  "Flow",
+  "Git",
+  "GitHub Actions",
+  "Gradle",
+  "Hilt",
+  "JUnit",
+  "Java",
+  "Jetpack Compose",
+  "Kotlin",
+  "Macrobenchmark",
+  "Room",
+  "SQLite",
+  "Volley"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Android Developer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Coroutines",
+    "Hilt",
+    "Room",
+    "Gradle",
+    "Git",
+    "Flow",
+    "Detekt",
+    "Macrobenchmark",
+    "Android Studio",
+    "GitHub Actions"
+   ],
+   "lines": [
+    "Split the field service app into Gradle feature modules with Hilt.",
+    "Moved the work order screens from XML layouts to Jetpack Compose.",
+    "Built offline sync of work orders with Room, Coroutines and Flow.",
+    "Reviewed pull requests and mentored two junior developers.",
+    "Added Detekt rules to the GitHub Actions build."
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "Kotlin",
+    "SQLite",
+    "Volley",
+    "Git",
+    "Android Studio",
+    "JUnit"
+   ],
+   "lines": [
+    "Developed attendance and leave screens in Java.",
+    "Stored attendance records in SQLite and synced them over REST APIs with Volley.",
+    "Wrote JUnit tests for the leave balance rules."
+   ]
+  }
+ ],
+ "projects": {}
+}

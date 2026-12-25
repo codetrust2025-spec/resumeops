@@ -1,0 +1,61 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tools": [
+  "React.js",
+  "JavaScript",
+  "HTML",
+  "CSS",
+  "TypeScript",
+  "Redux",
+  "Redux Toolkit",
+  "Jest",
+  "Tailwind CSS",
+  "Git",
+  "React Testing Library",
+  "REST APIs",
+  "Axios",
+  "React Router",
+  "Responsive Design",
+  "Vite",
+  "GitHub",
+  "Figma",
+  "Accessibility",
+  "localStorage"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "lines": [
+    "Built React.js components in TypeScript for the customer booking portal from Figma designs.",
+    "Managed booking and user state with Redux Toolkit slices.",
+    "Connected forms to REST APIs with Axios and showed validation errors from the server.",
+    "Made the pages responsive with Tailwind CSS and fixed keyboard accessibility issues.",
+    "Wrote unit tests with Jest and React Testing Library for form components."
+   ],
+   "themes": [
+    "interface",
+    "state",
+    "api",
+    "responsive",
+    "testing"
+   ]
+  }
+ ],
+ "projects": {
+  "Movie Watchlist App": {
+   "stack": "React.js, TypeScript",
+   "details": [
+    "Built a movie watchlist in React.js and TypeScript that searches a public movie API.",
+    "Saved the watchlist in localStorage so it survives a page reload.",
+    "Added React Router pages for search results and movie details."
+   ],
+   "themes": [
+    "interface",
+    "api",
+    "storage"
+   ]
+  }
+ }
+}

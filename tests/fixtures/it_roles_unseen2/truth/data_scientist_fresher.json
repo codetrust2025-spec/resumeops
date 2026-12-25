@@ -1,0 +1,49 @@
+{
+ "role": "Data Scientist",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Flask",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "NLTK",
+  "NumPy",
+  "Pandas",
+  "Python",
+  "Scikit-learn",
+  "TF-IDF"
+ ],
+ "jobs": [],
+ "projects": {
+  "Crop Yield Prediction": {
+   "stack": "Python, Scikit-learn",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "Pandas",
+    "NumPy",
+    "Matplotlib",
+    "Jupyter Notebook"
+   ],
+   "details": [
+    "Predicted district crop yield with a random forest.",
+    "Compared the model with linear regression by mean absolute error."
+   ]
+  },
+  "News Topic Classifier": {
+   "stack": "Python, NLTK",
+   "tools": [
+    "Python",
+    "NLTK",
+    "Scikit-learn",
+    "Pandas",
+    "TF-IDF",
+    "Flask"
+   ],
+   "details": [
+    "Classified headlines into topics with TF-IDF and logistic regression."
+   ]
+  }
+ }
+}

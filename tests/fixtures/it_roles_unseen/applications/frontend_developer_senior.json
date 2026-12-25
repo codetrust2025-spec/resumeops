@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 8,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.8.3@example.com",
+ "phone": "+91 90000 50803",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Frontend Engineer",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Rebuilt the product catalogue in Next.js with server-side rendering.\nCreated a Storybook component library in React.js and TypeScript.\nFetched catalogue data with Apollo Client from a GraphQL API.\nReviewed pull requests for a team of five."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Web Developer",
+   "start": "August 2018",
+   "end": "April 2021",
+   "location": "",
+   "responsibilities": "Developed campaign pages in HTML, CSS and jQuery.\nBundled scripts with Webpack.\nAssisted in the redesign of the careers site."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, TypeScript, Next.js, Redux, Jest, Webpack, CSS",
+ "certifications": "",
+ "achievements": ""
+}

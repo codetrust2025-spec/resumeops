@@ -1,0 +1,45 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "AWS Glue",
+  "Airflow",
+  "Athena",
+  "EMR",
+  "Git",
+  "Glue",
+  "Kafka",
+  "Parquet",
+  "PySpark",
+  "Python",
+  "S3",
+  "SQL",
+  "Spark"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "Kafka",
+    "AWS",
+    "PySpark",
+    "EMR",
+    "S3",
+    "Glue",
+    "AWS Glue",
+    "Athena",
+    "SQL",
+    "Airflow",
+    "Git",
+    "Parquet"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

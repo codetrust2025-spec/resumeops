@@ -1,0 +1,44 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 9,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.9.3@example.com",
+ "phone": "+91 90000 50903",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Senior Full Stack Developer",
+   "start": "January 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Web Developer",
+   "start": "June 2017",
+   "end": "December 2021",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Python, Django, AWS, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

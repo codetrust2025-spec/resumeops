@@ -1,0 +1,39 @@
+{
+ "role": "DevOps Engineer",
+ "years": 1,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Ansible",
+  "Bash",
+  "Docker",
+  "Git",
+  "GitLab",
+  "GitLab CI",
+  "Linux",
+  "Nginx",
+  "Zabbix"
+ ],
+ "jobs": [
+  {
+   "position": "Junior DevOps Engineer",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Ansible",
+    "GitLab CI",
+    "GitLab",
+    "Docker",
+    "Git",
+    "Zabbix",
+    "Nginx"
+   ],
+   "lines": [
+    "Wrote Ansible playbooks that configure Nginx on new servers.",
+    "Added Docker build stages to the GitLab CI pipelines.",
+    "Assisted with on-call alerts from Zabbix."
+   ]
+  }
+ ],
+ "projects": {}
+}

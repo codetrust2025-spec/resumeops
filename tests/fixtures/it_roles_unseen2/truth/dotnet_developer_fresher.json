@@ -1,0 +1,35 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ASP.NET Core",
+  "Bootstrap",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "Razor Pages",
+  "SQL Server",
+  "Visual Studio"
+ ],
+ "jobs": [],
+ "projects": {
+  "Clinic Appointment Portal": {
+   "stack": "ASP.NET Core, SQL Server",
+   "tools": [
+    "ASP.NET Core",
+    "SQL Server",
+    "C#",
+    "Entity Framework Core",
+    "Razor Pages",
+    "Bootstrap",
+    "Git",
+    "Visual Studio"
+   ],
+   "details": [
+    "Let patients book and cancel appointments."
+   ]
+  }
+ }
+}

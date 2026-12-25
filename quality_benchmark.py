@@ -1,11 +1,22 @@
 """Before/after resume quality and timing on fictional IT applications, through the real automation path.
 
-    python quality_benchmark.py --code <checkout> --out <folder> [--only name ...]
+    python quality_benchmark.py --code <checkout> --out <folder> [--only name ...] [--fixtures it_roles_truth/minimal]
+                                [--reviewer honest|confirm|truth]
 
-For each application in tests/fixtures/it_roles (fictional people only) this runs, with the code of ``--code``:
-the application as Candidates > Start processing inserts it (source "intake"), the dashboard's preparation with the
-live model, a review answered the way an honest reviewer would (only the candidate's own values, no suggestion ticked,
-suggested projects skipped), the hand-off, and the watcher's build of the PDF. Each run gets its own throwaway
+For each application in tests/fixtures/it_roles (or another folder of tests/fixtures named by --fixtures; fictional
+people only) this runs, with the code of ``--code``: the application as Candidates > Start processing inserts it (source
+"intake"), the dashboard's preparation with the live model, the review, the hand-off, and the watcher's build of the
+PDF. --reviewer honest (the default) answers the review the way an honest reviewer would (only the candidate's own
+values, no suggestion ticked, suggested projects skipped). --reviewer confirm answers it as a fictional candidate who
+did every drafted piece of work would: every AI-drafted work line and project detail is kept or ticked (suggested
+projects are still skipped and no skill suggestion is ticked, so nothing is printed that is not tied to confirmed
+work). --reviewer truth answers it as the fictional person of a ground-truth fixture (tests/fixtures/it_roles_truth:
+truth/<name>.json lists every tool they used and the work each job and project really involved): a drafted line or
+suggested project detail is ticked only when it is true of them (no tool they never used, no number, no leadership
+they never had) and a suggested skill only when they used it; suggested projects are skipped. Each judgement is
+recorded in run.json ("verdicts"), which quality_report.py turns into the suggestions' precision. The tiers minimal,
+incomplete and detailed give the same people with less or more of their work stated. Every draft offered is recorded
+in run.json ("offered"), so the drafts can be judged as well as the PDF. Each run gets its own throwaway
 workspace: no MongoDB, no Overleaf upload, nothing in production's inbox or databases. Ollama requests wait in the
 same GPU queue as production's (RESUMEOPS_GPU_GATE), so a benchmark never competes with a candidate's job.
 
@@ -21,6 +32,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +42,7 @@ from contextlib import closing
 from pathlib import Path
 
 FIXTURES = Path(__file__).resolve().parent / 'tests' / 'fixtures' / 'it_roles'
+REVIEWER = {'mode': 'honest'}
 OWNER = hashlib.sha256(b'quality-benchmark\0operator').hexdigest()  # owners are hashes, as for a signed-in account
 DONE = ('handed_off', 'blocked', 'complete', 'failed')
 
@@ -41,7 +54,12 @@ def main():
     parser.add_argument('--model', default='qwen2.5:7b')
     parser.add_argument('--only', nargs='*')
     parser.add_argument('--tool-path', action='append', default=[], help='folder with pdflatex / pdftotext')
+    parser.add_argument('--fixtures', default='it_roles', help='folder of tests/fixtures with the applications')
+    parser.add_argument('--reviewer', choices=('honest', 'confirm', 'truth', 'person'), default='honest')
     args = parser.parse_args()
+    global FIXTURES
+    FIXTURES = FIXTURES.parent / args.fixtures
+    REVIEWER['mode'] = args.reviewer
     code = args.code.resolve()
     sys.path[:0] = [str(code), str(code / 'dashboard')]
     os.environ['PATH'] = os.pathsep.join([*args.tool_path, os.environ.get('PATH', '')])
@@ -103,13 +121,20 @@ def main():
             shutil.rmtree(folder)
         folder.mkdir(parents=True)
         calls.clear()
+        truth_file = FIXTURES.parent / 'truth' / f'{name}.json'
+        REVIEWER['truth'] = json.loads(truth_file.read_text(encoding='utf-8')) if truth_file.is_file() else None
+        if args.reviewer == 'truth' and not REVIEWER['truth']:
+            raise SystemExit(f'--reviewer truth needs {truth_file}')
+        # The candidate's own lines (kept as typed, never judged): everything they wrote in the form.
+        REVIEWER['own'] = json.dumps(form, ensure_ascii=False)
         try:
             run = run_one(code, form, args.model, folder, calls)
         except Exception as error:  # noqa: BLE001 - record the failure and go on with the next designation
             import traceback
             run = {'status': 'harness_error', 'error': traceback.format_exc()}
         cloud = [c for c in calls if c.get('model') in cloud_module.SPECS]
-        run.update(name=name, role=form['role'], code=str(code), model=args.model,
+        run.update(name=name, role=form['role'], code=str(code), model=args.model, fixtures=args.fixtures,
+                   reviewer=args.reviewer,
                    ollama={'requests': len(calls) - len(cloud),
                            'seconds': round(sum(c.get('seconds', 0) for c in calls if c not in cloud), 1),
                            'errors': sum('error' in c for c in calls if c not in cloud)})
@@ -224,19 +249,179 @@ def build_one(code, form, model, folder, calls, root):
     return run
 
 
+LEADING = re.compile(r'\b(led|lead|leading|mentor\w*|coach\w*|managed (?:a|the) team|spearhead\w*|architected|'
+                     r'owned|supervis\w*|guided|trained (?:junior|new|team))\b', re.I)
+INVENTED = re.compile(r'\d+(?:\.\d+)?\s*%|\b\d+\s*x\b|\b\d{2,}(?:,\d{3})*\+?\s+(?!years?\b)[a-z]', re.I)
+
+
+def truth_verdict(line, truth, themes):
+    """Why a fictional person with this ground truth would not confirm a drafted line, or '' when they would: every
+    technology it names is one they used, it claims no number they never gave, and it claims no leadership the truth
+    does not hold (``themes``: the themes of the job or project the line is for)."""
+    from resume_bot.generate import tools_outside
+    # Named tools only: a practice ("Data Validation", "Data Warehousing") is work, judged by the themes, not a tool.
+    foreign = tools_outside(line, truth['tools'])
+    if foreign:
+        return 'tools the person never used: ' + ', '.join(foreign)
+    if INVENTED.search(line):
+        return 'a number the person never gave'
+    if LEADING.search(line) and not {'mentoring', 'review', 'incident'} & set(themes):
+        return 'leadership the person never had'
+    return ''
+
+
+def truth_themes(truth, question):
+    """The truth themes of the job or project a question is about (from its label), or every theme."""
+    label = (question.get('label') or '').casefold()
+    for name, project in (truth.get('projects') or {}).items():
+        if name.casefold() in label:
+            return project['themes']
+    for job in truth.get('jobs') or []:
+        if job['position'].casefold() in label:
+            return job['themes']
+    return sorted({t for j in truth.get('jobs') or [] for t in j['themes']} |
+                  {t for p in (truth.get('projects') or {}).values() for t in p['themes']})
+
+
+def person_used(fact, used, lines, leads):
+    """What the person answers when the card asks about ``fact`` by name: yes only to what they used or wrote themselves.
+    A name neither catalogue knows is a no (a first run said yes to "AWS CLI", which claim_judge reads as AWS)."""
+    import claim_judge
+    from resume_bot.claims import _stated
+    if fact.startswith('leading'):
+        return leads
+    return not fact.startswith('doing this') and not claim_judge.claims(fact, used, '\n'.join(lines)) \
+        and _stated(fact, '\n'.join([*used, *lines]))
+
+
+def person_place(question, truth):
+    """The job or project of it_roles_unseen's truth a question is about: the tools used there and the true lines."""
+    index = question.get('entry')
+    if index is None:
+        match = re.match(r'(?:experience|projects)\.(\d+)\.', question['id'])
+        index = int(match.group(1)) if match else 0
+    places = truth['jobs'] if question['field'] == 'bullets' else list(truth['projects'].values())
+    place = places[index]
+    return place['tools'], place.get('lines') or place.get('details') or []
+
+
 def review(jobs, identifier, entry):
-    """Answer a review as an honest reviewer: keep only the candidate's own values (no suggestion ticked, no AI draft
-    line kept), skip every suggested project, tick no recommended certification."""
+    """Answer a review. honest: keep only the candidate's own values (no suggestion ticked, no AI draft line kept),
+    skip every suggested project, tick no recommended certification. confirm: also keep every drafted work line and
+    project detail, ticked suggestions included (a fictional candidate who did that work); projects, skills and
+    certifications as honest. truth: the fictional person of tests/fixtures/it_roles_truth/truth answers: a drafted
+    line or detail is kept only when it is true for them (truth_verdict), a suggested skill is ticked (and the
+    skills confirmed) only when they used it, suggested projects are skipped (they never built them). person: the same
+    person, judged by claim_judge.py with the truth of that very job or project (it_roles_unseen).
+    truth and person also answer the card's own question about the facts a suggestion adds (``suggestion_facts``):
+    they confirm the true ones by name, and tick a line that names a false one only when it is true without that tool
+    (the card prints the line without a tool left unconfirmed)."""
     questions = entry.get('questions') or []
-    answers = {question['id']: question.get('value', '') for question in questions}
+    mode = REVIEWER['mode']
+    truth = REVIEWER.get('truth')
+    verdicts, facts_confirmed = [], {}
+
+    def judged(question, line, claims, true):
+        """Why ``line`` is not ticked ('' when it is): ``claims(line)`` says what is false in it, ``true(fact)`` whether
+        a fact the card names is true. True named facts are confirmed."""
+        offered = question.get('suggestions') or []
+        facts = (question.get('suggestion_facts') or [[]] * len(offered))[offered.index(line)] if line in offered else []
+        wrong = [fact for fact in facts if not true(fact)]
+        why = claims(line) or ('facts the card names that are not true: ' + ', '.join(wrong) if wrong else '')
+        if why and wrong and set(wrong) <= set(question.get('confirm_facts') or []):
+            from resume_bot.claims import without_tools
+            shorter = without_tools(line, wrong)
+            if shorter and not claims(shorter):
+                why = ''
+        if not why:
+            confirmed = facts_confirmed.setdefault(question['id'], [])
+            confirmed.extend(fact for fact in facts if fact not in wrong and fact not in confirmed)
+        return why
+
+    def answer(question):
+        value = question.get('value', '') or ''
+        field = question.get('field')
+        if mode == 'person' and field in ('bullets', 'project_details'):
+            import claim_judge
+            used, lines = person_place(question, truth)
+            leads = any(claim_judge.LEADING.search(line) for line in lines)
+            own, kept = REVIEWER.get('own') or '', []
+            for line in [*value.splitlines(), *(question.get('suggestions') or [])]:
+                line = line.strip()
+                if not line or line in kept:
+                    continue
+                why = '' if line in own else judged(
+                    question, line, lambda text: '; '.join(claim_judge.claims(text, used, '\n'.join(lines), leads)),
+                    lambda fact: person_used(fact, used, lines, leads))
+                verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
+                if not why:
+                    kept.append(line)
+            return '\n'.join(kept)
+        if mode == 'person' and field == 'skills':
+            import claim_judge
+            used = {item.casefold() for item in truth['tools']}
+            typed = [item.strip() for item in value.split(',') if item.strip()]
+            have = {item.casefold() for item in typed}
+            true = lambda item: item.casefold() in used or bool(  # noqa: E731
+                claim_judge.names(item) and not claim_judge.unsupported_names(item, truth['tools']))
+            ticked = [item for item in question.get('suggestions') or [] if item.casefold() not in have and true(item)]
+            verdicts.extend({'question': question['id'], 'skill': item, 'ticked': item in ticked}
+                            for item in question.get('suggestions') or [])
+            return ', '.join([*typed, *ticked])
+        if mode == 'confirm' and field in ('bullets', 'project_details'):
+            lines = [line for line in value.splitlines() if line.strip()]
+            lines += [line for line in question.get('suggestions') or [] if line not in lines]
+            return '\n'.join(lines)
+        if mode == 'truth' and truth and field in ('bullets', 'project_details'):
+            own = REVIEWER.get('own') or ''
+            themes = truth_themes(truth, question)
+            kept = []
+            for line in [*value.splitlines(), *(question.get('suggestions') or [])]:
+                line = line.strip()
+                if not line or line in kept:
+                    continue
+                from resume_bot.generate import tool_stated
+                why = '' if line in own else judged(
+                    question, line, lambda text: truth_verdict(text, truth, themes),
+                    lambda fact: bool({'mentoring', 'review', 'incident'} & set(themes)) if fact.startswith('leading')
+                    else not fact.startswith('doing this') and tool_stated(fact, truth['tools']))
+                verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
+                if not why:
+                    kept.append(line)
+            return '\n'.join(kept)
+        if mode == 'truth' and truth and field == 'skills':
+            from resume_bot.workflow import matched_terms
+            used = ' , '.join(truth['tools'])
+            typed = [item.strip() for item in value.split(',') if item.strip()]
+            have = {item.casefold() for item in typed}
+            ticked = [item for item in question.get('suggestions') or []
+                      if item.casefold() not in have and matched_terms([item], used)]
+            verdicts.extend({'question': question['id'], 'skill': item, 'ticked': item in ticked}
+                            for item in question.get('suggestions') or [])
+            return ', '.join([*typed, *ticked])
+        return value
+
+    answers = {question['id']: answer(question) for question in questions}
     proposals = entry.get('proposals') or []
     decisions = [{'include': False} for _ in proposals] if proposals else None
     record = {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value')} |
                             {'suggestions': len(q.get('suggestions') or [])} for q in questions],
-              'proposals': len(proposals), 'answers': answers}
+              'proposals': len(proposals), 'answers': answers,
+              # Every draft offered, as offered: the drafted work lines and project details (in the box or as
+              # suggestions), skill suggestions and the suggested projects.
+              'offered': {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value', 'suggestions',
+                                                               'suggestion_facts', 'confirm_facts')}
+                                        for q in questions],
+                          'proposals': proposals}}
+    if mode in ('truth', 'person'):
+        record['verdicts'] = verdicts
+        facts_confirmed = {key: facts for key, facts in facts_confirmed.items() if facts}
+        record['facts_confirmed'] = facts_confirmed
+    confirmed = mode in ('truth', 'person') and any(v.get('ticked') for v in verdicts)
     try:
         if questions:
-            jobs.answer(OWNER, identifier, answers, decisions)
+            jobs.answer(OWNER, identifier, answers, decisions, skills_confirmed=confirmed,
+                        **({'facts_confirmed': facts_confirmed} if facts_confirmed else {}))
         else:
             jobs.decide_projects(OWNER, identifier, decisions or [])
         record['result'] = 'answered'
@@ -244,7 +429,6 @@ def review(jobs, identifier, entry):
         record['result'] = f'{type(error).__name__}: {error}'
         raise
     return record
-
 
 if __name__ == '__main__':
     main()

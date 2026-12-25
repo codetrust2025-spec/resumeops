@@ -1,0 +1,42 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Bash",
+  "Cron",
+  "Docker",
+  "Git",
+  "Jenkins",
+  "Linux",
+  "Nginx",
+  "Python"
+ ],
+ "jobs": [],
+ "projects": {
+  "Campus Site Pipeline": {
+   "stack": "Jenkins, Docker",
+   "tools": [
+    "Jenkins",
+    "Docker",
+    "Linux",
+    "Git",
+    "Nginx",
+    "Bash"
+   ],
+   "details": []
+  },
+  "Log Watcher": {
+   "stack": "Bash, Linux",
+   "tools": [
+    "Bash",
+    "Linux",
+    "Cron",
+    "Git",
+    "Python"
+   ],
+   "details": []
+  }
+ }
+}

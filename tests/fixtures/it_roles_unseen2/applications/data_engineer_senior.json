@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 10,
+ "full_name": "Harish Unseen",
+ "email": "unseen2.4.3@example.com",
+ "phone": "+91 90000 60403",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Data Engineer",
+   "start": "February 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Rewrote the clickstream jobs in Scala Spark on Dataproc.\nStreamed device events from Pub/Sub into BigQuery.\nScheduled the daily marts with Airflow.\nAssisted with Terraform code for the data project."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Hadoop Developer",
+   "start": "June 2016",
+   "end": "January 2020",
+   "location": "",
+   "responsibilities": "Developed Hive tables for telecom call records.\nImported Oracle tables with Sqoop."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Scala, Spark, Hadoop, Hive, Python, Airflow, GCP",
+ "certifications": "",
+ "achievements": ""
+}

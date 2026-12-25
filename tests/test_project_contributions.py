@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from resume_bot.ai_sections import (drop_project_name, drop_unlinked_tools, fragment_problem, missing_contributions,
-                                    name_feature, open_with_verb, project_clauses, project_point_problem, project_tasks,
+                                    open_with_verb, project_clauses, project_point_problem, project_tasks,
                                     rewrite_problems, split_project, unlinked_tools, write_education, write_project,
                                     write_sections)
 from resume_bot.facts_quality import acronym_case, acronym_problems, deliberate_case, normalize_facts, smart_title
@@ -27,6 +27,11 @@ LIBRARY = ('Library Tracker - Tech stack: Java, MySQL | Built a library manageme
            'Implemented book issue and return tracking. | Added member search and fine calculation.')
 RECIPE = ('Recipe Finder - Tech stack: React.js, REST API | Recipe search app using React.js and a public REST API with '
           'filters, favourites, and a dark mode.')
+# One sentence too long for one point (over 40 words): the shape that was cut at its commas into fragments.
+LONG_BUS = ('Bus Booking Website - Tech stack: HTML, CSS, JavaScript | Developed a bus booking website using HTML, CSS, '
+            'and JavaScript with route search by city and date, traveller details with seat selection, ticket booking '
+            'with a printable e-ticket, and a booking history page that lists past and upcoming trips for each '
+            'signed-in traveller.')
 
 
 class Scripted:
@@ -145,74 +150,112 @@ class ToolAttribution(unittest.TestCase):
 
 
 class ProjectWriting(unittest.TestCase):
+    """A complete sentence the candidate wrote is a point as it stands; only a paragraph is rewritten, and then into
+    complete points that keep related items together (no point count is forced)."""
+
+    def test_a_complete_sentence_is_kept_without_a_request(self):
+        for project in (BUS, SHOP, SPAM):
+            ai = Scripted()
+            written, problems = write_project(project, [], 'Full Stack Developer', ai)
+            self.assertEqual((written, problems, ai.prompts), (project, [], []), project)
+
     def test_a_lost_contribution_keeps_the_candidates_own_text(self):
-        dropped = {'points': ['Developed a bus booking website using HTML', 'Implemented route search with JavaScript',
-                              'Implemented traveller details functionality']}
-        ai = Scripted(dropped, dropped, {}, {})
-        _, problems = write_project(BUS, [], 'Full Stack Developer', ai)
-        self.assertTrue(any('booking functionality' in p for p in problems), problems)
+        dropped = {'points': ['Developed a bus booking website using HTML, CSS, and JavaScript.',
+                              'Added route search by city and date and traveller details with seat selection.',
+                              'Added ticket booking with a printable e-ticket.']}
+        ai = Scripted(dropped, dropped)
+        _, problems = write_project(LONG_BUS, [], 'Full Stack Developer', ai)
+        self.assertTrue(any('booking history' in p or 'histor' in p for p in problems), problems)
+        profile = {'summary': '', 'experience': [], 'projects': [LONG_BUS], 'education': [], 'skills': []}
+        out, report = write_sections(profile, {}, 'Full Stack Developer', Scripted(dropped, dropped))
+        self.assertEqual(out['projects'], [LONG_BUS], 'the candidate sentence, never a partial rewrite')
+        self.assertEqual(report['sections']['project_0']['by'], 'verified text kept')
 
-    def test_a_repair_point_restores_the_missing_contribution(self):
-        dropped = {'points': ['Developed a bus booking website using HTML', 'Implemented route search with JavaScript',
-                              'Implemented traveller details functionality']}
-        ai = Scripted(dropped, dropped, {'point': 'Enabled booking functionality for the website'})
-        written, problems = write_project(BUS, [], 'Full Stack Developer', ai)
+    def test_a_second_answer_that_keeps_every_contribution_is_used(self):
+        dropped = {'points': ['Developed a bus booking website using HTML, CSS, and JavaScript.',
+                              'Added ticket booking with a printable e-ticket.']}
+        whole = {'points': ['Developed a bus booking website using HTML, CSS, and JavaScript.',
+                            'Added route search by city and date and traveller details with seat selection.',
+                            'Added ticket booking with a printable e-ticket.',
+                            'Added a booking history page that lists past and upcoming trips for each signed-in '
+                            'traveller.']}
+        ai = Scripted(dropped, whole)
+        written, problems = write_project(LONG_BUS, [], 'Full Stack Developer', ai)
         self.assertEqual(problems, [])
-        self.assertIn('Enabled booking functionality for the website.', split_project(written)[2])
-        self.assertEqual(len(split_project(written)[2]), 4)
+        self.assertEqual(split_project(written)[2], whole['points'])
+        self.assertTrue(ai.prompts[1].startswith('IMPORTANT: YOUR PREVIOUS ANSWER WAS REJECTED'))
 
-    def test_a_copied_sentence_becomes_one_point_per_contribution(self):
-        copy = {'points': ['Built a responsive web application using React.js, Node.js, Express.js, and MySQL with '
-                           'REST API integration and database management']}
-        ai = Scripted(copy, {'point': 'Built a responsive web application using React.js'},
-                      {'point': 'Integrated REST API'}, {'point': 'Performed database management'})
-        written, problems = write_project(SHOP, [], 'Full Stack Developer', ai)
-        self.assertEqual(problems, [])
-        self.assertEqual(split_project(written)[2], ['Built a responsive web application using React.js.',
-                                                     'Integrated REST API.', 'Performed database management.'])
-        # Each one-point request names the tools the text lists with that task, or says to name none.
-        self.assertIn('Name these tools, which the text lists with the task: React.js, Node.js, Express.js, MySQL',
-                      ai.prompts[1])
-        self.assertIn('Name no tool', ai.prompts[2])
+    def test_points_cut_at_the_commas_are_refused(self):
+        # V1-V10 (Dec 2026): one sentence became "Developed a reusable.", "Implemented including record counts.",
+        # "Implemented duplicates functionality.": every piece is refused, whatever the model.
+        cut = {'points': ['Developed a bus booking website using', 'Implemented including route search.',
+                          'Implemented seat selection functionality.', 'Developed a printable.',
+                          'CSS for styling.']}
+        ai = Scripted(cut, cut)
+        written, problems = write_project(LONG_BUS, [], 'Full Stack Developer', ai)
+        self.assertIsNone(written)
+        for piece in ('Developed a bus booking website using', 'Implemented including route search',
+                      'Implemented seat selection functionality', 'Developed a printable', 'CSS for styling'):
+            self.assertTrue(any(piece in p for p in problems), (piece, problems))
+
+    def test_the_same_fact_in_two_points_is_refused(self):
+        # V1-V10: "Generated discrepancy reports" in two points of one project. A point that another says completely
+        # is simply left out; two points that share a fact and each add their own are refused.
+        twice = {'points': ['Developed a bus booking website using HTML, CSS, and JavaScript with route search by '
+                            'city and date.',
+                            'Added traveller details with seat selection.',
+                            'Added ticket booking with seat selection and a printable e-ticket.',
+                            'Added a booking history page that lists past and upcoming trips for each signed-in '
+                            'traveller.']}
+        _, problems = write_project(LONG_BUS, [], 'Full Stack Developer', Scripted(twice, twice))
+        self.assertTrue(any('repeat' in p or 'restates' in p for p in problems), problems)
+
+    def test_no_point_count_is_asked_for_and_no_functionality_template_is_offered(self):
+        ai = Scripted()
+        write_project(LONG_BUS, [], 'Full Stack Developer', ai)
+        self.assertNotIn('4-5', ai.prompts[0])
+        self.assertNotIn('four or five', ai.prompts[0])
+        self.assertIn('never "Implemented <item> functionality."', ai.prompts[0])
+        self.assertIn('Group related items', ai.prompts[0])
 
     def test_a_feature_point_loses_a_tool_the_text_never_tied_to_it_without_a_request(self):
-        # The live Railway project: "Enabled reservation functionality with JavaScript." from a sentence that lists
-        # the website's tools and then its features.
-        points = {'points': ['Developed a bus booking website using HTML, CSS and JavaScript',
-                             'Implemented route search functionality with JavaScript',
-                             'Added traveller details with HTML', 'Enabled booking functionality with JavaScript']}
+        points = {'points': ['Developed a bus booking website using HTML, CSS, and JavaScript.',
+                             'Added route search by city and date and traveller details with seat selection using '
+                             'JavaScript.',
+                             'Added ticket booking with a printable e-ticket.',
+                             'Added a booking history page that lists past and upcoming trips for each signed-in '
+                             'traveller.']}
         ai = Scripted(points)
-        written, problems = write_project(BUS, [], 'Full Stack Developer', ai)
+        written, problems = write_project(LONG_BUS, [], 'Full Stack Developer', ai)
         self.assertEqual(problems, [])
         self.assertEqual(len(ai.prompts), 1)
-        self.assertEqual(split_project(written)[2], ['Developed a bus booking website using HTML, CSS and JavaScript.',
-                                                     'Implemented route search functionality.',
-                                                     'Added traveller details.', 'Enabled booking functionality.'])
+        self.assertIn('Added route search by city and date and traveller details with seat selection.',
+                      split_project(written)[2])
 
-    def test_a_repair_point_may_not_join_its_task_with_another(self):
-        # Live: "Managed database with MySQL." was refused (the text never tied MySQL to database management), and
-        # the repair "Managed database with REST API integration ..." then pushed the head point out as a repeat.
-        first = {'points': ['Built a responsive web application using React.js, Node.js, Express.js, and MySQL',
-                            'Enabled REST API integration', 'Managed database with MySQL']}
-        ai = Scripted(first, first, {'point': 'Managed database with REST API integration'})
-        _, problems = write_project(SHOP, [], 'Full Stack Developer', ai)
-        self.assertTrue(any('database management' in p for p in problems), problems)
-        self.assertIn('never mention', ai.prompts[2])
-        ai = Scripted(first, first, {'point': 'Implemented database management'})
-        written, problems = write_project(SHOP, [], 'Full Stack Developer', ai)
-        self.assertEqual(problems, [])
-        self.assertEqual(split_project(written)[2], [
-            'Built a responsive web application using React.js, Node.js, Express.js, and MySQL.',
-            'Enabled REST API integration.', 'Implemented database management.'])
+    def test_a_paragraph_of_complete_sentences_becomes_its_sentences_without_a_request(self):
+        ai = Scripted()
+        written, problems = write_project(LIBRARY.replace(' | Implemented', ' Implemented'), [], 'Java Developer', ai)
+        self.assertEqual((problems, ai.prompts), ([], []))
+        self.assertEqual(split_project(written)[2], ['Built a library management system in Java with MySQL.',
+                                                     'Implemented book issue and return tracking.',
+                                                     'Added member search and fine calculation.'])
 
     def test_a_point_that_only_says_a_tool_was_utilized_for_the_model_is_a_repeat(self):
         # 13-designation benchmark (13 Dec 2026): "Utilized Scikit-learn for model building." under the whole point.
-        whole = 'Developed a machine learning model using Python, Scikit-learn, and Pandas to flag spam emails'
+        project = ('Spam Filter - Tech stack: Python, scikit-learn, Pandas | Developed a machine learning model using '
+                   'Python, Scikit-learn, and Pandas to flag spam emails, cleaned and tokenised the message text, '
+                   'compared Naive Bayes and logistic regression classifiers on a labelled dataset, and reported the '
+                   'precision and recall of each classifier.')
+        whole = ('Developed a machine learning model using Python, Scikit-learn, and Pandas to flag spam emails, '
+                 'cleaned and tokenised the message text.')
+        rest = ['Compared Naive Bayes and logistic regression classifiers on a labelled dataset.',
+                'Reported the precision and recall of each classifier.']
         for padding in ('Utilized Scikit-learn for model building', 'Employed Pandas for the model'):
             with self.subTest(padding=padding):
-                written, problems = write_project(SPAM, [], 'Data Scientist', Scripted({'points': [whole, padding]}))
+                written, problems = write_project(project, [], 'Data Scientist',
+                                                  Scripted({'points': [whole, padding, *rest]}))
                 self.assertEqual(problems, [])
-                self.assertEqual(split_project(written)[2], [whole + '.'])
+                self.assertNotIn(padding, written)
 
     def test_acronyms_in_a_point_keep_the_casing_of_the_text(self):
         self.assertEqual(deliberate_case('Integrated Mysql with Rest API.', SHOP), 'Integrated MySQL with REST API.')
@@ -220,49 +263,33 @@ class ProjectWriting(unittest.TestCase):
 
 class VerblessDescription(unittest.TestCase):
     """The 13-designation benchmark (25 Dec 2026): three of five models printed "Recipe search app using React.js and
-    ...", the candidate's own words, as a bullet with no verb, because every rewrite was refused. The answers below
-    are the ones those models gave."""
+    ...", the candidate's own words, as a bullet with no verb, because every rewrite was refused."""
 
-    def test_a_one_word_feature_is_completed_not_refused(self):
-        # Gemma 4 26B: "Included favourites." was refused as too short, twice, and so was "Implemented favourites.",
-        # the very answer the one-task request called right.
-        points = {'points': ['Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
-                             'Included favourites.', 'Added a dark mode.']}
-        ai = Scripted(points)
+    def test_a_verbless_description_opens_with_a_verb_without_a_request(self):
+        ai = Scripted()
         written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
-        self.assertEqual((problems, len(ai.prompts)), ([], 1))
-        self.assertEqual(split_project(written)[2], [
-            'Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
-            'Included favourites functionality.', 'Added a dark mode.'])
-        points['points'].pop(2)
-        for answer in ('Implemented favourites.', 'Implemented favourites functionality.'):
-            ai = Scripted(points, points, {'point': answer})
-            written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
-            self.assertEqual(problems, [])
-            self.assertIn('"Implemented favourites functionality." is right', ai.prompts[2])
-            self.assertIn('Implemented favourites functionality.', split_project(written)[2])
-        for tasks, point in ((['testing'], 'Performed testing.'), (['a dark mode'], 'Added favourites.'),
-                             (['favourites'], 'Added a favourites page.')):
-            self.assertEqual(name_feature(tasks, point), point)
+        self.assertEqual((problems, ai.prompts), ([], []))
+        self.assertEqual(split_project(written)[2], ['Developed Recipe search app using React.js and a public REST API '
+                                                     'with filters, favourites, and a dark mode.'])
 
-    def test_work_done_is_not_called_functionality(self):
-        project = 'Shop Site - Tech stack: Java | Built a shopping website using Java with order tracking and testing.'
-        points = {'points': ['Built a shopping website using Java.', 'Added order tracking.', 'Performed testing.']}
-        ai = Scripted(points, points)
-        write_project(project, [], 'Java Developer', ai)
-        self.assertIn('"testing"', ai.prompts[2])
-        self.assertNotIn('testing functionality', ai.prompts[2])
+    def test_one_point_per_feature_is_refused(self):
+        # Gemma 4 26B wrote "Included favourites." and qwen2.5:7b "Implemented favourites functionality.": a list item
+        # written up as a point of its own says nothing a recruiter can use.
+        recipe = RECIPE.replace('Recipe search app', 'Recipe search app that finds recipes by ingredient, cuisine and '
+                                'cooking time, with saved shopping lists, a weekly meal planner, step-by-step cooking '
+                                'mode,')
+        items = {'points': ['Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
+                            'Included favourites.', 'Implemented favourites functionality.', 'Added a dark mode.']}
+        written, problems = write_project(recipe, [], 'Frontend Developer', Scripted(items, items))
+        self.assertIsNone(written)
+        self.assertTrue(any('Included favourites' in p for p in problems), problems)
+        self.assertTrue(any('functionality' in p for p in problems), problems)
 
     def test_a_point_that_ends_with_the_projects_name_loses_only_that(self):
-        # qwen2.5:7b's repair point was refused for the word "project".
-        points = {'points': ['Enabled recipe search functionality with React.js.', 'Implemented favourites feature.',
-                             'Added dark mode.']}
-        ai = Scripted(points, points, {'point': 'Developed a public REST API with filters for the Recipe Finder project.'})
-        written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
-        self.assertEqual(problems, [])
-        self.assertIn('Developed a public REST API with filters.', split_project(written)[2])
         for point in ('Developed the Recipe Finder.', 'Worked in Recipe Finder', 'Added a dark mode.'):
             self.assertEqual(drop_project_name('Recipe Finder', point), point)
+        self.assertEqual(drop_project_name('Recipe Finder', 'Added a dark mode for the Recipe Finder project.'),
+                         'Added a dark mode.')
 
     def test_the_candidates_own_words_open_with_a_verb_when_no_rewrite_passes(self):
         profile = {'summary': '', 'experience': [], 'projects': [RECIPE], 'education': [], 'skills': []}

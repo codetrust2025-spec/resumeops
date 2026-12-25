@@ -1,0 +1,43 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "CSS",
+  "Git",
+  "GitHub Pages",
+  "HTML",
+  "JavaScript",
+  "Local Storage",
+  "Vite",
+  "Vue.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Plant Care Tracker": {
+   "stack": "Vue.js, CSS",
+   "tools": [
+    "Vue.js",
+    "CSS",
+    "JavaScript",
+    "HTML",
+    "Vite",
+    "Git",
+    "Local Storage"
+   ],
+   "details": []
+  },
+  "Quiz Night": {
+   "stack": "JavaScript, HTML",
+   "tools": [
+    "JavaScript",
+    "HTML",
+    "CSS",
+    "Git",
+    "GitHub Pages"
+   ],
+   "details": []
+  }
+ }
+}

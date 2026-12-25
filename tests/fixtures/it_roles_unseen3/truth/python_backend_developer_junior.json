@@ -1,0 +1,35 @@
+{
+ "role": "Python Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Django",
+  "Django REST Framework",
+  "Git",
+  "Linux",
+  "MySQL",
+  "Postman",
+  "Pytest",
+  "Python",
+  "REST APIs"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL",
+    "Django REST Framework",
+    "Git",
+    "Linux",
+    "Pytest",
+    "REST APIs",
+    "Postman"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

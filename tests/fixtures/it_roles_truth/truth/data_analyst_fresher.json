@@ -1,0 +1,53 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tools": [
+  "Excel",
+  "SQL",
+  "Power BI",
+  "Python",
+  "Pandas",
+  "Matplotlib",
+  "DAX",
+  "MySQL",
+  "Power Query",
+  "Pivot Tables",
+  "Data Cleaning",
+  "Data Visualization",
+  "Seaborn",
+  "Jupyter Notebook",
+  "NumPy"
+ ],
+ "jobs": [],
+ "projects": {
+  "Retail Sales Dashboard": {
+   "stack": "Power BI, SQL",
+   "details": [
+    "Wrote SQL queries in MySQL to combine orders, products and store tables into a monthly sales view.",
+    "Cleaned the extracted data in Power Query, fixing date formats and removing duplicate orders.",
+    "Built a Power BI dashboard with DAX measures for revenue by region, category and month.",
+    "Added slicers for store and date range so managers can filter the report themselves."
+   ],
+   "themes": [
+    "data",
+    "cleaning",
+    "reporting",
+    "analysis"
+   ]
+  },
+  "Customer Churn Analysis": {
+   "stack": "Python, Pandas",
+   "details": [
+    "Analysed a public telecom churn dataset in Python with Pandas to compare churned and retained customers.",
+    "Plotted churn by contract type and tenure with Matplotlib and Seaborn.",
+    "Summarised the drivers of churn in a Jupyter Notebook report."
+   ],
+   "themes": [
+    "analysis",
+    "visualization",
+    "reporting"
+   ]
+  }
+ }
+}

@@ -147,6 +147,11 @@ def score(profile, target, keywords, *, role_title, matched_terms, experience, e
     # A project point may be as short as a verb and its contribution ("Performed fine calculation.").
     awkward = [b for b in bullets if not 5 <= _words(b) <= 45] + [p for p in points if not 3 <= _words(p) <= 45]
     awkward += [p for p in points if fragment_problem(p)]
+    # A complete, grammatical sentence, not only a readable length: "Developed a reusable." and "Implemented including
+    # record counts." passed the length and verb checks above in the V1-V10 resumes (Dec 2026).
+    from .language import resume_findings
+    ungrammatical = resume_findings(profile)['grammar']
+    awkward += [line for _, line, _ in ungrammatical if line]
     _check(checks, 2, not awkward, 'Keep each bullet a complete line of 5 to 45 words, and each project point at '
            'least 3 words, that opens with an action verb.', 'Bullets are a readable length.')
     _check(checks, 2, not any(FIRST_PERSON.search(t) for t in texts), 'Write bullets without "I", "my" or "we".',

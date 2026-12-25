@@ -1,0 +1,38 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 0,
+ "full_name": "Asmi Unseen",
+ "email": "unseen.12.0@example.com",
+ "phone": "+91 90000 51200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Event Tickets API",
+   "stack": "Python, Flask, MySQL",
+   "description": ""
+  },
+  {
+   "name": "PDF Merge Tool",
+   "stack": "Python",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Flask, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

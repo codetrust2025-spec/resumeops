@@ -1,0 +1,76 @@
+{
+ "role": "Java Backend Developer",
+ "years": 12,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Ant",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JSP",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Maven",
+  "Microservices",
+  "Mockito",
+  "Oracle",
+  "PL/SQL",
+  "REST APIs",
+  "RabbitMQ",
+  "Redis",
+  "SQL",
+  "SVN",
+  "Servlets",
+  "SonarQube",
+  "Spring Boot",
+  "Spring Cloud",
+  "Spring Security",
+  "Struts",
+  "Tomcat"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Java Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Oracle",
+    "Redis",
+    "Microservices",
+    "RabbitMQ",
+    "Docker",
+    "Jenkins",
+    "JUnit",
+    "Mockito",
+    "Git",
+    "Spring Security",
+    "Spring Cloud",
+    "REST APIs",
+    "Maven",
+    "SonarQube",
+    "Hibernate"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "JSP",
+    "Servlets",
+    "Struts",
+    "Oracle",
+    "Hibernate",
+    "Ant",
+    "SVN",
+    "SQL",
+    "Tomcat",
+    "PL/SQL"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

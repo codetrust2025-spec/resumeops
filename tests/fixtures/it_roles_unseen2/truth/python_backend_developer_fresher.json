@@ -1,0 +1,32 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Bootstrap",
+  "Django",
+  "Git",
+  "HTML",
+  "Python",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Lost and Found Board": {
+   "stack": "Python, Django",
+   "tools": [
+    "Python",
+    "Django",
+    "SQLite",
+    "Bootstrap",
+    "HTML",
+    "Git"
+   ],
+   "details": [
+    "Developed a Django site where students post lost items.",
+    "Added image upload and search by item type."
+   ]
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 4,
+ "full_name": "Gauri Unseen",
+ "email": "unseen2.3.2@example.com",
+ "phone": "+91 90000 60302",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Business Intelligence Analyst",
+   "start": "March 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Modelled sales data in Power BI with DAX measures.\nContributed to the move of reports from Excel to Power BI."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Power BI, Azure Synapse, Excel",
+ "certifications": "",
+ "achievements": ""
+}

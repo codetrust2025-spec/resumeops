@@ -1,0 +1,34 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "ChromeDriver",
+  "Git",
+  "Java",
+  "Maven",
+  "Page Object Model",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [],
+ "projects": {
+  "Railway Enquiry Tests": {
+   "stack": "Java, Selenium, TestNG",
+   "tools": [
+    "Java",
+    "Selenium",
+    "TestNG",
+    "Maven",
+    "Git",
+    "ChromeDriver",
+    "Page Object Model"
+   ],
+   "details": [
+    "Automated search and booking checks on a demo railway site.",
+    "Ran the tests in groups with TestNG."
+   ]
+  }
+ }
+}

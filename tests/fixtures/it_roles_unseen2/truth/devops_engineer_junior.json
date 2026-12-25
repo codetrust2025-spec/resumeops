@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Azure",
+  "Azure DevOps",
+  "Docker",
+  "Git",
+  "IIS",
+  "PowerShell",
+  "Windows Server",
+  "YAML"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Trainee",
+   "tools": [
+    "Azure DevOps",
+    "Docker",
+    "PowerShell",
+    "Azure",
+    "Git",
+    "YAML",
+    "Windows Server",
+    "IIS"
+   ],
+   "lines": [
+    "Wrote YAML build pipelines in Azure DevOps.",
+    "Assisted with IIS server patching."
+   ]
+  }
+ ],
+ "projects": {}
+}

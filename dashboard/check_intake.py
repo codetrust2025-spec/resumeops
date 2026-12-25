@@ -199,6 +199,9 @@ def main():
             reading.wait(60)
             return {'profile': AI_READING, 'source': TEXT}
         workspace.draft = ai_reading
+        # server_close must drain outstanding browser requests before Python closes stderr.
+        server.daemon_threads = False
+        server.block_on_close = True
         threading.Thread(target=server.serve_forever, daemon=True).start()
         database = workspace.root / '.resumeops-automation.sqlite3'
         # Daybreak (a local stand-in with real worker keys) and the operator's approval of its computers' keys.

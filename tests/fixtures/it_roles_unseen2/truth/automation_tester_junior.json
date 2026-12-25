@@ -1,0 +1,33 @@
+{
+ "role": "Automation Tester",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Excel",
+  "Git",
+  "Java",
+  "Jira",
+  "Maven",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Test Engineer Trainee",
+   "tools": [
+    "Java",
+    "Selenium",
+    "TestNG",
+    "Maven",
+    "Jira",
+    "Git",
+    "Excel",
+    "SQL"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,39 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Azure",
+  "Azure Data Factory",
+  "Azure Data Lake Storage",
+  "Databricks",
+  "Git",
+  "PySpark",
+  "Python",
+  "SQL",
+  "SQL Server"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Azure Data Factory",
+    "Azure",
+    "Azure Data Lake Storage",
+    "Databricks",
+    "Git",
+    "SQL Server",
+    "PySpark"
+   ],
+   "lines": [
+    "Built Azure Data Factory pipelines that copy branch files to the data lake.",
+    "Wrote PySpark notebooks for cleaning and joining policy tables.",
+    "Assisted with load failures in the morning shift."
+   ]
+  }
+ ],
+ "projects": {}
+}

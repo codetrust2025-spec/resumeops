@@ -1,0 +1,38 @@
+{
+ "role": "Data Analyst",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Azure Synapse",
+  "DAX",
+  "Excel",
+  "Git",
+  "Power BI",
+  "Power Query",
+  "SQL",
+  "SQL Server",
+  "SharePoint"
+ ],
+ "jobs": [
+  {
+   "position": "Business Intelligence Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Azure Synapse",
+    "Excel",
+    "DAX",
+    "Power Query",
+    "SQL Server",
+    "Git",
+    "SharePoint"
+   ],
+   "lines": [
+    "Modelled sales data in Power BI with DAX measures.",
+    "Contributed to the move of reports from Excel to Power BI."
+   ]
+  }
+ ],
+ "projects": {}
+}

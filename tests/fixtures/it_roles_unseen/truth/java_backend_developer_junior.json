@@ -1,0 +1,44 @@
+{
+ "role": "Java Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Flyway",
+  "Git",
+  "JUnit",
+  "Java",
+  "Maven",
+  "Mockito",
+  "PostgreSQL",
+  "REST APIs",
+  "Spring Boot",
+  "Swagger"
+ ],
+ "jobs": [
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "Git",
+    "JUnit",
+    "Mockito",
+    "REST APIs",
+    "Maven",
+    "Flyway",
+    "Docker",
+    "Swagger"
+   ],
+   "lines": [
+    "Developed Spring Boot endpoints for school fee receipts.",
+    "Added Flyway migrations for the receipts tables in PostgreSQL.",
+    "Wrote JUnit and Mockito tests for the late fee rules.",
+    "Assisted with API documentation in Swagger."
+   ]
+  }
+ ],
+ "projects": {}
+}

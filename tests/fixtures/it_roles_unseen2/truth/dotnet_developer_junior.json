@@ -1,0 +1,43 @@
+{
+ "role": ".NET Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  ".NET",
+  ".NET Framework",
+  "ASP.NET MVC",
+  "Bootstrap",
+  "C#",
+  "Entity Framework",
+  "Git",
+  "IIS",
+  "SQL Server",
+  "Visual Studio",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": ".NET Developer",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    "SQL Server",
+    "jQuery",
+    "Entity Framework",
+    "Git",
+    "IIS",
+    "Visual Studio",
+    "Bootstrap",
+    ".NET",
+    ".NET Framework"
+   ],
+   "lines": [
+    "Developed leave request pages in ASP.NET MVC.",
+    "Wrote stored procedures in SQL Server for payroll reports.",
+    "Helped fix defects in the attendance module."
+   ]
+  }
+ ],
+ "projects": {}
+}

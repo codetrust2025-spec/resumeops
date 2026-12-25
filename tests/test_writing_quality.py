@@ -54,8 +54,9 @@ class FullLineCount(unittest.TestCase):
         def model(ai, prompt, **_):
             prompts.append(prompt)
             return {'roles': [{'index': 0, 'bullets': replies.pop(0)}], 'skills': []}
+        # Seven years: a senior's current job takes up to seven lines, so six after three attempts is still short.
         with patch('resume_bot.generate.generate', model):
-            work, _ = draft_role_content(arun(), role('GCP Data Engineer'), 'GCP Data Engineer', 3, [0], False, object())
+            work, _ = draft_role_content(arun(), role('GCP Data Engineer'), 'GCP Data Engineer', 7, [0], False, object())
         # Three shared attempts, then the job alone (the model gives nothing more here): the pooled lines stay.
         self.assertEqual(len(prompts), 4)
         self.assertEqual(work[0], GCP_LINES[:6], 'the lines of all three attempts (two after one retry, before)')

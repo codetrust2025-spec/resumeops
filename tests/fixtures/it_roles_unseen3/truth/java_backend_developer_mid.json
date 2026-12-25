@@ -1,0 +1,46 @@
+{
+ "role": "Java Backend Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "Gradle",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Mockito",
+  "MongoDB",
+  "REST APIs",
+  "RabbitMQ",
+  "Spring Boot",
+  "Swagger"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MongoDB",
+    "RabbitMQ",
+    "Docker",
+    "Git",
+    "Gradle",
+    "JUnit",
+    "Mockito",
+    "REST APIs",
+    "Jenkins",
+    "Swagger"
+   ],
+   "lines": [
+    "Developed parcel tracking APIs in Spring Boot and MongoDB.",
+    "Sent status messages through RabbitMQ.",
+    "Documented the APIs in Swagger.",
+    "Assisted with building and testing the Docker images."
+   ]
+  }
+ ],
+ "projects": {}
+}

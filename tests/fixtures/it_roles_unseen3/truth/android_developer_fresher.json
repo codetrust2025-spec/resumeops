@@ -1,0 +1,43 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Android Studio",
+  "Git",
+  "Jetpack Compose",
+  "Kotlin",
+  "Material Design",
+  "RecyclerView",
+  "Room",
+  "SQLite",
+  "ViewModel"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bus Timings App": {
+   "stack": "Kotlin, SQLite",
+   "tools": [
+    "Kotlin",
+    "SQLite",
+    "Android Studio",
+    "Git",
+    "RecyclerView",
+    "Material Design"
+   ],
+   "details": []
+  },
+  "Expense Diary": {
+   "stack": "Kotlin, Room",
+   "tools": [
+    "Kotlin",
+    "Room",
+    "Jetpack Compose",
+    "Git",
+    "ViewModel"
+   ],
+   "details": []
+  }
+ }
+}

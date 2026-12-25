@@ -1,0 +1,44 @@
+{
+ "role": "Java Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Apache Kafka",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "Kibana",
+  "Oracle",
+  "REST APIs",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "Apache Kafka",
+    "Oracle",
+    "Hibernate",
+    "Docker",
+    "Jenkins",
+    "Git",
+    "REST APIs",
+    "Kibana",
+    "JUnit"
+   ],
+   "lines": [
+    "Consumed payment events from Kafka in Spring Boot services.",
+    "Assisted with Oracle index tuning."
+   ]
+  }
+ ],
+ "projects": {}
+}

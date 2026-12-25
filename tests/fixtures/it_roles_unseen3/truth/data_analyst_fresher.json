@@ -1,0 +1,32 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "NumPy",
+  "Pandas",
+  "Python"
+ ],
+ "jobs": [],
+ "projects": {
+  "Rainfall Trends": {
+   "stack": "Python, Pandas",
+   "tools": [
+    "Python",
+    "Pandas",
+    "Matplotlib",
+    "Jupyter Notebook",
+    "Excel",
+    "NumPy"
+   ],
+   "details": [
+    "Analysed thirty years of district rainfall data.",
+    "Report charts in Matplotlib."
+   ]
+  }
+ }
+}

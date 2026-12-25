@@ -1,0 +1,65 @@
+{
+ "role": "Java Backend Developer",
+ "years": 12,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "Hibernate",
+  "Java",
+  "Kafka",
+  "Maven",
+  "Microservices",
+  "OpenShift",
+  "Oracle",
+  "PostgreSQL",
+  "Quarkus",
+  "REST APIs",
+  "Redis",
+  "SOAP",
+  "SVN",
+  "Spring",
+  "Tekton",
+  "WebLogic"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Engineer",
+   "tools": [
+    "Java",
+    "Quarkus",
+    "Kafka",
+    "PostgreSQL",
+    "OpenShift",
+    "Docker",
+    "Git",
+    "Tekton",
+    "Microservices",
+    "REST APIs",
+    "Redis"
+   ],
+   "lines": [
+    "Designed the card limits services in Quarkus.",
+    "Supported four product teams with Kafka topic design."
+   ]
+  },
+  {
+   "position": "Senior Java Developer",
+   "tools": [
+    "Java",
+    "Spring",
+    "Hibernate",
+    "Oracle",
+    "WebLogic",
+    "SVN",
+    "Maven",
+    "SOAP"
+   ],
+   "lines": [
+    "Developed loan servicing modules in Spring and Hibernate."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,31 @@
+{
+ "role": "Data Analyst",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "DAX",
+  "Excel",
+  "Power BI",
+  "Power Query",
+  "SQL",
+  "SQL Server",
+  "SharePoint"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Excel",
+    "DAX",
+    "Power Query",
+    "SQL Server",
+    "SharePoint"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

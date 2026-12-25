@@ -1,0 +1,38 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 0,
+ "full_name": "Esha Unseen",
+ "email": "unseen2.2.0@example.com",
+ "phone": "+91 90000 60200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Three Tier VPC Lab",
+   "stack": "AWS, Terraform",
+   "description": ""
+  },
+  {
+   "name": "Serverless Contact Form",
+   "stack": "AWS Lambda, API Gateway, DynamoDB",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "AWS, Linux, Terraform",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,40 @@
+{
+ "role": "Data Scientist",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Git",
+  "LightGBM",
+  "MLflow",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Snowflake",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "XGBoost",
+    "Airflow",
+    "SQL",
+    "Pandas",
+    "MLflow",
+    "Docker",
+    "Git",
+    "Snowflake",
+    "LightGBM"
+   ],
+   "lines": [
+    "Built demand forecasts for spare parts with XGBoost.",
+    "Scheduled model scoring in Airflow."
+   ]
+  }
+ ],
+ "projects": {}
+}

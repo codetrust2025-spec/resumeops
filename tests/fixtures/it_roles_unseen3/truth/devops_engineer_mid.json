@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AKS",
+  "Azure",
+  "Azure DevOps",
+  "Docker",
+  "Git",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "PowerShell",
+  "Prometheus",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Azure",
+    "Kubernetes",
+    "AKS",
+    "Terraform",
+    "Azure DevOps",
+    "Helm",
+    "Docker",
+    "PowerShell",
+    "Git",
+    "Grafana",
+    "Prometheus"
+   ],
+   "lines": [
+    "Deployed twelve services to AKS with Helm charts.",
+    "Built Azure DevOps pipelines with approval and testing stages.",
+    "Set up Prometheus alerts and monitoring dashboards in Grafana.",
+    "Assisted with the Terraform state migration."
+   ]
+  }
+ ],
+ "projects": {}
+}

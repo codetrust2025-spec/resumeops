@@ -1,0 +1,55 @@
+{
+ "role": "Python Backend Developer",
+ "years": 1,
+ "level": "junior",
+ "tools": [
+  "Python",
+  "Django",
+  "SQL",
+  "PostgreSQL",
+  "Git",
+  "Django REST Framework",
+  "Docker",
+  "pytest",
+  "REST APIs",
+  "Django ORM",
+  "GitHub",
+  "Postman",
+  "JWT",
+  "Swagger",
+  "Celery",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer Intern",
+   "lines": [
+    "Built Django REST Framework endpoints for the appointment booking module.",
+    "Wrote Django ORM queries and PostgreSQL migrations for appointments and doctors.",
+    "Added pytest tests for the booking rules.",
+    "Fixed bugs reported by QA and documented the endpoints in Swagger."
+   ],
+   "themes": [
+    "api",
+    "database",
+    "testing",
+    "documentation"
+   ]
+  }
+ ],
+ "projects": {
+  "Blog API": {
+   "stack": "Python, Django, PostgreSQL",
+   "details": [
+    "Built a blog REST API with Django REST Framework for posts, comments and tags.",
+    "Added JWT login and permissions so only authors can edit their posts.",
+    "Ran the API and PostgreSQL in Docker containers for local development."
+   ],
+   "themes": [
+    "api",
+    "security",
+    "deployment"
+   ]
+  }
+ }
+}
