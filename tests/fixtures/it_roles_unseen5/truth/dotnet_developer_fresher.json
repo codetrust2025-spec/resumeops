@@ -1,0 +1,39 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET Core",
+  "Bootstrap",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Cricket Kit Rental": {
+   "stack": "ASP.NET Core, SQL Server",
+   "tools": [
+    "ASP.NET Core",
+    "SQL Server",
+    "C#",
+    "Entity Framework Core",
+    "Git",
+    "Bootstrap"
+   ],
+   "details": [
+    "Members reserve cricket kits and return them.",
+    "Login with cookies."
+   ],
+   "did": [
+    "members reserve cricket kits and return them",
+    "availability checks and late fee rules",
+    "Entity Framework Core migrations",
+    "sign-in with cookies",
+    "form validation"
+   ]
+  }
+ }
+}

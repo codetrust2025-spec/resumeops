@@ -417,9 +417,9 @@ PEOPLE = {
 }
 
 
-def write(here):
-    first.write(here, PEOPLE, ('Meera', 'Nikhil', 'Ojas', 'Pari'), 'unseen4', 8)
-    for role, levels in PEOPLE.items():
+def write_people(here, people, names, label, digit):
+    first.write(here, people, names, label, digit)
+    for role, levels in people.items():
         for level, (_, _, _, jobs, projects) in levels.items():
             path = next(p for p in (here / 'truth').glob(f'*_{level}.json') if json.loads(p.read_text(encoding='utf-8'))['role'] == role)
             truth = json.loads(path.read_text(encoding='utf-8'))
@@ -431,4 +431,4 @@ def write(here):
 
 
 if __name__ == '__main__':
-    write(HERE)
+    write_people(HERE, PEOPLE, ('Meera', 'Nikhil', 'Ojas', 'Pari'), 'unseen4', 8)

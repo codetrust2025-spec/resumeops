@@ -1,0 +1,47 @@
+{
+ "role": "Full Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Angular",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "MySQL",
+  "REST APIs",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Angular",
+    "MySQL",
+    "Hibernate",
+    "Git",
+    "Jenkins",
+    "JUnit",
+    "Docker",
+    "REST APIs"
+   ],
+   "lines": [
+    "Developed scholarship forms in Angular."
+   ],
+   "did": [
+    "developed scholarship forms in Angular with reactive forms and error messages",
+    "Spring Boot APIs with request validation, paging and shared exception handling",
+    "Hibernate mappings",
+    "MySQL indexes",
+    "JUnit tests with mocked dependencies",
+    "Jenkins jobs"
+   ]
+  }
+ ],
+ "projects": {}
+}

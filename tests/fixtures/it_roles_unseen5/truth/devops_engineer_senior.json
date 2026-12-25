@@ -1,0 +1,73 @@
+{
+ "role": "DevOps Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Argo CD",
+  "Bash",
+  "Docker",
+  "Git",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "Maven",
+  "Nexus",
+  "Prometheus",
+  "Python",
+  "SVN",
+  "Terraform",
+  "Vault"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Lead",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Kubernetes",
+    "Jenkins",
+    "Docker",
+    "Vault",
+    "Prometheus",
+    "Python",
+    "Git",
+    "Argo CD"
+   ],
+   "lines": [
+    "Planned the release process for hospital bed services.",
+    "Moved secrets to Vault.",
+    "Wrote Terraform modules for the shared network."
+   ],
+   "did": [
+    "planned the release process for hospital bed services with rollback steps and environment approvals",
+    "Terraform modules with remote state and reviewed plans",
+    "secrets in Vault with rotation",
+    "on-call runbooks",
+    "Jenkins shared libraries",
+    "Argo CD deployments"
+   ]
+  },
+  {
+   "position": "Build Engineer",
+   "tools": [
+    "Jenkins",
+    "Maven",
+    "Linux",
+    "SVN",
+    "Bash",
+    "Nexus"
+   ],
+   "lines": [
+    "Kept Maven builds of 30 Java projects running."
+   ],
+   "did": [
+    "kept Maven builds of 30 Java projects running in Jenkins with stored build artifacts in Nexus",
+    "Bash scripts for release folders",
+    "Linux package updates"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,74 @@
+{
+ "role": "Python Backend Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "Flask",
+  "Git",
+  "GitLab CI/CD",
+  "Linux",
+  "MySQL",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "Terraform",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Backend Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "AWS",
+    "Celery",
+    "PostgreSQL",
+    "Redis",
+    "Docker",
+    "Terraform",
+    "Git",
+    "Pytest",
+    "GitLab CI/CD"
+   ],
+   "lines": [
+    "Designed the tour operator settlement system.",
+    "Coached two developers.",
+    "Settlement tasks in Celery."
+   ],
+   "did": [
+    "designed the tour operator settlement system in Django with idempotent payments and audit records",
+    "Celery tasks with retry limits and scheduled runs",
+    "PostgreSQL indexes after execution plan reviews",
+    "coached two developers on test design",
+    "GitLab pipelines"
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Python",
+    "Flask",
+    "MySQL",
+    "Linux",
+    "Git",
+    "jQuery"
+   ],
+   "lines": [
+    "Developed Flask pages for spare part requests."
+   ],
+   "did": [
+    "developed Flask pages for spare part requests with form validation",
+    "MySQL queries with indexed columns",
+    "Linux releases",
+    "bug fixes after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

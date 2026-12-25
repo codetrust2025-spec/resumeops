@@ -1,0 +1,43 @@
+{
+ "role": "Data Scientist",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Docker",
+  "FastAPI",
+  "Git",
+  "Hugging Face",
+  "MLflow",
+  "NLP",
+  "PyTorch",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "NLP",
+    "Docker",
+    "FastAPI",
+    "Hugging Face",
+    "Git",
+    "MLflow",
+    "SQL"
+   ],
+   "lines": [],
+   "did": [
+    "tagged court notices by subject with fine-tuned Hugging Face models in PyTorch",
+    "labelled samples with written guidelines",
+    "class weighting",
+    "served predictions through FastAPI with input checks",
+    "tracked model runs in MLflow",
+    "Docker images"
+   ]
+  }
+ ],
+ "projects": {}
+}

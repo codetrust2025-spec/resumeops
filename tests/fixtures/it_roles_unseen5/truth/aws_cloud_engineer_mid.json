@@ -1,0 +1,48 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "Docker",
+  "EKS",
+  "Git",
+  "GitLab CI/CD",
+  "IAM",
+  "Python",
+  "RDS",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "AWS Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "EKS",
+    "Python",
+    "Docker",
+    "IAM",
+    "VPC",
+    "CloudWatch",
+    "RDS",
+    "Git",
+    "GitLab CI/CD"
+   ],
+   "lines": [
+    "Moved bus tracking services to EKS."
+   ],
+   "did": [
+    "moved the bus tracking services to EKS with resource limits, readiness probes and rolling updates",
+    "Terraform modules with remote state and reviewed plans",
+    "RDS backups with restore tests",
+    "Python scripts that stop idle servers",
+    "GitLab pipelines with manual approval steps"
+   ]
+  }
+ ],
+ "projects": {}
+}

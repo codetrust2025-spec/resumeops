@@ -1,0 +1,46 @@
+{
+ "role": "Full Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "Jest",
+  "Node.js",
+  "PostgreSQL",
+  "REST APIs",
+  "React.js",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "PostgreSQL",
+    "Express.js",
+    "Git",
+    "Jest",
+    "Docker",
+    "REST APIs",
+    "TypeScript"
+   ],
+   "lines": [
+    "Built the volunteer roster in React.js.",
+    "Express APIs for shift swaps.",
+    "Helped with Docker images."
+   ],
+   "did": [
+    "built the volunteer roster in React.js with form validation and loading states",
+    "Express APIs with request validation, error handling and pagination",
+    "PostgreSQL tables with foreign keys",
+    "helped with Docker images",
+    "Jest tests"
+   ]
+  }
+ ],
+ "projects": {}
+}

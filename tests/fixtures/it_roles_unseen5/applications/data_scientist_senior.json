@@ -1,0 +1,44 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 10,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.5.3@example.com",
+ "phone": "+91 90000 70503",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Senior Data Scientist",
+   "start": "March 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Forecast blood bank demand for 40 hospitals.\nBuilt feature tables in Spark.\nMentored one junior data scientist."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Statistical Analyst",
+   "start": "July 2015",
+   "end": "February 2020",
+   "location": "",
+   "responsibilities": "Analysed soil trial results in R."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, TensorFlow, Spark, SQL",
+ "certifications": "",
+ "achievements": ""
+}

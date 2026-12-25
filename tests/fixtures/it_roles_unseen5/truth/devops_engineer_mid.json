@@ -1,0 +1,46 @@
+{
+ "role": "DevOps Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Bash",
+  "Docker",
+  "Git",
+  "GitLab CI/CD",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Prometheus",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Platform Engineer",
+   "tools": [
+    "Kubernetes",
+    "Helm",
+    "GitLab CI/CD",
+    "Terraform",
+    "Docker",
+    "Prometheus",
+    "Grafana",
+    "Git",
+    "AWS",
+    "Bash"
+   ],
+   "lines": [
+    "Kubernetes deployments for ticket gate services.",
+    "Wrote Helm charts for each environment."
+   ],
+   "did": [
+    "runs the ticket gate services on Kubernetes with Helm charts per environment, resource limits, readiness probes and rolling updates",
+    "GitLab pipelines with manual approval steps",
+    "Prometheus alert thresholds",
+    "Terraform with remote state"
+   ]
+  }
+ ],
+ "projects": {}
+}

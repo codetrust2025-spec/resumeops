@@ -1,0 +1,39 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Firebase",
+  "Git",
+  "Kotlin",
+  "RecyclerView",
+  "XML"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blood Donor Finder": {
+   "stack": "Kotlin, Firebase",
+   "tools": [
+    "Kotlin",
+    "Firebase",
+    "Android Studio",
+    "Git",
+    "RecyclerView",
+    "XML"
+   ],
+   "details": [
+    "Donors register with blood group and city.",
+    "Search filters for nearby donors."
+   ],
+   "did": [
+    "donors register with blood group and city",
+    "list of nearby donors in a RecyclerView with search filters",
+    "phone number validation",
+    "Firebase Authentication sign-in",
+    "error messages when the network is off"
+   ]
+  }
+ }
+}

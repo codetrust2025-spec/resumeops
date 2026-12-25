@@ -1,0 +1,76 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CSS",
+  "Docker",
+  "Express.js",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "React.js",
+  "Redis",
+  "S3",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Lead MERN Developer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "AWS",
+    "Docker",
+    "Express.js",
+    "TypeScript",
+    "Redis",
+    "Git",
+    "GitHub Actions",
+    "Jest",
+    "S3"
+   ],
+   "lines": [
+    "Designed the event ticket marketplace.",
+    "Lead three developers.",
+    "Ticket photos are stored in S3."
+   ],
+   "did": [
+    "designed the event ticket marketplace in Node.js and MongoDB with paginated queries and indexed fields",
+    "leads three developers and reviews their pull requests",
+    "photo uploads to S3 with file size limits",
+    "GitHub Actions with automated test stages"
+   ]
+  },
+  {
+   "position": "Software Developer",
+   "tools": [
+    "JavaScript",
+    "Node.js",
+    "MySQL",
+    "HTML",
+    "CSS",
+    "jQuery",
+    "Git"
+   ],
+   "lines": [
+    "Developed bakery order pages in jQuery."
+   ],
+   "did": [
+    "developed bakery order pages in jQuery with form validation",
+    "Node.js scripts for price uploads with input checks",
+    "MySQL queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

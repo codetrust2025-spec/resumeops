@@ -1,0 +1,41 @@
+{
+ "role": ".NET Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  ".NET",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "Postman",
+  "SQL Server",
+  "Swagger",
+  "Web API"
+ ],
+ "jobs": [
+  {
+   "position": ".NET Developer",
+   "tools": [
+    "C#",
+    ".NET",
+    "Web API",
+    "SQL Server",
+    "Entity Framework Core",
+    "Git",
+    "Postman",
+    "Swagger"
+   ],
+   "lines": [
+    "Develop Web API endpoints for elevator service calls."
+   ],
+   "did": [
+    "develops Web API endpoints for elevator service calls with request validation, error handling and pagination",
+    "stored procedures with parameterized input",
+    "Swagger pages",
+    "fixed defects from the support desk"
+   ]
+  }
+ ],
+ "projects": {}
+}

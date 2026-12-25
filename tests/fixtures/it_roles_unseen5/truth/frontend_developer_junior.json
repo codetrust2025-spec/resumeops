@@ -1,0 +1,42 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "CSS",
+  "Figma",
+  "Git",
+  "HTML",
+  "Jest",
+  "REST APIs",
+  "React.js",
+  "Redux",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Redux",
+    "Jest",
+    "HTML",
+    "CSS",
+    "Git",
+    "Figma",
+    "REST APIs"
+   ],
+   "lines": [],
+   "did": [
+    "built furniture order screens in React.js with loading states, error messages and form validation",
+    "Redux slices for the cart",
+    "Jest tests with mocked dependencies",
+    "pages from Figma designs with responsive breakpoints",
+    "REST API integration"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,40 @@
+{
+ "role": "Android Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Android Studio",
+  "Git",
+  "JUnit",
+  "Kotlin",
+  "MVVM",
+  "Material Design",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Android Developer",
+   "tools": [
+    "Kotlin",
+    "Room",
+    "MVVM",
+    "Git",
+    "Android Studio",
+    "Retrofit",
+    "JUnit",
+    "Material Design"
+   ],
+   "lines": [],
+   "did": [
+    "built the tea stock screens with view models, input validation and loading states",
+    "stored counts in Room with DAO queries",
+    "called the stock API with Retrofit and error handling",
+    "fixed layout bugs",
+    "JUnit tests for stock rules"
+   ]
+  }
+ ],
+ "projects": {}
+}

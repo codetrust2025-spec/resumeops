@@ -1,0 +1,36 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 5,
+ "full_name": "Tara Unseen",
+ "email": "unseen5.3.2@example.com",
+ "phone": "+91 90000 70302",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Product Analyst",
+   "start": "December 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Studied sign-up drop-off for a language course app.\nLooker dashboards for course managers."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Python, Pandas, Looker",
+ "certifications": "",
+ "achievements": ""
+}

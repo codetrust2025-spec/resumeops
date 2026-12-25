@@ -1,0 +1,37 @@
+{
+ "role": "Data Analyst",
+ "years": 1,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Excel",
+  "Google Sheets",
+  "PostgreSQL",
+  "SQL",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Excel",
+    "PostgreSQL",
+    "Google Sheets"
+   ],
+   "lines": [
+    "Tableau views for tyre returns.",
+    "Prepares monthly return sheets in Excel.",
+    "Wrote SQL queries for weekly numbers."
+   ],
+   "did": [
+    "built Tableau views of tyre returns with filters and calculated fields",
+    "SQL queries with joins and date filters for weekly numbers",
+    "prepared monthly return sheets in Excel with pivot tables",
+    "checked totals against the source"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,41 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Linux",
+  "Python",
+  "S3"
+ ],
+ "jobs": [],
+ "projects": {
+  "Photo Backup Bucket": {
+   "stack": "AWS, S3, Lambda",
+   "tools": [
+    "AWS",
+    "S3",
+    "Lambda",
+    "Python",
+    "IAM",
+    "CloudWatch",
+    "Git",
+    "Linux"
+   ],
+   "details": [
+    "Lambda makes thumbnails when a photo reaches S3."
+   ],
+   "did": [
+    "Lambda function in Python that makes thumbnails when a photo reaches an S3 bucket",
+    "IAM role with least-privilege access",
+    "lifecycle rules that move old photos",
+    "CloudWatch logs for errors"
+   ]
+  }
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "role": "Java Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Maven",
+  "MySQL",
+  "REST APIs",
+  "Spring Boot"
+ ],
+ "jobs": [],
+ "projects": {
+  "Canteen Token System": {
+   "stack": "Java, Spring Boot, MySQL",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Hibernate",
+    "JUnit",
+    "Maven",
+    "Git",
+    "REST APIs"
+   ],
+   "details": [
+    "Staff issue meal tokens and count them at closing.",
+    "Tested with JUnit."
+   ],
+   "did": [
+    "staff issue meal tokens and count them at closing",
+    "Spring Boot APIs with request validation and clear status codes",
+    "Hibernate mappings",
+    "JUnit tests with invalid input cases"
+   ]
+  }
+ }
+}

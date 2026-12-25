@@ -1,0 +1,44 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 8,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.11.3@example.com",
+ "phone": "+91 90000 71103",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Lead MERN Developer",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the event ticket marketplace.\nLead three developers.\nTicket photos are stored in S3."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Software Developer",
+   "start": "July 2017",
+   "end": "May 2021",
+   "location": "",
+   "responsibilities": "Developed bakery order pages in jQuery."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Node.js, React.js, MongoDB, AWS, Docker",
+ "certifications": "",
+ "achievements": ""
+}

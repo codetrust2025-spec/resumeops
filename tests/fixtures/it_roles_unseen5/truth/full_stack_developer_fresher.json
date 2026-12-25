@@ -1,0 +1,39 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "JWT",
+  "JavaScript",
+  "MongoDB",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Second Hand Books": {
+   "stack": "Node.js, React.js, MongoDB",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "Express.js",
+    "JavaScript",
+    "Git",
+    "JWT",
+    "CSS"
+   ],
+   "details": [],
+   "did": [
+    "students list and buy used books",
+    "Express routes with request validation",
+    "React pages with loading states and search filters",
+    "JWT sign-in with token expiry checks"
+   ]
+  }
+ }
+}

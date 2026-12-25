@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 12,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.4.3@example.com",
+ "phone": "+91 90000 70403",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Principal Data Engineer",
+   "start": "February 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "ETL Developer",
+   "start": "October 2013",
+   "end": "January 2020",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Snowflake, Airflow, dbt, Python, Kafka",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,45 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "ADLS",
+  "Azure Data Factory",
+  "Azure DevOps",
+  "Databricks",
+  "Delta Lake",
+  "Git",
+  "PySpark",
+  "SQL",
+  "Synapse"
+ ],
+ "jobs": [
+  {
+   "position": "Azure Data Engineer",
+   "tools": [
+    "Azure Data Factory",
+    "Databricks",
+    "PySpark",
+    "SQL",
+    "ADLS",
+    "Delta Lake",
+    "Azure DevOps",
+    "Git",
+    "Synapse"
+   ],
+   "lines": [
+    "Loaded dairy delivery data with Data Factory.",
+    "Databricks notebooks in PySpark.",
+    "Released jobs with Azure DevOps."
+   ],
+   "did": [
+    "loaded dairy delivery data with Data Factory pipelines, incremental loads and failure alerts",
+    "Databricks notebooks in PySpark with broadcast joins, schema checks and date-based partitions",
+    "Delta tables with merge statements",
+    "Azure DevOps releases with environment approvals"
+   ]
+  }
+ ],
+ "projects": {}
+}

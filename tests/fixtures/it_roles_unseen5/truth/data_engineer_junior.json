@@ -1,0 +1,42 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS Glue",
+  "Airflow",
+  "Athena",
+  "Git",
+  "Python",
+  "S3",
+  "SQL",
+  "Spark"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "AWS Glue",
+    "S3",
+    "SQL",
+    "Athena",
+    "Git",
+    "Airflow"
+   ],
+   "lines": [
+    "Built Glue jobs for solar panel readings.",
+    "Helped with Airflow schedules."
+   ],
+   "did": [
+    "built Glue jobs for solar panel readings with schema checks, incremental loads and row count checks",
+    "S3 folders partitioned by date",
+    "Athena queries for checks",
+    "helped with Airflow schedules"
+   ]
+  }
+ ],
+ "projects": {}
+}

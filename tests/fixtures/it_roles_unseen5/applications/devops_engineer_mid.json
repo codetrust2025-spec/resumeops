@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 5,
+ "full_name": "Tara Unseen",
+ "email": "unseen5.6.2@example.com",
+ "phone": "+91 90000 70602",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Platform Engineer",
+   "start": "November 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Kubernetes deployments for ticket gate services.\nWrote Helm charts for each environment."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kubernetes, Helm, GitLab CI/CD, Terraform",
+ "certifications": "",
+ "achievements": ""
+}

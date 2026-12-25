@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 8,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.8.3@example.com",
+ "phone": "+91 90000 70803",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Frontend Engineer",
+   "start": "October 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Planned the auction house site in Next.js.\nGuided two developers."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Web Developer",
+   "start": "June 2017",
+   "end": "September 2021",
+   "location": "",
+   "responsibilities": "Developed dental clinic pages in jQuery."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Next.js, TypeScript, GraphQL",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,49 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Linux",
+  "S3",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "EC2",
+    "S3",
+    "Terraform",
+    "IAM",
+    "CloudWatch",
+    "Linux",
+    "Bash",
+    "Git",
+    "VPC"
+   ],
+   "lines": [
+    "Set up EC2 servers for the crop survey team.",
+    "Assisted with Terraform modules for the VPC.",
+    "patched Linux servers every month"
+   ],
+   "did": [
+    "set up EC2 servers for the crop survey team with security group rules and tagged resources",
+    "S3 buckets with bucket policies and lifecycle rules",
+    "helped with Terraform modules for the VPC",
+    "CloudWatch alarms on CPU and disk",
+    "Bash scripts for log rotation",
+    "patched Linux servers every month"
+   ]
+  }
+ ],
+ "projects": {}
+}

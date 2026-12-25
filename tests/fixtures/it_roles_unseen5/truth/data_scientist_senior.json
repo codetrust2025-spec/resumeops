@@ -1,0 +1,66 @@
+{
+ "role": "Data Scientist",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Docker",
+  "Excel",
+  "Git",
+  "MLflow",
+  "Python",
+  "R",
+  "SAS",
+  "SQL",
+  "Spark",
+  "TensorFlow"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Scientist",
+   "tools": [
+    "Python",
+    "TensorFlow",
+    "Spark",
+    "SQL",
+    "Airflow",
+    "MLflow",
+    "Docker",
+    "Git",
+    "AWS"
+   ],
+   "lines": [
+    "Forecast blood bank demand for 40 hospitals.",
+    "Built feature tables in Spark.",
+    "Mentored one junior data scientist."
+   ],
+   "did": [
+    "forecast blood bank demand for 40 hospitals with TensorFlow, lag features and time-based validation",
+    "Spark feature tables with date-based partitions",
+    "model registry in MLflow",
+    "drift checks with Airflow",
+    "mentored one junior data scientist"
+   ]
+  },
+  {
+   "position": "Statistical Analyst",
+   "tools": [
+    "R",
+    "SQL",
+    "Excel",
+    "SAS"
+   ],
+   "lines": [
+    "Analysed soil trial results in R."
+   ],
+   "did": [
+    "analysed soil trial results in R with regression models and residual checks",
+    "SAS reports for field officers",
+    "SQL extracts"
+   ]
+  }
+ ],
+ "projects": {}
+}

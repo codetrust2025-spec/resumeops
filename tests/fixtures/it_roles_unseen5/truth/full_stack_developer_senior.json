@@ -1,0 +1,72 @@
+{
+ "role": "Full Stack Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "JavaScript",
+  "Laravel",
+  "MySQL",
+  "PHP",
+  "PostgreSQL",
+  "Python",
+  "React.js",
+  "Redis",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Full Stack Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "React.js",
+    "AWS",
+    "PostgreSQL",
+    "Docker",
+    "Redis",
+    "Celery",
+    "Git",
+    "GitHub Actions"
+   ],
+   "lines": [
+    "Designed the seed catalogue platform.",
+    "Reviewed the code of 3 developers.",
+    "Celery tasks for price updates."
+   ],
+   "did": [
+    "designed the seed catalogue platform in Django and React.js with paginated queries, role-based access and image uploads to S3",
+    "Celery tasks with retry limits",
+    "Redis caching with expiry times",
+    "reviewed code of 3 developers",
+    "GitHub Actions releases"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "MySQL",
+    "JavaScript",
+    "jQuery",
+    "Git"
+   ],
+   "lines": [
+    "Developed coaching centre admin pages in Laravel."
+   ],
+   "did": [
+    "developed coaching centre admin pages in Laravel with form validation and role-based access",
+    "MySQL queries with indexed columns",
+    "fee receipts as PDF files"
+   ]
+  }
+ ],
+ "projects": {}
+}

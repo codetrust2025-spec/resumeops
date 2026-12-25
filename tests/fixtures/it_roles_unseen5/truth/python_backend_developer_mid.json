@@ -1,0 +1,47 @@
+{
+ "role": "Python Backend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Alembic",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "GitHub Actions",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "SQLAlchemy"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Engineer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "Docker",
+    "SQLAlchemy",
+    "Alembic",
+    "Redis",
+    "Git",
+    "Pytest",
+    "GitHub Actions"
+   ],
+   "lines": [
+    "Developed FastAPI services for fishing permits.",
+    "Versioned migrations with Alembic."
+   ],
+   "did": [
+    "developed FastAPI services for fishing permits with request validation, error handling and token expiry checks",
+    "PostgreSQL model relationships and versioned migrations",
+    "Redis caching with expiry times",
+    "Pytest tests with mocked dependencies",
+    "Docker images with multi-stage builds"
+   ]
+  }
+ ],
+ "projects": {}
+}

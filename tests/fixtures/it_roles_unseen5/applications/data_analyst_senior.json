@@ -1,0 +1,44 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 9,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.3.3@example.com",
+ "phone": "+91 90000 70303",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Lead Data Analyst",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Port traffic dashboards in Power BI.\nAgreed measure definitions with the harbour office.\nBuilt Snowflake views for cargo weights."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "MIS Analyst",
+   "start": "August 2016",
+   "end": "April 2021",
+   "location": "",
+   "responsibilities": "Prepared daily attendance reports for 12 warehouses.\nMerged files with VBA macros."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Power BI, DAX, Snowflake",
+ "certifications": "",
+ "achievements": ""
+}

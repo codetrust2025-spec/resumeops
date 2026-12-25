@@ -1,0 +1,43 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Java",
+  "Jira",
+  "Maven",
+  "Postman",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "Java",
+    "Selenium",
+    "TestNG",
+    "Jira",
+    "Maven",
+    "Git",
+    "Postman",
+    "SQL"
+   ],
+   "lines": [
+    "Automate membership renewal pages with Selenium.",
+    "Helped with regression runs."
+   ],
+   "did": [
+    "automated membership renewal pages with Selenium, page object classes and explicit waits",
+    "TestNG groups and data providers",
+    "checked renewal APIs in Postman with status code checks",
+    "logged defects in Jira with steps and screenshots",
+    "helped with regression runs"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 10,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.1.3@example.com",
+ "phone": "+91 90000 70103",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Senior QA Automation Engineer",
+   "start": "July 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the Cucumber suite for the ferry reservation system.\nMentored two testers.\nNightly suites in Jenkins."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Software Tester",
+   "start": "January 2015",
+   "end": "June 2019",
+   "location": "",
+   "responsibilities": "Wrote test cases for warehouse returns."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Selenium, Cucumber, Jenkins, SQL",
+ "certifications": "",
+ "achievements": ""
+}
