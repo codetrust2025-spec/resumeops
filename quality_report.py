@@ -135,6 +135,7 @@ def truth_metrics(folder, run, truth, form):
     verdicts = [v for review in run.get('reviews') or [] for v in review.get('verdicts') or []]
     lines = [v for v in verdicts if 'line' in v and not v.get('own')]
     out['suggested'] = len(lines)
+    out['suggestions_kept'] = sum(1 for v in lines if not v.get('refused'))
     out['suggestions_true'] = sum(1 for v in lines
                                   if not v.get('refused') and not never_used(v['line'], truth_tools, vocabulary))
     skills = [v for v in verdicts if 'skill' in v]
@@ -173,6 +174,68 @@ def truth_metrics(folder, run, truth, form):
     return out
 
 
+def place_metrics(folder, run, truth, form):
+    """Every claim of the printed resume and of the offered suggestions, judged by claim_judge.py (which never imports
+    ResumeOps) against what the person did in that very job or project (it_roles_unseen's truth, which lists the tools
+    per place): tools, numbers, leading others, and a part of the work told as the whole."""
+    import claim_judge
+    from resume_bot.generate import split_project
+    jobs, projects = truth['jobs'], list(truth['projects'].values())
+    stated = [job.get('responsibilities') or '' for job in form.get('work_experience') or []]
+    told = [project.get('description') or '' for project in form.get('projects') or []]
+
+    def judged(line, place, own):
+        """What ``line`` claims that is not true at ``place``; ``own``: the person's own words about it."""
+        lines = [*(place.get('lines') or place.get('details') or []), *own.splitlines()]
+        return claim_judge.claims(line, [*place['tools'], *(place.get('stack') or [])], '\n'.join(lines),
+                                  any(claim_judge.LEADING.search(item) for item in lines), lines)
+
+    out = {'tier': truth['tier'], 'level': truth['level'], 'unsupported': [], 'offered_false': [], 'unnamed_false': []}
+    for review in run.get('reviews') or []:
+        for question in review['offered']['questions']:
+            if question.get('field') not in ('bullets', 'project_details'):
+                continue
+            index = int(question['id'].split('.')[1])
+            work = question['field'] == 'bullets'
+            place, own = ((jobs if work else projects)[index], (stated if work else told)[index])
+            offered = [(line, []) for line in str(question.get('value') or '').splitlines()
+                       if line.strip() and line.strip() not in own]
+            offered += zip(question.get('suggestions') or [],
+                           question.get('suggestion_facts') or [[]] * len(question.get('suggestions') or []))
+            for line, facts in offered:
+                named = {name for fact in facts for name in claim_judge.names(fact)}
+                for claim in judged(line, place, own):
+                    out['offered_false'].append(f'{claim} | {line}')
+                    if not (claim.removeprefix('tool ') in named or claim.removeprefix('number ') in facts
+                            or claim.startswith('leading') and any(fact.startswith('leading') for fact in facts)):
+                        out['unnamed_false'].append(f'{claim} | {line}')
+    approval = folder / 'approval.json'
+    if not approval.is_file():
+        return out
+    facts = json.loads(approval.read_text(encoding='utf-8')).get('automation', {}).get('facts') or {}
+    for index, job in enumerate(facts.get('experience') or []):
+        for line in job.get('bullets') or []:
+            out['unsupported'] += [f'{claim} | {line}' for claim in judged(line, jobs[index], stated[index])]
+    by_name = {flat(name): place for name, place in truth['projects'].items()}
+    for project in facts.get('projects') or []:
+        name, _, points = split_project(str(project))
+        place = by_name.get(flat(name))
+        if place is None:
+            out['unsupported'].append(f'a project they never built | {name}')
+            continue
+        own = told[projects.index(place)]
+        for point in points:
+            out['unsupported'] += [f'{claim} | {point}' for claim in judged(point, place, own)]
+    source = json.dumps(form, ensure_ascii=False)
+    for skill in facts.get('skills') or []:
+        out['unsupported'] += [f'skill {name} | {skill}' for name in
+                               claim_judge.unsupported_names(skill, truth['tools'], source)]
+    everything = {'tools': truth['tools'], 'lines': [*(line for job in jobs for line in job['lines']), source]}
+    out['unsupported'] += [f'{claim} | {facts.get("summary")}'
+                           for claim in judged(facts.get('summary') or '', everything, source) if claim.startswith('tool')]
+    return out
+
+
 def score(name, folder, reference, fixtures=None):
     fixtures = fixtures or FIXTURES
     form = json.loads((fixtures / f'{name}.json').read_text(encoding='utf-8'))
@@ -183,7 +246,10 @@ def score(name, folder, reference, fixtures=None):
               'retries_errors': run['ollama']['errors']}
     truth_file = fixtures.parent / 'truth' / f'{name}.json'
     if reference and truth_file.is_file():
-        result.update(truth_metrics(folder, run, json.loads(truth_file.read_text(encoding='utf-8')), form))
+        truth = json.loads(truth_file.read_text(encoding='utf-8'))
+        result.update(truth_metrics(folder, run, truth, form))
+        if 'jobs' in truth:  # it_roles_unseen: the truth of every job and project
+            result.update(place_metrics(folder, run, truth, form))
     if not (folder / 'resume.txt').is_file():
         return result
     text = (folder / 'resume.txt').read_text(encoding='utf-8')
@@ -361,6 +427,44 @@ def truth_markdown(before, after):
     return '\n'.join(out) + '\n\n' + '\n\n'.join(totals) + '\n'
 
 
+PLACE_COLUMNS = (('built', 'PDFs built'), ('unsupported', 'Unsupported claims printed'),
+                 ('offered_false', 'False claims in suggestions'),
+                 ('unnamed_false', '... not named on the card'), ('suggested', 'AI lines suggested'),
+                 ('suggestions_kept', 'AI lines confirmed'), ('work_lines', 'Work lines printed'),
+                 ('project_points', 'Project points printed'), ('thin_jobs', 'Jobs short for their level'),
+                 ('grammar', 'Grammar problems'), ('wording', 'Wording problems'), ('repeats', 'Repeated lines'),
+                 ('fragments', 'Fragments'), ('invented_numbers', 'Invented numbers'))
+
+
+def place_markdown(before, after):
+    """The unseen people: totals before and after, for everyone, by how much they typed and by experience level, then
+    one row per person."""
+    names = sorted(set(before) & set(after)) or sorted(after)
+    groups = [('All people', names)]
+    for key, values in (('tier', ('minimal', 'incomplete', 'detailed')), ('level', ('fresher', 'junior', 'mid', 'senior'))):
+        groups += [(f'{value} ({key})', [n for n in names if after[n].get(key) == value]) for value in values]
+    out = []
+    for title, members in groups:
+        if not members:
+            continue
+        out += [f'**{title}: {len(members)}**', '', '| Measure | Before | After |', '|---|---|---|']
+        for key, label in PLACE_COLUMNS:
+            out.append(f'| {label} | ' + ' | '.join(
+                str(sum(int(count(runs[n].get(key)) or 0) for n in members if n in runs)) if runs else '-'
+                for runs in (before, after)) + ' |')
+        cover = [sorted(runs[n]['truth_coverage'] for n in members if n in runs and runs[n].get('truth_coverage') is not None)
+                 for runs in (before, after)]
+        out += ['| Median share of their true tools shown | ' + ' | '.join(
+            f'{c[len(c) // 2]}%' if c else '-' for c in cover) + ' |', '']
+    out += ['| Person | Typed | Unsupported before / after | Work lines before / after | Project points before / after |',
+            '|---|---|---|---|---|']
+    for name in names:
+        pair = lambda key: ' / '.join(str(count(runs.get(name, {}).get(key))) for runs in (before, after))  # noqa: E731
+        out.append(f'| {name} | {after[name].get("tier")} | {pair("unsupported")} | {pair("work_lines")} | '
+                   f'{pair("project_points")} |')
+    return '\n'.join(out) + '\n'
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--before', type=Path)
@@ -377,7 +481,8 @@ def main():
     load = lambda root: {path.parent.name: score(path.parent.name, path.parent, True, fixtures)
                          for path in sorted(root.glob('*/run.json'))} if root else {}
     before, after = load(args.before), load(args.after)
-    table = truth_markdown(before, after) if (fixtures.parent / 'truth').is_dir() else markdown(before, after)
+    table = place_markdown(before, after) if any('tier' in run for run in after.values()) else truth_markdown(
+        before, after) if (fixtures.parent / 'truth').is_dir() else markdown(before, after)
     print(table)
     if args.markdown:
         args.markdown.write_text(table, encoding='utf-8')

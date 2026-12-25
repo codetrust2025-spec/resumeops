@@ -887,16 +887,15 @@ class AutomationJobs:
         # A job the documents give only an employer and dates for is named by them (no title is invented).
         title = ('Work as ' + entry['position'] + place if entry.get('position') else
                  'Work' + place + (f' ({dates})' if dates else ''))
-        who = 'the candidate' if grounded else 'you'
+        who, whose = ('the candidate', "the candidate's") if grounded else ('you', 'your')
         explanation = ('In your own simple words, what did you do? One line each. Leave it empty to list this job '
                        'without details.')
         if suggested:
             explanation = (f'AI suggested {label} lines from the '
                            + ('job title and dates' if entry.get('position') else 'employer and dates')
-                           + (f'; {"the candidate" if grounded else "your"}{chr(39) + "s" if grounded else ""} own lines '
-                              'are in the box' if own else '')
+                           + (f'; {whose} own lines are in the box' if own else '')
                            + f'. Tick only work {who} actually did: an unticked suggestion is never printed.'
-                           + (' Your lines about other work are kept for other roles.' if carry else ''))
+                           + (' Lines about other work are kept for other roles.' if carry else ''))
         question = {'id': f'experience.{index}.bullets', 'section': 'experience', 'entry': index, 'field': 'bullets',
                     'drafted': bool(suggested), 'value': '\n'.join(own),
                     'label': title + (' (AI draft)' if suggested else ''), 'explanation': explanation}
@@ -1757,7 +1756,7 @@ class AutomationJobs:
                     'Add any details you can verify for your projects.' if has('project_details', False) else '',
                     'Tick any other skills you have used.' if offered else '', 'Then confirm once.']))
                 if proposals:
-                    message += ' Suggested projects are included as drafts: skip any you have not built.'
+                    message += ' Suggested projects are drafts: include only those you built, and skip the others.'
                 with closing(self.connection()) as db, db:
                     wait_for_confirmation(db, f'Review AI drafts for {intelligence["label"]}', message, 30)
                 return
@@ -1790,8 +1789,8 @@ class AutomationJobs:
                     offer_certifications(facts)
                     with closing(self.connection()) as db, db:
                         wait_for_confirmation(db, 'Review suggested projects',
-                                              f'{len(proposals)} suggested projects are included as drafts. Edit them, '
-                                              'skip any you have not built, then save.', 60)
+                                              f'{len(proposals)} suggested projects are drafts. Include only those you '
+                                              'built, edited as needed, skip the others, then save.', 60)
                     return
             skip('draft', 'The verified facts did not require review drafts.')
             skip('confirmation', 'No additional confirmation was required.')

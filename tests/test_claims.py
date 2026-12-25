@@ -17,6 +17,7 @@ from resume_bot.ai_sections import additions, polish_language, rewrite_problems,
 from resume_bot.automation import CONSENT_VERSION, AnswerError, apply_answers, verified_request
 from resume_bot.claims import (LEADERSHIP, added_facts, confirmed_lines, overstates, plain_part, reviewable, vocabulary,
                                with_added_tools, without_tools)
+from resume_bot.generate import draft_role_content
 from resume_bot.language import line_problems, repair_line
 from resume_bot.polish import grounded
 
@@ -55,6 +56,12 @@ def facts(skills, bullets=(), projects=()):
                             'end': 'Present', 'location': '', 'bullets': list(bullets)}],
             'education': [{'institution': 'Example Institute of Technology', 'degree': 'B.Tech', 'start': '',
                            'end': '2020', 'details': ''}]}
+
+
+def role(title):
+    from resume_bot.ai_review import role_intelligence
+    intelligence = role_intelligence(title)
+    return {'role': intelligence['role'], 'keywords': intelligence['terms']}
 
 
 def question(lines, value='', **extra):
@@ -189,6 +196,41 @@ class ReviewQuestions(unittest.TestCase):
         shown = with_added_tools([{'name': 'Shop API', 'stack': ['Docker', 'Redis'],
                                    'bullets': ['Cached product pages in Redis behind Nginx.']}], facts(DEVOPS))
         self.assertEqual(shown[0]['added'], ['Redis', 'Nginx'])
+
+
+class LinesACandidateCanConfirm(unittest.TestCase):
+    """Drafts built on the candidate's own tools come first, and are asked for until the job has its level's minimum:
+    lines naming tools they never listed took those places in a benchmark (25 Dec 2026)."""
+    BORROWED = ['Configured Prometheus alert rules for the order service and routed them to the support channel.',
+                'Wrote Ansible playbooks that patch the build servers before each monthly maintenance window.',
+                'Stored container images in Artifactory with retention rules for old release candidates.',
+                'Set up Grafana dashboards that show queue length and response time for the order service.',
+                'Automated certificate renewal with HashiCorp Vault for the internal service endpoints.']
+    OWN = ['Built multi-stage Docker images for the order service so each release ships only what it runs.',
+           'Wrote Terraform modules that create the staging network, its subnets and its firewall rules.',
+           'Added Jenkins pipeline stages that run unit tests and image scans before every merge.',
+           'Deployed the order service to Kubernetes with rolling updates and readiness checks for each pod.']
+
+    def draft(self, *answers):
+        prompts, answers = [], list(answers)
+
+        def model(ai, prompt, **_):
+            prompts.append(prompt)
+            return {'roles': [{'index': 0, 'bullets': answers.pop(0) if answers else []}], 'skills': []}
+        with patch('resume_bot.generate.generate', model):
+            work, _ = draft_role_content(facts('Jenkins, Docker, Kubernetes, Terraform, Git'), role('DevOps Engineer'),
+                                         'DevOps Engineer', 4, [0], False, object())
+        return work[0], prompts
+
+    def test_own_tool_lines_are_asked_for_and_offered_first(self):
+        lines, prompts = self.draft(self.BORROWED + self.OWN[:1], self.OWN)
+        self.assertIn('work done only with these: Docker, Jenkins', prompts[1].replace('Jenkins, Docker', 'Docker, Jenkins'))
+        self.assertEqual(lines[:4], self.OWN, 'what a truthful candidate can tick comes first')
+        self.assertTrue(set(lines[4:]) <= set(self.BORROWED) and lines[4:], 'lines with other tools are still offered')
+
+    def test_enough_own_tool_lines_need_no_second_request(self):
+        lines, prompts = self.draft(self.OWN + self.BORROWED[:4])
+        self.assertEqual((lines[:4], len(prompts)), (self.OWN, 1))
 
 
 class AHelpingPartStaysAPart(unittest.TestCase):
@@ -341,6 +383,29 @@ class TheIndependentJudge(unittest.TestCase):
         self.assertEqual(claim_judge.claims('Pointed Route 53 records at the new load balancer.', ['Route 53'],
                                             'Pointed Route 53 records at the new load balancer.'), [])
         self.assertTrue(claim_judge.claims('Cut costs by 30% with Docker.', ['Docker'], 'Used Docker.'))
+
+    def test_the_report_judges_each_claim_against_that_very_job(self):
+        """A tool the person used in one job is an unsupported claim in another, and a false suggestion counts as
+        unnamed only when the card did not say what it adds."""
+        from quality_report import place_metrics
+        truth = {'tier': 'minimal', 'level': 'mid', 'tools': ['Docker', 'Jenkins'], 'projects': {},
+                 'jobs': [{'position': 'Engineer', 'tools': ['Docker'], 'lines': []},
+                          {'position': 'Engineer', 'tools': ['Jenkins'], 'lines': []}]}
+        form = {'work_experience': [{'responsibilities': 'Assisted with Docker images for the billing service.'},
+                                    {'responsibilities': ''}]}
+        jobs = [{'bullets': ['Built Docker images for the billing service.', 'Wrote Docker health checks for each container.']},
+                {'bullets': ['Wrote Docker health checks for each container.']}]
+        offered = {'id': 'experience.1.bullets', 'field': 'bullets', 'value': '',
+                   'suggestions': ['Ran Groovy jobs in Jenkins every night.', 'Ran Ansible playbooks from Jenkins.'],
+                   'suggestion_facts': [['Groovy'], []]}
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, 'approval.json').write_text(json.dumps({'automation': {'facts': {
+                'experience': jobs, 'skills': ['Docker'], 'projects': ['Shop - Built a shop.'], 'summary': ''}}}))
+            found = place_metrics(Path(folder), {'reviews': [{'offered': {'questions': [offered]}}]}, truth, form)
+        self.assertEqual([claim.split(' | ')[0].split(':')[0] for claim in found['unsupported']],
+                         ['a bigger part than stated', 'tool Docker', 'a project they never built'])
+        self.assertEqual(len(found['offered_false']), 2)
+        self.assertEqual([claim.split(' | ')[0] for claim in found['unnamed_false']], ['tool Ansible'])
 
 
 if __name__ == '__main__':

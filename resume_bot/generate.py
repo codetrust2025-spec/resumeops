@@ -1728,6 +1728,8 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
     Drafts fit the job's level (experience_level: fresher, junior, mid, senior) and are at most draft_lines long:
     fewer specific lines are kept rather than padding. A line is offered only as a complete, well-formed sentence
     (resume_bot.language), and never with a tool that does the same job as one the candidate uses."""
+    from .automation import skill_evidence
+    from .claims import added_facts
     from .language import line_problems, repair_line
     vocabulary = role_vocabulary(target)
     own = evidence_tools(profile) if grounded else []
@@ -1769,6 +1771,15 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
     # What the candidate already uses, in order: a drafted line never brings in a second tool for the same job
     # (Cypress beside their Selenium, PostgreSQL beside their SQL Server, GitHub Actions beside their Jenkins).
     own_stack = evidence_tools(profile)
+    # A line that states nothing beyond the candidate's details can be confirmed as it stands. One that brings in another
+    # tool is an extra they may never have used: seen in a benchmark (25 Dec 2026), such lines took the places of the
+    # ones a truthful candidate could tick. So the first kind is offered first, and a job is asked for again until it has
+    # its level's minimum of them (as far as the candidate's own tools for the role allow).
+    evidence = skill_evidence(profile)
+    extra = lambda line: bool(added_facts(line, evidence))  # noqa: E731
+    own_core = len([t for t in own_stack if matched_terms(core, t)])
+    own_floor = lambda role: (0 if grounded or own_core < 2 or role['kind'] != 'role' else min(  # noqa: E731
+        own_core, _room(role, tools, target), minimum_lines(role['index'], role.get('job_title') or '', years)))
     # Each job centres on its own part of the role's stack: given the same focus list, the local model wrote the same
     # few tasks for every job, and the older jobs' lines were all rejected as repeats. The role's leading technology
     # stays in every list; the rest rotate through the role's technologies, most relevant first.
@@ -1937,15 +1948,20 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                         rejected.add(draft_weakness(line))
         # A job is done once it has enough detailed lines; otherwise it is asked once more, and the lines of both
         # attempts are pooled.
-        pending = [role for role in pending if len([line for line in pool[role['index']] if not draft_weakness(line)])
-                   < _room(role, tools, target)]
+        strong = {role['index']: [line for line in pool[role['index']] if not draft_weakness(line)] for role in pending}
+        borrowed = [role for role in pending if len([line for line in strong[role['index']] if not extra(line)])
+                    < own_floor(role)]
+        pending = [role for role in pending if len(strong[role['index']]) < _room(role, tools, target) or role in borrowed]
         feedback = ('\nThe previous draft was rejected (' + ', '.join(sorted(rejected)) + '). Fix this.' if rejected
                     else '\nThe previous draft had too few acceptable bullets. Write bullets_wanted for each job.')
+        if borrowed:
+            feedback += (' Too many bullets named a technology the candidate has not listed: write about work done only '
+                         'with these: ' + ', '.join(own_stack[:20]) + '.')
     taken = []  # lines already offered for a more recent job: a line is never offered for two jobs
     for role in roles:
         # Detailed lines first; short or vague ones only fill the job up. A job is never left without lines for
         # wording alone, and is offered at least three lines whenever three acceptable lines exist.
-        lines, room = pool[role['index']], _room(role, tools, target)
+        lines, room = sorted(pool[role['index']], key=extra), _room(role, tools, target)
         fresh = lambda line: not (_near_duplicate(line, taken) or _same_start(line, taken, 3)  # noqa: E731
                                   or _same_task(line, taken))
         strong = [line for line in lines if not draft_weakness(line) and fresh(line)][:room]

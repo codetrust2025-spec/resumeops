@@ -52,8 +52,8 @@ def vocabulary():
 
 
 def _known(line):
-    """The vocabulary's names in ``line``. A name written out is read before another's
-    alias inside it: "AWS Glue" is AWS Glue, not also Amazon Web Services; "GitLab CI/CD" is not also GitLab."""
+    """The vocabulary's names in ``line``. A name written out is read before another's alias inside it: "AWS Glue" is
+    AWS Glue, not also Amazon Web Services; "GitLab CI/CD" is not also GitLab."""
     from .generate import CASED_TOOLS
     from .language import BASE_VERBS
     from .workflow import matched_terms
@@ -95,8 +95,9 @@ def _names(line):
     plain = lambda word: all(p.casefold() in PLAIN_NAMES for p in re.split(r'[/-]', word) if p)  # noqa: E731
     for name, _ in run:
         parts = [word for word in name.split() if not plain(word)]
-        if parts and not (len(parts) == 1 and matched_terms(found, name)) and not set(re.findall(r'[a-z0-9]+', ' '.join(parts).casefold())) <= known:
-            name = ' '.join(name.split()) if plain(name.split()[-1]) is False else ' '.join(parts)
+        new = set(re.findall(r'[a-z0-9]+', ' '.join(parts).casefold())) - known
+        if new and not (len(parts) == 1 and matched_terms(found, name)):
+            name = ' '.join(parts) if plain(name.split()[-1]) else name
             # The longer name replaces the known word it starts with ("Docker" in "Docker Compose").
             found = [term for term in found if not re.search(r'(?<!\w)' + re.escape(term) + r'(?!\w)', name)
                      or re.search(r'(?<!\w)' + re.escape(term) + r'(?!\w)', line.replace(name, ' '))]

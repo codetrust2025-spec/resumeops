@@ -249,6 +249,12 @@ def worker(out, model, key):
                         items = value if isinstance(value, list) else [s.strip() for s in str(value or '').split(',')]
                         own = [s for s in items if s and mentions(normalized(candidate['source']), s)]
                         value = own if isinstance(value, list) else ', '.join(own)
+                    elif question['field'] == 'bullets':
+                        # The suggested lines are the model's work being compared: those that state nothing beyond the
+                        # candidate's details are ticked, as a candidate who did that work would.
+                        ask = set(question.get('confirm_facts') or [])
+                        offered = zip(question.get('suggestions') or [], question.get('suggestion_facts') or [])
+                        value = '\n'.join(filter(None, [value, *(line for line, added in offered if not ask & set(added))]))
                     elif question['field'] == 'source_text':
                         report.update(status='failed', failure='Extraction missed basic facts: ' + question['label'])
                         break
