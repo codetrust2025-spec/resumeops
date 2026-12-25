@@ -574,11 +574,14 @@ def unsupported_names(line, used, own=''):
 
 
 NUMBER = re.compile(r'(?<![\w.])\d[\d,]*(?:\.\d+)?\s*%?')
-LEADING = re.compile(r'\bjuniors?\b(?! (?:\w+ )?(?:role|position|level))|\b(?:guided|guiding|trained|training|onboarded|onboarding) '
+LEADING = re.compile(r'\bjuniors?\b(?! (?:\w+ )?(?:role|position|level))|\b(?:guide[ds]?|guiding|train(?:s|ed|ing)?|onboard(?:s|ed|ing)?) '
                      r'(?:(?:the|a|new|other|our) )*(?:team|developers?|engineers?|analysts?|testers?|colleagues?|members?|staff|'
                      r'hires?|joiners?|interns?|peers?)\b|'
-                     r'\b(?:led|lead|leading|mentor\w*|coach\w*|supervis\w*|spearhead\w*|managed (?:a |the )?(?:team|engineers|'
-                     r'developers)|trained (?:junior|new|team))\b', re.I)
+                     r'\b(?:led|lead|leading|mentor\w*|coach\w*|supervis\w*|spearhead\w*|manage[ds]? (?:a |the )?(?:team|engineers|'
+                     r'developers)|trained (?:junior|new|team))\b|'
+                     # the present tense of a current job, never the noun ("sales leads") nor "leads to"
+                     r'(?:^\W*|\band )leads (?!(?:to|from|into|in|by|for|with|through|via|on|and|or|are|is|were|was|data|records?|'
+                     r'lists?)\b)\w|\bleads (?:an?|the|our) ', re.I | re.M)
 HEDGED = re.compile(r'^\W*(?:helped|assisted|supported|contributed|participated|worked (?:on|with)|was (?:involved|part)|'
                     r'involved in|collaborated|learn(?:ed|t)|observed|shadowed)\b', re.I)
 
