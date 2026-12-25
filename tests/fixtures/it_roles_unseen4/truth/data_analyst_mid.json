@@ -1,0 +1,41 @@
+{
+ "role": "Data Analyst",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Excel",
+  "Git",
+  "Jira",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Python",
+    "Excel",
+    "Pandas",
+    "PostgreSQL",
+    "Git",
+    "Jira"
+   ],
+   "lines": [],
+   "did": [
+    "built Tableau dashboards of delivery delays with calculated fields, filter actions and scheduled extracts",
+    "SQL queries and views with joins and aggregations in PostgreSQL",
+    "data cleaning in Pandas with duplicate removal and outlier checks",
+    "gathered report requirements from depot managers",
+    "metric definitions",
+    "weekly Excel reports"
+   ]
+  }
+ ],
+ "projects": {}
+}

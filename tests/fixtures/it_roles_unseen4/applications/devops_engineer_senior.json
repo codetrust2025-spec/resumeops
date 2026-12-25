@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 12,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.6.3@example.com",
+ "phone": "+91 90000 80603",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Principal DevOps Engineer",
+   "start": "October 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the release process for the toll payment services.\nIntroduced ArgoCD.\nMentored four engineers.\nWrote on-call runbooks."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "System Administrator",
+   "start": "June 2013",
+   "end": "September 2019",
+   "location": "",
+   "responsibilities": "Maintained Linux servers.\nSet up nightly backups with Bash."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kubernetes, AWS, Terraform, Jenkins",
+ "certifications": "",
+ "achievements": ""
+}

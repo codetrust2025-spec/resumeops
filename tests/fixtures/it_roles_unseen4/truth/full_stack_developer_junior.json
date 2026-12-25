@@ -1,0 +1,50 @@
+{
+ "role": "Full Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "React.js"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "React.js",
+    "PostgreSQL",
+    "Django REST Framework",
+    "JavaScript",
+    "Git",
+    "Docker",
+    "HTML",
+    "CSS",
+    "Pytest"
+   ],
+   "lines": [
+    "Built Django APIs for grant applications.",
+    "Built the application forms in React.js.",
+    "Assisted with Docker setup."
+   ],
+   "did": [
+    "built Django REST APIs for grant applications with request validation, error handling and pagination",
+    "React.js application forms with form validation, error messages and loading states",
+    "PostgreSQL model relationships and versioned migrations",
+    "Pytest tests with invalid input cases",
+    "helped write Dockerfiles with environment variables"
+   ]
+  }
+ ],
+ "projects": {}
+}

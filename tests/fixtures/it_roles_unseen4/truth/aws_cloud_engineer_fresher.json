@@ -1,0 +1,41 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CloudFront",
+  "Git",
+  "IAM",
+  "Linux",
+  "Route 53",
+  "S3",
+  "Terraform"
+ ],
+ "jobs": [],
+ "projects": {
+  "Static Site Hosting": {
+   "stack": "S3, CloudFront, Terraform",
+   "tools": [
+    "S3",
+    "CloudFront",
+    "Terraform",
+    "IAM",
+    "Route 53",
+    "Git",
+    "Linux"
+   ],
+   "details": [
+    "Hosted a photography site on S3 behind CloudFront.",
+    "Wrote the setup in Terraform."
+   ],
+   "did": [
+    "hosted a photography site on S3 behind CloudFront",
+    "bucket policies, versioning and lifecycle rules",
+    "Terraform variables and remote state",
+    "DNS records in Route 53"
+   ]
+  }
+ }
+}

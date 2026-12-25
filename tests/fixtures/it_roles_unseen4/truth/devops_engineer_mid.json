@@ -1,0 +1,52 @@
+{
+ "role": "DevOps Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Ansible",
+  "Azure",
+  "Azure DevOps",
+  "Docker",
+  "Git",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Linux",
+  "Prometheus",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Kubernetes",
+    "Terraform",
+    "Azure",
+    "Ansible",
+    "Azure DevOps",
+    "Docker",
+    "Helm",
+    "Git",
+    "Prometheus",
+    "Grafana",
+    "Linux"
+   ],
+   "lines": [
+    "Deployed the exam result services to Kubernetes.",
+    "Wrote Ansible playbooks for the web servers.",
+    "Built pipelines in Azure DevOps.",
+    "Helped developers with Dockerfiles."
+   ],
+   "did": [
+    "deployed exam result services to Kubernetes with rolling updates, readiness probes and resource limits",
+    "Azure DevOps pipelines with environment approvals",
+    "Ansible playbooks with reusable roles",
+    "Terraform modules with remote state",
+    "Grafana dashboards with error rate alerts",
+    "helped developers with Dockerfiles"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 11,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.2.3@example.com",
+ "phone": "+91 90000 80203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Senior Cloud Engineer",
+   "start": "June 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Linux Administrator",
+   "start": "March 2014",
+   "end": "May 2019",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, EKS, Terraform, Python",
+ "certifications": "",
+ "achievements": ""
+}

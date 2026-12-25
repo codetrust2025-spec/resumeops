@@ -1,0 +1,45 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "HTML",
+  "JWT",
+  "JavaScript",
+  "MySQL",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Hostel Laundry Tracker": {
+   "stack": "React.js, Node.js, MySQL",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MySQL",
+    "Express.js",
+    "JavaScript",
+    "HTML",
+    "CSS",
+    "Git",
+    "JWT"
+   ],
+   "details": [
+    "Students book a washing slot and staff mark it done.",
+    "Login with JWT."
+   ],
+   "did": [
+    "students book a washing slot and staff mark it done",
+    "slot availability checks and booking status updates",
+    "JWT login with password hashing and protected routes",
+    "Express.js routes with request validation",
+    "form validation"
+   ]
+  }
+ }
+}

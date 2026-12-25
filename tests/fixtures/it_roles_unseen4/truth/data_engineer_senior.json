@@ -1,0 +1,74 @@
+{
+ "role": "Data Engineer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "AWS Glue",
+  "Airflow",
+  "Git",
+  "Informatica",
+  "Oracle",
+  "PL/SQL",
+  "PySpark",
+  "Python",
+  "Redshift",
+  "S3",
+  "SQL",
+  "Terraform",
+  "Unix",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Engineer",
+   "tools": [
+    "Python",
+    "AWS Glue",
+    "Redshift",
+    "Airflow",
+    "S3",
+    "SQL",
+    "dbt",
+    "Terraform",
+    "Git",
+    "PySpark",
+    "AWS"
+   ],
+   "lines": [
+    "Designed the policy data warehouse in Redshift.",
+    "Reviewed pull requests of four engineers."
+   ],
+   "did": [
+    "designed the insurance policy data warehouse in Redshift with fact and dimension tables and incremental loads",
+    "Glue jobs with column mappings and data checks",
+    "Airflow DAGs with failure alerts",
+    "dbt models with schema tests",
+    "Terraform for S3 and Glue with remote state",
+    "reviewed pull requests of four engineers",
+    "documented table designs"
+   ]
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "Informatica",
+    "Oracle",
+    "SQL",
+    "Unix",
+    "PL/SQL"
+   ],
+   "lines": [
+    "Developed Informatica mappings for address data."
+   ],
+   "did": [
+    "developed Informatica mappings for customer addresses with column mappings and row count checks",
+    "PL/SQL procedures with error handling",
+    "scheduled loads from Unix scripts",
+    "fixed failed loads after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

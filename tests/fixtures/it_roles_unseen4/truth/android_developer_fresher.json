@@ -1,0 +1,39 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Git",
+  "Kotlin",
+  "Material Design",
+  "Room",
+  "WorkManager"
+ ],
+ "jobs": [],
+ "projects": {
+  "Water Tracker": {
+   "stack": "Kotlin, Room",
+   "tools": [
+    "Kotlin",
+    "Room",
+    "Android Studio",
+    "WorkManager",
+    "Git",
+    "Material Design"
+   ],
+   "details": [
+    "Stored daily water intake in Room.",
+    "Sent drink reminders with WorkManager."
+   ],
+   "did": [
+    "stored daily water intake in Room with DAO queries",
+    "reminder notifications with WorkManager and periodic work",
+    "screens with input validation and error messages",
+    "charts of the week",
+    "schema migrations when a column was added"
+   ]
+  }
+ }
+}

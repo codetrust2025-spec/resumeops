@@ -1,0 +1,40 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Scientist",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "SQL",
+    "Pandas",
+    "Jupyter Notebook",
+    "Git",
+    "Matplotlib",
+    "XGBoost"
+   ],
+   "lines": [],
+   "did": [
+    "built models that predict machine downtime from sensor logs with feature selection and cross-validation",
+    "cleaned sensor data with missing value handling and outlier checks",
+    "SQL queries that pull training data",
+    "charts and written notes of the findings",
+    "compared XGBoost with logistic regression"
+   ]
+  }
+ ],
+ "projects": {}
+}

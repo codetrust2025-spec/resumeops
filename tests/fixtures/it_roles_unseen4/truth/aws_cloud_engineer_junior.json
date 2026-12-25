@@ -1,0 +1,47 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Jira",
+  "Linux",
+  "S3",
+  "SNS"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Support Engineer",
+   "tools": [
+    "AWS",
+    "EC2",
+    "CloudWatch",
+    "S3",
+    "IAM",
+    "Linux",
+    "Bash",
+    "Git",
+    "SNS",
+    "Jira"
+   ],
+   "lines": [
+    "Set up CloudWatch alarms for the ticketing servers.",
+    "Helped with IAM access reviews."
+   ],
+   "did": [
+    "set up CloudWatch alarms for the ticketing servers with CPU usage metrics, alert thresholds and SNS notifications",
+    "patched EC2 servers with pre-patch snapshots and post-reboot checks",
+    "wrote Bash scripts for log rotation",
+    "helped review IAM users and removed unused keys",
+    "resolved server tickets after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,39 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ChromeDriver",
+  "Git",
+  "JUnit",
+  "Java",
+  "Maven",
+  "Page Object Model",
+  "Selenium"
+ ],
+ "jobs": [],
+ "projects": {
+  "Library Portal Tests": {
+   "stack": "Java, Selenium, JUnit",
+   "tools": [
+    "Java",
+    "Selenium",
+    "JUnit",
+    "Maven",
+    "Git",
+    "ChromeDriver",
+    "Page Object Model"
+   ],
+   "details": [
+    "Automated login and renewal checks on a demo library portal."
+   ],
+   "did": [
+    "automated login, book search and renewal checks of a demo library portal with page object classes and explicit waits",
+    "negative test cases for wrong passwords",
+    "screenshots on failure",
+    "ran tests from Maven"
+   ]
+  }
+ }
+}

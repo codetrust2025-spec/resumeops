@@ -1,0 +1,33 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 0,
+ "full_name": "Meera Unseen",
+ "email": "unseen4.12.0@example.com",
+ "phone": "+91 90000 81200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Seed Library API",
+   "stack": "Python, Flask, SQLite",
+   "description": "Gardeners borrow and return seed packets.\nTested the API with Pytest."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Flask, SQLite",
+ "certifications": "",
+ "achievements": ""
+}

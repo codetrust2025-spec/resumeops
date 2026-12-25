@@ -1,0 +1,52 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "REST APIs",
+  "React.js",
+  "Redux",
+  "Socket.IO",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "TypeScript",
+    "Express.js",
+    "Redux",
+    "Jest",
+    "Docker",
+    "Git",
+    "REST APIs",
+    "Socket.IO"
+   ],
+   "lines": [
+    "Built the lab report portal in React.js.",
+    "Wrote MongoDB aggregation queries for report counts.",
+    "Sent report ready messages with Socket.IO.",
+    "Helped with Docker images."
+   ],
+   "did": [
+    "built the lab report portal in React.js with reusable components, loading states and role-based access",
+    "Node.js APIs with request validation and paginated queries",
+    "MongoDB aggregation queries and indexed fields",
+    "report ready messages over Socket.IO with room-based events",
+    "Jest tests with mocked dependencies",
+    "helped with Docker images"
+   ]
+  }
+ ],
+ "projects": {}
+}

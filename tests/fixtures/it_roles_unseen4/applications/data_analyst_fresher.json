@@ -1,0 +1,33 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 0,
+ "full_name": "Meera Unseen",
+ "email": "unseen4.3.0@example.com",
+ "phone": "+91 90000 80300",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Road Accident Study",
+   "stack": "Python, Pandas, Matplotlib",
+   "description": "Cleaned city accident records with Pandas."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Excel, SQL",
+ "certifications": "",
+ "achievements": ""
+}

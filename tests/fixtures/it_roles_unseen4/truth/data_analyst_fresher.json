@@ -1,0 +1,40 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Git",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Seaborn"
+ ],
+ "jobs": [],
+ "projects": {
+  "Road Accident Study": {
+   "stack": "Python, Pandas, Matplotlib",
+   "tools": [
+    "Python",
+    "Pandas",
+    "Matplotlib",
+    "Excel",
+    "Jupyter Notebook",
+    "Seaborn",
+    "Git"
+   ],
+   "details": [
+    "Cleaned city accident records with Pandas."
+   ],
+   "did": [
+    "cleaned city accident records with missing value handling and duplicate removal",
+    "summary statistics by hour and weather",
+    "labelled axes and colour-coded charts in Matplotlib",
+    "written notes of the findings"
+   ]
+  }
+ }
+}

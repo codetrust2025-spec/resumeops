@@ -1,0 +1,44 @@
+{
+ "role": "Java Backend Developer",
+ "years_of_experience": 10,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.10.3@example.com",
+ "phone": "+91 90000 81003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Lead Java Engineer",
+   "start": "June 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the scholarship disbursement services.\nSecured the APIs with Spring Security.\nConsumed bank events from Kafka.\nReviewed code and design documents."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Software Engineer",
+   "start": "July 2015",
+   "end": "May 2020",
+   "location": "",
+   "responsibilities": "Developed course timetable modules in Spring MVC.\nAssisted with the MySQL upgrade."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, AWS, PostgreSQL, Kafka",
+ "certifications": "",
+ "achievements": ""
+}

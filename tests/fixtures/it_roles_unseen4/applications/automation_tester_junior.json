@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 2,
+ "full_name": "Nikhil Unseen",
+ "email": "unseen4.1.1@example.com",
+ "phone": "+91 90000 80101",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "QA Engineer",
+   "start": "July 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Automated loyalty card pages with Selenium.\nChecked card balances with SQL queries.\nLogged defects in Jira."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Selenium, Pytest",
+ "certifications": "",
+ "achievements": ""
+}

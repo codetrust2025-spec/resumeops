@@ -1,0 +1,54 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Git",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL",
+  "dbt"
+ ],
+ "jobs": [],
+ "projects": {
+  "Weather Data Pipeline": {
+   "stack": "Python, Airflow, PostgreSQL",
+   "tools": [
+    "Python",
+    "Airflow",
+    "PostgreSQL",
+    "SQL",
+    "Docker",
+    "Git",
+    "Pandas"
+   ],
+   "details": [],
+   "did": [
+    "pulled hourly weather data from a public API into PostgreSQL",
+    "Airflow tasks with task dependencies, retry settings and scheduled runs",
+    "row count checks and duplicate removal",
+    "ran it in Docker with environment variables"
+   ]
+  },
+  "Book Ratings Warehouse": {
+   "stack": "SQL, PostgreSQL",
+   "tools": [
+    "SQL",
+    "PostgreSQL",
+    "Python",
+    "dbt",
+    "Git"
+   ],
+   "details": [],
+   "did": [
+    "fact and dimension tables for book ratings",
+    "staging models in dbt with schema tests",
+    "SQL queries with joins"
+   ]
+  }
+ }
+}

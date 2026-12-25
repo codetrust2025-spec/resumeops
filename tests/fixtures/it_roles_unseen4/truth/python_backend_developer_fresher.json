@@ -1,0 +1,41 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Flask",
+  "Git",
+  "Postman",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "SQLAlchemy",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Seed Library API": {
+   "stack": "Python, Flask, SQLite",
+   "tools": [
+    "Python",
+    "Flask",
+    "SQLite",
+    "SQLAlchemy",
+    "Pytest",
+    "Git",
+    "Postman",
+    "REST APIs"
+   ],
+   "details": [
+    "Gardeners borrow and return seed packets.",
+    "Tested the API with Pytest."
+   ],
+   "did": [
+    "gardeners borrow and return seed packets through Flask APIs with request validation, error handling and clear status codes",
+    "SQLAlchemy model relationships",
+    "Pytest tests with invalid input cases"
+   ]
+  }
+ }
+}

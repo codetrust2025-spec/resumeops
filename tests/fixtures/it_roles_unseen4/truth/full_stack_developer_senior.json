@@ -1,0 +1,81 @@
+{
+ "role": "Full Stack Developer",
+ "years": 11,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "CSS",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "Laravel",
+  "MySQL",
+  "Node.js",
+  "PHP",
+  "PostgreSQL",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "SQS",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Full Stack Engineer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "AWS",
+    "PostgreSQL",
+    "TypeScript",
+    "Docker",
+    "Redis",
+    "Git",
+    "GitHub Actions",
+    "Jest",
+    "REST APIs",
+    "SQS"
+   ],
+   "lines": [
+    "Designed the clinic referral platform in Node.js.",
+    "Queued referral letters with SQS."
+   ],
+   "did": [
+    "designed the clinic referral platform in Node.js and React.js",
+    "queued letters in SQS with dead-letter queues and retry handling",
+    "Redis caching with expiry times",
+    "PostgreSQL indexes after slow query logs",
+    "GitHub Actions deployments with environment approvals",
+    "reviewed code of the team for error handling and test coverage",
+    "wrote design documents"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "MySQL",
+    "JavaScript",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "Git"
+   ],
+   "lines": [
+    "Developed Laravel modules for seminar registration."
+   ],
+   "did": [
+    "developed Laravel modules for seminar registration with form request validation, route middleware and database migrations",
+    "payment status updates from the gateway",
+    "fixed bugs reported by the office"
+   ]
+  }
+ ],
+ "projects": {}
+}

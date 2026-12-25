@@ -1,0 +1,59 @@
+{
+ "role": "Java Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "H2",
+  "JUnit",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Postman",
+  "REST APIs",
+  "Spring Boot",
+  "Spring Data JPA"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blood Bank Finder": {
+   "stack": "Java, Spring Boot, MySQL",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Spring Data JPA",
+    "Maven",
+    "Git",
+    "REST APIs",
+    "Postman"
+   ],
+   "details": [],
+   "did": [
+    "REST APIs to search blood banks by group and city with combined filters and pagination",
+    "request validation and error handling",
+    "JPA model relationships",
+    "tested the APIs in Postman with status code checks"
+   ]
+  },
+  "Expense Splitter API": {
+   "stack": "Java, Spring Boot, H2",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "H2",
+    "JUnit",
+    "Maven",
+    "Git",
+    "Spring Data JPA"
+   ],
+   "details": [],
+   "did": [
+    "APIs that split shared bills between friends",
+    "JUnit tests with boundary values",
+    "transaction handling"
+   ]
+  }
+ }
+}

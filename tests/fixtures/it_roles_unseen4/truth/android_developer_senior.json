@@ -1,0 +1,70 @@
+{
+ "role": "Android Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "Coroutines",
+  "Espresso",
+  "Git",
+  "Gradle",
+  "Hilt",
+  "Java",
+  "Jenkins",
+  "Jetpack Compose",
+  "Kotlin",
+  "Room",
+  "SQLite",
+  "Volley"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Coroutines",
+    "Gradle",
+    "Hilt",
+    "Room",
+    "Git",
+    "Jenkins",
+    "Espresso",
+    "Jetpack Compose"
+   ],
+   "lines": [
+    "Split the van sales app into Gradle modules.",
+    "Designed the offline sync for van orders."
+   ],
+   "did": [
+    "split the van sales app into Gradle modules with shared dependency versions and build variants",
+    "designed the offline sync with retry handling and conflict rules",
+    "moved Java screens to Kotlin and Jetpack Compose",
+    "reviewed code of the team for naming conventions, error handling and test coverage",
+    "Jenkins builds with signing configuration",
+    "UI tests in Espresso"
+   ]
+  },
+  {
+   "position": "Mobile Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Volley",
+    "Git",
+    "Android Studio"
+   ],
+   "lines": [
+    "Developed prescription refill screens in Java."
+   ],
+   "did": [
+    "developed prescription refill screens in Java with input validation",
+    "stored drafts in SQLite",
+    "called REST APIs with Volley",
+    "fixed bugs after log analysis and retests"
+   ]
+  }
+ ],
+ "projects": {}
+}

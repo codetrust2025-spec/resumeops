@@ -1,0 +1,43 @@
+{
+ "role": "Data Scientist",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Jupyter Notebook",
+  "Librosa",
+  "Matplotlib",
+  "NumPy",
+  "Pandas",
+  "Python",
+  "Scikit-learn",
+  "TensorFlow"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bird Call Classifier": {
+   "stack": "Python, TensorFlow, Librosa",
+   "tools": [
+    "Python",
+    "TensorFlow",
+    "Librosa",
+    "NumPy",
+    "Jupyter Notebook",
+    "Git",
+    "Matplotlib"
+   ],
+   "details": [
+    "Trained a bird call classifier in TensorFlow.",
+    "Plotted the results in Matplotlib."
+   ],
+   "did": [
+    "classified bird calls from audio clips turned into spectrograms",
+    "a held-out test set and confusion matrix reviews",
+    "class weighting for rare birds",
+    "early stopping",
+    "plotted accuracy per epoch"
+   ]
+  }
+ }
+}

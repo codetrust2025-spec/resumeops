@@ -1,0 +1,44 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 8,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.11.3@example.com",
+ "phone": "+91 90000 81103",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Senior MERN Stack Developer",
+   "start": "January 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the property listing platform.\nCached search results in Redis."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "JavaScript Developer",
+   "start": "June 2017",
+   "end": "December 2020",
+   "location": "",
+   "responsibilities": "Developed courier rate pages in AngularJS."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Node.js, MongoDB, AWS",
+ "certifications": "",
+ "achievements": ""
+}

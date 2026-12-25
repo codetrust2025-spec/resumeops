@@ -1,0 +1,36 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 5,
+ "full_name": "Ojas Unseen",
+ "email": "unseen4.9.2@example.com",
+ "phone": "+91 90000 80902",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Full Stack Developer",
+   "start": "March 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, Angular, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

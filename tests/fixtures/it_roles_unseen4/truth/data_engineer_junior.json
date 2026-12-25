@@ -1,0 +1,42 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Azure Data Factory",
+  "Azure Databricks",
+  "Azure DevOps",
+  "Delta Lake",
+  "Git",
+  "PySpark",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Azure Data Factory",
+    "Azure Databricks",
+    "Git",
+    "Azure DevOps",
+    "PySpark",
+    "Delta Lake"
+   ],
+   "lines": [
+    "Built Data Factory pipelines for meter readings.",
+    "Monitored the nightly runs."
+   ],
+   "did": [
+    "built Data Factory pipelines for meter readings with incremental loads, column mappings and failure alerts",
+    "PySpark notebooks in Databricks with schema checks and date-based partitions",
+    "monitored nightly runs with rerun steps and failure notes",
+    "helped move jobs to Delta Lake"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 10,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.0.3@example.com",
+ "phone": "+91 90000 80003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Android Engineer",
+   "start": "January 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Split the van sales app into Gradle modules.\nDesigned the offline sync for van orders."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Mobile Developer",
+   "start": "May 2015",
+   "end": "December 2019",
+   "location": "",
+   "responsibilities": "Developed prescription refill screens in Java."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Coroutines, Gradle",
+ "certifications": "",
+ "achievements": ""
+}

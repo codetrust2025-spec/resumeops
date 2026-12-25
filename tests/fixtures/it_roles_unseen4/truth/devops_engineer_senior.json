@@ -1,0 +1,82 @@
+{
+ "role": "DevOps Engineer",
+ "years": 12,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Apache HTTP Server",
+  "Argo CD",
+  "ArgoCD",
+  "Bash",
+  "EKS",
+  "Git",
+  "Helm",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "Nagios",
+  "Prometheus",
+  "Python",
+  "Terraform",
+  "VMware",
+  "Vault"
+ ],
+ "jobs": [
+  {
+   "position": "Principal DevOps Engineer",
+   "tools": [
+    "Kubernetes",
+    "AWS",
+    "Terraform",
+    "Jenkins",
+    "Helm",
+    "ArgoCD",
+    "Argo CD",
+    "Prometheus",
+    "Python",
+    "Git",
+    "Vault",
+    "EKS"
+   ],
+   "lines": [
+    "Designed the release process for the toll payment services.",
+    "Introduced ArgoCD.",
+    "Mentored four engineers.",
+    "Wrote on-call runbooks."
+   ],
+   "did": [
+    "designed the release process for the toll payment services with environment approvals and rollback steps",
+    "ArgoCD with Git-based sync and application manifests",
+    "Vault secrets with rotation",
+    "Terraform modules with plan reviews",
+    "mentored four engineers",
+    "on-call runbooks with restart steps and escalation contacts",
+    "Prometheus alerts"
+   ]
+  },
+  {
+   "position": "System Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Nagios",
+    "Apache HTTP Server",
+    "MySQL",
+    "VMware"
+   ],
+   "lines": [
+    "Maintained Linux servers.",
+    "Set up nightly backups with Bash."
+   ],
+   "did": [
+    "maintained Linux servers with package updates, user accounts and log rotation",
+    "nightly backups with restore tests",
+    "Nagios alerts",
+    "Apache configuration"
+   ]
+  }
+ ],
+ "projects": {}
+}

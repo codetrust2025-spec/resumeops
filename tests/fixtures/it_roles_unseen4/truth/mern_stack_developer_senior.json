@@ -1,0 +1,78 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "AngularJS",
+  "CSS",
+  "Docker",
+  "Express.js",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "S3",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Senior MERN Stack Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "AWS",
+    "Express.js",
+    "TypeScript",
+    "Redis",
+    "Docker",
+    "Git",
+    "GitHub Actions",
+    "Jest",
+    "S3",
+    "REST APIs"
+   ],
+   "lines": [
+    "Designed the property listing platform.",
+    "Cached search results in Redis."
+   ],
+   "did": [
+    "designed the property listing platform in Node.js and MongoDB with paginated queries and indexed fields",
+    "cached search results in Redis with expiry times and cache invalidation on updates",
+    "photo uploads to S3 with file size limits",
+    "GitHub Actions pipelines with automated test stages",
+    "reviewed pull requests",
+    "mentored two developers"
+   ]
+  },
+  {
+   "position": "JavaScript Developer",
+   "tools": [
+    "JavaScript",
+    "Node.js",
+    "AngularJS",
+    "MySQL",
+    "HTML",
+    "CSS",
+    "Git"
+   ],
+   "lines": [
+    "Developed courier rate pages in AngularJS."
+   ],
+   "did": [
+    "developed courier rate pages in AngularJS with form validation and error messages",
+    "Node.js scripts for rate uploads"
+   ]
+  }
+ ],
+ "projects": {}
+}

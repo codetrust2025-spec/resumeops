@@ -1,0 +1,77 @@
+{
+ "role": "Frontend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Bootstrap",
+  "CSS",
+  "Cypress",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "Next.js",
+  "PHP",
+  "REST APIs",
+  "React.js",
+  "Storybook",
+  "TypeScript",
+  "Webpack",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Frontend Engineer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Next.js",
+    "Storybook",
+    "Jest",
+    "Cypress",
+    "Git",
+    "GitHub Actions",
+    "CSS",
+    "REST APIs",
+    "Webpack"
+   ],
+   "lines": [
+    "Designed the shared component library in Storybook.",
+    "Moved the travel guide site to Next.js.",
+    "Added Cypress tests for the booking pages.",
+    "Led three developers."
+   ],
+   "did": [
+    "designed the shared component library in Storybook with typed props, usage examples and theme variables",
+    "moved the travel guide site to Next.js with server-side rendering and a trial run",
+    "Cypress tests of booking flows",
+    "led three developers with code reviews",
+    "code splitting in Webpack",
+    "keyboard navigation checks"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "jQuery",
+    "Bootstrap",
+    "PHP",
+    "Git"
+   ],
+   "lines": [
+    "Developed club membership pages in jQuery."
+   ],
+   "did": [
+    "developed club membership pages with form validation and error messages",
+    "responsive breakpoints in Bootstrap",
+    "fixed browser defects after step-by-step reproduction"
+   ]
+  }
+ ],
+ "projects": {}
+}

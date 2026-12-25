@@ -1,0 +1,51 @@
+{
+ "role": "Java Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "Microservices",
+  "Oracle",
+  "REST APIs",
+  "Redis",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "Oracle",
+    "Redis",
+    "Docker",
+    "Git",
+    "Jenkins",
+    "JUnit",
+    "REST APIs",
+    "Microservices"
+   ],
+   "lines": [
+    "Built the seat inventory services in Spring Boot.",
+    "Published seat events to Kafka."
+   ],
+   "did": [
+    "built seat inventory services in Spring Boot with request validation and transaction handling",
+    "published seat events to Kafka with message keys and retry handling",
+    "cached seat maps in Redis with expiry times",
+    "Oracle queries tuned with composite indexes",
+    "JUnit tests",
+    "Jenkins builds with automated test stages",
+    "Docker images"
+   ]
+  }
+ ],
+ "projects": {}
+}

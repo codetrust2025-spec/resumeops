@@ -1,0 +1,47 @@
+{
+ "role": "Android Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Coroutines",
+  "Espresso",
+  "Git",
+  "GitHub Actions",
+  "Hilt",
+  "JUnit",
+  "Jetpack Compose",
+  "Kotlin",
+  "MVVM",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Hilt",
+    "Room",
+    "Coroutines",
+    "Retrofit",
+    "Git",
+    "JUnit",
+    "Espresso",
+    "GitHub Actions",
+    "MVVM"
+   ],
+   "lines": [],
+   "did": [
+    "built the meter reading screens in Jetpack Compose with reusable UI components, loading states and input validation",
+    "offline reads in Room with DAO queries and schema migrations",
+    "dependency injection with Hilt",
+    "REST API integration with Retrofit and error handling",
+    "Espresso tests of the reading flow and JUnit tests of view models with mocked dependencies",
+    "GitHub Actions builds with automated test stages"
+   ]
+  }
+ ],
+ "projects": {}
+}

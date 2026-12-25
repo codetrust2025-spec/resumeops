@@ -1,0 +1,33 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 0,
+ "full_name": "Meera Unseen",
+ "email": "unseen4.5.0@example.com",
+ "phone": "+91 90000 80500",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Bird Call Classifier",
+   "stack": "Python, TensorFlow, Librosa",
+   "description": "Trained a bird call classifier in TensorFlow.\nPlotted the results in Matplotlib."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Scikit-learn, Pandas",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,46 @@
+{
+ "role": "Python Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Alembic",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "PostgreSQL",
+  "Pydantic",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "SQLAlchemy"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "SQLAlchemy",
+    "Alembic",
+    "Docker",
+    "Git",
+    "Pytest",
+    "REST APIs",
+    "Pydantic"
+   ],
+   "lines": [
+    "Developed FastAPI endpoints for volunteer shifts.",
+    "Assisted with Docker setup."
+   ],
+   "did": [
+    "developed FastAPI endpoints for volunteer shifts with request validation, error handling and pagination",
+    "SQLAlchemy models and versioned migrations",
+    "Pytest tests with shared test data",
+    "helped with Docker setup and environment variables"
+   ]
+  }
+ ],
+ "projects": {}
+}

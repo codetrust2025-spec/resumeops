@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 9,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.8.3@example.com",
+ "phone": "+91 90000 80803",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Lead Frontend Engineer",
+   "start": "March 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the shared component library in Storybook.\nMoved the travel guide site to Next.js.\nAdded Cypress tests for the booking pages.\nLed three developers."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Web Developer",
+   "start": "July 2016",
+   "end": "February 2020",
+   "location": "",
+   "responsibilities": "Developed club membership pages in jQuery."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, TypeScript, Next.js, Storybook",
+ "certifications": "",
+ "achievements": ""
+}

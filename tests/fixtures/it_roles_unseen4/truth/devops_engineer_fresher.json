@@ -1,0 +1,38 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Bash",
+  "Docker",
+  "Git",
+  "GitHub",
+  "Jenkins",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [],
+ "projects": {
+  "Quiz App Delivery": {
+   "stack": "Docker, Jenkins, GitHub",
+   "tools": [
+    "Docker",
+    "Jenkins",
+    "GitHub",
+    "Linux",
+    "Bash",
+    "Nginx",
+    "Git"
+   ],
+   "details": [
+    "Set up a Jenkins pipeline for a quiz app."
+   ],
+   "did": [
+    "packed a quiz app in Docker with multi-stage builds and environment variables",
+    "Jenkins pipeline with automated test stages and image version tags",
+    "served it behind Nginx"
+   ]
+  }
+ }
+}

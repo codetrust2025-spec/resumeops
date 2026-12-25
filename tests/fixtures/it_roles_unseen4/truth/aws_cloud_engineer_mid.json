@@ -1,0 +1,53 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "DynamoDB",
+  "Git",
+  "GitHub Actions",
+  "IAM",
+  "Lambda",
+  "Python",
+  "RDS",
+  "S3",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Lambda",
+    "Python",
+    "S3",
+    "RDS",
+    "IAM",
+    "VPC",
+    "CloudWatch",
+    "Git",
+    "GitHub Actions",
+    "DynamoDB"
+   ],
+   "lines": [
+    "Wrote Terraform modules for VPC and RDS.",
+    "Built Lambda functions that resize scanned documents.",
+    "Set up RDS backups.",
+    "Supported the security team with IAM policies."
+   ],
+   "did": [
+    "wrote Terraform modules for VPC, RDS and Lambda with remote state and variables for each environment",
+    "Lambda functions in Python that resize scanned documents with event triggers, retry settings and error logging",
+    "least-privilege policies in IAM",
+    "RDS automated backups and restore tests",
+    "GitHub Actions deployments with environment approvals"
+   ]
+  }
+ ],
+ "projects": {}
+}
