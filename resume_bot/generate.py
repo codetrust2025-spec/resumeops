@@ -1803,7 +1803,7 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
     fewer specific lines are kept rather than padding. A line is offered only as a complete, well-formed sentence
     (resume_bot.language), and never with a tool that does the same job as one the candidate uses."""
     from .automation import skill_evidence
-    from .claims import added_facts, overstates
+    from .claims import PRODUCT_PAIRS, added_facts, overstates
     from .language import line_problems, repair_line
     vocabulary = role_vocabulary(target)
     own = evidence_tools(profile) if grounded else []
@@ -1955,6 +1955,10 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
             # Grounded: only the candidate's own technologies (a suggested skill is a question until confirmed).
             allowed = ({'role': [s for s in own if skill_fits_role(s, target)], 'own': own} if grounded
                        else {'role': vocabulary + on_role + skills + GENERIC_TOOLS, 'own': on_role + GENERIC_TOOLS})
+            if not grounded:
+                # A part of a tool the role uses (Docker Compose, Selenium Grid) may be suggested: the card names it.
+                allowed = {kind: [*items, *(pair for pair in PRODUCT_PAIRS if pair.split()[0] in items)]
+                           for kind, items in allowed.items()}
             wanted = {role['index'] for role in batch}
             for item in (data.get('roles') if isinstance(data.get('roles'), list) else []):
                 if not isinstance(item, dict) or item.get('index') not in wanted or not isinstance(item.get('bullets'), list):

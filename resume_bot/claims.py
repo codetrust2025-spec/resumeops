@@ -317,6 +317,15 @@ def line_facts(question, line):
     return None
 
 
+def _corrected(line, sources, lines):
+    """The candidate changed their own line on the card ("Helped set up EC2 for training" -> "Set up EC2 for training"):
+    it says the rest of that line, and that line is gone. Their own correction is their statement, unlike an AI line."""
+    from .ai_sections import unsaid
+    kept = {_same(item) for item in lines}
+    return any(PARTIAL.search(own) and _same(own) not in kept and not unsaid(own, [line])
+               and len(line.split()) <= len(own.split()) + 2 for own in sources)
+
+
 def confirmed_lines(question, lines, confirmed):
     """The answered ``lines`` of a question with AI suggestions, as they may be printed: (lines, those that came from
     a suggestion, [added facts that were not confirmed]). ``confirmed``: the facts the candidate confirmed by name. A
@@ -327,7 +336,8 @@ def confirmed_lines(question, lines, confirmed):
     out, from_ai, refused = [], [], []
     for line in lines:
         sources = str(question.get('value') or '').splitlines()
-        if overstates(sources, line) and not any(_same(line) == _same(own) for own in sources):
+        if overstates(sources, line) and not any(_same(line) == _same(own) for own in sources) \
+                and not _corrected(line, sources, lines):
             refused.append('a supporting role presented as independent work')
             continue
         facts = line_facts(question, line)

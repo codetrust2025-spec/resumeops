@@ -252,6 +252,14 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(confirmed_lines(card, [line], []), ([], [], [WHOLE]))
         self.assertEqual(confirmed_lines(card, [line], [WHOLE])[0], [line])
 
+    def test_the_candidate_can_correct_their_own_line_on_the_card(self):
+        card = {'value': self.HELPED, 'suggestions': [], 'suggestion_facts': [], 'confirm_facts': []}
+        corrected = 'Set up EC2 instances and S3 buckets for a training environment.'
+        self.assertEqual(confirmed_lines(card, [corrected], []), ([corrected], [], []))
+        # Beside their own line, or saying more than it did, it is not a correction.
+        self.assertTrue(confirmed_lines(card, [self.HELPED, corrected], [])[2])
+        self.assertTrue(confirmed_lines(card, [self.WHOLE_LINE], [])[2])
+
     def test_a_task_they_helped_with_is_found_in_other_words(self):
         for own, line in ((self.HELPED, 'Created CloudFormation templates to automate the setup of EC2 instances and S3 buckets.'),
                           ('Helped tune slow PostgreSQL queries.', 'Optimized PostgreSQL queries for the bookings table.')):
