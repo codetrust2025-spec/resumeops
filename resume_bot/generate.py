@@ -2166,7 +2166,7 @@ def _made(line):
 
 
 def _task_key(word):
-    stem = re.sub(r'(?<=[a-z]{3})(?:ies|es|s|e|y)$', '', word.casefold())[:5]
+    stem = re.sub(r'(?<=[a-z]{3})(?:ies|es|s|e|y)$', '', word.casefold().strip('.-/'))[:5]
     return SAME_THING.get(stem, stem)
 
 
@@ -2181,7 +2181,7 @@ def same_object(line, other):
         return False
     said = lambda text: {_task_key(word) for word in re.findall(r"[\w.+#/-]+", text) if len(word) > 2}  # noqa: E731
     used, known = matched_terms(named_tools(), line), matched_terms(named_tools(), other)
-    tools = {_task_key(word) for tool in [*used, *known] for word in re.findall(r"[\w.+#/-]+", tool)} - {mine[-1]} | {'rest', 'sql'}
+    tools = {_task_key(word) for tool in [*used, *known] for word in re.findall(r"[\w.+#/-]+", tool)} - {mine[-1]} | {'rest', 'sql', 'servi', 'appli'} - {mine[-1]}
     mine, theirs = [key for key in mine if key not in tools], [key for key in theirs if key not in tools]
     if not mine or not theirs:
         return False
@@ -2189,9 +2189,10 @@ def same_object(line, other):
         return True
     if len(mine) > 1 and len(theirs) > 1 or not set(used) & set(known):
         return False
-    from .ai_sections import _content
-    more = lambda text, named: {_task_key(word) for word in list(_content(text))} - tools - set(named) - said(text.split()[0])  # noqa: E731
-    return not more(line, mine) or not more(other, theirs)
+    plain = {'for', 'the', 'and', 'with', 'using', 'from', 'into', 'that'}
+    more = lambda text, named: {_task_key(word) for word in re.findall(r"[\w.+#/-]+", text) if len(word) > 2  # noqa: E731
+                                and word.casefold() not in plain} - tools - set(named) - said(text.split()[0])
+    return any(len(named) == 1 and not more(text, named) for text, named in ((line, mine), (other, theirs)))
 
 
 def told_again(line, others):

@@ -434,6 +434,7 @@ class OnePieceOfWorkOnce(unittest.TestCase):
                 ('Wrote unit tests for claim APIs in Java using JUnit.', 'Built claim APIs in Java.', False),
                 ('Wrote SQL queries to extract donor data from Snowflake.', 'Wrote SQL queries for headcount reports.', False),
                 ('Built Django APIs for refunds.', 'Built Django APIs for orders.', False),
+                ('Built dashboards in Power BI for sales offices.', 'Built attendance dashboards in Power BI.', False),
                 ('Tested TensorFlow models for accuracy.', 'Developed predictive models using TensorFlow for customer churn.', False),
                 ('Integrated sales data from three sources into Power BI.', 'Modelled sales data in Power BI with DAX measures.', False)):
             self.assertEqual(bool(told_again(line, [own])), again, line)
