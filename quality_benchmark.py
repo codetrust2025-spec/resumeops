@@ -41,6 +41,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+import claim_judge  # this checkout's judge, for every version measured: an older one has its own copy (--code)
+
 FIXTURES = Path(__file__).resolve().parent / 'tests' / 'fixtures' / 'it_roles'
 REVIEWER = {'mode': 'honest'}
 OWNER = hashlib.sha256(b'quality-benchmark\0operator').hexdigest()  # owners are hashes, as for a signed-in account
@@ -291,7 +293,6 @@ def truth_themes(truth, question):
 def person_used(fact, used, lines, leads):
     """What the person answers when the card asks about ``fact`` by name: yes only to what they used or wrote themselves.
     A name neither catalogue knows is a no (a first run said yes to "AWS CLI", which claim_judge reads as AWS)."""
-    import claim_judge
     from resume_bot.claims import _stated
     if fact.startswith('leading'):
         return leads
@@ -349,7 +350,6 @@ def review(jobs, identifier, entry):
         value = question.get('value', '') or ''
         field = question.get('field')
         if mode == 'person' and field in ('bullets', 'project_details'):
-            import claim_judge
             used, lines, did = person_place(question, truth)
             if did:
                 lines = [*lines, *did]
@@ -377,7 +377,6 @@ def review(jobs, identifier, entry):
                     details_confirmed.setdefault(question['id'], {})[str(position)] = ticked
             return '\n'.join(kept)
         if mode == 'person' and field == 'skills':
-            import claim_judge
             used = {item.casefold() for item in truth['tools']}
             typed = [item.strip() for item in value.split(',') if item.strip()]
             have = {item.casefold() for item in typed}
