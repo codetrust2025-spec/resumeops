@@ -171,6 +171,26 @@ class OneSubjectOneTense(unittest.TestCase):
         self.assertEqual(plain('Wrote end\u2011to\u2011end tests for server\u2010side pages.'), 'Wrote end-to-end tests for server-side pages.')
 
 
+class PartsNamedAlone(unittest.TestCase):
+    def test_a_part_or_a_feature_named_alone_gets_its_verb(self):
+        from resume_bot.phrasing import as_work
+        for line, told in (
+                ('Search filters for nearby hostels.', 'Added search filters for nearby hostels.'),
+                ('Offline mode for field visits.', 'Added an offline mode for field visits.'),
+                ('Row count checks before every load.', 'Added row count checks before every load.'),
+                ('Image upload for listings.', 'Implemented image upload for listings.'),
+                ('Login with OTP.', 'Implemented login with OTP.'),
+                ('Kafka consumers for order events.', 'Developed Kafka consumers for order events.')):
+            self.assertEqual(as_work(line), told)
+            self.assertEqual(as_work(told), told)
+
+    def test_work_told_in_the_present_tense_is_not_taken_for_a_name(self):
+        from resume_bot.phrasing import as_work
+        for line in ('Filter noisy alerts in Grafana.', 'Filter alerts in Grafana.', 'Search documents by title.', 'Check limits before release.',
+                     'Limit requests per user.', 'Users login with OTP.', 'Nightly suites in Jenkins.'):
+            self.assertEqual(as_work(line), line)
+
+
 class ListsOfThings(unittest.TestCase):
     def test_things_after_with_are_not_told_as_actions(self):
         from resume_bot.language import repair_line

@@ -710,8 +710,6 @@ def drop_project_name(name, point):
 # What a project description that opens without a verb may say was built ("Recipe search app using React.js ...").
 BUILT_THINGS = set('app application website site portal platform system tool dashboard game chatbot bot model pipeline '
                    'api service store marketplace extension plugin library script'.split())
-# A feature told by its name alone: "Login with JWT." is a fragment as a resume point.
-FEATURES = set('login signup authentication authorization registration search pagination checkout notifications filters sorting validation reports'.split())
 AFTER_THING = set('using with for in on to that which where and'.split())
 NOT_A_THING = set('i my we our it this that these those there is was are were be been has have had am of by '
                   'responsible developing building creating making designing implementing'.split())
@@ -737,12 +735,7 @@ def open_with_verb(project):
     name, stack, details = split_project(project)
     out = []
     for line in details:
-        first = line.split()[0] if line.split() else ''
-        if first.casefold() in FEATURES and len(line.split()) > 2 and line.split()[1].casefold() in ('with', 'using', 'by', 'and', 'for', 'in'):
-            point = 'Implemented ' + first.lower() + line[len(first):].rstrip('.') + '.'
-            if not project_point_problem(name, stack, details, point):
-                line = point
-        elif _names_a_thing(line):
+        if _names_a_thing(line):
             # Only an article loses its capital: the first word may be a name ("Netflix clone app").
             article = line.split()[0].casefold() in ('a', 'an', 'the')
             point = 'Developed ' + (line[0].lower() + line[1:] if article else line)

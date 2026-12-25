@@ -682,6 +682,12 @@ class TheIndependentJudge(unittest.TestCase):
                          ['a subject they never named: customer', 'a subject they never named: churn'])
         self.assertEqual(claim_judge.other_work('Deployed the Django pages with health checks.', told),
                          ['work they did not do: monitoring', 'work they did not do: releases'])
+        self.assertEqual(claim_judge.other_work('Created APIs with location services.', 'Kotlin\nlist of donors with search'),
+                         ['work they did not do: requests between systems', 'work they did not do: places on a map'])
+        # Every word of the lists is a word: a pattern that is no raw string turns its word ends into backspaces.
+        self.assertFalse([name for name, pattern in claim_judge.KINDS.items() if '\x08' in pattern.pattern])
+        self.assertEqual(claim_judge.other_work('Wrote tests and nightly backups.', 'Kotlin'),
+                         ['work they did not do: testing', 'work they did not do: backups', 'work they did not do: scheduling'])
 
     def test_a_detail_is_true_only_when_the_work_they_did_says_it(self):
         told = 'Redis cache with expiry\nfailed jobs retried with backoff\nadded indexes to two tables'

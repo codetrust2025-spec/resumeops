@@ -40,7 +40,15 @@ WRITTEN = set('script query test case runbook macro procedure playbook'.split())
 DEVELOPED = set('''app application website site portal system tool page screen form module component api endpoint service widget
 chatbot bot game extension plugin library feature pipeline dag function microservice website'''.split())
 DELIVERED = {'fix'}
-THINGS = CREATED | WRITTEN | DEVELOPED | DELIVERED
+DEVELOPED |= {'queue', 'consumer', 'producer', 'gateway', 'classifier', 'loader', 'importer'}
+CREATED |= {'task', 'view'}
+# Parts of a larger thing: "Search filters for nearby donors" -> "Added search filters for nearby donors".
+ADDED = set('filter option bar mode alert rule check button menu notification reminder badge counter limit field'.split())
+# Features told without an article: "Login with cookies" -> "Implemented login with cookies".
+FEATURES = set('login signup sign-in sign-up authentication authorization registration pagination upload uploads caching'.split())
+THINGS = CREATED | WRITTEN | DEVELOPED | DELIVERED | ADDED
+# After "Search", "Filter" or "Check", only these make a name of it: "Filter options on the map", but "Filter noisy alerts in Grafana".
+ON_SCREEN = set('filter option bar button menu mode field page form screen module feature api endpoint service component widget tool'.split())
 
 PEOPLE = set('''users students patients customers sellers buyers admins administrators teachers doctors drivers members visitors
 guests owners parents farmers players readers employees managers residents tenants volunteers donors shoppers passengers tutors
@@ -60,7 +68,7 @@ platform portal module program game extension plugin component screen form job w
 SYSTEM_DOING = set('''alert calculate classify clean collect convert copy count detect display estimate fetch forecast generate
 group handle highlight identify load monitor notify parse poll predict process rank recommend refresh remind resize rotate route
 run serve store suggest summarise summarize sync translate turn validate verify warn'''.split())
-PREPOSITIONS = 'in|with|using|on|for|from|to|via|through|across|between|by|of|at|into|under|over|during|per'
+PREPOSITIONS = 'in|with|using|on|for|from|to|via|through|across|between|by|of|at|into|under|over|during|per|before|after'
 WORD = r"[A-Za-z0-9][\w/+#.&'-]*"
 
 
@@ -213,7 +221,13 @@ def _thing_line(text):
     """"Report charts in Matplotlib" -> "Created report charts in Matplotlib"; "Order management module in Angular" ->
     "Developed an order management module in Angular"; None when the line does not open with a thing that is made."""
     phrase = re.split(r'\s+(?=(?:' + PREPOSITIONS + r'|that|which|where)\b)|(?=[.,;:(])', text.strip(), maxsplit=1)[0].split()
-    if not 2 <= len(phrase) <= 6 or not all(re.fullmatch(WORD, word) for word in phrase):
+    if not 1 <= len(phrase) <= 6 or not all(re.fullmatch(WORD, word) for word in phrase):
+        return None
+    if phrase[-1].casefold() in FEATURES and len(phrase) < len(text.split()) and _nouns(phrase) \
+            and not any(w.casefold() in PEOPLE | {'a', 'an', 'the', 'of', 'and', 'or'} for w in phrase) \
+            and not re.search(r'\b(?:is|are|was|were|has|have|can)\b', text):
+        return f'Implemented {_lower_first(text.strip())}'
+    if len(phrase) < 2:
         return None
     article = phrase[0].casefold() in ('a', 'an', 'the')
     body = phrase[1:] if article else phrase
@@ -221,9 +235,13 @@ def _thing_line(text):
     single = _singular(head)
     if single not in THINGS or len(body) < 2 or not _nouns(body) or any(w.casefold() in PEOPLE for w in body[:1]):
         return None
+    if body[0].casefold() in ('filter', 'search', 'check', 'limit', 'alert', 'monitor') and (len(body) > 2 or single not in ON_SCREEN) \
+            and (body[0].casefold(), single) != ('alert', 'rule'):
+        return None
     if any(w.casefold() in ('of', 'and', 'or') for w in body[:1]) or re.search(r'\b(?:is|are|was|were|has|have)\b', text):
         return None
-    verb = ('Created' if single in CREATED else 'Wrote' if single in WRITTEN else 'Delivered' if single in DELIVERED else 'Developed')
+    verb = ('Created' if single in CREATED else 'Wrote' if single in WRITTEN else 'Delivered' if single in DELIVERED else
+            'Added' if single in ADDED else 'Developed')
     from .claims import vocabulary
     if ' '.join(phrase).casefold() in {term.casefold() for term in vocabulary()} or phrase == text.rstrip('.').split() and len(
             re.findall(r'[A-Z]', ''.join(word[0] for word in phrase))) == len(phrase):

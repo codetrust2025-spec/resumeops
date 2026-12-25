@@ -640,7 +640,7 @@ def joined_lead(line, sources):
     return found or []
 
 
-KINDS = {name: re.compile(r'\b(?:' + words + r')', re.I) for name, words in (line.split(' = ') for line in '''
+KINDS = {name: re.compile(r'\b(?:' + words + r')', re.I) for name, words in (line.split(' = ') for line in r'''
 testing = tests?\b(?! data)|tested|testing|test cases|assertion|mocks?\b|mocked|mocking|fixtures?\b
 caching = cach(?:e|es|ed|ing)\b
 sign-in and access = authenticat|authoriz|sign-?in|log-?in\b|logins?\b|tokens?\b|permissions?\b|roles? (?:check|mapping)|access (?:role|polic|control|review)|least-privilege
@@ -666,6 +666,9 @@ scaling = scal(?:e|ed|ing|able)\b(?<!feature scaling)|autoscal|load balanc|high 
 live data = real[- ]time|streaming|streams?\b|live (?:data|updates?|feeds?)
 file uploads = uploads?\b|uploaded|uploading
 offline use = offline
+requests between systems = apis?\b|endpoints?\b|web services?\b|services?\b|requests?\b|calls?\b|routes?\b|integrat
+places on a map = location services?|geoloc|gps\b|maps?\b(?! .{0,12}reduce)
+talking between users = chat|messaging
 model checks = cross-validat|held-out|hyperparameter|overfit
 '''.strip().splitlines())}
 # Whose business the work was: a subject the person never named is a guess, however ordinary the work.
