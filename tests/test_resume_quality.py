@@ -85,6 +85,9 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(smart_title('iOS developer'), 'iOS Developer')
         self.assertEqual(canonical_case('Migrated servers using azure migrate and pyspark for internal dashboards.'),
                          'Migrated servers using Azure Migrate and PySpark for internal dashboards.')
+        line = 'Wrote SQL queries in MySQL to combine orders and room bookings into a monthly view.'
+        self.assertEqual(canonical_case(line), line)
+        self.assertEqual(canonical_case('Stored offline orders using room.'), 'Stored offline orders using Room.')
         self.assertEqual(canonical_case('Built streaming pipelines with ReactJS.'),
                          'Built streaming pipelines with ReactJS.')
         # Seen live: "Set up Networking configurations ..." (a practice recased mid-sentence).

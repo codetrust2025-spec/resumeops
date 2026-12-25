@@ -48,7 +48,11 @@ def stem(word):
         return IRREGULAR[word]
     for suffix in SUFFIXES:
         if len(word) - len(suffix) >= 3 and word.endswith(suffix):
-            return word[:-len(suffix)].rstrip('e') or word
+            base = word[:-len(suffix)]
+            # "setting" is a form of "set", "running" of "run" (never "adding": "ad").
+            if suffix in ('ing', 'ed') and re.search(r'^\w{2,}([bdgmnprt])\1$', base) and len(base) > 3:
+                base = base[:-1]
+            return base.rstrip('e') or word
     return word.rstrip('e') or word
 
 

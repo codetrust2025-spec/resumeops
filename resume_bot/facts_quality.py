@@ -177,6 +177,10 @@ def tool_vocabulary():
     return sorted(out, key=len, reverse=True)
 
 
+# Ordinary words that are also a technology: "combine the tables" and "room bookings" name none.
+ORDINARY_WORDS = {'combine', 'room', 'poetry'}
+
+
 def canonical_case(text, vocabulary=None):
     """``text`` with each named technology typed entirely in lower case given its proper name ("using azure migrate
     and ASR" -> "using Azure Migrate and ASR"). Only letter case changes; aliases, deliberate spellings and ordinary
@@ -187,9 +191,12 @@ def canonical_case(text, vocabulary=None):
     for start, end, term in _spans(text, vocabulary):
         typed = text[start:end]
         out.append(text[position:start])
+        position = end
+        if typed in ORDINARY_WORDS and not re.search(r'\b(?:using|with)\s+$', text[:start]):
+            out.append(typed)
+            continue
         same = typed.casefold().rstrip('s') == term.casefold().rstrip('s') or typed.casefold() == term.casefold()
         out.append(term + typed[len(term):] if same and typed == typed.lower() and len(typed) >= len(term) else typed)
-        position = end
     return ''.join(out) + text[position:]
 
 

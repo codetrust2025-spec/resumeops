@@ -341,7 +341,8 @@ def review(jobs, identifier, entry):
                     continue
                 why = '' if line in own else judged(
                     question, line, lambda text: '; '.join(claim_judge.claims(text, used, '\n'.join(lines), leads)),
-                    lambda fact: leads if fact.startswith('leading') else not claim_judge.claims(fact, used))
+                    lambda fact: leads if fact.startswith('leading') else not fact.startswith('doing this')
+                    and not claim_judge.claims(fact, used))
                 verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
                 if not why:
                     kept.append(line)
@@ -373,7 +374,7 @@ def review(jobs, identifier, entry):
                 why = '' if line in own else judged(
                     question, line, lambda text: truth_verdict(text, truth, themes),
                     lambda fact: bool({'mentoring', 'review', 'incident'} & set(themes)) if fact.startswith('leading')
-                    else tool_stated(fact, truth['tools']))
+                    else not fact.startswith('doing this') and tool_stated(fact, truth['tools']))
                 verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
                 if not why:
                     kept.append(line)

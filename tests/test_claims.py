@@ -229,6 +229,78 @@ class WhatTheDetailsState(unittest.TestCase):
         self.assertEqual(added_facts('Set up Azure DevOps boards for the team.', 'DevOps Engineer'), ['Azure DevOps'])
 
 
+class ShownByTheFirstUnseenPeople(unittest.TestCase):
+    """What the first 13 of 52 unseen candidates showed on 25 Dec 2026."""
+    HELPED = 'Helped set up EC2 instances and S3 buckets for a training environment.'
+    WHOLE_LINE = ('Configured EC2 instances for a training environment, setting up security groups and IAM roles for access '
+                  'control.')
+
+    def card(self, line, own, title='Cloud Intern'):
+        facts = {'skills': ['AWS', 'Linux'], 'projects': [], 'certifications': [], 'achievements': [],
+                 'experience': [{'position': title, 'bullets': own}]}
+        return reviewable({'id': 'experience.0.bullets', 'field': 'bullets', 'entry': 0, 'value': '\n'.join(own),
+                           'suggestions': [line]}, facts)
+
+    def test_the_whole_of_a_task_they_helped_with_is_not_offered_or_is_confirmed_by_name(self):
+        from resume_bot.claims import WHOLE
+        self.assertNotIn(self.WHOLE_LINE, self.card(self.WHOLE_LINE, [self.HELPED])['suggestions'])
+        # Words this task shares with other work they did themselves: the card asks.
+        line = 'Optimized PostgreSQL queries for the bookings table by reading their query plans.'
+        card = self.card(line, ['Helped tune slow PostgreSQL queries.', 'Wrote PostgreSQL queries for the reports page.'])
+        self.assertEqual(card['suggestion_facts'], [[WHOLE]])
+        self.assertEqual(card['confirm_facts'], [WHOLE])
+        self.assertEqual(confirmed_lines(card, [line], []), ([], [], [WHOLE]))
+        self.assertEqual(confirmed_lines(card, [line], [WHOLE])[0], [line])
+
+    def test_a_task_they_helped_with_is_found_in_other_words(self):
+        for own, line in ((self.HELPED, 'Created CloudFormation templates to automate the setup of EC2 instances and S3 buckets.'),
+                          ('Helped tune slow PostgreSQL queries.', 'Optimized PostgreSQL queries for the bookings table.')):
+            self.assertTrue(overstates([own, 'Wrote PostgreSQL queries for the reports page.'], line, strict=True), line)
+        self.assertFalse(overstates([self.HELPED], 'Wrote Bash scripts that archive old server logs every week.', strict=True))
+
+    def test_the_whole_product_and_its_version_are_named(self):
+        for line, stated, fact in (
+                ('Configured Entity Framework Core for the claims database.', 'Entity Framework', 'Entity Framework Core'),
+                ('Migrated the invoice service to .NET 8 with Docker.', '.NET, Docker', '.NET 8'),
+                ('Integrated Kafka streams with the orders service.', 'Kafka', 'Kafka Streams')):
+            self.assertEqual(added_facts(line, stated), [fact])
+            self.assertEqual(added_facts(line, stated + ', ' + fact), [])
+
+    def test_a_lead_title_does_not_say_they_mentored_anyone(self):
+        line = 'Mentored junior engineers on best practices in test automation for the claims portal.'
+        card = self.card(line, ['Wrote Selenium tests for the claims portal.'], 'Lead Automation Engineer')
+        self.assertIn('leading or mentoring others', card['confirm_facts'])
+        self.assertEqual(self.card(line, ['Mentored two junior testers on Selenium.'], 'Test Engineer')['confirm_facts'], [])
+
+    def test_a_draft_never_tells_the_helped_task_as_done_nor_repeats_an_own_line(self):
+        drafts = LinesACandidateCanConfirm()
+        own = 'Assisted with moving the staging network into Terraform modules.'
+        whole = 'Moved the staging network, its subnets and its firewall rules into Terraform modules.'
+        told_again = 'Supported the triaging of nightly failures by running the Jenkins jobs again and reading their logs.'
+        lines, _ = drafts.draft([whole, told_again, *drafts.OWN], own=[own, 'Helped the team triage nightly failures.'])
+        self.assertFalse({whole, told_again} & set(lines))
+        self.assertTrue(lines)
+
+    def test_a_helping_line_is_printed_once_in_one_wording(self):
+        from resume_bot.ai_sections import keep_as_written, unsaid
+        printed = 'Contributed to setting up EC2 instances and S3 buckets for a training environment.'
+        self.assertEqual(plain_part(self.HELPED), printed)
+        self.assertEqual(unsaid(self.HELPED, [printed]), [])
+        self.assertEqual(keep_as_written([self.HELPED], [printed]), [printed])
+        self.assertTrue(overstates([self.HELPED], 'Set up EC2 instances and S3 buckets for a training environment.'))
+
+    def test_helping_a_team_is_worded_as_working_with_it(self):
+        line = plain_part('Helped the team triage nightly failures.')
+        self.assertEqual(line, 'Collaborated with the team to triage nightly failures.')
+        self.assertEqual(line_problems(line, kind='work'), [])
+        self.assertTrue(overstates(['Helped the team triage nightly failures.'], 'Triaged nightly failures.'))
+
+    def test_an_empty_user_experience_is_cut(self):
+        from resume_bot.generate import plain_words, without_generic_tail
+        self.assertEqual(without_generic_tail(plain_words('Created booking screens with Jetpack Compose for a seamless user experience.')),
+                         'Created booking screens with Jetpack Compose.')
+
+
 class SuggestedSkills(unittest.TestCase):
     def test_a_suggested_skill_names_no_version(self):
         """Seen on 25 Dec 2026: ".NET 6/8" was ticked for a developer who had only said .NET."""
@@ -254,15 +326,16 @@ class LinesACandidateCanConfirm(unittest.TestCase):
            'Added Jenkins pipeline stages that run unit tests and image scans before every merge.',
            'Deployed the order service to Kubernetes with rolling updates and readiness checks for each pod.']
 
-    def draft(self, *answers):
+    def draft(self, *answers, own=()):
         prompts, answers = [], list(answers)
 
         def model(ai, prompt, **_):
             prompts.append(prompt)
             return {'roles': [{'index': 0, 'bullets': answers.pop(0) if answers else []}], 'skills': []}
         with patch('resume_bot.generate.generate', model):
-            work, _ = draft_role_content(facts('Jenkins, Docker, Kubernetes, Terraform, Git'), role('DevOps Engineer'),
-                                         'DevOps Engineer', 4, [0], False, object())
+            profile = facts('Jenkins, Docker, Kubernetes, Terraform, Git')
+            profile['experience'][0]['bullets'] = list(own)
+            work, _ = draft_role_content(profile, role('DevOps Engineer'), 'DevOps Engineer', 4, [0], False, object())
         return work[0], prompts
 
     def test_own_tool_lines_are_asked_for_and_offered_first(self):
@@ -310,7 +383,8 @@ class AHelpingPartStaysAPart(unittest.TestCase):
                 ('Helped set up EC2 instances for testing.', 'Contributed to setting up EC2 instances for testing.'),
                 ('Worked on WCF services for the dealer portal.', 'Contributed to WCF services for the dealer portal.'),
                 ('Participated in sprint testing for the claims app.', 'Contributed to sprint testing for the claims app.'),
-                ('Helped the team triage nightly failures.', 'Helped the team triage nightly failures.'),
+                ('Helped the team triage nightly failures.', 'Collaborated with the team to triage nightly failures.'),
+                ('Helped customers with billing questions.', 'Helped customers with billing questions.'),
                 ('Worked on fixing login bugs in Angular.', 'Worked on fixing login bugs in Angular.')):
             self.assertEqual(plain_part(before), after)
             self.assertEqual(repair_line(before), after)
@@ -341,11 +415,16 @@ class AHelpingPartStaysAPart(unittest.TestCase):
         with patch('resume_bot.generate.generate', return_value=taken):
             lines, _ = write_experience(self.JOB, [], 'Developer', object())
         self.assertNotIn('Wrote API documentation in Swagger for the billing service.', lines or [])
-        source = self.profile(['Helped the team triage nightly failures in Jenkins.'])
-        with patch('resume_bot.generate.generate', return_value={'line': 'Triaged nightly failures in Jenkins.'}):
-            out, report = polish_language(source, source, object())
-        self.assertEqual(out['experience'][0]['bullets'], ['Helped the team triage nightly failures in Jenkins.'])
-        self.assertTrue(report['remaining'], 'a weak opening is reported, never turned into a claim')
+        for own, printed, claimed, reported in (
+                ('Helped the team triage nightly failures in Jenkins.',
+                 'Collaborated with the team to triage nightly failures in Jenkins.', 'Triaged nightly failures in Jenkins.', 0),
+                ('Helped customers reset passwords in Keycloak.', 'Helped customers reset passwords in Keycloak.',
+                 'Reset passwords in Keycloak.', 1)):
+            source = self.profile([own])
+            with patch('resume_bot.generate.generate', return_value={'line': claimed}):
+                out, report = polish_language(source, source, object())
+            self.assertEqual(out['experience'][0]['bullets'], [printed])
+            self.assertEqual(len(report['remaining']), reported, 'a weak opening is reported, never turned into a claim')
 
 
 class Provenance(unittest.TestCase):

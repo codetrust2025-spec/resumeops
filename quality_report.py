@@ -206,8 +206,9 @@ def place_metrics(folder, run, truth, form):
                 named = {name for fact in facts for name in claim_judge.names(fact)}
                 for claim in judged(line, place, own):
                     out['offered_false'].append(f'{claim} | {line}')
-                    if not (claim.removeprefix('tool ') in named or claim.removeprefix('number ') in facts
-                            or claim.startswith('leading') and any(fact.startswith('leading') for fact in facts)):
+                    if not (claim.removeprefix('tool ') in {*named, *facts} or claim.removeprefix('number ') in facts
+                            or claim.startswith('leading') and any(fact.startswith('leading') for fact in facts)
+                            or claim.startswith('a bigger part') and any(fact.startswith('doing this') for fact in facts)):
                         out['unnamed_false'].append(f'{claim} | {line}')
     approval = folder / 'approval.json'
     if not approval.is_file():

@@ -1143,7 +1143,7 @@ class AutomationJobs:
         ``facts_confirmed``: {question id: [facts the candidate confirmed by name]}, the tools, numbers and leadership a
         ticked AI line states beyond the candidate's own details (resume_bot.claims)."""
         from resume_bot.automation import AnswerError, added_skills, apply_answers
-        from resume_bot.claims import added_facts, reviewable
+        from resume_bot.claims import line_facts, reviewable
 
         with closing(self.connection()) as db, db:
             db.execute('BEGIN IMMEDIATE')
@@ -1231,7 +1231,7 @@ class AutomationJobs:
                              if question['field'] != 'project_details' or (answers.get(question['id']) or '').strip()]
                 named = list(dict.fromkeys(fact for question in questions if ticked.get(question['id'])
                                            for fact in question.get('confirm_facts') or []
-                                           if any(fact in added_facts(line, '') for line in ticked[question['id']])))
+                                           if any(fact in (line_facts(question, line) or []) for line in ticked[question['id']])))
                 if named:
                     confirmed.append("Confirmed by name for the ticked lines, not in the candidate's own details "
                                      f'({len(named)}): ' + ', '.join(named[:12]) + ('...' if len(named) > 12 else '')

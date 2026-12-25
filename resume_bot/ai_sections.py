@@ -20,6 +20,7 @@ import copy
 import json
 import re
 
+from .claims import HELP_OPENING
 from .facts_quality import acronym_case, acronym_problems, degree_case, deliberate_case
 from .ollama import OllamaUnavailableError
 from .polish import INFLATING, NEUTRAL, numbers, stem, tokens, words
@@ -169,7 +170,9 @@ DUTY_OPENING = re.compile(r'^\W*(?:was\s+|is\s+)?responsible for\s+', re.IGNOREC
 
 
 def _content(line):
-    line = DUTY_OPENING.sub('', line)
+    # "Helped set up X" and "Contributed to setting up X" say the same; that a part is never told as the whole is
+    # claims.overstates' check.
+    line = HELP_OPENING.sub('', DUTY_OPENING.sub('', line))
     stop = {stem(w) for w in NEUTRAL}
     return {stem(w) for w in words(line) if len(w) > 2 and w.casefold() not in USAGE_VERBS} - stop
 

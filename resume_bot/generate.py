@@ -1425,6 +1425,7 @@ def draft_project_details(profile, project, role_title, years, ai, on_progress=N
     language), no result, number, metric, production or user claim, only technologies of the project's stack or the
     candidate's own facts, never a second tool for a job the stack already does, and nothing the project's points or
     ``avoid`` (the work lines) already say. Returns [line, ...] ([] when the model gives nothing usable)."""
+    from .claims import overstates
     from .language import line_problems, repair_line
     name, stack, points = split_project(project)
     if not name:
@@ -1481,8 +1482,10 @@ def draft_project_details(profile, project, role_title, years, ai, on_progress=N
                     reason = 'a second tool for a job the stack already does'
             if not reason and level != 'senior' and LEADING.search(line):
                 reason = 'no leading or mentoring'
+            if not reason and overstates(points, line, strict=True):
+                reason = HELPED_ONLY
             if not reason and (_near_duplicate(line, [*points, *kept, *avoid]) or _same_task(line, [*points, *kept])
-                               or _same_start(line, kept, 3) or restates(line, [*points, *kept])):
+                               or _same_start(line, kept, 3) or restates(line, [*points, *kept]) or _own_task(line, points)):
                 reason = 'a repeated detail'
             if reason:
                 rejected.add(reason)
@@ -1990,6 +1993,8 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                                       'does')
                     if not reason and role.get('level') != 'senior' and LEADING.search(line):
                         reason = 'no leading or mentoring below a senior level'
+                    if not reason and overstates(role['existing_lines'], line, strict=True):
+                        reason = HELPED_ONLY
                     if not reason and role['kind'] == 'role' and (core or not grounded) and not matched_terms(core, line):
                         reason = 'every bullet names a target_role_technologies item'
                     # Compared as they will print: a fill line loses its generic ending, and two lines that
@@ -2005,7 +2010,7 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                                                                   *role['existing_lines']]]
                     if not reason and (line.casefold() in seen or _near_duplicate(bare, own_bare)
                                        or _same_start(bare, own_bare, 3) or _same_task(bare, own_bare)
-                                       or restates(bare, own_bare)):
+                                       or restates(bare, own_bare) or _own_task(bare, role['existing_lines'])):
                         reason = 'a repeated line'
                     elsewhere_bare = [without_generic_tail(o) for o in others]
                     if not reason and (_near_duplicate(bare, elsewhere_bare) or _same_start(bare, elsewhere_bare, 3)
@@ -2079,11 +2084,26 @@ GENERIC_TAIL = re.compile(r',\s*(?:ensuring|enhancing|improving|reducing|enablin
                           r'facilitating|maintaining|providing|allowing|resulting in)\b[^,.]*\.$', re.IGNORECASE)
 
 
+# What is left of "for a seamless user experience" once the filler is gone names no purpose.
+EMPTY_PURPOSE = re.compile(r'\s+(?:for|to\s+(?:provide|ensure|create|deliver|offer))\s+(?:an?|the)\s+(?:better\s+|good\s+)?'
+                           r'user experience\s*\.$', re.IGNORECASE)
+HELPED_ONLY = 'the candidate only helped with this: write about other work, or open the bullet with "Supported"'
+
+
+def _own_task(line, own_lines):
+    """``line`` tells again a task the candidate only helped with: their own line already says it, and what a longer one
+    adds would be guessed. (A fuller version of work they did themselves is a useful suggestion.)"""
+    from .ai_sections import _content, unsaid
+    from .claims import PARTIAL
+    return any(PARTIAL.search(own) and len(_content(own)) >= 3 and len(unsaid(own, [line])) <= len(_content(own)) / 4
+               for own in own_lines)
+
+
 def without_generic_tail(line):
     """A drafted line without its generic closing clause ("..., ensuring data integrity."), when what remains is
     still a complete sentence of at least six words ("Automated data ingestion processes using Dataflow.");
     otherwise the line as it is. Only AI drafts are trimmed, never the candidate's own words."""
-    trimmed = GENERIC_TAIL.sub('.', line.strip())
+    trimmed = EMPTY_PURPOSE.sub('.', GENERIC_TAIL.sub('.', line.strip()))
     return trimmed if trimmed != line.strip() and len(trimmed.split()) >= 6 else line
 
 
