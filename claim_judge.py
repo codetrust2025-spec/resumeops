@@ -614,3 +614,70 @@ def claims(line, used, own='', leads=False, own_lines=()):
     if inflated(line, own_lines):
         out.append('a bigger part than stated: ' + inflated(line, own_lines))
     return out
+
+
+# Kinds of work, each with the words it is told in. A line that tells one the person never did there is not true of them,
+# whatever tool it names.
+KINDS = {name: re.compile(r'\b(?:' + words + r')', re.I) for name, words in (line.split(' = ') for line in '''
+testing = tests?\b(?! data)|tested|testing|test cases|assertion|mocks?\b|mocked|mocking|fixtures?\b
+caching = cach(?:e|es|ed|ing)\b
+sign-in and access = authenticat|authoriz|sign-?in|log-?in\b|logins?\b|tokens?\b|permissions?\b|roles? (?:check|mapping)|access (?:role|polic|control|review)|least-privilege
+encryption and secrets = encrypt|secrets?\b|hashed|certificates?\b
+monitoring = monitor|alert|alarm|metrics?\b|health checks?|probes?\b
+releases = deploy|releas|rollback|rollout|rolling update
+migrations = migrat
+performance = optimi[sz]|tun(?:ed|ing)\b|performance|slow|latency|faster|speed|load tests?|execution plan
+backups = backups?\b|back(?:ed|ing)? up|restor
+scheduling = schedul|cron\b|nightly|periodic|recurring
+input checks = validat|input checks?|sanitiz
+fault finding = debug|troubleshoot|incident|tickets?\b|defects?\b|bugs?\b|triag|root cause|crash
+reporting = dashboards?\b|reports?\b(?! (?:to|bugs|defects))|charts?\b|visuali[sz]
+notifications = notif|push messages?|e-?mails?\b|reminders?\b|sms\b
+search = search(?:es|ed|ing)?\b
+payments = payments?\b|checkout|billing|refunds?\b
+documentation = documentation|documented|runbooks?\b|wrote (?:user |setup )?guides?\b
+people outside the team = stakeholders?\b|workshops?\b|business users
+review = code reviews?|peer reviews?|pull requests?
+accessibility = accessib|screen reader|keyboard|labeled form
+small screens = responsive|mobile[- ]friendly|breakpoints?\b|phone and
+scaling = scal(?:e|ed|ing|able)\b(?<!feature scaling)|autoscal|load balanc|high availab
+live data = real[- ]time|streaming|streams?\b|live (?:data|updates?|feeds?)
+file uploads = uploads?\b|uploaded|uploading
+offline use = offline
+model checks = cross-validat|held-out|hyperparameter|overfit
+'''.strip().splitlines())}
+# Whose business the work was: a subject the person never named is a guess, however ordinary the work.
+SUBJECTS = re.compile(r'''\b(?:customers?|clients?|patients?|doctors?|clinics?|hospitals?|students?|teachers?|schools?|courses?|employees?|
+payroll|suppliers?|vendors?|(?<!in )(?<!heading )orders?|sales|revenue|invoices?|products?|inventory|stock|warehouses?|shipments?|deliver(?:y|ies)|parcels?|
+drivers?|vehicles?|bookings?|reservations?|hotels?|flights?|tickets? sales|marketing|campaigns?|leads|finance|financial|budgets?|loans?|
+claims?|insurance|banking|bank|accounts? receivable|donors?|members?|subscribers?|subscriptions?|recipes?|restaurants?|menus?|movies?|music|
+sensors?|weather|energy|crops?|farmers?|properties|tenants?|e-?commerce|retail|stores? (?:sales|manager)|carts?|churn|demographics?|
+regional|regions?|purchas\w+|transactions?(?! (?:handling|boundar|isolation|block|log)))\b'''.replace('\n', ''), re.I)
+# Words that say nothing about which work was done: a detail is judged by the others.
+VAGUE = set('''with using including covering for and the of in on to by from each every their other separate shared common custom basic
+simple own new more some types settings handling based steps step names name rules rule work use used runs run items item parts part groups
+group values value times time files file data options option reusable saved automated automatic explicit named clear typed frequent regular'''.split())
+
+
+def same_word(word, true):
+    """Whether ``word`` is one of the words of the true text, in any form ("expiry" and "expires", "retry" and "retries")."""
+    root = lambda text: re.sub(r'(?:ations?|ings?|ied|ies|ers?|ed|es|y|s|e)$', '', text.casefold())  # noqa: E731
+    mine = root(word)
+    return any(mine == other or min(len(mine), len(other)) >= 4 and (mine.startswith(other) or other.startswith(mine))
+               for other in map(root, true))
+
+
+def detail_true(detail, told):
+    """Whether what the person did (``told``) says the short ``detail``: every word that says something about the work
+    must be there. Stricter than a person, who would also tick what they simply forgot to list."""
+    true = re.findall(r'[A-Za-z][\w+#.-]*\b', told.replace('-', ' '))
+    said = [word for word in re.findall(r'[A-Za-z][\w+#.]*\b', detail.replace('-', ' ')) if word.casefold() not in VAGUE]
+    return bool(said) and all(same_word(word, true) for word in said)
+
+
+def other_work(line, told):
+    """The kinds of work and the business subjects ``line`` tells that ``told``, everything the person did there, does not."""
+    out = ['work they did not do: ' + name for name, pattern in KINDS.items() if pattern.search(line) and not pattern.search(told)]
+    true = re.findall(r'[A-Za-z][\w-]*', told)
+    return out + ['a subject they never named: ' + word for word in dict.fromkeys(m.group(0).casefold() for m in SUBJECTS.finditer(line))
+                  if not same_word(word, true)]

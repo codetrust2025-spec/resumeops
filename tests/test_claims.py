@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import claim_judge
 from resume_bot.ai_sections import additions, polish_language, rewrite_problems, write_experience
@@ -614,6 +614,43 @@ class TheIndependentJudge(unittest.TestCase):
                          ['a bigger part than stated', 'tool Docker', 'a project they never built'])
         self.assertEqual(len(found['offered_false']), 2)
         self.assertEqual([claim.split(' | ')[0] for claim in found['unnamed_false']], ['tool Ansible'])
+
+    def test_other_work_and_guessed_subjects_are_false_where_all_the_work_is_known(self):
+        told = 'Django\nRedis\nbuilt refund pages in Django\nRedis cache with expiry\npytest tests for refunds'
+        for line in ('Cached refund lists in Redis.', 'Wrote pytest cases that cover refunds.', 'Built Django pages for refunds in order to replace a form.'):
+            self.assertEqual(claim_judge.other_work(line, told), [], line)
+        self.assertEqual(claim_judge.other_work('Built Django pages that show customer churn.', told),
+                         ['a subject they never named: customer', 'a subject they never named: churn'])
+        self.assertEqual(claim_judge.other_work('Deployed the Django pages with health checks.', told),
+                         ['work they did not do: monitoring', 'work they did not do: releases'])
+
+    def test_a_detail_is_true_only_when_the_work_they_did_says_it(self):
+        told = 'Redis cache with expiry\nfailed jobs retried with backoff\nadded indexes to two tables'
+        for detail in ('expiry times', 'retry with backoff', 'indexed tables'):
+            self.assertTrue(claim_judge.detail_true(detail, told), detail)
+        for detail in ('cache invalidation on updates', 'dead-letter queues', 'shared settings', 'expiry alerts'):
+            self.assertFalse(claim_judge.detail_true(detail, told), detail)
+
+    def test_the_simulated_person_ticks_only_true_details_and_lines(self):
+        import quality_benchmark
+        truth = {'role': 'Python Developer', 'tools': ['Django', 'Redis'], 'projects': {}, 'jobs': [
+            {'position': 'Python Developer', 'tools': ['Django', 'Redis'], 'lines': ['Cached price lists in Redis.'],
+             'did': ['Redis cache with expiry', 'Django pages with form validation']}]}
+        question = {'id': 'experience.0.bullets', 'field': 'bullets', 'entry': 0, 'value': 'Cached price lists in Redis.',
+                    'suggestions': ['Built Django pages with form validation.', 'Built Django pages that show customer churn.'],
+                    'line_details': [{'line': 'Cached price lists in Redis.', 'lead': 'with', 'details': ['key naming rules', 'expiry times']},
+                                     {'line': 'Built server modules in Django.', 'lead': 'with', 'suggested': True,
+                                      'details': ['form validation', 'permission checks']}]}
+        with patch.dict(quality_benchmark.REVIEWER, {'mode': 'person', 'truth': truth, 'own': 'Cached price lists in Redis.'}):
+            jobs = MagicMock()
+            record = quality_benchmark.review(jobs, 'x', {'questions': [question]})
+        self.assertEqual(record['answers'], {'experience.0.bullets': 'Cached price lists in Redis.\nBuilt Django pages with form validation.'})
+        self.assertEqual(jobs.answer.call_args.kwargs['details_confirmed'],
+                         {'experience.0.bullets': {'0': ['expiry times'], '1': ['form validation']}})
+        old = {key: value for key, value in question.items() if key != 'line_details'}  # the version before offered none
+        with patch.dict(quality_benchmark.REVIEWER, {'mode': 'person', 'truth': truth, 'own': 'Cached price lists in Redis.'}):
+            quality_benchmark.review(jobs, 'x', {'questions': [old]})
+        self.assertNotIn('details_confirmed', jobs.answer.call_args.kwargs)
 
 
 if __name__ == '__main__':

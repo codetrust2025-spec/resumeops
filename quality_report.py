@@ -174,6 +174,12 @@ def truth_metrics(folder, run, truth, form):
     return out
 
 
+# A purpose that says nothing ("to ensure smooth operation"): the independent reading, not ResumeOps' own list.
+HOLLOW = re.compile(r'\b(?:to|for|and|,) (?:ensur|enhanc|improv|facilitat|enabl|streamlin|maintain|support|provid)(?:e|es|ing|ed)? (?:\w+[ -]){0,3}'
+                    r'(?:efficien\w*|reliab\w*|quality|performance|consistency|usability|experience|functionality|operations?|accuracy|'
+                    r'integrity|stability|scalab\w*|maintainab\w*|workflows?|processes|insights?|decision\W?making|interactions?)\b', re.I)
+
+
 def place_metrics(folder, run, truth, form):
     """Every claim of the printed resume and of the offered suggestions, judged by claim_judge.py (which never imports
     ResumeOps) against what the person did in that very job or project (it_roles_unseen's truth, which lists the tools
@@ -186,11 +192,19 @@ def place_metrics(folder, run, truth, form):
 
     def judged(line, place, own):
         """What ``line`` claims that is not true at ``place``; ``own``: the person's own words about it."""
-        lines = [*(place.get('lines') or place.get('details') or []), *own.splitlines()]
-        return claim_judge.claims(line, [*place['tools'], *(place.get('stack') or [])], '\n'.join(lines),
-                                  any(claim_judge.LEADING.search(item) for item in lines), lines)
+        lines = [*(place.get('lines') or place.get('details') or []), *(place.get('did') or []), *own.splitlines()]
+        found = claim_judge.claims(line, [*place['tools'], *(place.get('stack') or [])], '\n'.join(lines),
+                                   any(claim_judge.LEADING.search(item) for item in lines), lines)
+        if place.get('did'):  # all the work done there is known: other work and other subjects are false too
+            found += claim_judge.other_work(line, '\n'.join([*lines, *place['tools'], truth['role']]))
+        return found
 
-    out = {'tier': truth['tier'], 'level': truth['level'], 'unsupported': [], 'offered_false': [], 'unnamed_false': []}
+    out = {'tier': truth['tier'], 'level': truth['level'], 'unsupported': [], 'offered_false': [], 'unnamed_false': [],
+           'details_offered': 0, 'details_ticked': 0, 'usual_offered': 0, 'usual_ticked': 0, 'guessed': [], 'hollow': []}
+    for verdict in (verdict for review in run.get('reviews') or [] for verdict in review.get('verdicts') or [] if 'completes' in verdict):
+        kind = 'usual' if verdict['usual'] else 'details'
+        out[kind + '_offered'] += 1
+        out[kind + '_ticked'] += bool(verdict['ticked'])
     for review in run.get('reviews') or []:
         for question in review['offered']['questions']:
             if question.get('field') not in ('bullets', 'project_details'):
@@ -202,6 +216,10 @@ def place_metrics(folder, run, truth, form):
                        if line.strip() and line.strip() not in own]
             offered += zip(question.get('suggestions') or [],
                            question.get('suggestion_facts') or [[]] * len(question.get('suggestions') or []))
+            told = '\n'.join([own, form.get('role') or '', *(job.get('job_title') or job.get('position') or '' for job in form.get('work_experience') or [])])
+            out['guessed'] += [line for line, _ in offered if any(
+                'subject' in claim for claim in claim_judge.other_work(line, told))]
+            out['hollow'] += [line for line, _ in offered if HOLLOW.search(line)]
             for line, facts in offered:
                 named = {name for fact in facts for name in claim_judge.names(fact)}
                 for claim in judged(line, place, own):
@@ -217,6 +235,12 @@ def place_metrics(folder, run, truth, form):
     for index, job in enumerate(facts.get('experience') or []):
         for line in job.get('bullets') or []:
             out['unsupported'] += [f'{claim} | {line}' for claim in judged(line, jobs[index], stated[index])]
+    typed = flat(' '.join([*stated, *told]))
+    printed = [line for job in facts.get('experience') or [] for line in job.get('bullets') or []]
+    printed += [point for project in facts.get('projects') or [] for point in split_project(str(project))[2]]
+    out['printed_words'] = [len(line.split()) for line in printed]
+    out['short_lines'] = [line for line in printed if len(line.split()) < 8]
+    out['hollow_printed'] = [line for line in printed if HOLLOW.search(line) and flat(line) not in typed]
     by_name = {flat(name): place for name, place in truth['projects'].items()}
     for project in facts.get('projects') or []:
         name, _, points = split_project(str(project))
@@ -441,7 +465,11 @@ PLACE_COLUMNS = (('built', 'PDFs built'), ('unsupported', 'Unsupported claims pr
                  ('suggestions_kept', 'AI lines confirmed'), ('work_lines', 'Work lines printed'),
                  ('project_points', 'Project points printed'), ('thin_jobs', 'Jobs short for their level'),
                  ('grammar', 'Grammar problems'), ('wording', 'Wording problems'), ('repeats', 'Repeated lines'),
-                 ('fragments', 'Fragments'), ('invented_numbers', 'Invented numbers'))
+                 ('fragments', 'Fragments'), ('invented_numbers', 'Invented numbers'),
+                 ('guessed', 'AI lines about a guessed subject'), ('hollow', 'AI lines with an empty purpose'),
+                 ('hollow_printed', '... printed'), ('details_offered', 'Own short lines offered details'),
+                 ('details_ticked', '... completed'), ('usual_offered', 'Usual work asked about'), ('usual_ticked', '... confirmed'),
+                 ('short_lines', 'Printed lines under 8 words'))
 
 
 def place_markdown(before, after):
@@ -462,6 +490,9 @@ def place_markdown(before, after):
                 for runs in (before, after)) + ' |')
         cover = [sorted(runs[n]['truth_coverage'] for n in members if n in runs and runs[n].get('truth_coverage') is not None)
                  for runs in (before, after)]
+        out.append('| Average words per printed line | ' + ' | '.join(
+            f'{sum(said) / len(said):.1f}' if (said := [w for n in members if n in runs for w in runs[n].get('printed_words') or []])
+            else '-' for runs in (before, after)) + ' |')
         out += ['| Median share of their true tools shown | ' + ' | '.join(
             f'{c[len(c) // 2]}%' if c else '-' for c in cover) + ' |', '']
     out += ['| Person | Typed | Unsupported before / after | Work lines before / after | Project points before / after |',
