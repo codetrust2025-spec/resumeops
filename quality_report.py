@@ -251,6 +251,9 @@ def score(name, folder, reference, fixtures=None):
         result.update(truth_metrics(folder, run, truth, form))
         if 'tier' in truth and 'jobs' in truth:  # it_roles_unseen: the truth of every job and project
             result.update(place_metrics(folder, run, truth, form))
+            # Two catalogues judge what is printed: claim_judge's and ResumeOps' own, which knows names the first does not.
+            said = ' '.join(result['unsupported'])
+            result['unsupported'] += [f'tool {tool}' for tool in result.get('untrue_tools') or [] if tool not in said]
     if not (folder / 'resume.txt').is_file():
         return result
     text = (folder / 'resume.txt').read_text(encoding='utf-8')

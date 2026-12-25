@@ -283,6 +283,17 @@ def truth_themes(truth, question):
                   {t for p in (truth.get('projects') or {}).values() for t in p['themes']})
 
 
+def person_used(fact, used, lines, leads):
+    """What the person answers when the card asks about ``fact`` by name: yes only to what they used or wrote themselves.
+    A name neither catalogue knows is a no (a first run said yes to "AWS CLI", which claim_judge reads as AWS)."""
+    import claim_judge
+    from resume_bot.claims import _stated
+    if fact.startswith('leading'):
+        return leads
+    return not fact.startswith('doing this') and not claim_judge.claims(fact, used, '\n'.join(lines)) \
+        and _stated(fact, '\n'.join([*used, *lines]))
+
+
 def person_place(question, truth):
     """The job or project of it_roles_unseen's truth a question is about: the tools used there and the true lines."""
     index = question.get('entry')
@@ -341,8 +352,7 @@ def review(jobs, identifier, entry):
                     continue
                 why = '' if line in own else judged(
                     question, line, lambda text: '; '.join(claim_judge.claims(text, used, '\n'.join(lines), leads)),
-                    lambda fact: leads if fact.startswith('leading') else not fact.startswith('doing this')
-                    and not claim_judge.claims(fact, used))
+                    lambda fact: person_used(fact, used, lines, leads))
                 verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
                 if not why:
                     kept.append(line)

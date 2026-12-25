@@ -213,6 +213,23 @@ def _tools_in(text, tools=None):
     return matched_terms(tools or skill_vocabulary(), text)
 
 
+# Openings whose object is an activity: "Automated server setup and patching", "Handled deployment and testing".
+ACTIVITY_OPENING = re.compile(r'^\W*(?:automated|supported|handled|managed|performed|planned|coordinated|documented|improved|'
+                              r'streamlined|simplified|standardi[sz]ed|scheduled|led|monitored|owned|contributed|collaborated)\b',
+                              re.IGNORECASE)
+
+
+def _names_activity(text, end):
+    """Whether the "-ing" word ending at ``end`` is a noun beside another noun ("server setup and patching with
+    Ansible"), not a verb in the wrong tense ("validated the loads and troubleshooting the batches"): a verb has an object
+    right after it."""
+    rest = text[end:]
+    if re.match(r'\s*(?:[.,;:)]|$)|\s+(?:with|in|on|for|by|from|to|using|of|at|across|through|via|and|or|as|during|between|'
+                r'into|under|within)\b', rest, re.IGNORECASE):
+        return True
+    return bool(ACTIVITY_OPENING.match(text)) and not re.match(r'\s+(?:the|a|an|its|their|this|these|all|each|every)\b', rest, re.I)
+
+
 def _parallel_participles(text, position):
     """True when an "-ing" verb at ``position`` continues a list of participles opened earlier in the line
     ("Migrated X, rebuilding Y, ..., and troubleshooting Z"), which is correct English."""
@@ -274,7 +291,7 @@ def line_problems(line, *, tense=None, kind='work', tools=None):
         # "Defined the glossary with finance and marketing.": a team, named last; a verb would have an object.
         if re.search(r'\bwith\b', ' '.join(before[-4:]), re.I) and re.match(r'\s*(?:[.,;]|$)', text[match.end():]):
             continue
-        if form == 'past' and base_of(match.group(1)) and len(before) >= 2 \
+        if form == 'past' and base_of(match.group(1)) and len(before) >= 2 and not _names_activity(text, match.end(1)) \
                 and not _parallel_participles(text, match.start()) and not re.search(
                 r'\b(?:for|by|of|in|on|to|while|before|after|when|without|including)\b', ' '.join(before[-4:]), re.I):
             problems.append(f'mixed tenses: "{match.group(1)}" after a past-tense verb')
@@ -478,6 +495,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     if verb_form(first) == 'past':
         text = re.sub(r'(\band\s+)([a-z]+ing)\b(?=\s+[a-z])', lambda m: m.group(1) + (
             past(base_of(m.group(2))) if base_of(m.group(2)) and not _parallel_participles(text, m.start())
+            and not _names_activity(text, m.end(2))
             and not re.search(
                 r'\b(?:for|by|of|in|on|to|while|before|after|when|without|including)\s+(?:\w+\s+){0,3}$',
                 text[:m.start()], re.I) else m.group(2)), text)

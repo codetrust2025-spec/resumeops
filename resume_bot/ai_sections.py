@@ -106,6 +106,18 @@ def _singular(key):
     return key[:-1] if len(key) > 2 and key.endswith('s') else key
 
 
+def _added_action(source, rewrite):
+    """A second action joined to a rewrite's opening verb that the source never states: "Designed the DAG structure" does
+    not say "Designed and implemented" it. '' when there is none."""
+    from .language import verb_form
+    match = re.match(r'\W*([A-Za-z]+)(?:,\s*([A-Za-z]+))?,?\s+(?:and|&)\s+([A-Za-z]+)\s+(?!and\b|or\b)\w', rewrite)
+    if not match or verb_form(match.group(1)) != 'past':
+        return ''
+    stated = {stem(word)[:6] for word in words(source)}
+    return next((word for word in match.groups()[1:]
+                 if word and verb_form(word) == 'past' and stem(word)[:6] not in stated), '')
+
+
 def additions(source, rewrite, context):
     """'' when ``rewrite`` adds nothing to ``source`` (the lines it replaces), drawing other words only from
     ``context`` (the same job or project) and neutral wording; else why it fails."""
@@ -119,6 +131,9 @@ def additions(source, rewrite, context):
     new_numbers = numbers(rewrite) - numbers(source)
     if new_numbers:
         return 'adds numbers not in the source: ' + ', '.join(sorted(new_numbers))
+    action = _added_action(source, rewrite)
+    if action:
+        return f'adds an action the source does not state: "{action}"'
     own = {stem(w) for w in words(source)}
     allowed = own | {stem(w) for w in words(context)}
     allowed |= {_singular(key) for key in allowed}

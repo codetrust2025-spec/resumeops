@@ -81,6 +81,11 @@ class LineDefects(unittest.TestCase):
         self.assertTrue(has(line_problems('Troubleshooted failed builds in the release pipeline.'), 'wrong verb form'))
         self.assertEqual(repair_line('Troubleshooted failed builds in the release pipeline.'),
                          'Troubleshot failed builds in the release pipeline.')
+        for line in ('Automated server setup and patching with Ansible playbooks.',
+                     'Handled deployment and testing of the billing service.',
+                     'Automated server setup and monitoring scripts with Ansible.'):
+            self.assertFalse(has(line_problems(line), 'mixed tenses'), line)
+            self.assertEqual(repair_line(line, tense='past'), line)
         mixed = 'Validated the nightly loads and troubleshooting the failed batches.'
         self.assertTrue(has(line_problems(mixed), 'mixed tenses'))
         self.assertEqual(repair_line(mixed), 'Validated the nightly loads and troubleshot the failed batches.')

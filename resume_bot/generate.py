@@ -2020,7 +2020,7 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                         reason = 'a repeated line'
                     elsewhere_bare = [without_generic_tail(o) for o in others]
                     if not reason and (_near_duplicate(bare, elsewhere_bare) or _same_start(bare, elsewhere_bare, 3)
-                                       or _same_task(bare, elsewhere_bare)):
+                                       or _same_task(bare, elsewhere_bare) or told_again(bare, elsewhere_bare)):
                         reason = 'each job describes different work from the other jobs'
                     if reason:
                         rejected.add(reason)

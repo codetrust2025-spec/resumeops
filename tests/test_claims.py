@@ -303,6 +303,18 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(line_problems(line, kind='work'), [])
         self.assertTrue(overstates(['Helped the team triage nightly failures.'], 'Triaged nightly failures.'))
 
+    def test_a_rewrite_adds_no_second_action(self):
+        from resume_bot.ai_sections import additions
+        own = "Designed the Airflow DAG structure and naming standards for the team's pipelines."
+        for added in ('Designed and implemented Airflow DAG structure', 'Designed, built and tested the Airflow DAG structure'):
+            line = own.replace('Designed the Airflow DAG structure', added)
+            self.assertIn('adds an action', additions(own, line, own), line)
+        for source, line in (
+                (own, own.replace('Designed the', 'Developed the')),
+                ('Designed and built the order screens in Angular.', 'Designed and built order screens in Angular.'),
+                ('Worked on stock and price reports in SQL.', 'Developed stock and price reports in SQL.')):
+            self.assertEqual(additions(source, line, source), '', line)
+
     def test_the_same_work_in_other_words_is_not_suggested(self):
         from resume_bot.generate import told_again
         for own, again in (
@@ -549,6 +561,14 @@ class TheIndependentJudge(unittest.TestCase):
         self.assertEqual(claim_judge.claims('Pointed Route 53 records at the new load balancer.', ['Route 53'],
                                             'Pointed Route 53 records at the new load balancer.'), [])
         self.assertTrue(claim_judge.claims('Cut costs by 30% with Docker.', ['Docker'], 'Used Docker.'))
+
+    def test_the_simulated_person_confirms_only_what_they_used(self):
+        from quality_benchmark import person_used
+        used, lines = ['AWS', 'Linux', 'Python', 'EC2'], ['Wrote cron jobs that archive logs.']
+        for fact in ('AWS CLI', 'npm', 'Terraform', '40%', 'leading or mentoring others', 'doing this yourself, not only helping'):
+            self.assertFalse(person_used(fact, used, lines, False), fact)
+        for fact in ('EC2', 'Amazon EC2', 'Python'):
+            self.assertTrue(person_used(fact, used, lines, False), fact)
 
     def test_the_report_judges_each_claim_against_that_very_job(self):
         """A tool the person used in one job is an unsupported claim in another, and a false suggestion counts as
