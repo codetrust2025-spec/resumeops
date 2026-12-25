@@ -316,6 +316,39 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
             self.assertNotIn(LEADERSHIP, added_facts(line, own), line)
             self.assertNotIn('leading others', claim_judge.claims(line, ['TypeScript', 'React.js', 'Git'], own, False), line)
 
+    def test_leading_others_in_the_present_tense_is_asked_about_too(self):
+        """A current job is drafted in the present. "Monitors system performance and leads incident follow-up" was offered
+        without a question, then printed as "led incident follow-up" for a person who never led anything."""
+        from resume_bot.claims import LEADERSHIP, added_facts
+        own = 'Built the vendor module with TypeScript and React.js.'
+        for line in ('Monitors system performance and leads incident follow-up for production services.',
+                     'Leads sprint planning for the vendor module.', 'Currently leads a team of testers.',
+                     'Guides the team on branching in Git.', 'Trains new analysts on the reporting tools.',
+                     'Onboards new engineers to the React.js codebase.', 'Manages the team that runs the release calendar.'):
+            self.assertIn(LEADERSHIP, added_facts(line, own), line)
+        for line in ('Monitors system performance and leads incident follow-up for production services.',
+                     'Leads sprint planning for the vendor module.', 'Guides the team on branching in Git.'):
+            self.assertIn('leading others', claim_judge.claims(line, ['TypeScript', 'React.js', 'Git'], own, False), line)
+        for line in ('Imported contacts and leads into the Salesforce database.', 'Built a dashboard of sales leads by region.',
+                     'Fixed a race condition that leads to duplicate orders.', 'Validates leads captured from web forms.',
+                     'Exports accounts, leads and orders to CSV files every night.', 'Trains models on customer feedback data.'):
+            self.assertNotIn(LEADERSHIP, added_facts(line, own), line)
+            self.assertNotIn('leading others', claim_judge.claims(line, ['TypeScript', 'React.js', 'Git'], own, False), line)
+
+    def test_a_present_tense_lead_is_stated_only_by_the_verb(self):
+        from resume_bot.claims import LEADERSHIP, added_facts
+        line = 'Led incident follow-up for the billing service.'
+        self.assertNotIn(LEADERSHIP, added_facts(line, 'Runs the billing service.\nLeads incident follow-up every week.'))
+        self.assertIn(LEADERSHIP, added_facts(line, 'Imported contacts and leads into Salesforce.'))
+
+    def test_the_card_names_leading_before_a_present_tense_line_can_be_printed(self):
+        from resume_bot.claims import LEADERSHIP, confirmed_lines
+        line = 'Monitors system performance and leads incident follow-up for production services.'
+        card = self.card(line, ['Built the billing service.'], 'Solution Architect')
+        self.assertIn(LEADERSHIP, card['confirm_facts'])
+        lines, _, refused = confirmed_lines(card, [line], [])
+        self.assertEqual((lines, refused), ([], [LEADERSHIP]))
+
     def test_what_the_app_does_is_not_reworded_as_helping(self):
         from resume_bot.ai_sections import additions
         own = 'Sellers upload book photos to Cloudinary.'
