@@ -450,6 +450,7 @@ IdentityServer
 MVC
 MVVM
 Jetpack Compose
+Android Jetpack
 Android Studio
 Android SDK
 Room
@@ -480,7 +481,8 @@ Navigation Component
 Google Maps
 Google Play|Play Store|Google Play Console
 Material Design
-Selenium|Selenium WebDriver
+Selenium
+Selenium WebDriver
 Selenium Grid
 Selenium IDE
 TestNG

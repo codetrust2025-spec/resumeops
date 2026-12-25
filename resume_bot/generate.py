@@ -1266,6 +1266,12 @@ SERVICE_NAMES = {
     'GitLab CI/CD': r'(?<![\w.])GitLab\s+CI(?:/CD)?(?!\w)',
     'HashiCorp Vault': r'(?<![\w.])(?:HashiCorp\s+)?Vault(?!\w)',
 }
+# Only the documented service's own vendor can qualify its short name.
+for _vendor, _products in (
+        ('Amazon', 'S3 EC2 RDS EKS ECS ECR VPC EFS EBS CloudFront DynamoDB Redshift SageMaker'),
+        ('AWS', 'CloudFormation CloudTrail CodeBuild CodeDeploy Lambda KMS IAM CDK WAF')):
+    for _product in _products.split():
+        SERVICE_NAMES[f'{_vendor} {_product}'] = rf'(?<![\w.])(?:(?:AWS|Amazon)\s+)?{_product}(?!\w)'
 SERVICE_PATTERNS = {key: re.compile(pattern, re.I) for key, pattern in SERVICE_NAMES.items()}
 
 
@@ -1450,7 +1456,10 @@ def draft_project_details(profile, project, role_title, years, ai, on_progress=N
             if line and line[-1] not in '.!?':
                 line += '.'
             line = repair_line(without_generic_tail(line), tense='past')
+            from .claims import overstates
             reason = draft_problem(line, allowed, tools, names, 'past', [*allowed, *points])
+            if not reason and overstates(points, line):
+                reason = 'keep the supporting role described in the existing details'
             if not reason:
                 defects = line_problems(line, tense='past', kind='project')
                 reason = defects[0].split(':')[0] if defects else None
@@ -1780,7 +1789,7 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
     fewer specific lines are kept rather than padding. A line is offered only as a complete, well-formed sentence
     (resume_bot.language), and never with a tool that does the same job as one the candidate uses."""
     from .automation import skill_evidence
-    from .claims import added_facts
+    from .claims import added_facts, overstates
     from .language import line_problems, repair_line
     vocabulary = role_vocabulary(target)
     own = evidence_tools(profile) if grounded else []
@@ -1947,6 +1956,8 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                     # is judged is what the candidate would see.
                     line = repair_line(without_generic_tail(line), tense='past' if role['tense'] == 'past' else None)
                     reason = draft_problem(line, allowed[role['kind']], tools, names, role['tense'], stated)
+                    if not reason and overstates(role['existing_lines'], line):
+                        reason = 'preserve supporting roles and propose a different task'
                     if not reason and BROKEN_WORDING.search(line):
                         reason = 'complete, grammatical sentences'
                     if not reason:

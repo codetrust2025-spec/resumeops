@@ -47,7 +47,8 @@ def vocabulary():
             return True
         return len(parts) == 1 and not PRACTICE_ENDING.search(parts[0])
 
-    terms = {*named_tools(), *(t for t in skill_vocabulary() if t.casefold() not in concepts and product(t))}
+    # Related products require independent evidence even when a parent platform is stated.
+    terms = {'Kafka Streams', 'Kafka Connect', 'Selenium Grid', 'Selenium IDE', *named_tools(), *(t for t in skill_vocabulary() if t.casefold() not in concepts and product(t))}
     return tuple(sorted((t for t in terms if t.casefold() not in PLAIN_NAMES), key=lambda t: (-len(t), t)))
 
 
@@ -240,6 +241,8 @@ def reviewable(question, facts):
         return question
     from .automation import skill_evidence
     here, stated_tools = _place(facts, question)
+    # Also applies to suggestions saved before drafting started checking participation.
+    offered = [line for line in offered if not overstates(here.splitlines(), line)]
     anywhere = here if stated_tools else skill_evidence(facts)
     added = [added_facts(line, here) for line in offered]
     return {**question, 'value': '\n'.join(value), 'suggestions': offered, 'suggestion_facts': added,
@@ -298,6 +301,10 @@ def confirmed_lines(question, lines, confirmed):
     required = {fact.casefold() for fact in question.get('confirm_facts') or []}
     out, from_ai, refused = [], [], []
     for line in lines:
+        sources = str(question.get('value') or '').splitlines()
+        if overstates(sources, line) and not any(_same(line) == _same(own) for own in sources):
+            refused.append('a supporting role presented as independent work')
+            continue
         facts = _suggested(question, line)
         if facts is None:
             out.append(line)
@@ -332,7 +339,11 @@ def overstates(sources, rewrite):
     if STILL_PARTIAL.search(rewrite):
         return ''
     from .language import _content
-    stems = lambda text: {word[:5] for word in _content(text)}  # noqa: E731
+    def stems(text):
+        # Keep short service names and recognise phrasal verbs also used as nouns.
+        text = re.sub(r'\b(set|roll|sign|back)[ -]?(up|out|in)\b', r'\1\2', text, flags=re.I)
+        return {word[:5] for word in _content(text)} | {w.lower() for w in re.findall(r'\b[A-Z]\d\b', text)}
+
     mine = stems(rewrite)
     whole = set().union(*(stems(line) for line in sources if not PARTIAL.search(line)), set())
     for line in sources:

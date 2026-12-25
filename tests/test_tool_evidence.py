@@ -70,3 +70,29 @@ class ToolEvidence(unittest.TestCase):
         out, _, refused = confirmed_lines(card, [edited], ['Prometheus'])
         self.assertFalse(out)
         self.assertIn('Grafana', refused)
+
+    def test_support_is_preserved_in_drafts_edits_and_stored_suggestions(self):
+        from resume_bot.claims import confirmed_lines, reviewable, overstates
+        source = 'Helped set up EC2 instances and S3 buckets for a training environment.'
+        invented = 'Created CloudFormation templates to automate the setup of EC2 instances and S3 buckets.'
+        other = 'Wrote smoke tests to check error handling in the user registration form.'
+        work = {'experience': [{'bullets': [source]}]}
+        card = reviewable({'field': 'bullets', 'entry': 0, 'drafted': True,
+                           'value': source, 'suggestions': [invented, other]}, work)
+        self.assertEqual(card['suggestions'], [other])
+        self.assertEqual(confirmed_lines(card, [source, other], [])[0], [source, other])
+        self.assertFalse(confirmed_lines(card, [invented], [])[0])
+        self.assertTrue(overstates(['Assisted with the nightly payroll load into the reporting warehouse.'],
+                                   'Built the nightly payroll load into the reporting warehouse.'))
+
+    def test_parent_is_not_evidence_for_a_distinct_tool(self):
+        from claim_judge import unsupported_names
+        from resume_bot.claims import added_facts
+        for term, platform in [('Kafka Streams', 'Kafka'), ('Kafka Connect', 'Kafka'),
+                               ('Selenium WebDriver', 'Selenium'), ('Android Jetpack', 'Jetpack Compose')]:
+            self.assertTrue(unsupported_names('Used ' + term, [platform]))
+            self.assertTrue(added_facts('Used ' + term.lower(), platform))
+            self.assertTrue(tools_outside(term, [platform]))
+        for term in ('CloudFront', 'S3', 'EC2', 'CloudFormation'):
+            self.assertFalse(tools_outside('Used AWS ' + term, [term]))
+            self.assertTrue(tools_outside('Used AWS ' + term, ['AWS']))
