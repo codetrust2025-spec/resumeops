@@ -1,0 +1,63 @@
+{
+ "role": ".NET Developer",
+ "years": 12,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  ".NET",
+  ".NET Framework",
+  "ASP.NET Core",
+  "C#",
+  "Docker",
+  "Git",
+  "Jenkins",
+  "Microservices",
+  "REST APIs",
+  "RabbitMQ",
+  "Redis",
+  "SQL Server",
+  "TFS",
+  "WPF",
+  "WinForms",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Technical Lead",
+   "tools": [
+    "C#",
+    ".NET",
+    "ASP.NET Core",
+    "RabbitMQ",
+    "SQL Server",
+    "Docker",
+    "Redis",
+    "Git",
+    "Jenkins",
+    "Microservices",
+    "xUnit",
+    "REST APIs"
+   ],
+   "lines": [
+    "Split the billing system into ASP.NET Core services that talk over RabbitMQ.",
+    "Reviewed code and coached four developers."
+   ]
+  },
+  {
+   "position": "Software Developer",
+   "tools": [
+    "C#",
+    "WPF",
+    "WinForms",
+    "SQL Server",
+    "TFS",
+    ".NET Framework",
+    ".NET"
+   ],
+   "lines": [
+    "Worked on WPF screens for the warehouse application."
+   ]
+  }
+ ],
+ "projects": {}
+}

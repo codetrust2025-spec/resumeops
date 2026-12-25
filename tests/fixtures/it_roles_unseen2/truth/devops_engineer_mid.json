@@ -1,0 +1,43 @@
+{
+ "role": "DevOps Engineer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "GCP",
+  "GKE",
+  "Git",
+  "GitLab",
+  "GitLab CI",
+  "Go",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Linux",
+  "Loki",
+  "Prometheus",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Site Reliability Engineer",
+   "tools": [
+    "Kubernetes",
+    "Helm",
+    "GitLab CI",
+    "GitLab",
+    "Prometheus",
+    "Grafana",
+    "Go",
+    "Linux",
+    "Terraform",
+    "GCP",
+    "GKE",
+    "Git",
+    "Loki"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

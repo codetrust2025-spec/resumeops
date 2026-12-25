@@ -1,0 +1,38 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Cloudinary",
+  "Express.js",
+  "Git",
+  "JWT",
+  "JavaScript",
+  "MongoDB",
+  "Node.js",
+  "REST APIs",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Second Hand Books": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "JWT",
+    "Cloudinary",
+    "Git",
+    "JavaScript",
+    "REST APIs"
+   ],
+   "details": [
+    "Sellers upload book photos to Cloudinary.",
+    "Buyers search books by title and college."
+   ]
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "EC2",
+  "Express.js",
+  "Git",
+  "JavaScript",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "REST APIs",
+  "React.js",
+  "Redux",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Stack Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "TypeScript",
+    "Docker",
+    "Express.js",
+    "Redux",
+    "Jest",
+    "Git",
+    "REST APIs",
+    "JavaScript",
+    "AWS",
+    "EC2"
+   ],
+   "lines": [
+    "Built the driver payout screens in React.js with Redux.",
+    "Wrote Express.js APIs that total daily trips from MongoDB.",
+    "Packed the services as Docker images.",
+    "Assisted with the EC2 server setup."
+   ]
+  }
+ ],
+ "projects": {}
+}

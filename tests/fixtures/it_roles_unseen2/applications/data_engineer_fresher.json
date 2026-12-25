@@ -1,0 +1,33 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 0,
+ "full_name": "Esha Unseen",
+ "email": "unseen2.4.0@example.com",
+ "phone": "+91 90000 60400",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Taxi Trips Lakehouse",
+   "stack": "PySpark, Delta Lake",
+   "description": "Loaded trip files into bronze, silver and gold tables."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, SQL, Apache Spark",
+ "certifications": "",
+ "achievements": ""
+}

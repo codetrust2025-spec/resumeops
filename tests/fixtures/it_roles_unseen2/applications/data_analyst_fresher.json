@@ -1,0 +1,38 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 0,
+ "full_name": "Esha Unseen",
+ "email": "unseen2.3.0@example.com",
+ "phone": "+91 90000 60300",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Movie Ratings Report",
+   "stack": "Power BI, Excel",
+   "description": ""
+  },
+  {
+   "name": "Cricket Scores Study",
+   "stack": "SQL, Python",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Excel, SQL, Power BI",
+ "certifications": "",
+ "achievements": ""
+}

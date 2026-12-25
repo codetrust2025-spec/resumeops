@@ -1,0 +1,44 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 9,
+ "full_name": "Harish Unseen",
+ "email": "unseen2.5.3@example.com",
+ "phone": "+91 90000 60503",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Lead Data Scientist",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built credit risk models with XGBoost.\nSupported the audit team with SHAP explanations."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Statistical Analyst",
+   "start": "July 2017",
+   "end": "April 2021",
+   "location": "",
+   "responsibilities": "Analysed clinical survey data in R."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, R, XGBoost, Spark, SQL",
+ "certifications": "",
+ "achievements": ""
+}

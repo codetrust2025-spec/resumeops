@@ -1,0 +1,71 @@
+{
+ "role": "Full Stack Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CSS",
+  "Docker",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "Lambda",
+  "Laravel",
+  "MySQL",
+  "NestJS",
+  "Node.js",
+  "PHP",
+  "PostgreSQL",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "S3",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Full Stack Developer",
+   "tools": [
+    "TypeScript",
+    "Node.js",
+    "React.js",
+    "AWS",
+    "PostgreSQL",
+    "NestJS",
+    "Docker",
+    "Lambda",
+    "S3",
+    "Git",
+    "Redis",
+    "Jest",
+    "REST APIs",
+    "JavaScript"
+   ],
+   "lines": [
+    "Built the vendor onboarding module with NestJS and React.js.",
+    "Stored contract files in S3 with signed URLs.",
+    "Added Redis caching to the catalogue API.",
+    "Helped the platform team move two services to Lambda."
+   ]
+  },
+  {
+   "position": "PHP Developer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "MySQL",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "Git"
+   ],
+   "lines": [
+    "Developed Laravel modules for school fee collection."
+   ]
+  }
+ ],
+ "projects": {}
+}

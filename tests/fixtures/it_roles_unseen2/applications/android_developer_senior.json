@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 8,
+ "full_name": "Harish Unseen",
+ "email": "unseen2.0.3@example.com",
+ "phone": "+91 90000 60003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Lead Android Developer",
+   "start": "August 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Mobile Developer",
+   "start": "June 2018",
+   "end": "July 2022",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Gradle, Bluetooth",
+ "certifications": "",
+ "achievements": ""
+}

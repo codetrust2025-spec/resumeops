@@ -1,0 +1,38 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Node.js",
+  "PostgreSQL",
+  "REST APIs",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Hostel Mess Planner": {
+   "stack": "React.js, Node.js, PostgreSQL",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "PostgreSQL",
+    "JavaScript",
+    "Express.js",
+    "HTML",
+    "CSS",
+    "Git",
+    "REST APIs"
+   ],
+   "details": [
+    "Students vote for the weekly menu on a React.js page.",
+    "Stored votes in PostgreSQL through an Express.js API."
+   ]
+  }
+ }
+}

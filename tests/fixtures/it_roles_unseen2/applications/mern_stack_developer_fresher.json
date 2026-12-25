@@ -1,0 +1,33 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Esha Unseen",
+ "email": "unseen2.11.0@example.com",
+ "phone": "+91 90000 61100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Second Hand Books",
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "description": "Sellers upload book photos to Cloudinary.\nBuyers search books by title and college."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "MongoDB, Express.js, React.js, Node.js",
+ "certifications": "",
+ "achievements": ""
+}

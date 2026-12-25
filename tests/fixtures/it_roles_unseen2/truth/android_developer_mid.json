@@ -1,0 +1,41 @@
+{
+ "role": "Android Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Android Studio",
+  "Apollo",
+  "Bitrise",
+  "Coroutines",
+  "Firebase",
+  "Git",
+  "GraphQL",
+  "Hilt",
+  "Jetpack Compose",
+  "Kotlin",
+  "MockK",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Hilt",
+    "GraphQL",
+    "Apollo",
+    "Coroutines",
+    "Room",
+    "Git",
+    "Bitrise",
+    "MockK",
+    "Android Studio",
+    "Firebase"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

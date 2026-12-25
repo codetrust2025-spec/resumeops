@@ -1,0 +1,61 @@
+{
+ "role": "Frontend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Apollo",
+  "Bootstrap",
+  "CSS",
+  "Cypress",
+  "Git",
+  "GraphQL",
+  "HTML",
+  "JavaScript",
+  "Next.js",
+  "Node.js",
+  "PHP",
+  "React.js",
+  "Tailwind CSS",
+  "TypeScript",
+  "Vercel",
+  "WordPress",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Lead",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Next.js",
+    "GraphQL",
+    "Apollo",
+    "Tailwind CSS",
+    "Cypress",
+    "Git",
+    "Vercel",
+    "Node.js",
+    "HTML",
+    "CSS",
+    "JavaScript"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "JavaScript",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "Bootstrap",
+    "PHP",
+    "WordPress",
+    "Git"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

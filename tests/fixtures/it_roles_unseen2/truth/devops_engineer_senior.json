@@ -1,0 +1,61 @@
+{
+ "role": "DevOps Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Ansible",
+  "Apache",
+  "Bash",
+  "Datadog",
+  "Docker",
+  "EKS",
+  "Git",
+  "HashiCorp Vault",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "Nagios",
+  "Python",
+  "Terraform",
+  "VMware",
+  "Vault"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Lead",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Jenkins",
+    "Ansible",
+    "Python",
+    "Docker",
+    "Kubernetes",
+    "EKS",
+    "Vault",
+    "HashiCorp Vault",
+    "Git",
+    "Linux",
+    "Datadog"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Linux Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Ansible",
+    "Nagios",
+    "VMware",
+    "MySQL",
+    "Apache"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

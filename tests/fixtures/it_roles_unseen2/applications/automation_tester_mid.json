@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 4,
+ "full_name": "Gauri Unseen",
+ "email": "unseen2.1.2@example.com",
+ "phone": "+91 90000 60102",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "API Test Engineer",
+   "start": "July 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Automated the loan API checks with Rest Assured.\nWorked on Jenkins jobs that run the suite every night."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Rest Assured, Postman, Jenkins",
+ "certifications": "",
+ "achievements": ""
+}

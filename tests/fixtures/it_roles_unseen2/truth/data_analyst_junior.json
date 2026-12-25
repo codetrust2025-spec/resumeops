@@ -1,0 +1,35 @@
+{
+ "role": "Data Analyst",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Excel",
+  "Google Sheets",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Excel",
+    "Python",
+    "Pandas",
+    "PostgreSQL",
+    "Google Sheets"
+   ],
+   "lines": [
+    "Built Tableau dashboards for the store operations team.",
+    "Wrote SQL queries on PostgreSQL for weekly stock reports.",
+    "Assisted in cleaning supplier price lists with Python."
+   ]
+  }
+ ],
+ "projects": {}
+}

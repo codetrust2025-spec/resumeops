@@ -1,0 +1,33 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "Firebase",
+  "Firebase Authentication",
+  "Git",
+  "Google Maps API",
+  "Java",
+  "XML"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blood Donor Finder": {
+   "stack": "Java, Firebase, Google Maps API",
+   "tools": [
+    "Java",
+    "Firebase",
+    "Google Maps API",
+    "Firebase Authentication",
+    "Android Studio",
+    "Git"
+   ],
+   "details": [
+    "Showed nearby donors on a map.",
+    "Sent requests with Firebase Cloud Messaging."
+   ]
+  }
+ }
+}

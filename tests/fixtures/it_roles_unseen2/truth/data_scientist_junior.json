@@ -1,0 +1,37 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Docker",
+  "Git",
+  "Jupyter Notebook",
+  "Keras",
+  "NumPy",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL",
+  "TensorFlow"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "TensorFlow",
+    "SQL",
+    "Keras",
+    "Pandas",
+    "NumPy",
+    "Docker",
+    "Git",
+    "PostgreSQL",
+    "Jupyter Notebook"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

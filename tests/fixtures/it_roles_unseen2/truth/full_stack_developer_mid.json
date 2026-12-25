@@ -1,0 +1,39 @@
+{
+ "role": "Full Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Angular",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "MySQL",
+  "REST APIs",
+  "Spring Boot",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Angular",
+    "MySQL",
+    "TypeScript",
+    "Hibernate",
+    "Docker",
+    "Jenkins",
+    "Git",
+    "REST APIs",
+    "JUnit"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

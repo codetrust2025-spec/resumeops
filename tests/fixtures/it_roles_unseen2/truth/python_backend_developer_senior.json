@@ -1,0 +1,66 @@
+{
+ "role": "Python Backend Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Django",
+  "Docker",
+  "FastAPI",
+  "GCP",
+  "GKE",
+  "Git",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "PostgreSQL",
+  "Pub/Sub",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "SQLAlchemy",
+  "Terraform",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Python Engineer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "GCP",
+    "Kubernetes",
+    "GKE",
+    "Docker",
+    "Pub/Sub",
+    "Terraform",
+    "Git",
+    "Pytest",
+    "REST APIs",
+    "SQLAlchemy"
+   ],
+   "lines": [
+    "Designed FastAPI services for the insurance quote engine.",
+    "Supported the cloud team with the move to GKE."
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL",
+    "jQuery",
+    "Linux",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [
+    "Developed Django modules for hotel inventory."
+   ]
+  }
+ ],
+ "projects": {}
+}

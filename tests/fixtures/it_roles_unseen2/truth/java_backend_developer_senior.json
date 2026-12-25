@@ -1,0 +1,66 @@
+{
+ "role": "Java Backend Developer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Ant",
+  "Docker",
+  "Git",
+  "Gradle",
+  "JDBC",
+  "JSP",
+  "Java",
+  "Kafka",
+  "Kubernetes",
+  "Microservices",
+  "New Relic",
+  "Oracle",
+  "PostgreSQL",
+  "REST APIs",
+  "Redis",
+  "SQS",
+  "SVN",
+  "Spring Boot",
+  "Struts",
+  "Tomcat"
+ ],
+ "jobs": [
+  {
+   "position": "Staff Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "AWS",
+    "Redis",
+    "Kubernetes",
+    "Docker",
+    "PostgreSQL",
+    "Kafka",
+    "Git",
+    "Gradle",
+    "Microservices",
+    "REST APIs",
+    "SQS",
+    "New Relic"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Struts",
+    "JSP",
+    "Oracle",
+    "Ant",
+    "SVN",
+    "Tomcat",
+    "JDBC"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Bash",
+  "Docker",
+  "EC2",
+  "Git",
+  "GitHub Actions",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [],
+ "projects": {
+  "Portfolio Deployment Pipeline": {
+   "stack": "Docker, GitHub Actions",
+   "tools": [
+    "Docker",
+    "GitHub Actions",
+    "Linux",
+    "Nginx",
+    "Bash",
+    "Git",
+    "AWS",
+    "EC2"
+   ],
+   "details": [
+    "Built a Docker image for a portfolio site.",
+    "Deployed the image to an EC2 server with GitHub Actions."
+   ]
+  }
+ }
+}

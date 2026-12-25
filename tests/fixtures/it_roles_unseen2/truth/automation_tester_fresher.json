@@ -1,0 +1,32 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ChromeDriver",
+  "Git",
+  "HTML",
+  "Page Object Model",
+  "Pytest",
+  "Python",
+  "Selenium"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bookshop Checkout Tests": {
+   "stack": "Python, Selenium, Pytest",
+   "tools": [
+    "Python",
+    "Selenium",
+    "Pytest",
+    "ChromeDriver",
+    "Git",
+    "Page Object Model"
+   ],
+   "details": [
+    "Automated the checkout steps of a demo bookshop."
+   ]
+  }
+ }
+}

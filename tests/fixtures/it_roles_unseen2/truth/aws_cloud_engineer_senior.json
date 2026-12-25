@@ -1,0 +1,67 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Bash",
+  "Cisco",
+  "CloudFormation",
+  "CloudTrail",
+  "DNS",
+  "Direct Connect",
+  "EC2",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Linux",
+  "Nagios",
+  "Networking",
+  "Python",
+  "Route 53",
+  "S3",
+  "Transit Gateway",
+  "VPC",
+  "VPN"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Cloud Engineer",
+   "tools": [
+    "AWS",
+    "CloudFormation",
+    "Python",
+    "Transit Gateway",
+    "VPC",
+    "Route 53",
+    "Direct Connect",
+    "IAM",
+    "CloudTrail",
+    "Lambda",
+    "S3",
+    "EC2",
+    "Git"
+   ],
+   "lines": [
+    "Designed the multi-account AWS network with Transit Gateway.",
+    "Reviewed CloudFormation templates written by the project teams."
+   ]
+  },
+  {
+   "position": "Network Administrator",
+   "tools": [
+    "Cisco",
+    "Linux",
+    "Nagios",
+    "Bash",
+    "DNS",
+    "VPN"
+   ],
+   "lines": [
+    "Maintained branch office routers and VPN links."
+   ]
+  }
+ ],
+ "projects": {}
+}

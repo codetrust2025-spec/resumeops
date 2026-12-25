@@ -1,0 +1,33 @@
+{
+ "role": "Java Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Postman",
+  "REST APIs",
+  "Spring Boot",
+  "Spring Data JPA"
+ ],
+ "jobs": [],
+ "projects": {
+  "Parking Slot Service": {
+   "stack": "Java, Spring Boot, MySQL",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Spring Data JPA",
+    "Maven",
+    "Postman",
+    "Git",
+    "REST APIs"
+   ],
+   "details": []
+  }
+ }
+}

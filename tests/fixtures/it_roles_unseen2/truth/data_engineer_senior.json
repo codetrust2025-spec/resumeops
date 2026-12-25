@@ -1,0 +1,70 @@
+{
+ "role": "Data Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Airflow",
+  "BigQuery",
+  "Dataproc",
+  "GCP",
+  "Git",
+  "Google Cloud Storage",
+  "Hadoop",
+  "Hive",
+  "Java",
+  "Linux",
+  "Oozie",
+  "Oracle",
+  "Pub/Sub",
+  "Python",
+  "SQL",
+  "Scala",
+  "Spark",
+  "Sqoop",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Engineer",
+   "tools": [
+    "Scala",
+    "Spark",
+    "Python",
+    "Airflow",
+    "GCP",
+    "BigQuery",
+    "Dataproc",
+    "Pub/Sub",
+    "Git",
+    "SQL",
+    "Terraform",
+    "Google Cloud Storage"
+   ],
+   "lines": [
+    "Rewrote the clickstream jobs in Scala Spark on Dataproc.",
+    "Streamed device events from Pub/Sub into BigQuery.",
+    "Scheduled the daily marts with Airflow.",
+    "Assisted with Terraform code for the data project."
+   ]
+  },
+  {
+   "position": "Hadoop Developer",
+   "tools": [
+    "Hadoop",
+    "Hive",
+    "Sqoop",
+    "Oozie",
+    "Java",
+    "Linux",
+    "Oracle",
+    "SQL"
+   ],
+   "lines": [
+    "Developed Hive tables for telecom call records.",
+    "Imported Oracle tables with Sqoop."
+   ]
+  }
+ ],
+ "projects": {}
+}

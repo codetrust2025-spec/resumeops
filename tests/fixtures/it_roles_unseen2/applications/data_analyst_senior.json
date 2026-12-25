@@ -1,0 +1,44 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 9,
+ "full_name": "Harish Unseen",
+ "email": "unseen2.3.3@example.com",
+ "phone": "+91 90000 60303",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Lead Data Analyst",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Reporting Analyst",
+   "start": "April 2017",
+   "end": "May 2021",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Python, Tableau, Redshift",
+ "certifications": "",
+ "achievements": ""
+}

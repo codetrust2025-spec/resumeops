@@ -1,0 +1,60 @@
+{
+ "role": "Automation Tester",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Appium",
+  "BrowserStack",
+  "Cucumber",
+  "Docker",
+  "Excel",
+  "Git",
+  "HP ALM",
+  "JMeter",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "SQL",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "Senior QA Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "Appium",
+    "JMeter",
+    "SQL",
+    "Jenkins",
+    "Git",
+    "Cucumber",
+    "Jira",
+    "BrowserStack",
+    "Docker"
+   ],
+   "lines": [
+    "Designed the Selenium and Cucumber regression suite for the hospital portal.",
+    "Automated Android app checks with Appium on BrowserStack.",
+    "Planned load tests in JMeter for the appointment service.",
+    "Assisted with the move of nightly runs into Docker containers."
+   ]
+  },
+  {
+   "position": "QA Analyst",
+   "tools": [
+    "SQL",
+    "HP ALM",
+    "Excel",
+    "Selenium",
+    "Jira"
+   ],
+   "lines": [
+    "Tested insurance claim screens and logged defects in HP ALM.",
+    "Checked claim totals with SQL queries."
+   ]
+  }
+ ],
+ "projects": {}
+}

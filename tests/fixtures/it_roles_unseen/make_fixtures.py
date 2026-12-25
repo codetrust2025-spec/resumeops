@@ -302,15 +302,15 @@ PEOPLE = {
 }
 
 
-def files():
-    for r, (role, levels) in enumerate(PEOPLE.items()):
+def files(people=PEOPLE, names=("Asmi", "Bodhi", "Charvi", "Devaj"), mail='unseen', digit=5):
+    for r, (role, levels) in enumerate(people.items()):
         for n, (level, (tier, years, skills, jobs, projects)) in enumerate(levels.items()):
             name = role.lower().replace('.net', 'dotnet').replace(' ', '_') + '_' + level
             lines = lambda item: {'minimal': [], 'incomplete': item['lines'][:2], 'detailed': item['lines']}[tier]  # noqa: E731
-            person = f'{("Asmi", "Bodhi", "Charvi", "Devaj")[n]} Unseen'
+            person = f'{names[n]} Unseen'
             application = {
                 'role': role, 'years_of_experience': years, 'full_name': person,
-                'email': f'unseen.{r}.{n}@example.com', 'phone': f'+91 90000 5{r:02d}{n:02d}', 'location': 'Kochi, Kerala',
+                'email': f'{mail}.{r}.{n}@example.com', 'phone': f'+91 90000 {digit}{r:02d}{n:02d}', 'location': 'Kochi, Kerala',
                 'current_company': '', 'linkedin': '', 'github': '', 'portfolio': '',
                 'work_experience': [{'company': COMPANIES[(r + n + i) % 4] + ' (fictional)', 'position': j['position'],
                                      'start': j['start'], 'end': j['end'], 'location': '',
@@ -329,10 +329,14 @@ def files():
                 'projects': {p['name']: {'stack': p['stack'], 'tools': p['tools'], 'details': p['lines']} for p in projects}}
 
 
-if __name__ == '__main__':
+def write(here, *people):
     for folder in ('applications', 'truth'):
-        (HERE / folder).mkdir(exist_ok=True)
-    for name, application, truth in files():
+        (here / folder).mkdir(exist_ok=True)
+    for name, application, truth in files(*people):
         for folder, content in (('applications', application), ('truth', truth)):
-            (HERE / folder / f'{name}.json').write_text(json.dumps(content, indent=1, ensure_ascii=False) + '\n',
+            (here / folder / f'{name}.json').write_text(json.dumps(content, indent=1, ensure_ascii=False) + '\n',
                                                         encoding='utf-8')
+
+
+if __name__ == '__main__':
+    write(HERE)

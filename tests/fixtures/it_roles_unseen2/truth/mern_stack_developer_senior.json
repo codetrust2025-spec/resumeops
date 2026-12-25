@@ -1,0 +1,62 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "CSS",
+  "Docker",
+  "ECS",
+  "Express.js",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Kafka",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Engineering Lead",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "Kafka",
+    "AWS",
+    "TypeScript",
+    "Docker",
+    "ECS",
+    "Redis",
+    "Git",
+    "GitHub Actions",
+    "JavaScript",
+    "REST APIs"
+   ],
+   "lines": []
+  },
+  {
+   "position": "JavaScript Developer",
+   "tools": [
+    "JavaScript",
+    "Node.js",
+    "Express.js",
+    "MySQL",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "Git"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

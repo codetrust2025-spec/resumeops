@@ -1,0 +1,55 @@
+{
+ "role": "Data Scientist",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Databricks",
+  "Excel",
+  "Git",
+  "MLflow",
+  "Pandas",
+  "Python",
+  "R",
+  "SAS",
+  "SHAP",
+  "SQL",
+  "Spark",
+  "XGBoost",
+  "ggplot2"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Scientist",
+   "tools": [
+    "Python",
+    "XGBoost",
+    "Spark",
+    "SQL",
+    "Databricks",
+    "MLflow",
+    "Pandas",
+    "Git",
+    "SHAP"
+   ],
+   "lines": [
+    "Built credit risk models with XGBoost.",
+    "Supported the audit team with SHAP explanations."
+   ]
+  },
+  {
+   "position": "Statistical Analyst",
+   "tools": [
+    "R",
+    "SAS",
+    "SQL",
+    "Excel",
+    "ggplot2"
+   ],
+   "lines": [
+    "Analysed clinical survey data in R."
+   ]
+  }
+ ],
+ "projects": {}
+}

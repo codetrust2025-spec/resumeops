@@ -1,0 +1,44 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 11,
+ "full_name": "Harish Unseen",
+ "email": "unseen2.2.3@example.com",
+ "phone": "+91 90000 60203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Principal Cloud Engineer",
+   "start": "January 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the multi-account AWS network with Transit Gateway.\nReviewed CloudFormation templates written by the project teams."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Network Administrator",
+   "start": "July 2015",
+   "end": "December 2020",
+   "location": "",
+   "responsibilities": "Maintained branch office routers and VPN links."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, CloudFormation, Python, Networking",
+ "certifications": "",
+ "achievements": ""
+}
