@@ -490,6 +490,8 @@ li[data-status=cancelled] .auto-state strong{background:#eef1f6;color:var(--a-mu
 .auto-page .auto-stat-label{color:var(--a-muted);font-size:.84rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .auto-stat-busy{color:#2c63c9}
 .auto-page .auto-status .auto-progress{display:none}
+.auto-held{display:grid;gap:4px;padding:8px 12px;border-left:3px solid var(--a-text);font-size:.88rem;color:var(--a-text)}
+.auto-held > span{overflow-wrap:anywhere}
 .auto-log{font-size:.86rem;color:var(--a-muted)}
 .auto-log summary{cursor:pointer;font-weight:600;color:var(--a-text);list-style:revert}
 .auto-log[open]{display:grid;gap:4px}

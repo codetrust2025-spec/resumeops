@@ -11,7 +11,7 @@ import re
 
 # One entry per line: the work | how the details follow it | the details, each a noun phrase.
 ENTRIES = '''
-Built app screens and view models in Kotlin | with | loading states | error messages | form validation | background loading | saved screen state
+Wrote view models and data classes in Kotlin | with | loading states | error messages | form validation | background loading | saved screen state
 Traced crashes and slow screens in Android Studio | using | the debugger | the layout inspector | memory profiling | log filters
 Built app screens in Jetpack Compose | with | reusable composables | state hoisting | lazy lists | screen previews
 Stored app data in Room | with | entity relationships | schema migrations | indexed columns | observable queries

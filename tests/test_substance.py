@@ -181,6 +181,8 @@ class Benefits(unittest.TestCase):
                  'Configured Tailwind CSS for claim forms.'),
                 ('Defined the resource settings in YAML files for easy modification.',
                  'Defined the resource settings in YAML files.'),
+                ('Designed the data model to store and manage user votes and movie options in a structured way.',
+                 'Designed the data model to store and manage user votes and movie options.'),
                 ('Configured S3 buckets for static site hosting to ensure fast and secure file storage.',
                  'Configured S3 buckets for static site hosting.'),
                 ('Built loan servicing APIs with Spring MVC, ensuring seamless data exchange between frontend and backend services.',

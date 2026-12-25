@@ -360,5 +360,15 @@ class Acronyms(unittest.TestCase):
         self.assertIn('Jntu', education['detail'])
 
 
+class AFeatureNamedAlone(unittest.TestCase):
+    def test_a_feature_told_by_its_name_gets_a_verb(self):
+        from resume_bot.ai_sections import open_with_verb
+        project = 'Hostel Laundry Tracker - Tech stack: React.js, Node.js | Built the slot screen in React.js. | Login with JWT.'
+        self.assertEqual(open_with_verb(project), project.replace('Login with JWT.', 'Implemented login with JWT.'))
+        for line in ('Reports.', 'Search'):  # too little to say more than the candidate did
+            kept = 'Example Shop - Tech stack: React.js | ' + line
+            self.assertEqual(open_with_verb(kept), kept)
+
+
 if __name__ == '__main__':
     unittest.main()

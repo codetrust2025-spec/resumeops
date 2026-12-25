@@ -978,7 +978,7 @@ class AutomationJobs:
     @classmethod
     def _with_ordinary_work(cls, facts, questions, for_role, target, years):
         """Adds ordinary work with the candidate's own tools to the job and project ``questions`` that offer too little."""
-        from resume_bot.generate import draft_weakness, minimum_lines, split_project, technical_job
+        from resume_bot.generate import draft_weakness, minimum_lines, split_project, technical_job, told_again
         from resume_bot.workbank import ordinary_work
         tools, told = cls._role_tools(facts, target), []
         for question in questions:
@@ -1003,6 +1003,11 @@ class AutomationJobs:
                 # A tool only a model's line names may be asked about too: that line is a guess the candidate may leave out.
                 asked = [item['line'] for item in more]
                 more += ordinary_work(mine, [*own, *asked, *told], lacking - len(more), start)
+            # One piece of work is asked about once: usual work comes with details to tick, a model's line about it does not.
+            more = [item for item in more if not told_again(item['line'], own)]
+            usual = [item['line'] for item in more]
+            if any(told_again(line, usual) for line in question.get('suggestions') or []):
+                question['suggestions'] = [line for line in question['suggestions'] if not told_again(line, usual)]
             if more:
                 question['line_details'] = [*question.get('line_details', []), *({**item, 'suggested': True} for item in more)]
                 told += [item['line'] for item in more]
@@ -1283,6 +1288,7 @@ class AutomationJobs:
             else:
                 draft = checkpoints.pop('draft')
                 questions = [reviewable(question, draft) for question in checkpoints.pop('questions')]
+                from resume_bot.factcheck import confirmations
                 ticked = {}  # question id -> the confirmed lines that came from an AI suggestion
                 detailed = {}  # a candidate's line with the details they ticked -> their line as they wrote it
                 facts = apply_answers(draft, questions, answers, skills_confirmed=skills_confirmed is True,
@@ -1317,7 +1323,7 @@ class AutomationJobs:
                          if question.get('suggestions') or not question.get('line_details')
                          or line not in str(question.get('value') or '').splitlines()]
                 suggested = [line for lines in ticked.values() for line in lines]
-                if typed or added or suggested:
+                if typed or added or suggested or any(q.get('suggestions') or q.get('line_details') for q in questions):
                     origin = json.loads(row['origin']) if row['origin'] else {'bullets': []}
                     origin['bullets'] = list(dict.fromkeys([*origin['bullets'], *typed]))
                     if suggested:
@@ -1325,6 +1331,13 @@ class AutomationJobs:
                         origin['confirmed_lines'] = list(dict.fromkeys([*origin.get('confirmed_lines', []), *suggested]))
                     if detailed:
                         origin['detailed'] = {**origin.get('detailed', {}), **detailed}
+                    # What was confirmed by name for each line, and what was offered and not ticked: the final check before
+                    # the PDF judges the printed text by these (resume_bot.factcheck).
+                    named_facts, unticked = confirmations(questions, ticked, facts_confirmed, details_confirmed)
+                    origin['confirmed_facts'] = {**origin.get('confirmed_facts', {}), **named_facts}
+                    known = {' '.join(line.split()).casefold() for line in origin['bullets']}
+                    origin['unticked'] = [line for line in dict.fromkeys([*origin.get('unticked', []), *unticked])
+                                          if ' '.join(line.split()).casefold() not in known]
                     if added:
                         origin['confirmed_skills'] = list(dict.fromkeys([*origin.get('confirmed_skills', []), *added]))
                     db.execute('UPDATE automation SET origin=? WHERE owner=? AND id=?',
@@ -1943,7 +1956,6 @@ class AutomationJobs:
                     holder.pop('projects')
             # Technical Skills lists every role technology the confirmed work lines and projects use, so the
             # summary, skills, experience and projects tell one consistent story.
-            extra = work_skills(profile, target)
             # Skills the candidate's own facts never name are candidate-confirmed, not verified from the source:
             # those added in the skills review, and those only reviewer-confirmed AI drafts (work lines, suggested
             # projects) use. The candidate's own facts: their skills, their own work lines and supplied projects.
@@ -1957,6 +1969,12 @@ class AutomationJobs:
                 'experience': [{**entry, 'bullets': [detailed.get(line, line) for line in entry['bullets'] if line in detailed
                                                      or line in origin['bullets'] and line not in ai_lines]}
                                for entry in facts['experience']]})
+            # AI text whose claims were never confirmed stops here, before anything is written from it, and the candidate
+            # is told. Every later step is judged by the same record, last of all right before the PDF (resume_bot.factcheck).
+            from resume_bot import factcheck
+            record = factcheck.record_of(facts, origin, own_text, confirmed_skills, confirmed)
+            profile, held_back = factcheck.confirmed_only(profile, record)
+            extra = work_skills(profile, target)
             confirmed_skills += [s for s in extra if unsupported_skills([s], own_text)
                                  and s.casefold() not in {c.casefold() for c in confirmed_skills}]
             if extra:
@@ -1984,6 +2002,15 @@ class AutomationJobs:
                     profile, ROLES.get(intelligence['role'], {}), label, model, objective=None,
                     on_progress=lambda part, metrics: progress(60, f'AI resume writing: {part}'))))
             profile, writing = written
+            record['skills'] = list(confirmed_skills)
+            profile, sources, reworded = factcheck.settle(profile, sources, record, label)
+            held_back += reworded
+            try:
+                factcheck.seal(profile, sources, record, label)
+            except factcheck.Unconfirmed as error:  # nothing of the AI's prints: the candidate's own words do
+                profile, sources = factcheck.own_words(profile, sources, record)
+                held_back.append({'where': 'Resume', 'line': 'the AI wording', 'claims': [str(error)]})
+            writing['held_back'] = held_back
             shown_facts = {**sources, 'skills': list(profile.get('skills') or []),
                            'experience': [dict(job) for job in profile['experience']],
                            **({'projects': list(profile['projects'])} if profile.get('projects') else {}),
@@ -2008,7 +2035,7 @@ class AutomationJobs:
             approval = {'operation': job['id'], 'approved_by': job['owner'], 'claims': claims, 'ai_model': model.model,
                         'project_names': [split_project(p)[0] for p in packet['profile'].get('projects', [])],
                         'market_sources': intelligence['sources'],
-                        'automation': {'v': 9, 'consent': request['consent'], 'submission_sha256': job['id'],
+                        'automation': {'v': 10, 'record': record, 'consent': request['consent'], 'submission_sha256': job['id'],
                                        'source_kind': source_kind,
                                        'source_sha256': hashlib.sha256(
                                            (source if isinstance(source, str) else
@@ -2025,6 +2052,7 @@ class AutomationJobs:
             if left_out:
                 notes.append(f'Not shown on this {label} resume ({len(left_out)}): ' + '; '.join(left_out[:4])
                              + ('; and more.' if len(left_out) > 4 else '.') + ' Your facts are kept for other roles.')
+            notes += factcheck.told(held_back)
             execution.finish(publish=False)
             with closing(self.connection()) as db, db:
                 # The build request is published inside the transaction that ends the preparation: a cancellation

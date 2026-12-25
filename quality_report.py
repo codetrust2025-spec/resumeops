@@ -268,6 +268,72 @@ def place_metrics(folder, run, truth, form):
     return out
 
 
+def pdf_metrics(folder, run, form):
+    """What became of the person's own lines and of every AI text offered to them, read from the words of the PDF alone
+    (pdftotext), never from what ResumeOps says it did. An own line is printed as typed, completed with details they ticked,
+    or reworded with every word that says something still there; else it is missing. An AI line or detail they did not tick
+    must not be in the PDF at all."""
+    from claim_judge import stem
+    parts = sections((folder / 'resume.txt').read_text(encoding='utf-8'))
+    printed = [point for heading in ('Professional Experience', 'Experience', 'Work Experience', 'Professional Work Experience', 'Projects') for point in bullets(parts.get(heading, []))]
+    own = [line.strip() for job in form.get('work_experience') or [] for line in str(job.get('responsibilities') or '').splitlines() if line.strip()]
+    own += [line.strip() for project in form.get('projects') or [] for line in str(project.get('description') or '').splitlines() if line.strip()]
+    ticked, details, refused = [], {}, []
+    for review in run.get('reviews') or []:
+        for question in review['offered']['questions']:
+            if question.get('field') not in ('bullets', 'project_details'):
+                continue
+            answered = {flat(line) for line in str(review['answers'].get(question['id']) or '').splitlines()}
+            for line in question.get('suggestions') or []:
+                (ticked if flat(line) in answered else refused).append(line)
+            chosen = (review.get('details_confirmed') or {}).get(question['id']) or {}
+            for place, item in enumerate(question.get('line_details') or []):
+                mine = chosen.get(str(place)) or []
+                details.setdefault(flat(item['line']), []).extend(mine)
+                refused += [detail for detail in item['details'] if detail not in mine]
+                if item.get('suggested'):
+                    (ticked if mine else refused).append(item['line'])
+    # "Helped with X" may print as "Supported X" or "Contributed to X": both say a part was done (claim_judge checks that).
+    part = {'helped', 'help', 'assisted', 'assist', 'supported', 'support', 'contributed', 'contribute', 'collaborated', 'worked', 'participated',
+            'the', 'and', 'for', 'via', 'was', 'our', 'all', 'are'}
+    content = lambda text: {stem(word)[:5] for word in words(text) if len(word) > 2 and word not in STOP | part}  # noqa: E731
+    out = {'own_lines': len(own), 'own_typed': 0, 'own_ticked': 0, 'own_reworded': [], 'own_missing': [], 'pdf_unticked': [], 'pdf_extra': []}
+    explained = set()
+    for line in own:
+        exact = next((p for p in printed if flat(p) == flat(line)), None)
+        chosen = details.get(flat(line)) or []
+        told = next((p for p in printed if chosen and any(flat(detail) in flat(p) for detail in chosen)
+                     and len(content(line) - content(p)) <= len(content(line)) // 4), None)
+        near = next((p for p in printed if len(content(line) - content(p)) <= len(content(line)) // 4), None)
+        explained.add(exact or told or near)
+        if exact:
+            out['own_typed'] += 1
+        elif told:
+            out['own_ticked'] += 1
+        elif near:
+            out['own_reworded'].append(f'{line} -> {near}')
+        else:
+            out['own_missing'].append(line)
+    accepted = flat(' '.join([*own, *ticked, *(detail for chosen in details.values() for detail in chosen)]))
+    for text in dict.fromkeys(refused):
+        if len(text.split()) > 1 and flat(text) not in accepted and any(flat(text) in flat(p) for p in printed):
+            out['pdf_unticked'].append(text)
+    out['pdf_confirmed'] = sum(any(content(line) and len(content(line) - content(p)) <= len(content(line)) // 4 for p in printed) for line in ticked) \
+        + sum(any(flat(detail) in flat(p) for p in printed) for chosen in details.values() for detail in chosen)
+    # Every printed point comes from a line they typed or ticked.
+    sources = [*own, *ticked]
+    out['pdf_extra'] = [p for p in printed if p not in explained and not any(
+        content(line) and len(content(line) - content(p)) <= len(content(line)) // 3 for line in sources)]
+    approval = folder / 'approval.json'
+    automation = json.loads(approval.read_text(encoding='utf-8')).get('automation', {}) if approval.is_file() else {}
+    held = (automation.get('writing') or {}).get('held_back') or []
+    notice = ' '.join(run.get('notice') or [])
+    out['held_back'] = [f'{item["line"]} ({", ".join(item["claims"])})' for item in held]
+    out['held_untold'] = [item['line'] for item in held if item['line'] not in notice and not any(
+        line in notice for line in item.get('instead') or [])]
+    return out
+
+
 def score(name, folder, reference, fixtures=None):
     fixtures = fixtures or FIXTURES
     form = json.loads((fixtures / f'{name}.json').read_text(encoding='utf-8'))
@@ -288,6 +354,8 @@ def score(name, folder, reference, fixtures=None):
     if not (folder / 'resume.txt').is_file():
         return result
     text = (folder / 'resume.txt').read_text(encoding='utf-8')
+    if (folder / 'run.json').is_file() and 'jobs' in (truth if truth_file.is_file() and reference else {}):
+        result.update(pdf_metrics(folder, run, form))
     parts = sections(text)
     source = json.dumps(form, ensure_ascii=False)
     source_flat, source_words = flat(source), set(words(source))
@@ -476,7 +544,12 @@ PLACE_COLUMNS = (('built', 'PDFs built'), ('unsupported', 'Unsupported claims pr
                  ('guessed', 'AI lines about a guessed subject'), ('hollow', 'AI lines with an empty purpose'),
                  ('hollow_printed', '... printed'), ('details_offered', 'Own short lines offered details'),
                  ('details_ticked', '... completed'), ('usual_offered', 'Usual work asked about'), ('usual_ticked', '... confirmed'),
-                 ('short_lines', 'Printed lines under 8 words'))
+                 ('short_lines', 'Printed lines under 8 words'),
+                 ('own_lines', 'Lines the people typed'), ('own_typed', '... in the PDF as typed'), ('own_ticked', '... with details they ticked'),
+                 ('own_reworded', '... reworded, nothing lost'), ('own_missing', '... missing from the PDF'),
+                 ('pdf_confirmed', 'AI lines and details in the PDF, ticked'), ('pdf_unticked', 'AI lines and details in the PDF, not ticked'),
+                 ('pdf_extra', 'PDF points from no typed or ticked line'), ('held_back', 'AI texts held back by the final check'),
+                 ('held_untold', '... without telling the candidate'))
 
 
 def place_markdown(before, after):

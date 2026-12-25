@@ -257,6 +257,17 @@ class OnTheReviewCard(unittest.TestCase):
         claim = next(claim for claim in approval['claims'] if claim['text'] == told)
         self.assertIn('candidate_confirmed', json.dumps(claim))
 
+    def test_a_model_line_about_the_usual_work_offered_is_not_asked_about_twice(self):
+        again, other = 'Built REST APIs using Spring Boot to expose price lists.', 'Reviewed refund rules with the finance team.'
+        questions = [{'field': 'bullets', 'entry': 0, 'suggestions': [again, other]}]
+        facts = {'experience': [{'company': 'Example Cloud (fictional)', 'position': 'Backend Engineer', 'bullets': [CACHED]}],
+                 'skills': ['Spring Boot', 'Redis'], 'projects': []}
+        with patch.object(AutomationJobs, '_role_tools', return_value=['Spring Boot']), \
+                patch('resume_bot.workbank.ordinary_work', return_value=[{'line': 'Built service endpoints in Spring Boot.', 'details': ['paging']}]):
+            AutomationJobs._with_ordinary_work(facts, questions, lambda entry: entry['bullets'], {'role': 'x', 'keywords': []}, 5)
+        self.assertEqual(questions[0]['line_details'][0]['line'], 'Built service endpoints in Spring Boot.')
+        self.assertEqual(questions[0]['suggestions'], [other])
+
     def test_a_job_the_model_only_guessed_about_is_offered_usual_work_instead(self):
         guessed = ['Built Django pages that show customer churn for the marketing campaigns of each region.',
                    'Wrote Python scripts that total the sales orders for the monthly finance report.']

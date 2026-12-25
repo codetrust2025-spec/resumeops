@@ -778,7 +778,7 @@ def _verified_role_resume(profile, target, evidence, version):
 
     title, years = role_name(target), target.get('experience_years')
     summary = profile.get('summary', '')
-    if version == 9:  # sections written by Ollama; the Career Objective is the approved role-wide template
+    if version in (9, 10):  # sections written by Ollama; the Career Objective is the approved role-wide template
         problems = broad_objective_problems(summary, evidence, title, 'first')
     elif version in (7, 8):  # written by Ollama; checked by the same rules, never matched to a template
         problems = objective_problems(summary, evidence, title, 'first')
@@ -827,23 +827,23 @@ def verified_automation(profile, target, approval):
     except (KeyError, ValueError):
         return False
     version = proof.get('v')
-    if version in (7, 8, 9):
+    if version in (7, 8, 9, 10):
         # Ollama-written sections: every rewritten line must add nothing to, and lose nothing of, its sources.
         from .ai_sections import rewrite_problems
         try:
             sources = validate_profile(proof['sources'])
         except (KeyError, ValueError):
             return False
-        if version in (8, 9):
+        if version in (8, 9, 10):
             supplied, confirmed = proof.get('supplied_projects'), proof.get('confirmed_projects')
             if (not isinstance(supplied, list) or not isinstance(confirmed, list)
                     or any(not isinstance(p, str) for p in supplied + confirmed)
                     or (supplied and confirmed)
                     or Counter(sources.get('projects') or []) != Counter(supplied or confirmed)):
                 return False
-        if rewrite_problems(sources, evidence, preserve_project_details=version in (8, 9)):
+        if rewrite_problems(sources, evidence, preserve_project_details=version in (8, 9, 10)):
             return False
-    if version in (3, 4, 5, 6, 7, 8, 9):
+    if version in (3, 4, 5, 6, 7, 8, 9, 10):
         return _verified_role_resume(profile, target, evidence, version)
     # A separate watcher process checks that the submitted profile is exactly the
     # evidence, allowing only ranking and deterministic career-objective framing.

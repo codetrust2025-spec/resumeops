@@ -2142,9 +2142,56 @@ HELPED_ONLY = 'the candidate only helped with this: write about other work, or o
 
 
 # Different words for the same thing in two lines about one task: "invoice emails" and "invoice notifications".
-SAME_THING = {'notif': 'mail', 'email': 'mail', 'messa': 'mail', 'alert': 'mail', 'proce': 'work', 'workf': 'work'}
+SAME_THING = {'endpo': 'api', 'apis': 'api', 'photo': 'imag', 'notif': 'mail', 'email': 'mail', 'messa': 'mail', 'alert': 'mail', 'proce': 'work', 'workf': 'work'}
 # Tooling no language or framework ships with ("PHP's built-in testing framework").
 UNREAL_TOOLING = re.compile(r'\bbuilt-in\s+(?:unit\s+)?(?:test\w*|deploy\w*)\s+(?:frameworks?|tools?|suites?|features?)\b', re.IGNORECASE)
+
+
+_OBJECT_ENDS = re.compile(r'\s+(?:for|in|on|with|using|to|from|that|which|where|when|while|by|via|through|into|onto|of|at|as|during|'
+                          r'across|between|and|or)\b|[,.;:(]', re.IGNORECASE)
+
+
+# Verbs that say the thing was made: two of them tell one piece of work, "tested" or "monitored" tells another.
+MAKING = set('''built build created create developed develop designed design set wrote write implemented implement automated automate
+configured configure added add introduced introduce established prepared provisioned contributed supported'''.split())
+
+
+def _made(line):
+    """(the words for what a line says was made or done, the last one its head): "Set up nightly backups with Bash" ->
+    [nightly, backup]; "Built a form for insurance quotes" -> [form]."""
+    text = re.sub(r'^\W*\w+(?:\s+and\s+\w+ed)?(?:\s+(?:up|out|in|down))?\s+', '', ' '.join(line.split()))
+    words = re.findall(r"[\w.+#/-]+", _OBJECT_ENDS.split(text.rstrip('.'))[0])
+    keyed = [_task_key(word) for word in words if len(word) > 2 and word.casefold() not in ('the', 'our', 'new', 'all', 'its')]
+    return keyed
+
+
+def _task_key(word):
+    stem = re.sub(r'(?<=[a-z]{3})(?:ies|es|s|e|y)$', '', word.casefold())[:5]
+    return SAME_THING.get(stem, stem)
+
+
+def same_object(line, other):
+    """Whether two lines tell the making of the same thing: "Automated nightly backups with Bash scripts for payments" beside "Set
+    up nightly backups with Bash", or "Built a form for submitting insurance quotes" beside "Built insurance quote forms". The
+    head word must be the same, and all that names the thing in one of them must be said in the other. One plain word ("queries")
+    names it only with the same tool, and when one of the two says nothing more of it."""
+    mine, theirs = _made(line), _made(other)
+    verbs = {(re.match(r'\W*(\w+)', text) or [''])[0].strip().casefold() for text in (line, other)}
+    if not mine or not theirs or mine[-1] != theirs[-1] or len(verbs) > 1 and not verbs <= MAKING:
+        return False
+    said = lambda text: {_task_key(word) for word in re.findall(r"[\w.+#/-]+", text) if len(word) > 2}  # noqa: E731
+    used, known = matched_terms(named_tools(), line), matched_terms(named_tools(), other)
+    tools = {_task_key(word) for tool in [*used, *known] for word in re.findall(r"[\w.+#/-]+", tool)} - {mine[-1]} | {'rest', 'sql'}
+    mine, theirs = [key for key in mine if key not in tools], [key for key in theirs if key not in tools]
+    if not mine or not theirs:
+        return False
+    if any(len(set(named)) > 1 and set(named) <= said(text) for named, text in ((mine, other), (theirs, line))):
+        return True
+    if len(mine) > 1 and len(theirs) > 1 or not set(used) & set(known):
+        return False
+    from .ai_sections import _content
+    more = lambda text, named: {_task_key(word) for word in list(_content(text))} - tools - set(named) - said(text.split()[0])  # noqa: E731
+    return not more(line, mine) or not more(other, theirs)
 
 
 def told_again(line, others):
@@ -2158,6 +2205,9 @@ def told_again(line, others):
     tools = {word for term in matched_terms(named_tools(), line) for word in keys(term)} | {'rest', 'api', 'apis'}
     mine = keys(line)
     for other in others:
+        # One line about leading others is enough: what a second adds to it would be guessed.
+        if same_object(line, other) or LEADING.search(line) and LEADING.search(other):
+            return other
         theirs = keys(other)
         shared = mine & theirs
         if len(shared) >= 3 and len(shared - tools) >= 2 and len(shared) >= 0.6 * min(len(mine), len(theirs)) \

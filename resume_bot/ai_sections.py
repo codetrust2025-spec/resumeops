@@ -710,6 +710,8 @@ def drop_project_name(name, point):
 # What a project description that opens without a verb may say was built ("Recipe search app using React.js ...").
 BUILT_THINGS = set('app application website site portal platform system tool dashboard game chatbot bot model pipeline '
                    'api service store marketplace extension plugin library script'.split())
+# A feature told by its name alone: "Login with JWT." is a fragment as a resume point.
+FEATURES = set('login signup authentication authorization registration search pagination checkout notifications filters sorting validation reports'.split())
 AFTER_THING = set('using with for in on to that which where and'.split())
 NOT_A_THING = set('i my we our it this that these those there is was are were be been has have had am of by '
                   'responsible developing building creating making designing implementing'.split())
@@ -735,7 +737,12 @@ def open_with_verb(project):
     name, stack, details = split_project(project)
     out = []
     for line in details:
-        if _names_a_thing(line):
+        first = line.split()[0] if line.split() else ''
+        if first.casefold() in FEATURES and len(line.split()) > 2 and line.split()[1].casefold() in ('with', 'using', 'by', 'and', 'for', 'in'):
+            point = 'Implemented ' + first.lower() + line[len(first):].rstrip('.') + '.'
+            if not project_point_problem(name, stack, details, point):
+                line = point
+        elif _names_a_thing(line):
             # Only an article loses its capital: the first word may be a name ("Netflix clone app").
             article = line.split()[0].casefold() in ('a', 'an', 'the')
             point = 'Developed ' + (line[0].lower() + line[1:] if article else line)
@@ -1161,6 +1168,32 @@ def write_objective(profile, role_title, brief, ai, on_progress=None):
 # The whole role resume
 # ---------------------------------------------------------------------------------------------------------------
 
+def _sound(job, line):
+    from .language import job_ended, line_problems
+    return not line_problems(line, tense='past' if job_ended(job) else None, kind='work')
+
+
+def needs_rewrite(job, project_text=()):
+    """Whether a job has a line that is no complete resume line, or that tells what another line or a project tells. 25 of 32
+    rewordings on an unseen set (26 Dec 2026) were of lines with nothing wrong: they added nothing, and some read worse ("with
+    remote state and reviewed plans and reusable modules")."""
+    lines = [_clean(line) for line in job['bullets']]
+    return any(not _sound(job, line) or repeats(line, lines[:index]) or _same_task(line, lines[:index]) or stated_in(line, project_text)
+               for index, line in enumerate(lines))
+
+
+def as_confirmed(job, confirmed, lines):
+    """``lines`` with every confirmed line that was complete as it stood printed as it stood, where one line merely rewords it."""
+    out = list(lines)
+    for line in confirmed:
+        if line in out or not _sound(job, line):
+            continue
+        same = [place for place, item in enumerate(out) if not unsaid(line, [item]) and not unsaid(item, [line])]
+        if len(same) == 1 and out[same[0]] not in confirmed:
+            out[same[0]] = line
+    return out
+
+
 def write_sections(profile, role, role_title, ai, *, objective=None, on_progress=None):
     """Return (profile, report): ``profile`` with every section written by Ollama where its answer passed the
     checks. ``objective``: (rules, check_text) for the Career Objective, or None to keep the current one.
@@ -1183,9 +1216,12 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
     project_text = [p for project in out.get('projects') or [] for p in split_project(project)[2]]
     for index, job in enumerate(out['experience']):
         before = [_clean(line) for line in job['bullets']]
+        if before and not needs_rewrite(job, project_text):
+            note(f'experience_{index}', ['every line is complete: printed as confirmed'])
+            continue
         lines, problems = write_experience(job, project_text, role_title, ai, step(f'work lines {index + 1}'))
         if lines and not problems:
-            job['bullets'] = lines
+            job['bullets'] = as_confirmed(job, before, lines)
         note(f'experience_{index}', problems if job['bullets'] else [], bool(job['bullets']))
         as_written = [line for line in job['bullets'] if line in before]
         if as_written and lines and not problems:
@@ -1414,7 +1450,7 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
     """Re-check rewritten ``facts`` against the verified ``sources`` without AI (the watcher's check): every line
     adds nothing to its job's (or project's) own text and keeps its hard facts; education keeps its words; skills
     are the same set. [] when the rewrite is faithful."""
-    from .claims import overstates
+    from .factcheck import unconfirmed
     problems = []
     if len(sources['experience']) != len(facts['experience']):
         return ['the number of jobs changed']
@@ -1424,19 +1460,10 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
         if {k: v for k, v in before.items() if k != 'bullets'} != {k: v for k, v in after.items() if k != 'bullets'}:
             problems.append(f'job {index}: employer, title, dates or location changed')
         source = [_clean(line) for line in before['bullets']]
-        context = '\n'.join([before['company'], before['position'], *source])
+        context = '\n'.join([before['company'], before['position']])
         for line in after['bullets']:
-            if line in source:
-                continue
-            reason = additions('\n'.join(source), line, context)
-            if reason:
-                problems.append(f'job {index}: {reason}')
-            helped = overstates(source, line)
-            if helped:
-                problems.append(f'job {index}: "{line[:50]}" claims work the candidate only helped with')
-            joined = lead_joined(source, line)
-            if joined:
-                problems.append(f'job {index}: "{line[:50]}" says others were led in what another line tells ("{joined}")')
+            if line not in source:
+                problems += [f'job {index}: {claim}' for claim in unconfirmed(line, source, context=context)]
         kept = [line for line in source if not stated_in(line, project_points)]
         lost = coverage(kept, after['bullets'])
         if lost:
@@ -1458,10 +1485,12 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
             problems.append(f'project {index}: name or tech stack changed')
         context = '\n'.join([name, ', '.join(stack), *details])
         for point in points:
-            reason = (project_point_problem(name, stack, details, point) if preserve_project_details
-                      else additions('\n'.join([name, *details]), point, context))
-            if reason or lead_joined(details, point):
-                problems.append(f'project {index}: ' + (reason or f'"{point[:50]}" says others were led in what another line tells'))
+            if point in details and not preserve_project_details:
+                continue
+            wording = (lambda text: project_point_problem(name, stack, details, text)) if preserve_project_details else (
+                lambda text: additions('\n'.join([name, *details]), text, context))
+            problems += [f'project {index}: {claim}' for claim in unconfirmed(
+                point, details, context='\n'.join([name, ', '.join(stack)]), wording=wording)]
         lost = [key for key in coverage(details, [*points, ', '.join(stack)])
                 if key not in {stem(w) for w in words(name)}]
         if lost:

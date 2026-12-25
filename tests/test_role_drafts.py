@@ -423,6 +423,30 @@ class ReviewOnceTests(unittest.TestCase):
         self.assertNotIn('drafts_reviewed', checkpoints, 'the new role decides the work lines again')
 
 
+class OnePieceOfWorkOnce(unittest.TestCase):
+    def test_the_same_thing_made_is_not_offered_again_in_other_words(self):
+        from resume_bot.generate import told_again
+        for line, own, again in (
+                ('Automated nightly backups with Bash scripts for toll payment services.', 'Set up nightly backups with Bash.', True),
+                ('Built a form for submitting insurance quotes, adhering to design specifications.', 'Built insurance quote forms in React.js.', True),
+                ('Built REST APIs using Spring Boot to expose services.', 'Built service endpoints in Spring Boot.', True),
+                ('Mentored junior engineers on Kubernetes and Helm charts.', 'Mentored four engineers.', True),
+                ('Wrote unit tests for claim APIs in Java using JUnit.', 'Built claim APIs in Java.', False),
+                ('Wrote SQL queries to extract donor data from Snowflake.', 'Wrote SQL queries for headcount reports.', False),
+                ('Built Django APIs for refunds.', 'Built Django APIs for orders.', False),
+                ('Tested TensorFlow models for accuracy.', 'Developed predictive models using TensorFlow for customer churn.', False),
+                ('Integrated sales data from three sources into Power BI.', 'Modelled sales data in Power BI with DAX measures.', False)):
+            self.assertEqual(bool(told_again(line, [own])), again, line)
+
+    def test_usual_work_never_asks_about_the_same_thing_twice(self):
+        from resume_bot.generate import told_again
+        from resume_bot.workbank import WORK
+        lines = [item['line'] for item in WORK.values()]
+        mobile = [WORK[key]['line'] for key in WORK if key in ('Kotlin', 'Jetpack Compose', 'Hilt', 'Room', 'Retrofit')]
+        self.assertEqual([line for place, line in enumerate(mobile) if told_again(line, mobile[:place])], [])
+        self.assertTrue(lines)
+
+
 if __name__ == '__main__':
     unittest.main()
 

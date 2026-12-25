@@ -99,6 +99,9 @@ _AND_PREVENT = re.compile(r'\b(?P<to>to\s+)ensure\s+(?P<what>[^,.;]+?),?\s+and\s
 _PROMISE = re.compile(r',?\s+(?:and\s+)?(?:to\s+(?:ensure|enable|provide|allow|facilitate|deliver|support)|ensuring|enabling|providing|allowing|facilitating|'
                       r'delivering|supporting)\s+(?:an?\s+)?(?:\w+\s+and\s+)?(?:seamless|smooth|timely|efficient|optimal|effortless|hassle-free|fast|quick|proper|easy)\s+[^.;]+\.$',
                       re.IGNORECASE)
+# How well it was done, told of any work: "in a structured way".
+_MANNER = re.compile(r'\s+in\s+an?\s+(?:structured|clean|clear|organi[sz]ed|systematic|consistent|efficient|effective|secure|proper|professional|user-friendly)\s+'
+                     r'(?:way|manner|fashion|format)(?=[,.]|$)', re.IGNORECASE)
 _WHEN = re.compile(r'\s+(?:before|after|during)\s+.+$', re.IGNORECASE)
 
 
@@ -169,6 +172,7 @@ def without_empty_purpose(line):
     """An AI line without a closing purpose that says nothing, and without "best practices"; the line as it is when
     too little would be left of it."""
     told = _PRACTICES.sub(' on ', str(line).strip())
+    told = _shorter(_MANNER.sub('', told), told)
     told = _shorter(_FOLLOWING.sub('', told), told)
     told = _AND_PREVENT.sub(lambda m: m.group('to') if _hollow(m.group('what')) else m.group(0), told)
     told = _shorter(_BENEFIT.sub('.', told), told, LEAST_LEFT)

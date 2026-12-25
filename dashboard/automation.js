@@ -1946,7 +1946,16 @@ function jobItem(job, expanded) {
     remove.addEventListener('click', () => { closeMenus(); deleteOne(remove, job); });
   }
   // The AI verification notes (what was confirmed, left out or kept) fold into one expandable line.
-  const notices = job.notice || [];
+  // What the fact check kept off the resume is never folded away: the candidate reads it without looking for it.
+  const heldBack = text => /^(?:Not printed|Printed as confirmed) \(/.test(text);
+  const held = (job.notice || []).filter(heldBack);
+  if (held.length) {
+    const box = element('section');
+    box.className = 'auto-held';
+    box.append(element('strong', 'Left off because you did not confirm it'), ...held.map(text => element('span', text)));
+    body.append(box);
+  }
+  const notices = (job.notice || []).filter(text => !heldBack(text));
   if (notices.length) {
     const log = element('details');
     log.className = 'auto-log';

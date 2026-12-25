@@ -17,7 +17,7 @@ from .claim_audit import claim_violations, matches_pdf_text, records_for
 from .compile import BuildError, compile_latex, page_lines, verify_pdf, verify_remote_pdf
 from .overleaf import OVERLEAF_STEP_COUNT, OverleafAuthError, OverleafError, import_zip, sign_in_time
 from .execution import Execution, observe, skip, stage, total, active_stage
-from . import privacy
+from . import factcheck, privacy
 from .progress import LegacyTracker, Tracker
 from .storage import workspace_lock, write_json
 from .profile import ProfileError, validate_profile
@@ -195,7 +195,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
             if not verified_automation(original, target, approval):
                 raise BuildError('Automated resume differs from the attested or source-verified facts.')
         polish_enabled = False
-    career_objective = bool(approval and (approval.get('automation') or {}).get('v') in (4, 5, 6, 7, 8, 9))
+    career_objective = bool(approval and (approval.get('automation') or {}).get('v') in (4, 5, 6, 7, 8, 9, 10))
     layout = {'complete_sections': complete_sections}
     if career_objective:
         layout['career_objective'] = True
@@ -301,9 +301,15 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
     else:
         t.skip('ai', 'Candidate-approved content rendered exactly as approved' if target and target.get('approved')
                else 'AI polishing is disabled; candidate text used as supplied')
+        profile, _, held = factcheck.settle(profile, original, factcheck.own_record(original), role_name(target) if target else '')
+        if held:  # the AI's text said more than the document: the document's own words print
+            audit['held_back'] = held
     stage('build_claims')
     t.enter('checks', 'Checking generated content against the candidate input')
     _verify_cached_profile(original, profile, years)
+    # The last step before the PDF, for every model and for no model: from here on only the checked resume is used.
+    checked = _final_check(original, profile, target, approval)
+    profile = factcheck.passed(checked)
     t.units_done(1, 2, 'Every tailored line is grounded in the candidate input')
     if target:
         stage('ats')
@@ -317,8 +323,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
         working=Path(temp)
         stage('latex')
         t.enter('latex', 'Rendering LaTeX from the verified profile')
-        latex = render(profile, template, years, **layout)
-        (working/'main.tex').write_text(latex,encoding='utf8')
+        latex = _write_latex(working, checked, template, years, **layout)
         t.units_done(1, 3, 'LaTeX rendered')
         (working/'profile.json').write_text(json.dumps(profile,indent=2,ensure_ascii=False),encoding='utf8')
         t.units_done(2, 3, 'Verified profile saved with the build')
@@ -328,7 +333,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
         stage('pdf')
         t.enter('pdf', 'Compiling LaTeX with pdfLaTeX')
         t.unmeasured('Compiling LaTeX with pdfLaTeX')
-        built = _timed_compile(working)
+        built = _timed_compile(working, checked, template, years, **layout)
         t.units_done(1, 2, 'Local PDF compiled; checking pages and text')
         audit['pdf_checks']=verify_pdf(built,profile,max_pages=max_pages)
         # Only a few lines on page 2: the same resume with tighter vertical spacing, kept only when it fits one page
@@ -340,9 +345,9 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
                     break  # not a standard 10pt layout: nothing to fit
                 trial = working / ('fit-' + level)
                 trial.mkdir()
-                (trial / 'main.tex').write_text(fitted, encoding='utf8')
+                _write_latex(trial, checked, template, years, fit=level, **layout)
                 try:
-                    candidate_pdf = _timed_compile(trial)
+                    candidate_pdf = _timed_compile(trial, checked, template, years, fit=level, **layout)
                     checks = verify_pdf(candidate_pdf, profile, max_pages=1)
                 except BuildError:
                     continue
@@ -401,7 +406,33 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
     return _finish(report, folder, overleaf, t)
 
 
-def _timed_compile(folder):
+def _final_check(original, profile, target, approval):
+    """The ``CheckedResume`` a PDF may be made of (resume_bot.factcheck): refused when it claims anything the candidate has
+    neither stated nor confirmed, or when the record of what they confirmed is missing."""
+    title = role_name(target) if target else ''
+    proof = (approval or {}).get('automation') or {}
+    try:
+        if proof.get('v') == 10:
+            return factcheck.seal(profile, proof.get('sources') or {}, proof.get('record'), title)
+        if proof.get('sources'):  # approved before the record was kept: judged by the lines approved then
+            return factcheck.seal(profile, proof['sources'], factcheck.own_record(proof['sources']), title)
+        # A document or a form resume approved word by word: ``original`` is what the candidate gave or approved.
+        return factcheck.seal(profile, original, factcheck.own_record(original), title)
+    except factcheck.Unconfirmed as error:
+        raise BuildError(str(error)) from error
+
+
+def _write_latex(folder, checked, template, years, **layout):
+    """The LaTeX of a resume that passed the final fact check, saved as ``folder``/main.tex."""
+    latex = render(factcheck.passed(checked), template, years, **layout)
+    (folder / 'main.tex').write_text(latex, encoding='utf8')
+    return latex
+
+
+def _timed_compile(folder, checked, template, years, **layout):
+    """The only place a resume PDF is made. It takes the checked resume, and the LaTeX must be exactly that resume."""
+    if (Path(folder) / 'main.tex').read_text(encoding='utf8') != render(factcheck.passed(checked), template, years, **layout):
+        raise BuildError('The LaTeX is not the resume that passed the final fact check; no PDF was made from it.')
     active = active_stage()
     if active is None:
         return compile_latex(folder)

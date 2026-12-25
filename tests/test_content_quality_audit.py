@@ -229,7 +229,7 @@ class CareerObjective(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / 'dashboard' / 'automation_jobs.py').read_text(encoding='utf-8')
         self.assertIn("label, model, objective=None,", source)
-        self.assertIn("'automation': {'v': 9,", source)
+        self.assertIn("'automation': {'v': 10,", source)
 
 
 class Ats(unittest.TestCase):
