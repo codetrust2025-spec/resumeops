@@ -11,9 +11,9 @@ logs/
 releases/
 .overleaf-browser-profile*/
 *.resume-bot-uploads/
-*.sqlite3*
+*.sqlite*
 dashboard-config.json
-.resumeops-ollama.json
+.resumeops-ollama*
 release-state.json
 *.pem
 *.p12
