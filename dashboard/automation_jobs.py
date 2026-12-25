@@ -997,8 +997,12 @@ class AutomationJobs:
             # One more than it lacks, and never none while the candidate's own lines are too few: a model's lines are guesses,
             # and a job whose guesses are all untrue would be left empty.
             lacking = max(needed + 1 - len(own) - len(offered), min(3, needed - len(own)))
-            more = ordinary_work(mine, [*own, *(question.get('suggestions') or []), *told], lacking, 2 * (question['entry'] or 0)) \
-                if lacking > 0 else []
+            start = 2 * (question['entry'] or 0)
+            more = ordinary_work(mine, [*own, *(question.get('suggestions') or []), *told], lacking, start) if lacking > 0 else []
+            if len(more) < lacking:
+                # A tool only a model's line names may be asked about too: that line is a guess the candidate may leave out.
+                asked = [item['line'] for item in more]
+                more += ordinary_work(mine, [*own, *asked, *told], lacking - len(more), start)
             if more:
                 question['line_details'] = [*question.get('line_details', []), *({**item, 'suggested': True} for item in more)]
                 told += [item['line'] for item in more]

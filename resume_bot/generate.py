@@ -1819,7 +1819,7 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
     from .automation import skill_evidence
     from .claims import PRODUCT_PAIRS, added_facts, overstates
     from .language import line_problems, repair_line
-    from .substance import invented_subject, says_nothing
+    from .substance import invented_subject, names_only_tools, says_nothing
     vocabulary = role_vocabulary(target)
     own = evidence_tools(profile) if grounded else []
     core = ([t for t in own if matched_terms(vocabulary, t) and not matched_terms(GENERIC_TOOLS, t)] if grounded
@@ -2022,7 +2022,8 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                         reason = 'no leading or mentoring below a senior level'
                     if not reason and says_nothing(line, tools):
                         reason = says_nothing(line, tools)
-                        bare_tools[item['index']].append(line)
+                        if names_only_tools(line, tools):
+                            bare_tools[item['index']].append(line)
                     if not reason and overstates(role['existing_lines'], line, strict=True):
                         reason = HELPED_ONLY
                     if not reason and role['kind'] == 'role' and (core or not grounded) and not matched_terms(core, line):

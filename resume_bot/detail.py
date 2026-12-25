@@ -211,7 +211,7 @@ SAYS_LITTLE = set('''api apis ui ux app application background backend frontend 
 processing process flow flows call calls code codebase system systems service services server servers user users web page pages screen
 screens test tests testing setup set build builds deployment deployments integration integrations configuration configurations
 component components module modules element elements content information operations usage analysis script scripts file files
-document documents report reports result results'''.split())
+library libraries framework image images document documents report reports result results'''.split())
 
 
 def detail_problem(line, detail, allowed, names):

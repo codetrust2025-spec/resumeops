@@ -47,6 +47,16 @@ class EmptyPurposes(unittest.TestCase):
                 ('Built end-to-end tests for the claims portal using pytest to ensure the stability of releases.',
                  'Built end-to-end tests for the claims portal using pytest.')):
             self.assertEqual(without_empty_purpose(line), told)
+        self.assertEqual(without_empty_purpose('Automated unit tests with pytest to ensure invoice processing accuracy and reliability.'),
+                         'Automated unit tests with pytest for invoice processing.')
+        self.assertEqual(without_empty_purpose('Developed and maintained order services using .NET and Azure, supporting business growth.'),
+                         'Developed and maintained order services using .NET and Azure.')
+        self.assertEqual(without_empty_purpose('Automated Docker image builds with Jenkins pipelines to streamline release processes.'),
+                         'Automated Docker image builds with Jenkins pipelines.')
+        self.assertEqual(without_empty_purpose('Wrote xUnit tests for the invoice rules to maintain code reliability for C# and .NET components.'),
+                         'Wrote xUnit tests for the invoice rules.')
+        self.assertEqual(without_empty_purpose('Created tables for invoices, applying foreign keys to maintain referential integrity.'),
+                         'Created tables for invoices, applying foreign keys to maintain referential integrity.')
         self.assertEqual(without_empty_purpose('Reviewed pull requests for the billing services, ensuring adherence to C# and .NET coding standards.'),
                          'Reviewed pull requests for the billing services.')
         for line in ('Validated user inputs to ensure only valid habits and check-ins were recorded.',

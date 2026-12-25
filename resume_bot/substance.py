@@ -32,7 +32,7 @@ decision decisions decision-making collaboration communication issue issues prob
 architecture microservices compatibility flexibility productivity teamwork organization organisation health
 availability disaster recovery fault tolerance resilience uptime
 handles edge cases works working behaves runs running expected intended control resource resources delivery that
-privacy protection sensitive handled processed cohesive comprehensive uniform seamless seamlessly valid compliance compliant uninterrupted
+privacy protection sensitive handled processed cohesive comprehensive uniform seamless seamlessly valid compliance compliant uninterrupted through
 '''.split())
 PURPOSE = re.compile(
     r'(?:,?\s+and|,)?\s+(?:to\s+(?:ensure|maintain|provide|support|streamline|facilitate|enable|allow|simplify|guarantee|promote|deliver|'
@@ -40,7 +40,8 @@ PURPOSE = re.compile(
     r'maintaining|providing|streamlining|promoting|fostering|following|driving|meeting))\s+(?P<what>[^,.;]+)\.$', re.IGNORECASE)
 # "to ensure ..." with something real in it: a quality of a thing ("the reliability of payment APIs") or an empty sentence
 # about it ("log data was handled securely").
-_ENSURE = re.compile(r'(?P<and>,?\s+and)?,?\s+(?:to\s+)?(?:ensur(?:e|ing)|guarantee(?:ing)?|maintain(?:ing)?)\s+(?:that\s+)?(?P<what>[^,.;]+)\.$', re.IGNORECASE)
+_ENSURE = re.compile(r'(?P<and>,?\s+and)?,?\s+(?:to\s+)?(?:ensur(?:e|ing)|guarantee(?:ing)?|maintain(?:ing)?|'
+                     r'streamlin(?:e|ing)|support(?:ing)?)\s+(?:that\s+)?(?P<what>(?:[^,.;]|\.(?=\w))+)\.$', re.IGNORECASE)
 _OF = re.compile(r'\s+(?P<word>of|for|in|across|between|within|throughout|before|after|during)\s+', re.IGNORECASE)
 _STATE = re.compile(r'\s+(?:is|are|was|were|be|being|remains?|remained|functions?|functioned|works?|worked|behaves?|behaved|runs?|ran|meets?|met)(?:\s+(?P<how>.+))?$',
                     re.IGNORECASE)
@@ -70,8 +71,12 @@ def _empty(text):
 
 # Of what is only "ensured": the thing itself says nothing either ("code quality", "the model's robustness", "test reliability").
 ENSURED = set('''correct correctness complete completeness initial basic generalizability generalisability generalization component
-method methods layer accessible authorization predictions intervention resolution alerts cross-browser response responses robust error-free issue-free working interactions elements consistent visual design designs
+method methods layer accessible authorization predictions intervention resolution alerts cross-browser response responses robust growth interaction ongoing optimal coverage ui adhere adhering document
+error-free issue-free working interactions elements consistent visual design designs
 manipulation fetching flow flows'''.split())
+# "to ensure invoice processing accuracy and reliability": the thing, then only qualities of it.
+_QUALITY = re.compile(r'^(?P<thing>.+?)(?:,?\s+(?:and\s+)?(?:accuracy|reliability|quality|performance|consistency|stability|correctness|robustness|'
+                      r'compatibility|security|efficiency|(?<!referential )integrity))+$', re.IGNORECASE)
 _AND_PREVENT = re.compile(r'\b(?P<to>to\s+)ensure\s+(?P<what>[^,.;]+?),?\s+and\s+(?=(?:prevent|protect|avoid|block|catch|detect)\s)', re.IGNORECASE)
 _WHEN = re.compile(r'\s+(?:before|after|during)\s+.+$', re.IGNORECASE)
 
@@ -88,6 +93,8 @@ def _without_ensuring(line):
         return None
     left, what = line[:match.start()].rstrip(' ,;'), match.group('what')
     when = _WHEN.search(what)
+    if re.search(r'streamlin(?:e|ing)\s+(?:that\s+)?$', line[:match.start('what')], re.IGNORECASE):
+        return left + '.'  # a benefit nobody measured, whatever it is said of
     state = _STATE.search(_WHEN.sub('', what))
     if state and _hollow(state.group('how') or 'correct'):
         return left + (when.group(0) if when and not match.group('and') and not _hollow(when.group(0)) else '') + '.'
@@ -100,7 +107,12 @@ def _without_ensuring(line):
         word = 'for' if word == 'of' else word
         # A second "for" (or "in") would tie the thing to the wrong word.
         return left + '.' if re.search(rf'\b{word}\b', left, re.IGNORECASE) else f'{left} {word} {about}.'
-    return left + '.' if _hollow(what) else None
+    if _hollow(what):
+        return left + '.'
+    quality = _QUALITY.match(what)
+    if not quality:
+        return None
+    return left + ('.' if match.group('and') or re.search(r'\bfor\b', left) else f" for {quality.group('thing')}.")
 
 
 def without_empty_purpose(line):
@@ -142,7 +154,7 @@ PLAIN = set('''
 using used via based build builds built building test tests tested testing deploy deployed deployment deployments run running set setup up
 implement implemented implementing design designed develop developed developing create created creating integrate integrated
 integrating integration integrations configure configured configuration configurations automate automated automating automation monitor
-monitored monitoring write wrote review reviewed optimize optimise code codebase coding script scripts tool tools
+monitored monitoring write wrote review reviewed optimize optimise merged code codebase coding script scripts tool tools
 library libraries framework frameworks api apis restful rest component components module modules container containers
 server servers cloud infrastructure network database databases pipeline pipelines model models dashboards dashboard visualization
 visualizations visualisation report reports result results language programming technology technologies cluster clusters node nodes instance instances conducted performed
@@ -152,6 +164,11 @@ technique techniques method methods approach concept concepts principles pattern
 
 
 _ABOUT = re.compile(r'\b(?:for|of|on|in|cover(?:ing|s)?|that|against)\s', re.IGNORECASE)
+
+
+def names_only_tools(line, tools):
+    """Whether an AI line is short of a subject and nothing worse: no stock phrase, no quality it was "to ensure"."""
+    return not STOCK.search(line) and _without_ensuring(line) is None and not _own_words(line, tools)
 
 
 def says_nothing(line, tools):
