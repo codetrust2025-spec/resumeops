@@ -1256,13 +1256,52 @@ def _cased_tools(text):
     return [term for term, pattern in CASED_TOOLS.items() if pattern.search(text)]
 
 
+# A cloud/platform name alone is not evidence of a particular service.
+# Short spellings are for claim verification only, never for ATS scoring.
+SERVICE_NAMES = {
+    'Amazon CloudWatch': r'(?<![\w.])(?:(?:AWS|Amazon)\s+)?CloudWatch(?!\w)',
+    'Jupyter Notebook': r'(?<![\w.])Jupyter\s+Notebooks?(?!\w)',
+    'AWS Glue': r'(?<![\w.])(?:AWS\s+Glue|Glue(?!\s+code\b))(?!\w)',
+    'AWS CodePipeline': r'(?<![\w.])(?:AWS\s+)?CodePipeline(?!\w)',
+    'GitLab CI/CD': r'(?<![\w.])GitLab\s+CI(?:/CD)?(?!\w)',
+    'HashiCorp Vault': r'(?<![\w.])(?:HashiCorp\s+)?Vault(?!\w)',
+}
+SERVICE_PATTERNS = {key: re.compile(pattern, re.I) for key, pattern in SERVICE_NAMES.items()}
+
+
+def tool_claims(text):
+    """Catalog products, protocols and architecture names, including short service names."""
+    from .claims import vocabulary
+    found = matched_terms(vocabulary(), text)
+    # Do not confuse Apple Combine with the verb in "combine the fields".
+    found = [term for term in found if term not in ('Combine', 'Render', 'Provider', 'Foundation')
+             or re.search(r'(?<![\w.])' + re.escape(term) + r'(?!\w)', text)]
+    return list(dict.fromkeys([*found, *(name for name, pattern in SERVICE_PATTERNS.items()
+                                          if pattern.search(text))]))
+
+
+def tool_stated(term, items):
+    """One evidence item must state the entire product, except for a compositional API name."""
+    if term == 'ASP.NET Core Web API' and all(any(matched_terms([part], item) for item in items)
+                                              for part in ('ASP.NET Core', 'Web API')):
+        return True
+    alias = next((p for p in SERVICE_PATTERNS.values() if p.fullmatch(term)), None)
+    return any(matched_terms([term], item) or (alias and alias.search(item)) for item in items)
+
+
 def tools_outside(text, allowed, tools=None):
-    """Named tools a sentence uses that are not among `allowed` (a stack and/or confirmed skills). Two of them never make
-    one product together: GitLab and CI/CD do not list GitLab CI/CD."""
-    listed = ' , '.join(map(str, allowed))
-    named = list(dict.fromkeys([*matched_terms(tools or named_tools(), text), *_cased_tools(text)]))
-    have = set(_cased_tools(listed))
-    return [term for term in named if term not in have and not matched_terms([term], listed)]
+    """An ATS synonym or a role catalog entry is not a candidate statement."""
+    items = [str(value) for value in allowed]
+    # A stated short service name covers its qualified spelling, including its vendor prefix.
+    for service, pattern in SERVICE_PATTERNS.items():
+        if pattern.search(text) and tool_stated(service, items):
+            text = pattern.sub(' ', text)
+    named = [*matched_terms(tools or named_tools(), text), *_cased_tools(text)]
+    extra = tool_claims(text)
+    named = [term for term in named if term != 'Combine' or term in extra]
+    have = {name for item in items for name in _cased_tools(item)}
+    return [term for term in dict.fromkeys([*named, *extra])
+            if term not in have and not tool_stated(term, items)]
 
 
 # PostgreSQL and other databases persist password hashes; they are not password-hashing

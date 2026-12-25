@@ -283,7 +283,9 @@ def _suggested(question, line):
             return facts
     for suggestion, facts in offered:
         if _near_duplicate(line, [suggestion]):
-            return [fact for fact in facts if fact == LEADERSHIP or fact.casefold() in line.casefold()]
+            # An edit can retain a fact under a different spelling or introduce a new one.
+            retained = [fact for fact in facts if fact == LEADERSHIP or _stated(fact, line)]
+            return list(dict.fromkeys([*retained, *added_facts(line, suggestion)]))
     return None
 
 
@@ -300,7 +302,8 @@ def confirmed_lines(question, lines, confirmed):
         if facts is None:
             out.append(line)
             continue
-        missing = [fact for fact in facts if fact.casefold() in required - named]
+        offered = {fact for group in question.get('suggestion_facts', []) for fact in group}
+        missing = [fact for fact in facts if fact not in offered or fact.casefold() in required - named]
         if missing:
             line = without_tools(line, missing) if LEADERSHIP not in missing else ''
             if not line:

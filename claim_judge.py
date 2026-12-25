@@ -19,7 +19,8 @@ AWS Lambda|Lambda|Lambda functions
 AWS Secrets Manager|Secrets Manager
 AWS Systems Manager|Systems Manager
 AWS Elastic Beanstalk|Elastic Beanstalk
-AWS Config|AWS Trusted Advisor
+AWS Config
+AWS Trusted Advisor
 Amazon EC2|EC2|AWS EC2
 Amazon S3|S3|AWS S3
 Amazon RDS|RDS|AWS RDS
@@ -559,6 +560,8 @@ def unsupported_names(line, used, own=''):
     """The names ``line`` claims that are neither among the tools ``used`` there nor in the person's ``own`` words."""
     true = {n.casefold() for n in names(' ; '.join(used))} | {n.casefold() for n in names(own)} | {t.casefold() for t in used}
     said = {w.casefold() for item in [*used, own] for w in re.findall(r'[A-Za-z0-9+#.]+', item)}
+    if {'asp.net core', 'web api'} <= true:
+        true.add('asp.net core web api')
     return [n for n in names(line) if n.casefold() not in true and n.casefold() not in said]
 
 
@@ -593,7 +596,8 @@ def claims(line, used, own='', leads=False, own_lines=()):
     bare = line  # a digit in a tool's name (Route 53, OAuth 2.0) is not a number the line claims
     for _, _, pattern in _PATTERNS:
         bare = pattern.sub(' ', bare)
-    out += ['number ' + n.strip() for n in NUMBER.findall(bare) if n.strip() not in own]
+    quantities = {n.strip().replace(' ', '') for n in NUMBER.findall(own)}
+    out += ['number ' + n.strip() for n in NUMBER.findall(bare) if n.strip().replace(' ', '') not in quantities]
     if LEADING.search(line) and not leads and not LEADING.search(own):
         out.append('leading others')
     if inflated(line, own_lines):

@@ -369,11 +369,11 @@ def review(jobs, identifier, entry):
                 line = line.strip()
                 if not line or line in kept:
                     continue
-                from resume_bot.workflow import matched_terms
+                from resume_bot.generate import tool_stated
                 why = '' if line in own else judged(
                     question, line, lambda text: truth_verdict(text, truth, themes),
                     lambda fact: bool({'mentoring', 'review', 'incident'} & set(themes)) if fact.startswith('leading')
-                    else bool(matched_terms([fact], ' , '.join(truth['tools']))))
+                    else tool_stated(fact, truth['tools']))
                 verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
                 if not why:
                     kept.append(line)
