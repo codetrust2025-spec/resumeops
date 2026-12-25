@@ -1,0 +1,132 @@
+"""A line that names the work, or says what users do, is told as the work itself: the same for every model."""
+import unittest
+
+from resume_bot.ai_sections import additions, borrowed, polish_language, rewrite_problems, write_experience
+from resume_bot.claims import overstates, plain_part
+from resume_bot.language import line_problems, repair_line, repair_lines
+from resume_bot.phrasing import as_work
+
+TOLD = {
+    # The three lines of the last unseen run that were printed with another meaning, or without a verb.
+    'Report charts in Matplotlib.': 'Created report charts in Matplotlib.',
+    'Report generation in Excel for the sales offices.': 'Generated reports in Excel for the sales offices.',
+    'Students order a token and the kitchen marks it ready.':
+        'Enabled students to order a token and the kitchen to mark it ready.',
+    'Users can filter jobs by city and save them': 'Enabled users to filter jobs by city and save them.',
+    'Teams share files and admins approve them.': 'Enabled teams to share files and admins to approve them.',
+    'The app sends reminders before a dose.': 'Developed an app that sends reminders before a dose.',
+    'A Lambda function creates thumbnails when a photo reaches S3.':
+        'Developed a Lambda function that creates thumbnails when a photo reaches S3.',
+    'Development of login pages in React.js': 'Developed login pages in React.js.',
+    'Testing and debugging of the checkout page': 'Tested and debugged the checkout page.',
+    'Data migration from Oracle to PostgreSQL': 'Migrated data from Oracle to PostgreSQL.',
+    'Database tuning for the billing system': 'Performed database tuning for the billing system.',
+    'Unit testing of payment APIs in xUnit': 'Performed unit testing of payment APIs in xUnit.',
+    'Report generation and analysis in Excel': 'Performed report generation and analysis in Excel.',
+    'AWS infrastructure setup using Terraform': 'Set up AWS infrastructure using Terraform.',
+    'Order management module in Angular': 'Developed an order management module in Angular.',
+    'Login and profile screens in Kotlin': 'Developed login and profile screens in Kotlin.',
+    'Bug fixes in the payment module': 'Delivered bug fixes in the payment module.',
+    'Test cases for the login page': 'Wrote test cases for the login page.',
+    'Power BI dashboards for the finance team': 'Created Power BI dashboards for the finance team.',
+    'Responsible for writing unit tests for the payments service': 'Wrote unit tests for the payments service.',
+    'Responsible for testing and deploying the mobile apps': 'Tested and deployed the mobile apps.',
+    'Creating dashboards for the HR team': 'Created dashboards for the HR team.',
+}
+
+
+class AsWork(unittest.TestCase):
+    def test_a_line_that_names_the_work_is_told_as_the_work(self):
+        for line, told in TOLD.items():
+            self.assertEqual(as_work(line), told)
+            self.assertEqual(as_work(told), told)  # nothing more to do the second time
+            self.assertEqual([p for p in line_problems(told, tense='past') if 'fragment' in p or 'tense' in p], [], told)
+
+    def test_the_watcher_accepts_every_one_of_them(self):
+        for line, told in TOLD.items():
+            self.assertEqual(additions(line, told, line), '', told)
+            self.assertEqual(overstates([line], told), '', told)
+
+    def test_a_line_it_is_not_sure_about_stays_as_written(self):
+        for line in ('Test login pages in Chrome', 'Export the reports to Excel', 'Report sales figures to the regional manager',
+                     'Customers order history page in React.js', 'Support tickets for the payroll team', 'Amazon Web Services',
+                     'Azure App Service', 'Exploratory Data Analysis', 'Training sessions for new staff', 'Lead for the testing team',
+                     'Daily standups with the client team', 'Responsible for the backups', 'Building maintenance portal in Django',
+                     'Users upload photos, then the app tags them.', 'Designed the merchant onboarding services in Spring Boot.',
+                     'Maintaining servers, writing reports and training users'):
+            self.assertEqual(as_work(line), line)
+
+    def test_every_action_of_a_list_gets_one_tense(self):
+        self.assertEqual(repair_line('Analyze sales data, build interactive dashboards, train models, and share insights.', tense='past'),
+                         'Analyzed sales data, built interactive dashboards, trained models, and shared insights.')
+
+
+class HelpingPart(unittest.TestCase):
+    def test_a_failure_is_handled_not_supported(self):
+        for line, told in (
+                ('Assisted with load failures in the morning shift.', 'Contributed to handling load failures in the morning shift.'),
+                ('Assisted with crash fixes reported in Firebase.', 'Contributed to crash fixes reported in Firebase.'),
+                ('Assisted with load failure analysis.', 'Supported load failure analysis.'),
+                ('Helped junior developers with code reviews.', 'Supported junior developers with code reviews.'),
+                ('Worked with the security team on access reviews.', 'Collaborated with the security team on access reviews.'),
+                ('Worked with React.js and Redux.', 'Worked with React.js and Redux.')):
+            self.assertEqual(plain_part(line), told)
+            self.assertEqual(additions(line, told, line), '', told)
+
+    def test_helping_in_the_present_tense_is_still_only_helping(self):
+        # "Assist with ..." was not seen as a helping part: a rewrite could tell it as their own work.
+        source = 'Assist with server moves to Docker.'
+        self.assertEqual(overstates([source], 'Moved the servers to Docker.'), source)
+        self.assertEqual(overstates([source], 'Supported server moves to Docker.'), '')
+        self.assertEqual(repair_lines(['Built REST APIs in Laravel.', 'Added MySQL views for the reports.', source])[2],
+                         'Supported server moves to Docker.')
+        self.assertEqual(repair_line('Help desk tickets for 40 users.', tense='past'), 'Help desk tickets for 40 users.')
+
+    def test_working_with_a_team_is_not_supporting_it(self):
+        source = 'Worked with the security team on access reviews.'
+        self.assertIn('only helped', additions(source, 'Supported the security team on access reviews.', source))
+        self.assertEqual(additions(source, 'Contributed to access reviews with the security team.', source), '')
+
+
+class Scripted:
+    def __init__(self, *answers):
+        self.answers = list(answers)
+
+
+class RewritesKeepTheirOwnSubject(unittest.TestCase):
+    JOB = {'company': 'Example Freight', 'position': 'Data Analyst', 'start': 'June 2018', 'end': 'September 2021', 'location': '',
+           'bullets': ['Report generation in Excel for the sales offices.', 'Developed dashboards in Tableau for sales performance.']}
+
+    def test_words_of_another_line_are_refused(self):
+        self.assertEqual(borrowed('Generated reports in Excel for the sales offices.',
+                                  'Reported sales performance for the sales offices using Excel.', '\n'.join(self.JOB['bullets'])),
+                         ['performance'])
+        from unittest.mock import patch
+        answer = {'lines': [{'text': 'Reported sales performance for the sales offices using Excel.', 'from': [0]},
+                            {'text': 'Developed dashboards in Tableau for sales performance.', 'from': [1]}]}
+        with patch('resume_bot.generate.generate', return_value=answer):
+            lines, _ = write_experience(self.JOB, [], 'Data Analyst', object())
+        self.assertIn('Generated reports in Excel for the sales offices.', lines)
+        self.assertFalse([line for line in lines if line.startswith('Reported')], lines)
+        self.assertEqual(rewrite_problems({'experience': [self.JOB]}, {'experience': [{**self.JOB, 'bullets': lines}]}), [])
+
+    def test_one_line_that_cannot_be_repaired_does_not_block_the_others(self):
+        from unittest.mock import patch
+        job = {**self.JOB, 'bullets': ['Built REST APIs in Laravel for tenders.', 'Assist with server moves to Docker.',
+                                       'Added MySQL views for monthly reports.']}
+        source = {'experience': [job], 'projects': [], 'summary': '', 'skills': [], 'education': []}
+
+        def refuse(sources, facts, **_):
+            return ['refused'] if any('MySQL views for monthly reports!' in line for line in facts['experience'][0]['bullets']) else []
+
+        def repair(lines, **_):
+            return [line.replace('reports.', 'reports!').replace('Assist with', 'Supported') for line in lines]
+
+        with patch('resume_bot.ai_sections.rewrite_problems', refuse), patch('resume_bot.language.repair_lines', repair):
+            out, _ = polish_language(source, source, object())
+        self.assertEqual(out['experience'][0]['bullets'], ['Built REST APIs in Laravel for tenders.', 'Supported server moves to Docker.',
+                                                           'Added MySQL views for monthly reports.'])
+
+
+if __name__ == '__main__':
+    unittest.main()

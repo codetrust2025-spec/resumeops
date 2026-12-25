@@ -360,14 +360,27 @@ def confirmed_lines(question, lines, confirmed):
 # A helping part stays a helping part
 # ---------------------------------------------------------------------------------------------------------------
 
-# "Worked on fixing X" says the fixing was done; "worked on X" and "assisted with X" only say a part of it was.
+# "Worked on fixing X" says the fixing was done; "worked on X" and "assisted with X" only say a part of it was. A current
+# job says it in the present tense ("Assist with server moves to Docker"), which is just as much a part.
+_PRESENT_PART = r'(?:help|assist|contribute|participate|collaborate|support(?!\s+(?:desk|tickets?|portal|pages?|chat|tools?)\b))s?'
 PARTIAL = re.compile(r'^\W*(?:(?:i\s+)?(?:was\s+)?(?:help(?:ed|ing)|assist(?:ed|ing)|support(?:ed|ing)|contribut(?:ed|ing)|'
-                     r'participat(?:ed|ing)|collaborated|involved|shadowed|observed|learned|learnt|part of)|'
-                     r'worked with|worked on(?!\s+\w+ing\b))\b', re.IGNORECASE)
-STILL_PARTIAL = re.compile(r'\b(?:(?:help|assist|support)(?:ed|ing)|contribut\w+|participat\w+|collaborat\w+|involved|shadowed|'
+                     r'participat(?:ed|ing)|collaborat(?:ed|ing)|involved|shadowed|observed|learned|learnt|part of)|'
+                     + _PRESENT_PART + r'|work(?:ed|ing)? with|work(?:ed|ing)? on(?!\s+\w+ing\b))\b', re.IGNORECASE)
+STILL_PARTIAL = re.compile(r'^\W*' + _PRESENT_PART + r'\b|'
+                           r'\b(?:(?:help|assist|support)(?:ed|ing)|contribut\w+|participat\w+|collaborat\w+|involved|shadowed|'
                            r'observed|worked (?:on|with)|part of|alongside|jointly)\b', re.IGNORECASE)
+# The source itself says help, assist or support: only then may its rewrite.
+HELPED = re.compile(r'^\W*(?:i\s+|was\s+)*(?:help|assist|support)|\b(?:help|assist|support)(?:ed|ing)\b', re.IGNORECASE)
 # The words that say a part was done, before the work itself.
-HELP_OPENING = re.compile(r'^\W*(?:helped|assisted|supported|contributed)(?:\s+(?:with|in|on|to))?\s+', re.IGNORECASE)
+HELP_OPENING = re.compile(r'^\W*(?:help(?:ed)?|assist(?:ed)?|support(?:ed)?|contributed?)(?:\s+(?:with|in|on|to))?\s+', re.IGNORECASE)
+# What goes wrong: nobody "supports" a failure, they help to deal with it.
+TROUBLE = re.compile(r'^((?:[\w/&-]+\s+){0,3}?)(failures?|issues?|errors?|defects?|bugs?|incidents?|outages?|tickets?|problems?|complaints?|'
+                     r'crashes|escalations?|conflicts?|blockers?)(?=\s+(?:in|on|from|for|during|with|across|at|by|of|to|raised|reported|'
+                     r'found)\b|\s*[,.]|\s*$)', re.IGNORECASE)
+FIXES = re.compile(r'^(?:[\w/&-]+\s+){0,3}?(?:bug\s?fix|fix|hotfix)(?:es|ing)?\b', re.IGNORECASE)
+WORKED_WITH = re.compile(r'^worked\s+((?:closely|directly)\s+)?with\s+(?=(?:(?:the|our|a|an|other|two|three)\s+)?(?:[\w-]+\s+){0,3}?'
+                         r'(?:teams?|developers|engineers|designers|testers|analysts|clients?|vendors?|stakeholders|colleagues|managers|'
+                         r'users|owners?|leads?)\b)', re.IGNORECASE)
 
 
 def overstates(sources, rewrite, strict=False):
@@ -410,14 +423,31 @@ def _gerund(verb):
 def plain_part(line):
     """A helping part in resume wording, never made bigger: "Assisted with the Oracle upgrade" -> "Supported the
     Oracle upgrade", "Helped move components" -> "Contributed to moving components", "Worked on WCF services" ->
-    "Contributed to WCF services". A line it cannot reword safely stays as it is."""
+    "Contributed to WCF services", "Assisted with load failures" -> "Contributed to handling load failures", "Worked with the
+    security team on access reviews" -> "Collaborated with the security team on access reviews". A present-tense line stays
+    in the present ("Assist with X" -> "Support X"). A line it cannot reword safely stays as it is."""
     from .language import BASE_VERBS, IRREGULAR
     text = ' '.join(str(line).split())
+    current = re.match(r'(?:help|assist)s?\b(?!\s+(?:desk|pages?|cent(?:er|re))\b)', text, re.IGNORECASE)
+    if current:
+        told = plain_part({'h': 'Helped', 'a': 'Assisted'}[text[0].casefold()] + text[current.end():])
+        first = told.split()[0]
+        return {'Supported': 'Support', 'Contributed': 'Contribute', 'Collaborated': 'Collaborate'}.get(
+            first, text.split()[0]) + (told[len(first):] if first in ('Supported', 'Contributed', 'Collaborated')
+                                       else text[len(text.split()[0]):])
+    together = WORKED_WITH.match(text)
+    if together:
+        return 'Collaborated ' + (together.group(1) or '').lower() + 'with ' + text[together.end():]
     # "Helped the team triage failures" -> "Collaborated with the team to triage failures".
     who = re.match(r'(?:helped|assisted)\s+((?:the|our|other|a)\s+(?:[\w-]+\s+){0,2}?(?:teams?|developers|engineers|testers|'
                    r'analysts|colleagues|staff))\s+(?:to\s+|in\s+)?([a-z]+)(?=\s)', text, re.IGNORECASE)
     if who and (who.group(2) in BASE_VERBS or who.group(2) in IRREGULAR or who.group(2) in EVERYDAY_VERBS):
         return f'Collaborated with {who.group(1)} to {who.group(2)}' + text[who.end():]
+    # "Helped junior developers with code reviews" -> "Supported junior developers with code reviews".
+    whom = re.match(r'(?:helped|assisted)\s+(?=(?:[\w-]+\s+){0,3}?(?:teams?|developers|engineers|testers|analysts|colleagues|staff|'
+                    r'users|members|interns|trainees)\s+with\s)', text, re.IGNORECASE)
+    if whom:
+        return 'Supported ' + text[whom.end():]
     match = re.match(r'(helped|assisted)\s+(with\s+|in\s+|on\s+|to\s+)?(?=\S)', text, re.IGNORECASE)
     if match:
         verb, link, rest = match.group(1).casefold(), (match.group(2) or '').strip().casefold(), text[match.end():]
@@ -426,6 +456,10 @@ def plain_part(line):
         if link in ('with', 'in', 'on'):
             # "Assisted with moving X into Y" -> "Contributed to moving X into Y"; "with load testing" stays a noun.
             doing = word.endswith('ing') and len(word) > 5 and after and after[0] not in ('and', 'of')
+            if not doing and FIXES.match(rest):
+                return 'Contributed to ' + rest
+            if not doing and TROUBLE.match(rest):
+                return 'Contributed to handling ' + rest
             return ('Contributed to ' if doing else 'Supported ') + rest
         if word and word == word.lower() and after \
                 and (word in BASE_VERBS or word in IRREGULAR or word in EVERYDAY_VERBS):

@@ -20,9 +20,10 @@ import copy
 import json
 import re
 
-from .claims import HELP_OPENING, STILL_PARTIAL
+from .claims import HELP_OPENING, HELPED, STILL_PARTIAL
 from .facts_quality import acronym_case, acronym_problems, degree_case, deliberate_case
 from .ollama import OllamaUnavailableError
+from .phrasing import ACTIONS
 from .polish import INFLATING, NEUTRAL, numbers, stem, tokens, words
 
 VERSION = 'ollama-sections-1'
@@ -135,11 +136,13 @@ def additions(source, rewrite, context):
     if action:
         return f'adds an action the source does not state: "{action}"'
     # "Sellers upload book photos" says what the app does: "Supported sellers in uploading" would make it help desk work.
-    if HELP_OPENING.match(rewrite) and not STILL_PARTIAL.search(source):
+    # Nor does "Worked with the security team" say they supported it.
+    if HELP_OPENING.match(rewrite) and not (STILL_PARTIAL if re.match(r'\W*contribut', rewrite, re.IGNORECASE) else HELPED).search(source):
         return 'says the candidate only helped, which the source does not'
     own = {stem(w) for w in words(source)}
     allowed = own | {stem(w) for w in words(context)}
     allowed |= {_singular(key) for key in allowed}
+    allowed |= {stem(part) for w in words(source) for part in ACTIONS.get(w.casefold(), '').split()}  # "migration": "Migrated"
     neutral = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}
     for word, term in tokens(rewrite):
         key = stem(word)
@@ -157,6 +160,18 @@ def additions(source, rewrite, context):
                 not term and len(key) >= 5 and any(len(a) >= 5 and a[:5] == key[:5] for a in allowed)):
             return f'adds wording not supported by the source: "{word}"'
     return ''
+
+
+def borrowed(source, rewrite, context):
+    """Words ``rewrite`` takes from other lines of the job, not from the ``source`` lines it is written from: they would tell
+    another task as this one. Seen on an unseen candidate: "Report generation in Excel for the sales offices" became "Reported
+    sales performance for the sales offices" with a word of the line below it."""
+    own = _content(source)
+    near = {key[:5] for key in own}
+    neutral = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}
+    others = {key[:5] for key in _content(context)}
+    return [word for word, term in tokens(rewrite) if not term and len(word) > 3 and stem(word) not in neutral
+            and stem(word)[:5] not in near and _singular(stem(word))[:5] not in near and stem(word)[:5] in others]
 
 
 def _hard_facts(text):
@@ -285,6 +300,10 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
     context = '\n'.join([job['company'], job['position'], *source])
     from .claims import overstates
     from .language import job_ended, new_defects, repair_line
+    from .phrasing import as_work
+    # A line that only names the work ("Report generation in Excel") is given its own verb before the model sees it: asked
+    # to find one, models changed what was done ("Reported sales performance").
+    source = [as_work(line) for line in source]
     tense = 'past' if job_ended(job) else None
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['lines'],
               'properties': {'lines': {'type': 'array', 'minItems': 1, 'maxItems': max(1, len(source) + 2),
@@ -326,7 +345,9 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
             if not text.endswith(('.', '!', '?')) and not text.endswith((',', ';', ':')):
                 text += '.'
             helped = overstates(source, text)
-            reason = additions(' '.join(source[i] for i in origin), text, context) or '; '.join(
+            taken = borrowed(' '.join(source[i] for i in origin), text, '\n'.join(source))
+            reason = additions(' '.join(source[i] for i in origin), text, context) or (
+                taken and 'uses words of another source line: ' + ', '.join(taken)) or '; '.join(
                 new_defects(text, ' '.join(source[i] for i in origin), tense=tense)) or (
                 helped and f'the source only helped with this ("{helped[:60]}"): open with Supported or Contributed to')
             if reason:
@@ -438,7 +459,19 @@ def own_points(project):
     (open_with_verb). Nothing is added and nothing is dropped."""
     name, stack, details = split_project(project)
     split = [sentence for detail in details for sentence in sentences(detail)]
-    return open_with_verb(join_project(name, stack, split) if split != details else project)
+    return open_with_verb(told_as_work(join_project(name, stack, split) if split != details else project))
+
+
+def told_as_work(project):
+    """``project`` with each detail that names the thing built, or says what users do, told as the work (resume_bot.
+    phrasing); a line the watcher would refuse stays as written."""
+    from .phrasing import as_work
+    name, stack, details = split_project(project)
+    out = []
+    for line in details:
+        told = as_work(line)
+        out.append(told if told != line and not project_point_problem(name, stack, details, told) else line)
+    return join_project(name, stack, out) if out != details else project
 
 
 def project_detail_losses(name, details, points, stack=()):
@@ -740,7 +773,7 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
     name, stack, details = split_project(project)
     details = [_clean(d) for d in details if _clean(d)]
     if not needs_project_rewrite(project):
-        return project, []  # complete points: they stay as the candidate confirmed them
+        return told_as_work(project), []  # complete points: they stay as the candidate confirmed them
     own = own_points(project)
     if own != project and not needs_project_rewrite(own):
         return own, []  # a paragraph of complete sentences: one point per sentence, no request needed
@@ -1248,6 +1281,18 @@ def polish_language(source, out, ai, on_progress=None):
             if safe(trial):
                 report['repaired'] += sum(line not in lines for line in fixed) + (len(lines) - len(fixed))
                 out = trial
+            elif len(fixed) == len(lines):
+                # One line that cannot be repaired safely never costs the other lines their repair.
+                kept = list(lines)
+                for position, line in enumerate(fixed):
+                    if line == kept[position]:
+                        continue
+                    trial = copy.deepcopy(out)
+                    put(trial, kind, index, [*kept[:position], line, *kept[position + 1:]])
+                    if safe(trial):
+                        kept[position] = line
+                        report['repaired'] += 1
+                        out = trial
 
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['line'],
               'properties': {'line': _text(MAX_LINE)}}

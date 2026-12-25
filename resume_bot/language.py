@@ -273,7 +273,27 @@ def _later_verbs(text, form):
                 r'\s+(?:the|a|an|its|their|this|these|those|all|each|every|any)\s', text[match.end(1):])) or (
                 first == 'present' and re.match(r'\s+(?:findings|results|insights|reports)\b', text[match.end(1):])):
             spans.append(match.span(1))
+    if form == 'present':
+        # Where one item of the list is surely an action, or two can only be read as one, its other items are actions too:
+        # "Analyze sales data, build interactive dashboards, train models, and share insights" was left half in the present.
+        from .phrasing import names_a_thing
+        items = []
+        for match in re.finditer(r',\s*(?:and\s+)?([a-z]+)(?:\s+and\s+([a-z]+))?(?=\s+[\w.])', text):
+            if KEEPS_BASE.search(text[:match.start(1)]):
+                break
+            item = text[match.start(1):]
+            if match.group(1) in BASE_VERBS | LISTED_VERBS and match.group(1) != 'set' \
+                    and not NOUN_OPENING.match(item) and not names_a_thing(item):
+                items.append(match)
+        if spans or len([m for m in items if m.group(1) not in NOT_VERBS_AT_START]) >= 2:
+            for match in items:
+                spans += [match.span(1)] + ([match.span(2)] if match.group(2) in BASE_VERBS else [])
+        spans = sorted(set(spans))
     return spans
+
+
+# Verbs too rare to open a line, seen in lists of actions ("..., preprocess the images, and share insights").
+LISTED_VERBS = {'share', 'preprocess', 'engineer', 'send', 'fetch', 'parse', 'store', 'display', 'prepare', 'pull', 'push', 'raise'}
 
 
 # A noun phrase whose first word could be read as a verb: "Report generation in Power BI", "Test cases for login".
@@ -283,14 +303,15 @@ NOUN_OPENING = re.compile(
     r'model\s+(?:training|evaluation|deployment|tuning|development|building|selection)|support\s+tickets?|design\s+(?:documents?|'
     r'documentation|reviews?|patterns?)|log\s+(?:analysis|monitoring|management|files?)|(?:index|query)\s+(?:tuning|optimi[sz]ation|'
     r'performance)|release\s+(?:management|notes?|planning)|change\s+(?:management|requests?)|code\s+(?:reviews?|quality|coverage)|'
-    r'record\s+keeping|map\s+integration|schedule\s+management|audit\s+(?:logs?|reports?)|access\s+(?:control|management)|'
-    r'track\s+record|build\s+(?:automation|pipelines?|scripts?)\s+(?:for|in|with)|research\s+(?:paper|project)s?)\b', re.IGNORECASE)
+    r'record\s+keeping|map\s+integration|schedule\s+management|audit\s+(?:logs?|reports?)|access\s+(?:controls?|management|reviews?)|'
+    r'track\s+record|help\s?desk|build\s+(?:automation|pipelines?|scripts?)\s+(?:for|in|with)|research\s+(?:paper|project)s?)\b', re.IGNORECASE)
 
 
 def opening_form(text):
     """verb_form of the word ``text`` opens with, None when that word belongs to a noun phrase."""
+    from .phrasing import names_a_thing
     tokens = words(text)
-    return None if not tokens or NOUN_OPENING.match(text) else verb_form(tokens[0])
+    return None if not tokens or NOUN_OPENING.match(text) or names_a_thing(text) else verb_form(tokens[0])
 
 
 def _parallel_participles(text, position):
@@ -475,8 +496,9 @@ def section_problems(lines, *, kind='work', tense=None):
 
 def _opening_verbs(text):
     """Spans of the coordinated verbs a line opens with ("Design, develop, and maintain ...")."""
+    from .phrasing import names_a_thing
     spans = []
-    if NOUN_OPENING.match(text):
+    if NOUN_OPENING.match(text) or names_a_thing(text):
         return spans
     for match in re.finditer(r"[A-Za-z][A-Za-z-]*", text):
         word = match.group(0)
@@ -508,7 +530,7 @@ def set_tense(line, tense):
     out, position = [], 0
     for start, end in spans:
         word = line[start:end]
-        base = base_of(word) if verb_form(word) == 'present' else None
+        base = base_of(word) if verb_form(word) == 'present' else word if word in LISTED_VERBS else None
         if tense == 'past' and base:
             new = past(base)
             new = new[:1].upper() + new[1:] if word[:1].isupper() else new
@@ -547,9 +569,11 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     """``line`` with what can be fixed without changing what it says: wrong verb forms, the tense of its opening verbs
     (``tense``), spacing, a doubled word, technology names in their proper case, a trailing tool list the sentence
     already states, "Completed <doing>" -> "<Did>", a helping part in resume wording ("Assisted with X" -> "Supported
-    X", never "Built X"), a capital first letter and a final period."""
+    X", never "Built X"), a line that names the work or says what users do told as the work (resume_bot.phrasing), a capital
+    first letter and a final period."""
     from .claims import plain_part
     from .facts_quality import canonical_case
+    from .phrasing import as_work
     text = ' '.join(str(line or '').split())
     if not text:
         return text
@@ -561,7 +585,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
                                                 if m.group(0)[0].isupper() else WRONG_PAST[m.group(0).casefold()])
                   if m.group(0).casefold() in WRONG_PAST else m.group(0), text)
     text = re.sub(r'^(?:Completed|Performed|Did)\s+([a-z]+ing)\b', _gerund_to_past, text).replace('\0 of ', ' ')
-    text = plain_part(text)  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
+    text = as_work(plain_part(text))  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
     text = canonical_case(text, vocabulary)
     text = proper_case(text)
     text = redundant_tail(text, tools)
@@ -658,7 +682,8 @@ def new_defects(line, source='', *, tense=None, kind='work'):
 
 def repair_lines(lines, *, ended=False, kind='work'):
     """A job's lines (or a project's points) repaired: wrapped lines joined, each line repaired, one tense."""
-    lines = join_wrapped(lines)
+    from .phrasing import as_work
+    lines = [as_work(line) for line in join_wrapped(lines)]
     tense = 'past' if kind == 'project' else None  # a project is work done: its points are in the past tense
     if kind == 'work':
         lines, tense = harmonize_tense(lines, ended)
