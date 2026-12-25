@@ -91,8 +91,9 @@ CLAIM_VERBS = [(name, re.compile(pattern, re.IGNORECASE)) for name, pattern in (
 # A sentence that only lists confirmed skills ("Works with Python, SQL and Docker.").
 LIST_SENTENCE = re.compile(r'\s*(?:also\s+)?(?:works with|hands-on with|transferable, hands-on skills include|'
                            r'(?:technical |core )?skills include|tools include|familiar with)\b', re.IGNORECASE)
+# The hyphens U+2010 and U+2011 are how GPT-OSS writes "end-to-end": dropped, they printed "endtoend" (Dec 2026).
 PUNCTUATION = str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-',
-                             '−': '-', '…': '...', ' ': ' ', '•': ' ', '·': ' ', '°': ''})
+                             '−': '-', '…': '...', '\u2010': '-', '\u2011': '-', '\u2012': '-', '\u2015': '-', '\u2043': '-', ' ': ' ', '•': ' ', '·': ' ', '°': ''})
 
 
 def plain(text):

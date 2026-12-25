@@ -155,6 +155,22 @@ class RewritesKeepTheirOwnSubject(unittest.TestCase):
                                                            'Added MySQL views for monthly reports.'])
 
 
+class OneSubjectOneTense(unittest.TestCase):
+    def test_a_later_verb_agrees_with_its_own_subject(self):
+        from resume_bot.language import repair_line
+        for line, told in (
+                ('Reviewed pull requests and provides feedback on code design.', 'Reviewed pull requests and provided feedback on code design.'),
+                ('Created model classes that map records to MySQL tables and defines field constraints.',
+                 'Created model classes that map records to MySQL tables and define field constraints.'),
+                ('Built a news app in Java that loads articles with Retrofit and sends alerts with Firebase.',
+                 'Built a news app in Java that loads articles with Retrofit and sends alerts with Firebase.')):
+            self.assertEqual(repair_line(line, tense='past'), told)
+
+    def test_the_hyphens_gpt_oss_writes_are_kept(self):
+        from resume_bot.generate import plain
+        self.assertEqual(plain('Wrote end\u2011to\u2011end tests for server\u2010side pages.'), 'Wrote end-to-end tests for server-side pages.')
+
+
 class ListsOfThings(unittest.TestCase):
     def test_things_after_with_are_not_told_as_actions(self):
         from resume_bot.language import repair_line

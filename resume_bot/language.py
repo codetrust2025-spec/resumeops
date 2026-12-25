@@ -570,6 +570,24 @@ def _gerund_to_past(match):
     return past(base).capitalize() + ('\0' if of else '')
 
 
+# "Reviewed pull requests and provides feedback": the later verb is the same person's. Only verbs that are no everyday noun.
+THIRD_PERSON = re.compile(r'(?<=\band\s)(provides|ensures|manages|handles|maintains|creates|develops|configures|implements|integrates|'
+                          r'defines|writes|sends|performs|validates|generates|delivers|collaborates|prepares|conducts|analyzes|'
+                          r'optimizes|automates|documents(?=\s+(?:the|all|each)\b)|verifies|enables|supplies)\b(?=\s+\w)')
+
+
+def _same_subject(text, match):
+    """The verb of ``match`` as the words before it need it: the opening's past, or the plural of "classes that map"."""
+    before, verb = text[:match.start()], match.group(1)
+    base = base_of(verb) or next((form for form in (verb[:-1], verb[:-2], verb[:-3] + 'y') if form in BASE_VERBS), '')
+    clause = re.search(r'\b(?:that|which|who|where|when|how|if|so|what)\s+(\w+)(?!.*\b(?:that|which|who|where|when|how|if|so|what)\s)', before)
+    if not base:
+        return verb
+    if clause:
+        return base if clause.group(1) in BASE_VERBS else verb  # "a page that loads X and sends Y" agrees already
+    return past(base)
+
+
 def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     """``line`` with what can be fixed without changing what it says: wrong verb forms, the tense of its opening verbs
     (``tense``), spacing, a doubled word, technology names in their proper case, a trailing tool list the sentence
@@ -605,6 +623,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
             and not re.search(
                 r'\b(?:for|by|of|in|on|to|while|before|after|when|without|including)\s+(?:\w+\s+){0,3}$',
                 text[:m.start()], re.I) else m.group(2)), text)
+        text = THIRD_PERSON.sub(lambda m: _same_subject(text, m), text)
     text = text[:1].upper() + text[1:]
     # A final period only for a complete sentence: a line cut after a comma or "and" stays visibly incomplete, so
     # line_problems still finds it (a period would hide the cut).
