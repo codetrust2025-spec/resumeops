@@ -43,7 +43,7 @@ _PRAISE = re.compile(r'\b(?:consistent|consistency|reliable|reliability|efficien
 PURPOSE = re.compile(
     r'(?:,?\s+and|,)?\s+(?:to\s+(?:ensure|maintain|provide|support|streamline|facilitate|enable|allow|simplify|guarantee|promote|deliver|'
     r'drive|meet|achieve|help)|for|(?:thereby\s+|thus\s+)?(?:ensuring|contributing\s+to|supporting|enabling|facilitating|allowing|'
-    r'maintaining|providing|streamlining|promoting|fostering|following|driving|meeting)|(?<=,\s)(?:identifying|addressing|resolving|automating|'
+    r'maintaining|providing|streamlining|promoting|fostering|following|driving|meeting)|(?<=,\s)(?:identifying|addressing|resolving|troubleshooting|automating|'
     r'monitoring|managing)(?:\s+and\s+(?:addressing|resolving|fixing))?)\s+(?P<what>[^,.;]+)\.$', re.IGNORECASE)
 # A benefit told after the work: nobody measured it, whatever it is said of ("..., simplifying code structure").
 _BENEFIT = re.compile(r',?\s+(?:and\s+|thereby\s+|thus\s+)?(?:simplifying|improving|enhancing|centrali[sz]ing|optimi[sz]ing|boosting|strengthening|'
@@ -56,6 +56,7 @@ _OF = re.compile(r'\s+(?P<word>of|for|in|across|between|within|throughout|before
 _STATE = re.compile(r'\s+(?:is|are|was|were|be|being|remains?|remained|functions?|functioned|works?|worked|behaves?|behaved|runs?|ran|meets?|met)(?:\s+(?P<how>.+))?$',
                     re.IGNORECASE)
 _WORD = re.compile(r"[A-Za-z][A-Za-z0-9+#./'-]*")
+LEAST_LEFT = 5  # the same once praise is cut: "Implemented Hilt for dependency injection."
 MIN_LEFT = 6  # words a line keeps: a shorter one is no longer a sentence about work
 # Said of any work by anyone: the words of a job advertisement or of the drafting prompt itself.
 STOCK = re.compile(
@@ -106,6 +107,27 @@ def _hollow(text):
     return bool(words) and all(w in EMPTY or w in PLAIN or w in ENSURED for w in words)
 
 
+# "for faster feedback" is praise; in "for consistent API testing across staging environments" only the adjective is.
+_PRAISED = re.compile(r'\s+for\s+(?:(?:more|a|an)\s+)?(?:consistent(?!\s+hashing)|reliable|efficient|faster|better|eas(?:y|ier)|smooth(?:er)?|quick(?:er)?|rapid|'
+                      r'seamless|clean(?:er)?|optimal)(?:\s+and\s+(?:more\s+)?\w+(?=\s+\w))?\s+(?P<what>(?!and\b|or\b)[^,.;]+)\.$', re.IGNORECASE)
+_PRAISED_THING = set('''execution feedback styling style layout layouts release releases appearance look rendering delivery environments states runs iteration
+access lookup lookups loading reading readability reuse triage'''.split())
+
+
+def _without_praise(line):
+    match = _PRAISED.search(line)
+    if not match:
+        return line
+    what = match.group('what')
+    head = re.split(r'\s+(?:across|between|in|on|of|during|over|with)\s+', what)[0]
+    words = [w.casefold() for w in _WORD.findall(head)]
+    if head == what and len(words) == 1 or re.search(r'\b(?:improved|reduced|optimi[sz]ed|better|performance|speed)\b', what, re.IGNORECASE):
+        return line[:match.start()].rstrip(' ,;') + '.'
+    if all(w in EMPTY or w in PLAIN or w in ENSURED or w in _PRAISED_THING for w in words) and 'api' not in words and 'apis' not in words:
+        return line[:match.start()].rstrip(' ,;') + '.'
+    return f'{line[:match.start()]} for {what}.'
+
+
 def _without_ensuring(line):
     """``line`` without a closing "to ensure ..." that only names a quality, or None when it says something."""
     match = _ENSURE.search(line)
@@ -135,30 +157,32 @@ def _without_ensuring(line):
     return left + ('.' if match.group('and') or re.search(r'\bfor\b', left) else f" for {quality.group('thing')}.")
 
 
+_CUT = re.compile(r'\b(?:and|or|to|for|with|of|by|using|the|a|an|while|in|on|from|that|as|into|at|than|via|when|its|their)\.$', re.IGNORECASE)
+
+
+def _shorter(cut, told, least=MIN_LEFT):
+    """``cut`` when it is still a whole sentence of at least ``least`` words, else ``told``."""
+    return cut if cut and len(cut.split()) >= least and not _CUT.search(cut) else told
+
+
 def without_empty_purpose(line):
     """An AI line without a closing purpose that says nothing, and without "best practices"; the line as it is when
     too little would be left of it."""
     told = _PRACTICES.sub(' on ', str(line).strip())
-    shorter = _FOLLOWING.sub('', told)
-    told = shorter if len(shorter.split()) >= MIN_LEFT else told
+    told = _shorter(_FOLLOWING.sub('', told), told)
     told = _AND_PREVENT.sub(lambda m: m.group('to') if _hollow(m.group('what')) else m.group(0), told)
-    shorter = _BENEFIT.sub('.', told)
-    told = shorter if len(shorter.split()) >= MIN_LEFT and not re.search(r'\b(?:by|and|for|of|with|on|in)\.$', shorter) else told
-    shorter = _without_ensuring(told)
-    told = shorter if shorter and len(shorter.split()) >= MIN_LEFT else told
-    shorter = _PROMISE.sub('.', told)
-    told = shorter if len(shorter.split()) >= MIN_LEFT else told
+    told = _shorter(_BENEFIT.sub('.', told), told, LEAST_LEFT)
+    told = _shorter(_without_ensuring(told), told)
+    told = _shorter(_PROMISE.sub('.', told), told, LEAST_LEFT)
+    told = _shorter(_without_praise(told), told, LEAST_LEFT)
     while True:
-        bare = _HANGING.sub('.', told)
-        told = bare if len(bare.split()) >= MIN_LEFT else told
+        told = _shorter(_HANGING.sub('.', told), told)
         match = PURPOSE.search(told)
         # "for" may stand inside the clause: the last one that is empty is cut first.
         while match and not (_empty(match.group('what')) or _hollow(match.group('what')) and _PRAISE.search(match.group('what'))):
             match = PURPOSE.search(told, match.start() + 1)
-        if not match:
-            return told
-        left = told[:match.start()].rstrip(' ,;') + '.'
-        if len(left.split()) < MIN_LEFT or re.search(r'\b(?:and|or|to|for|with|of|by|using|the|a)\.$', left):
+        left = _shorter(told[:match.start()].rstrip(' ,;') + '.', told) if match else told
+        if left == told:
             return told
         told = left
 

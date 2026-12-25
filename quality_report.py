@@ -177,7 +177,11 @@ def truth_metrics(folder, run, truth, form):
 # A purpose that says nothing ("to ensure smooth operation"): the independent reading, not ResumeOps' own list.
 HOLLOW = re.compile(r'\b(?:to|for|and|,) (?:ensur|enhanc|improv|facilitat|enabl|streamlin|maintain|support|provid)(?:e|es|ing|ed)? (?:\w+[ -]){0,3}'
                     r'(?:efficien\w*|reliab\w*|quality|performance|consistency|usability|experience|functionality|operations?|accuracy|'
-                    r'integrity|stability|scalab\w*|maintainab\w*|workflows?|processes|insights?|decision\W?making|interactions?)\b', re.I)
+                    r'(?<!referential )integrity|stability|scalab\w*|maintainab\w*|workflows?|processes|insights?|decision\W?making|interactions?)\b|'
+                    # a benefit or a promise told after the work, whatever it is said of
+                    r', (?:and |thereby |thus )?(?:simplify|enhanc|improv|optimi[sz]|reduc|increas|boost|streamlin|centrali[sz]|strengthen|'
+                    r'accelerat|minimi[sz]|maximi[sz])ing\b|\b(?:seamless\w*|smooth(?:ly)?|intuitive|effortless\w*|proactively|promptly)\b|'
+                    r'\bfor (?:consistent|reliable|efficient|faster|better|easy|easier|smooth)\b', re.I)
 
 
 def place_metrics(folder, run, truth, form):
