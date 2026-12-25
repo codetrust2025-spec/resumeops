@@ -285,7 +285,12 @@ def _later_verbs(text, form):
             if match.group(1) in BASE_VERBS | LISTED_VERBS and match.group(1) != 'set' \
                     and not NOUN_OPENING.match(item) and not names_a_thing(item):
                 items.append(match)
-        if spans or len([m for m in items if m.group(1) not in NOT_VERBS_AT_START]) >= 2:
+        # After "with", "using" or "including" the items are things unless one can only be an action: "with public and private
+        # subnets, route tables, address translation and security rules" names four things, "with Power BI, build reports,
+        # and share insights" three actions.
+        things = items and re.search(r'\b(?:with|using|including|covering|through|via|such as)\s+[^,]*$', text[:items[0].start()], re.IGNORECASE) \
+            and not any(m.group(1) in LISTED_VERBS | {'build', 'train', 'teach', 'lead', 'run'} for m in items)
+        if spans or not things and len([m for m in items if m.group(1) not in NOT_VERBS_AT_START]) >= 2:
             for match in items:
                 spans += [match.span(1)] + ([match.span(2)] if match.group(2) in BASE_VERBS else [])
         spans = sorted(set(spans))

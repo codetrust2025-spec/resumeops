@@ -719,6 +719,43 @@ class DashboardLayoutTests(unittest.TestCase):
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
         page.close()
 
+    def test_details_are_added_to_an_own_line_only_when_ticked(self):
+        """The candidate's own short lines are shown with details to tick: none is ticked in advance, the line shows how it
+        will read (the very sentence the server composes), and only the ticked details are sent. The box is not changed."""
+        from playwright.sync_api import expect
+        from resume_bot.detail import as_offered, with_details
+        jobs = fake_jobs(2)
+        own = ['Cached lot details in Redis.', 'Wrote Espresso tests for the inspection flow']
+        offered = as_offered({own[0]: ['expiry times', 'fallback to the database', 'key naming rules'],
+                              own[1]: ['view matchers', 'idling resources']}, own)
+        jobs[0].update(stage='Review AI drafts for Android Developer', role='Android Developer', error='Then confirm once.',
+                       questions=[{'id': 'experience.0.bullets', 'field': 'bullets', 'drafted': True, 'value': '\n'.join(own),
+                                   'label': 'Work as Engineer at Example Systems', 'explanation': 'Tick what is true.',
+                                   'line_details': offered}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 844})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        parts = row.locator('.auto-own-line')
+        self.assertEqual(parts.count(), 2)
+        self.assertEqual(row.locator('.auto-details input:checked').count(), 0, 'nothing is ticked in advance')
+        first = parts.nth(0)
+        for detail in ('expiry times', 'key naming rules'):
+            first.get_by_label(detail).check()
+        expect(first.locator('.auto-own-text')).to_have_text(with_details(own[0], ['expiry times', 'key naming rules']))
+        first.get_by_label('key naming rules').uncheck()
+        expect(first.locator('.auto-own-text')).to_have_text(with_details(own[0], ['expiry times']))
+        second = parts.nth(1)
+        second.get_by_label('view matchers').check()
+        expect(second.locator('.auto-own-text')).to_have_text(with_details(own[1], ['view matchers']))
+        second.get_by_label('view matchers').uncheck()
+        expect(second.locator('.auto-own-text')).to_have_text(own[1])  # as it was written
+        self.assertGreaterEqual(first.locator('label').first.bounding_box()['height'], 32, 'easy to tap')
+        with page.expect_request('**/api/automation/answer'):
+            row.get_by_role('button', name='Confirm and continue').click()
+        self.assertEqual(self.posts[-1]['answers'], {'experience.0.bullets': '\n'.join(own)})
+        self.assertEqual(self.posts[-1]['details_confirmed'], {'experience.0.bullets': {'0': ['expiry times']}})
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
     def signed_in(self, account, operator, summary_status, **context):
         """The dashboard as ``account`` sees it: the session answer says whether it is an operator, and the summary
         (the Candidates badge) answers ``summary_status``. Counts the summary requests in self.summaries."""

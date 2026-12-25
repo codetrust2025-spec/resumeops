@@ -128,5 +128,14 @@ class RewritesKeepTheirOwnSubject(unittest.TestCase):
                                                            'Added MySQL views for monthly reports.'])
 
 
+class ListsOfThings(unittest.TestCase):
+    def test_things_after_with_are_not_told_as_actions(self):
+        from resume_bot.language import repair_line
+        line = 'Set up VPC networks with public and private subnets, route tables, address translation and security rules per tier.'
+        self.assertEqual(repair_line(line, tense='past'), line)
+        self.assertEqual(repair_line('Analyze sales data with Power BI, build reports, and share insights.', tense='past'),
+                         'Analyzed sales data with Power BI, built reports, and shared insights.')
+
+
 if __name__ == '__main__':
     unittest.main()

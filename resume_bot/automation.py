@@ -548,13 +548,17 @@ def unsupported_skills(skills, evidence):
             and ' '.join(skill.split()).casefold() not in lines]
 
 
-def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confirmed=None, ticked=None):
+def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confirmed=None, ticked=None,
+                  details_confirmed=None, detailed=None):
     """Finish a NeedsInput draft with the candidate's answers (their own attested facts). ``skills_confirmed``: the
     explicit confirmation that the candidate has used every skill added beyond their own facts (added_skills).
     ``facts_confirmed``: {question id: [facts confirmed by name]} for the ticked AI lines; a line stating any other fact
     beyond the candidate's details is kept without it, or refused when it cannot be said without it (resume_bot.claims).
-    ``ticked`` (a dict) receives, per question, the answered lines that came from an AI suggestion."""
+    ``ticked`` (a dict) receives, per question, the answered lines that came from an AI suggestion. ``details_confirmed``:
+    {question id: {position: [details]}}, the details ticked for the candidate's own short lines (resume_bot.detail);
+    ``detailed`` (a dict) receives each line they completed, with the line as the candidate wrote it."""
     from .claims import confirmed_lines
+    from .detail import apply_details
     if not isinstance(answers, dict):
         raise AnswerError('Answer each question.')
     known = {question['id']: question for question in questions}
@@ -570,6 +574,19 @@ def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confi
             ticked[question['id']] = suggested
         return lines
 
+    def completed(question, lines):
+        """The candidate's own ``lines`` with the details they ticked for them."""
+        chosen = details_confirmed.get(question['id']) if isinstance(details_confirmed, dict) else None
+        out, gained, problems = apply_details(question, lines, chosen)
+        if problems:
+            raise AnswerError(problems[0][:1].upper() + problems[0][1:] + '.', question['id'])
+        for line, own in gained.items():
+            if ticked is not None:
+                ticked[question['id']] = [*ticked.get(question['id'], []), line]
+            if detailed is not None:
+                detailed[line] = own
+        return out
+
     for unknown in set(answers) - set(known):
         raise AnswerError('That question is not part of this resume.', unknown)
     for qid, question in known.items():
@@ -580,15 +597,20 @@ def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confi
             add = reviewed(question, _drafted_answer(answers.get(qid), 'project_details', qid))
             if any(' | ' in line for line in add):
                 raise AnswerError('Separate project details with line breaks.', qid)
-            if add:
-                index = question['entry']
-                title, stack, points = split_project(draft['projects'][index])
-                draft['projects'][index] = join_project(title, stack, list(dict.fromkeys([*points, *add])))
+            index = question['entry']
+            title, stack, points = split_project(draft['projects'][index])
+            told = list(dict.fromkeys([*completed(question, points), *add]))
+            if told != points:
+                draft['projects'][index] = join_project(title, stack, told)
             continue
         if question['field'] in DRAFTED_FIELDS:
             target = draft if question['entry'] is None else draft[question['section']][question['entry']]
-            given = _drafted_answer(answers.get(qid), question['field'], qid)
-            target[question['field']] = reviewed(question, given) if question['field'] == 'bullets' else given
+            answer = answers.get(qid)
+            if qid not in answers and question.get('line_details'):
+                answer = question.get('value')  # asked only about details for lines already written: not answering keeps the lines
+            given = _drafted_answer(answer, question['field'], qid)
+            target[question['field']] = (completed(question, reviewed(question, given)) if question['field'] == 'bullets'
+                                         else given)
             if question['field'] == 'skills' and not target['skills']:
                 # A resume always has a Technical Skills section, so the candidate keeps at least one.
                 raise AnswerError('Keep or add at least one tool or technology you have used.', qid)

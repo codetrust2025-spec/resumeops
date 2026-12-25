@@ -290,12 +290,13 @@ def with_added_tools(proposals, facts):
             for item in proposals]
 
 
-def without_points(project, lines):
-    """``project`` without the points that are among ``lines`` (AI suggestions the candidate ticked): what the
-    candidate wrote about it themselves."""
+def without_points(project, lines, detailed=None):
+    """``project`` without the points that are among ``lines`` (AI suggestions the candidate ticked), and with the points in
+    ``detailed`` as the candidate wrote them, before they ticked details for them: what they wrote about it themselves."""
     from .ai_sections import join_project, split_project
     name, stack, points = split_project(project)
-    own = [point for point in points if point not in lines]
+    detailed = detailed or {}
+    own = [detailed.get(point, point) for point in points if point in detailed or point not in lines]
     return project if own == points else join_project(name, stack, own) if stack or own else name
 
 

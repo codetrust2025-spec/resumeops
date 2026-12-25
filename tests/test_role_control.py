@@ -260,20 +260,24 @@ class RegenerationTests(unittest.TestCase):
         self.prepare(new)
         job = self.jobs.list(OWNER, new)[0]
         self.assertEqual(job['status'], 'needs_input')
-        self.assertEqual([q['id'] for q in job['questions']], ['skills', 'projects.0.details'])
+        # The lines kept from the earlier resume are offered details to tick; no line is drafted for them.
+        self.assertEqual([q['id'] for q in job['questions']], ['experience.0.bullets', 'skills', 'projects.0.details'])
+        kept, skills = job['questions'][:2]
+        self.assertFalse(kept['suggestions'])
+        self.assertTrue(kept['line_details'] and all(item['line'] in kept['value'].splitlines() for item in kept['line_details']))
         self.assertEqual(job['proposals'], [])
         # No AI suggestion is pre-filled: the box holds the candidate's own role skills (none here) and the
         # suggestions start unticked beside it.
-        self.assertEqual(job['questions'][0]['value'], '')
+        self.assertEqual(skills['value'], '')
         # The AI's suggestions first, then the role's catalog skills (unticked, grouped by category).
-        self.assertEqual(job['questions'][0]['suggestions'][:6],
+        self.assertEqual(skills['suggestions'][:6],
                          ['Python', 'SQL', 'BigQuery', 'Dataflow', 'Pub/Sub', 'Cloud Storage'])
-        self.assertIn('Apache Spark', job['questions'][0]['suggestions'])
-        self.assertIn('GCP Data Services', [g['name'] for g in job['questions'][0]['suggestion_groups']])
-        self.assertNotIn('Data Analyst', job['questions'][0]['suggestions'])
-        self.assertEqual(job['error'], 'AI drafted skill suggestions for GCP Data Engineer. Keep only what is true for '
+        self.assertIn('Apache Spark', skills['suggestions'])
+        self.assertIn('GCP Data Services', [g['name'] for g in skills['suggestion_groups']])
+        self.assertNotIn('Data Analyst', skills['suggestions'])
+        self.assertEqual(job['error'], 'AI drafted details for the lines you wrote and skill suggestions for GCP Data Engineer. Keep only what is true for '
                                        'you and edit anything. Add any details you can verify for your projects. '
-                                       'Then confirm once.', 'only the skills were drafted')
+                                       'Then confirm once.', 'no work line was drafted')
         from resume_bot.automation import AnswerError
         with self.assertRaises(AnswerError, msg='added skills need the explicit confirmation of use'):
             self.jobs.answer(OWNER, new, {'skills': 'Python, SQL, BigQuery'})
