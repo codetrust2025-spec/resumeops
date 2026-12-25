@@ -1,0 +1,65 @@
+{
+ "role": "DevOps Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Argo CD",
+  "ArgoCD",
+  "GCP",
+  "GKE",
+  "Git",
+  "GitHub Actions",
+  "Groovy",
+  "Helm",
+  "Istio",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "Maven",
+  "Nexus",
+  "Python",
+  "SVN",
+  "Terraform",
+  "Vault"
+ ],
+ "jobs": [
+  {
+   "position": "Staff DevOps Engineer",
+   "tools": [
+    "GCP",
+    "GKE",
+    "Kubernetes",
+    "Terraform",
+    "ArgoCD",
+    "Argo CD",
+    "Python",
+    "Helm",
+    "Vault",
+    "Git",
+    "GitHub Actions",
+    "Istio"
+   ],
+   "lines": [
+    "Introduced ArgoCD deployments for the trading services.",
+    "Wrote runbooks and troubleshooting guides for on-call engineers."
+   ]
+  },
+  {
+   "position": "Build Engineer",
+   "tools": [
+    "Jenkins",
+    "Maven",
+    "Git",
+    "SVN",
+    "Linux",
+    "Nexus",
+    "Groovy"
+   ],
+   "lines": [
+    "Maintained Jenkins build jobs for Java products."
+   ]
+  }
+ ],
+ "projects": {}
+}

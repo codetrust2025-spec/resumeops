@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 11,
+ "full_name": "Lata Unseen",
+ "email": "unseen3.12.3@example.com",
+ "phone": "+91 90000 71203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Backend Lead",
+   "start": "October 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Python Developer",
+   "start": "June 2015",
+   "end": "September 2020",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Django, AWS, Kafka, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

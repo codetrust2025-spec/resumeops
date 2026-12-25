@@ -1,0 +1,68 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Docker",
+  "Express.js",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Kubernetes",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "PHP",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "Socket.IO",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior MERN Developer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "Redis",
+    "Kubernetes",
+    "Docker",
+    "TypeScript",
+    "Express.js",
+    "Git",
+    "GitHub Actions",
+    "REST APIs",
+    "JavaScript",
+    "Socket.IO"
+   ],
+   "lines": [
+    "Built the live auction service with Node.js and Socket.IO.",
+    "Cached lot details in Redis.",
+    "Moved the services to Kubernetes with GitHub Actions deployments.",
+    "Helped junior developers with code reviews."
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "JavaScript",
+    "PHP",
+    "MySQL",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "Git"
+   ],
+   "lines": [
+    "Developed booking pages for travel agents in PHP."
+   ]
+  }
+ ],
+ "projects": {}
+}

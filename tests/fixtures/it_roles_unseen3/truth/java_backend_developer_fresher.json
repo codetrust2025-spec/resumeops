@@ -1,0 +1,35 @@
+{
+ "role": "Java Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "JUnit",
+  "Java",
+  "Maven",
+  "PostgreSQL",
+  "REST APIs",
+  "Spring Boot",
+  "Spring Data JPA"
+ ],
+ "jobs": [],
+ "projects": {
+  "Canteen Token Service": {
+   "stack": "Java, Spring Boot, PostgreSQL",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "Spring Data JPA",
+    "Maven",
+    "Git",
+    "JUnit",
+    "REST APIs"
+   ],
+   "details": [
+    "Students order a token and the kitchen marks it ready."
+   ]
+  }
+ }
+}

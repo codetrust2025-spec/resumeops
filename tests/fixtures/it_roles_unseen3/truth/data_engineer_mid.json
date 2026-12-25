@@ -1,0 +1,42 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Amazon Redshift",
+  "Docker",
+  "Git",
+  "Great Expectations",
+  "Python",
+  "Redshift",
+  "S3",
+  "SQL",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "Airflow",
+    "dbt",
+    "Redshift",
+    "Amazon Redshift",
+    "AWS",
+    "S3",
+    "SQL",
+    "Git",
+    "Docker",
+    "Great Expectations"
+   ],
+   "lines": [
+    "Developed dbt models for the claims mart on Redshift.",
+    "Monitored Airflow DAGs and fixed failed loads."
+   ]
+  }
+ ],
+ "projects": {}
+}

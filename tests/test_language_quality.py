@@ -106,7 +106,9 @@ class LineDefects(unittest.TestCase):
         from pathlib import Path
         from resume_bot.claims import plain_part
         seen = 0
-        for path in Path(__file__).parent.joinpath('fixtures').glob('it_roles_*/**/*.json'):
+        fixtures = Path(__file__).parent / 'fixtures'  # the third unseen set is left out: nothing is tuned on it
+        for path in (p for name in ('it_roles_truth', 'it_roles_unseen', 'it_roles_unseen2')
+                     for p in (fixtures / name).rglob('*.json')):
             form = json.loads(path.read_text(encoding='utf-8'))
             if not isinstance(form, dict):
                 continue

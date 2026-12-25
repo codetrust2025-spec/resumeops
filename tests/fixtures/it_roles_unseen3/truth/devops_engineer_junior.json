@@ -1,0 +1,35 @@
+{
+ "role": "DevOps Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "Docker",
+  "EC2",
+  "Git",
+  "Jenkins",
+  "Linux",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "AWS",
+    "Docker",
+    "Jenkins",
+    "Linux",
+    "Git",
+    "Bash",
+    "EC2",
+    "Terraform",
+    "CloudWatch"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

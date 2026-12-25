@@ -1,0 +1,42 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "MongoDB",
+  "Node.js",
+  "Postman",
+  "REST APIs",
+  "React.js",
+  "Redux"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "Express.js",
+    "MongoDB",
+    "JavaScript",
+    "Git",
+    "HTML",
+    "CSS",
+    "REST APIs",
+    "Redux",
+    "Postman"
+   ],
+   "lines": [
+    "Developed the event ticket pages in React.js.",
+    "Assisted with Express.js routes for payments."
+   ]
+  }
+ ],
+ "projects": {}
+}

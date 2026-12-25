@@ -1,0 +1,42 @@
+{
+ "role": "Full Stack Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Docker",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Laravel",
+  "MySQL",
+  "PHP",
+  "PHPUnit",
+  "Redis",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "Web Application Developer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "Vue.js",
+    "MySQL",
+    "JavaScript",
+    "Redis",
+    "Docker",
+    "Git",
+    "HTML",
+    "CSS",
+    "PHPUnit"
+   ],
+   "lines": [
+    "Design and develop Laravel modules for the tender portal, write unit tests, and prepare release notes.",
+    "Assist with server moves to Docker."
+   ]
+  }
+ ],
+ "projects": {}
+}

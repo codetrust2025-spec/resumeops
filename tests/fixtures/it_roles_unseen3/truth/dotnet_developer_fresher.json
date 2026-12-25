@@ -1,0 +1,45 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  ".NET",
+  "ASP.NET Core",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server",
+  "SQLite",
+  "Swagger",
+  "Visual Studio",
+  "WinForms"
+ ],
+ "jobs": [],
+ "projects": {
+  "Gym Membership Desk": {
+   "stack": ".NET, SQL Server",
+   "tools": [
+    ".NET",
+    "SQL Server",
+    "C#",
+    "WinForms",
+    "Visual Studio",
+    "Git"
+   ],
+   "details": []
+  },
+  "Recipe Box API": {
+   "stack": "ASP.NET Core, SQLite",
+   "tools": [
+    "ASP.NET Core",
+    "SQLite",
+    "C#",
+    "Entity Framework Core",
+    "Swagger",
+    "Git"
+   ],
+   "details": []
+  }
+ }
+}

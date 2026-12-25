@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 11,
+ "full_name": "Lata Unseen",
+ "email": "unseen3.4.3@example.com",
+ "phone": "+91 90000 70403",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Lead Data Engineer",
+   "start": "April 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "ETL Developer",
+   "start": "August 2015",
+   "end": "March 2021",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Spark, Databricks, Azure, SQL",
+ "certifications": "",
+ "achievements": ""
+}

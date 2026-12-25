@@ -1,0 +1,61 @@
+{
+ "role": "Python Backend Developer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "ECS",
+  "Flask",
+  "Git",
+  "JavaScript",
+  "Kafka",
+  "Linux",
+  "Microservices",
+  "MySQL",
+  "PostgreSQL",
+  "Python",
+  "REST APIs",
+  "RabbitMQ",
+  "Redis",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Lead",
+   "tools": [
+    "Python",
+    "Django",
+    "AWS",
+    "Kafka",
+    "PostgreSQL",
+    "Docker",
+    "Redis",
+    "Celery",
+    "ECS",
+    "Git",
+    "Terraform",
+    "REST APIs",
+    "Microservices"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Flask",
+    "MySQL",
+    "Linux",
+    "Git",
+    "RabbitMQ",
+    "JavaScript"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

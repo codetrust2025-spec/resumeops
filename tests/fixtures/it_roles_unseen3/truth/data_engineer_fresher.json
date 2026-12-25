@@ -1,0 +1,43 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Git",
+  "Kafka",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Traffic Sensor Stream": {
+   "stack": "Python, Kafka, PostgreSQL",
+   "tools": [
+    "Python",
+    "Kafka",
+    "PostgreSQL",
+    "Docker",
+    "Git",
+    "SQL"
+   ],
+   "details": []
+  },
+  "Library Data Mart": {
+   "stack": "SQL, Python",
+   "tools": [
+    "SQL",
+    "Python",
+    "PostgreSQL",
+    "Pandas",
+    "Airflow",
+    "Git"
+   ],
+   "details": []
+  }
+ }
+}

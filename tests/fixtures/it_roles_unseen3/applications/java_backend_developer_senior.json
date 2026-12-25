@@ -1,0 +1,44 @@
+{
+ "role": "Java Backend Developer",
+ "years_of_experience": 12,
+ "full_name": "Lata Unseen",
+ "email": "unseen3.10.3@example.com",
+ "phone": "+91 90000 71003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Principal Engineer",
+   "start": "May 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the card limits services in Quarkus.\nSupported four product teams with Kafka topic design."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Senior Java Developer",
+   "start": "July 2013",
+   "end": "April 2020",
+   "location": "",
+   "responsibilities": "Developed loan servicing modules in Spring and Hibernate."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Quarkus, Kafka, PostgreSQL, OpenShift",
+ "certifications": "",
+ "achievements": ""
+}

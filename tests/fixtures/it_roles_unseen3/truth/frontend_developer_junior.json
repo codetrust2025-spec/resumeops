@@ -1,0 +1,39 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Axios",
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "React.js",
+  "Tailwind CSS",
+  "TypeScript",
+  "Vite"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Tailwind CSS",
+    "JavaScript",
+    "HTML",
+    "CSS",
+    "Git",
+    "Vite",
+    "Axios"
+   ],
+   "lines": [
+    "Built booking and pricing pages in React.js and TypeScript.",
+    "Styled shared components with Tailwind CSS.",
+    "Assisted with browser testing before releases."
+   ]
+  }
+ ],
+ "projects": {}
+}

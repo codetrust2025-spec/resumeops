@@ -1,0 +1,54 @@
+{
+ "role": "Android Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "Coroutines",
+  "Firebase",
+  "Git",
+  "GitHub Actions",
+  "Hilt",
+  "Java",
+  "Jetpack Compose",
+  "Kotlin",
+  "MVVM",
+  "SQLite",
+  "Volley"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Jetpack Compose",
+    "Firebase",
+    "Hilt",
+    "Coroutines",
+    "Git",
+    "GitHub Actions",
+    "MVVM"
+   ],
+   "lines": [
+    "Moved the ticket booking app from Java to Kotlin.",
+    "Set up GitHub Actions builds and release signing."
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Volley",
+    "Git",
+    "Android Studio"
+   ],
+   "lines": [
+    "Developed delivery and tracking screens for a courier app."
+   ]
+  }
+ ],
+ "projects": {}
+}

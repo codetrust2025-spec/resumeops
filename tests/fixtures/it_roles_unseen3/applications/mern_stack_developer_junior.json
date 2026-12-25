@@ -1,0 +1,36 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 2,
+ "full_name": "Jaya Unseen",
+ "email": "unseen3.11.1@example.com",
+ "phone": "+91 90000 71101",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "MERN Developer",
+   "start": "July 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Developed the event ticket pages in React.js.\nAssisted with Express.js routes for payments."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Node.js, Express.js, MongoDB",
+ "certifications": "",
+ "achievements": ""
+}

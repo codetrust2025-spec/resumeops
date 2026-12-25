@@ -1,0 +1,36 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 5,
+ "full_name": "Kabir Unseen",
+ "email": "unseen3.3.2@example.com",
+ "phone": "+91 90000 70302",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Product Analyst",
+   "start": "April 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built Looker dashboards for the subscriptions team.\nModelled events in LookML on BigQuery.\nWrote Python notebooks for churn and retention studies.\nSupported the marketing team with campaign numbers."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Python, Looker, BigQuery",
+ "certifications": "",
+ "achievements": ""
+}

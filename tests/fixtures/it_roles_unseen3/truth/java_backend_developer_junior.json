@@ -1,0 +1,37 @@
+{
+ "role": "Java Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jira",
+  "Maven",
+  "MySQL",
+  "Postman",
+  "REST APIs",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Java Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Hibernate",
+    "Maven",
+    "Git",
+    "JUnit",
+    "REST APIs",
+    "Postman",
+    "Jira"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

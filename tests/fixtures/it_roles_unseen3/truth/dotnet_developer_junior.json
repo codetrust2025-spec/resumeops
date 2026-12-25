@@ -1,0 +1,38 @@
+{
+ "role": ".NET Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  ".NET",
+  "ASP.NET Core",
+  "Angular",
+  "Azure DevOps",
+  "C#",
+  "Git",
+  "HTML",
+  "SQL Server",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Software Engineer",
+   "tools": [
+    "C#",
+    ".NET",
+    "ASP.NET Core",
+    "Angular",
+    "SQL Server",
+    "TypeScript",
+    "Git",
+    "Azure DevOps",
+    "HTML"
+   ],
+   "lines": [
+    "Developed APIs using .NET and C# for the hostel fee module.",
+    "Helped write unit tests in xUnit."
+   ]
+  }
+ ],
+ "projects": {}
+}

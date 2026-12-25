@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 6,
+ "full_name": "Kabir Unseen",
+ "email": "unseen3.7.2@example.com",
+ "phone": "+91 90000 70702",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Software Engineer",
+   "start": "March 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Developed ASP.NET Core APIs for lab test orders.\nMoved nightly jobs to Azure Functions.\nTuned slow SQL Server queries and reporting views.\nSupported the release team during monthly deployments."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2020",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, SQL Server, Azure",
+ "certifications": "",
+ "achievements": ""
+}

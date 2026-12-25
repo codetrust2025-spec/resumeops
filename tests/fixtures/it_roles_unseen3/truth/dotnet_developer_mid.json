@@ -1,0 +1,44 @@
+{
+ "role": ".NET Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  ".NET",
+  "ASP.NET Core",
+  "Azure",
+  "Azure Functions",
+  "C#",
+  "Docker",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server",
+  "Service Bus",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    ".NET",
+    "SQL Server",
+    "Azure",
+    "Azure Functions",
+    "Service Bus",
+    "Entity Framework Core",
+    "Git",
+    "xUnit",
+    "Docker"
+   ],
+   "lines": [
+    "Developed ASP.NET Core APIs for lab test orders.",
+    "Moved nightly jobs to Azure Functions.",
+    "Tuned slow SQL Server queries and reporting views.",
+    "Supported the release team during monthly deployments."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,38 @@
+{
+ "role": "Data Analyst",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "BigQuery",
+  "Git",
+  "Google Sheets",
+  "LookML",
+  "Looker",
+  "Pandas",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Product Analyst",
+   "tools": [
+    "SQL",
+    "Python",
+    "Looker",
+    "BigQuery",
+    "LookML",
+    "Pandas",
+    "Git",
+    "Google Sheets"
+   ],
+   "lines": [
+    "Built Looker dashboards for the subscriptions team.",
+    "Modelled events in LookML on BigQuery.",
+    "Wrote Python notebooks for churn and retention studies.",
+    "Supported the marketing team with campaign numbers."
+   ]
+  }
+ ],
+ "projects": {}
+}

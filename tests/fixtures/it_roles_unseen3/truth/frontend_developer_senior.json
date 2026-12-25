@@ -1,0 +1,60 @@
+{
+ "role": "Frontend Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Angular",
+  "AngularJS",
+  "Bootstrap",
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "NgRx",
+  "Nx",
+  "RxJS",
+  "SCSS",
+  "Storybook",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Lead UI Engineer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "NgRx",
+    "RxJS",
+    "HTML",
+    "SCSS",
+    "Jest",
+    "Git",
+    "Nx",
+    "Storybook"
+   ],
+   "lines": [
+    "Split the policy portal into Nx libraries.",
+    "Led four developers on the Angular upgrade."
+   ]
+  },
+  {
+   "position": "UI Developer",
+   "tools": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "jQuery",
+    "AngularJS",
+    "Bootstrap",
+    "Git"
+   ],
+   "lines": [
+    "Developed claim entry forms in AngularJS."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,72 @@
+{
+ "role": "Full Stack Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "ECS",
+  "Git",
+  "JSP",
+  "JUnit",
+  "Java",
+  "JavaScript",
+  "Jenkins",
+  "Kafka",
+  "MySQL",
+  "PostgreSQL",
+  "REST APIs",
+  "React.js",
+  "SVN",
+  "Spring Boot",
+  "Spring MVC",
+  "Tomcat",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Full Stack Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "React.js",
+    "AWS",
+    "PostgreSQL",
+    "TypeScript",
+    "Docker",
+    "Kafka",
+    "Git",
+    "Jenkins",
+    "JUnit",
+    "REST APIs",
+    "ECS"
+   ],
+   "lines": [
+    "Designed the merchant onboarding services in Spring Boot.",
+    "Built the settlement and reporting screens in React.js.",
+    "Published settlement events to Kafka.",
+    "Worked with the security team on access reviews."
+   ]
+  },
+  {
+   "position": "Java Web Developer",
+   "tools": [
+    "Java",
+    "JSP",
+    "Spring MVC",
+    "MySQL",
+    "JavaScript",
+    "jQuery",
+    "Tomcat",
+    "SVN"
+   ],
+   "lines": [
+    "Developed Spring MVC pages for exam registration.",
+    "Fixed defects raised by the support desk."
+   ]
+  }
+ ],
+ "projects": {}
+}

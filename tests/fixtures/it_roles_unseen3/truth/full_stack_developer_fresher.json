@@ -1,0 +1,48 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Bootstrap",
+  "CSS",
+  "Express.js",
+  "Flask",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "Python"
+ ],
+ "jobs": [],
+ "projects": {
+  "Carpool Finder": {
+   "stack": "Flask, MySQL, JavaScript",
+   "tools": [
+    "Flask",
+    "MySQL",
+    "JavaScript",
+    "Python",
+    "HTML",
+    "CSS",
+    "Git",
+    "Bootstrap"
+   ],
+   "details": []
+  },
+  "Notice Board": {
+   "stack": "Node.js, MongoDB",
+   "tools": [
+    "Node.js",
+    "MongoDB",
+    "Express.js",
+    "JavaScript",
+    "HTML",
+    "Git"
+   ],
+   "details": []
+  }
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 0,
+ "full_name": "Ishaan Unseen",
+ "email": "unseen3.12.0@example.com",
+ "phone": "+91 90000 71200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Clinic Queue API",
+   "stack": "FastAPI, PostgreSQL",
+   "description": "Patients take a queue number and see the waiting time."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, FastAPI, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

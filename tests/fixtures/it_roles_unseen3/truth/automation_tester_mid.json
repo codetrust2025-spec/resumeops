@@ -1,0 +1,37 @@
+{
+ "role": "Automation Tester",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Allure",
+  "Docker",
+  "Git",
+  "Jenkins",
+  "Jira",
+  "Pytest",
+  "Python",
+  "Requests",
+  "SQL",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "SDET",
+   "tools": [
+    "Python",
+    "Pytest",
+    "Selenium",
+    "Jenkins",
+    "Git",
+    "Docker",
+    "Requests",
+    "Allure",
+    "Jira",
+    "SQL"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

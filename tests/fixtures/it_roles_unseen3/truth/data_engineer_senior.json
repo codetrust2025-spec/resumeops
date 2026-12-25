@@ -1,0 +1,56 @@
+{
+ "role": "Data Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Azure",
+  "Azure Data Factory",
+  "Azure DevOps",
+  "Azure Synapse",
+  "Databricks",
+  "Delta Lake",
+  "Excel",
+  "Git",
+  "PySpark",
+  "Python",
+  "SQL",
+  "SQL Server",
+  "SSIS",
+  "SSRS",
+  "Spark",
+  "T-SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "PySpark",
+    "Databricks",
+    "Azure",
+    "Delta Lake",
+    "Azure Data Factory",
+    "Azure Synapse",
+    "SQL",
+    "Git",
+    "Azure DevOps"
+   ],
+   "lines": []
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "SSIS",
+    "SQL Server",
+    "T-SQL",
+    "SQL",
+    "Excel",
+    "SSRS"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

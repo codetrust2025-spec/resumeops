@@ -1,0 +1,60 @@
+{
+ "role": ".NET Developer",
+ "years": 13,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  ".NET",
+  ".NET Framework",
+  "ASP.NET Core",
+  "ASP.NET MVC",
+  "Azure",
+  "Azure Service Bus",
+  "C#",
+  "Docker",
+  "Git",
+  "Kubernetes",
+  "Microservices",
+  "REST APIs",
+  "Redis",
+  "SQL Server",
+  "TFS",
+  "WCF",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Solution Architect",
+   "tools": [
+    "C#",
+    ".NET",
+    "ASP.NET Core",
+    "Azure",
+    "Microservices",
+    "SQL Server",
+    "Docker",
+    "Kubernetes",
+    "Azure Service Bus",
+    "Redis",
+    "Git",
+    "REST APIs"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Senior Software Engineer",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    ".NET Framework",
+    ".NET",
+    "SQL Server",
+    "WCF",
+    "jQuery",
+    "TFS"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

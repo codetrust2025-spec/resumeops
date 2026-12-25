@@ -1,0 +1,67 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 12,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Apache",
+  "Bash",
+  "CloudTrail",
+  "EKS",
+  "Git",
+  "Helm",
+  "IAM",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "Nagios",
+  "Postfix",
+  "Python",
+  "RDS",
+  "S3",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "EKS",
+    "Python",
+    "Kubernetes",
+    "Helm",
+    "IAM",
+    "CloudTrail",
+    "S3",
+    "RDS",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [
+    "Designed the EKS platform for the lending products.",
+    "Wrote Terraform modules for RDS, S3 and IAM.",
+    "Mentored three engineers on Terraform reviews.",
+    "Contributed to the audit of CloudTrail logs."
+   ]
+  },
+  {
+   "position": "Linux System Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Apache",
+    "MySQL",
+    "Nagios",
+    "Postfix"
+   ],
+   "lines": [
+    "Managed Linux mail and web servers.",
+    "Automated backups and reporting with Bash."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 12,
+ "full_name": "Lata Unseen",
+ "email": "unseen3.2.3@example.com",
+ "phone": "+91 90000 70203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Lead Cloud Engineer",
+   "start": "February 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the EKS platform for the lending products.\nWrote Terraform modules for RDS, S3 and IAM.\nMentored three engineers on Terraform reviews.\nContributed to the audit of CloudTrail logs."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Linux System Administrator",
+   "start": "June 2014",
+   "end": "January 2020",
+   "location": "",
+   "responsibilities": "Managed Linux mail and web servers.\nAutomated backups and reporting with Bash."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Terraform, EKS, Python, Linux",
+ "certifications": "",
+ "achievements": ""
+}

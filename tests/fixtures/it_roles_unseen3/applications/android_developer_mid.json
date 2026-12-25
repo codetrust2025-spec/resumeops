@@ -1,0 +1,36 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 4,
+ "full_name": "Kabir Unseen",
+ "email": "unseen3.0.2@example.com",
+ "phone": "+91 90000 70002",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Android Engineer",
+   "start": "June 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built the tyre inspection forms in Kotlin with offline drafts in Room.\nScheduled photo uploads with WorkManager.\nWrote Espresso tests for the inspection flow.\nHelped the backend team test the sync API."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Room, WorkManager, Dagger",
+ "certifications": "",
+ "achievements": ""
+}

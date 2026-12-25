@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 5,
+ "full_name": "Kabir Unseen",
+ "email": "unseen3.6.2@example.com",
+ "phone": "+91 90000 70602",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "DevOps Engineer",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Deployed twelve services to AKS with Helm charts.\nBuilt Azure DevOps pipelines with approval and testing stages.\nSet up Prometheus alerts and monitoring dashboards in Grafana.\nAssisted with the Terraform state migration."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Azure, Kubernetes, Terraform, Azure DevOps",
+ "certifications": "",
+ "achievements": ""
+}

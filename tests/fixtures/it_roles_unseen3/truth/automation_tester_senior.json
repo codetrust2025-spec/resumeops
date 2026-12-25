@@ -1,0 +1,51 @@
+{
+ "role": "Automation Tester",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Cucumber",
+  "Excel",
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Maven",
+  "Rest Assured",
+  "SQL",
+  "Selenium",
+  "SoapUI",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Test Lead",
+   "tools": [
+    "Java",
+    "Selenium",
+    "Rest Assured",
+    "Cucumber",
+    "Jenkins",
+    "Maven",
+    "Git",
+    "Jira",
+    "TestNG",
+    "SQL"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Software Tester",
+   "tools": [
+    "Selenium",
+    "Java",
+    "SQL",
+    "Jira",
+    "Excel",
+    "SoapUI"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

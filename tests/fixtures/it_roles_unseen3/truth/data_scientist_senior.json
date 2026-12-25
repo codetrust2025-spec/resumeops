@@ -1,0 +1,55 @@
+{
+ "role": "Data Scientist",
+ "years": 10,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Azure",
+  "Azure Machine Learning",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "Hugging Face",
+  "LangChain",
+  "MLflow",
+  "Pandas",
+  "PyTorch",
+  "Python",
+  "R",
+  "SQL",
+  "Scikit-learn",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Data Scientist",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "LangChain",
+    "SQL",
+    "Azure",
+    "Azure Machine Learning",
+    "MLflow",
+    "FastAPI",
+    "Docker",
+    "Git",
+    "Hugging Face"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "R",
+    "Scikit-learn",
+    "SQL",
+    "Tableau",
+    "Pandas"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

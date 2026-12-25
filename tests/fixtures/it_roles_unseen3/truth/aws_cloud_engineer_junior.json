@@ -1,0 +1,41 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 1,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Linux",
+  "S3",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Bash",
+    "EC2",
+    "S3",
+    "VPC",
+    "IAM",
+    "Git",
+    "CloudWatch",
+    "Linux"
+   ],
+   "lines": [
+    "Created VPC subnets and routing tables with Terraform.",
+    "Wrote Bash scripts that rotate logs to S3.",
+    "Assisted with the EC2 patching schedule."
+   ]
+  }
+ ],
+ "projects": {}
+}

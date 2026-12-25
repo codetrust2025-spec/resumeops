@@ -1,0 +1,34 @@
+{
+ "role": "Android Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "Coroutines",
+  "Figma",
+  "Firebase",
+  "Git",
+  "Kotlin",
+  "Retrofit"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Firebase",
+    "Retrofit",
+    "Git",
+    "Android Studio",
+    "Coroutines",
+    "Figma"
+   ],
+   "lines": [
+    "Developed login and profile screens in Kotlin.",
+    "Assisted with crash fixes reported in Firebase."
+   ]
+  }
+ ],
+ "projects": {}
+}

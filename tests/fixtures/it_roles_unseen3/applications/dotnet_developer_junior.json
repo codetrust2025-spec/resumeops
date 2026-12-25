@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 1,
+ "full_name": "Jaya Unseen",
+ "email": "unseen3.7.1@example.com",
+ "phone": "+91 90000 70701",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Associate Software Engineer",
+   "start": "June 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Developed APIs using .NET and C# for the hostel fee module.\nHelped write unit tests in xUnit."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, .NET, Angular, SQL Server",
+ "certifications": "",
+ "achievements": ""
+}
