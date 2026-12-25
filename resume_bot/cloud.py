@@ -350,17 +350,18 @@ class Ledger:
         return None if moved is None else (moved[0] or 'it moved on')
 
     def per_resume(self, model, days=7, now=None):
-        """(requests, tokens, neurons) a resume needed on ``model`` lately: the most any job that ran fully on it
-        needed (its answers, the answers cut short and sent again, and the plan checks it caused), or None before
-        there is one. The most, not the average: a resume admitted on the average ran out before its end whenever it
-        was larger than most (Qwen 3.8 27B's DevOps resume needs 10 requests and a plan check, the average was 8)."""
+        """(requests, tokens, neurons) a resume needed on ``model`` lately: the most any job that ran on it needed
+        (its answers, the answers cut short and sent again, the plan checks it caused, and each request it moved on),
+        or None before there is one. The most, not the average: a resume admitted on the average ran out before its
+        end whenever it was larger than most (Qwen 3.8 27B's DevOps resume needs 10 requests and a plan check, the
+        average was 8). A job that moved part-way counts too: what it used plus the request that moved is never more
+        than it needed, and the one that ran out is often the largest."""
         now = time.time() if now is None else now
         with closing(self.connect()) as db:
             rows = db.execute(
                 "SELECT COUNT(*), COALESCE(SUM(total_tokens),0), COALESCE(SUM(neurons),0) FROM requests WHERE "
-                "model=? AND at > ? AND job IS NOT NULL AND outcome IN ('ok', 'retry', 'probe') AND job NOT IN "
-                "(SELECT job FROM requests WHERE job IS NOT NULL AND model=? AND outcome='fallback') GROUP BY job "
-                "HAVING SUM(outcome='ok') >= 5", (model, now - days * 86400, model)).fetchall()
+                "model=? AND at > ? AND job IS NOT NULL AND outcome IN ('ok', 'retry', 'probe', 'fallback') "
+                "GROUP BY job HAVING SUM(outcome='ok') >= 5", (model, now - days * 86400)).fetchall()
         if not rows:
             return None
         return tuple(max(row[index] for row in rows) for index in range(3))

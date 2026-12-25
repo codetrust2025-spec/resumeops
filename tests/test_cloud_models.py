@@ -374,6 +374,23 @@ class GroqTests(CloudCase):
             self.assertEqual(db.execute("SELECT job FROM requests WHERE model=? AND outcome='probe'",
                                         (QWEN,)).fetchall(), [('job-1',)])
 
+    def test_a_resume_that_ran_out_part_way_still_counts_towards_the_largest(self):
+        # Qwen 3.8 27B's DevOps resume used a plan check and 9 answers, ran out and moved its last request. Left out
+        # as unfinished, it let the next DevOps resume start on 9 requests, against the 11 it needs.
+        spec, pool, groq, now = cloud.SPECS[QWEN], self.pool(QWEN), cloud.PROVIDERS['groq'], time.time()
+        self.ledger.record(spec, pool, 'probe', job='full', usage={'total_tokens': 18}, at=now - 7200)
+        for _ in range(6):
+            self.ledger.record(spec, pool, 'ok', job='full', usage={'total_tokens': 400}, at=now - 7200)
+        self.ledger.record(spec, pool, 'probe', job='ran-out', usage={'total_tokens': 18}, at=now - 3600)
+        for _ in range(9):
+            self.ledger.record(spec, pool, 'ok', job='ran-out', usage={'total_tokens': 400}, at=now - 3600)
+        self.ledger.record(spec, pool, 'fallback', job='ran-out', detail='daily requests used', at=now - 3600)
+        self.assertEqual(self.ledger.per_resume(QWEN)[0], 11)
+        self.assertEqual(groq.need(self.ledger, spec)['requests'], 11)
+        # A job that moved off before it ran (fewer than 5 answers on the model) says nothing about a resume's size.
+        self.ledger.record(spec, pool, 'fallback', job='moved-early', detail='no free requests', at=now - 60)
+        self.assertEqual(self.ledger.per_resume(QWEN)[0], 11)
+
     def test_a_jobs_later_stages_stay_on_the_model_it_began_on(self):
         # The sections are written after the candidate confirms the drafts, in a scope of their own. They once asked
         # again for a whole resume's quota (14 requests) and moved, so one resume was written by two models.
