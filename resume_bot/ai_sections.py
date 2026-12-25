@@ -174,6 +174,30 @@ def borrowed(source, rewrite, context):
             and stem(word)[:5] not in near and _singular(stem(word))[:5] not in near and stem(word)[:5] in others]
 
 
+def apart(lines):
+    """Whether ``lines`` tell separate tasks: one of them shares no word that says something with the others."""
+    told = [{key[:5] for key in _content(line)} for line in lines]
+    return any(own and not own & set().union(*(other for place, other in enumerate(told) if place != index))
+               for index, own in enumerate(told)) if len(told) > 1 else False
+
+
+def lead_joined(sources, line):
+    """What ``line`` says others were led in that the candidate's own line about leading them does not say, or ''. Two true lines
+    make a third claim when they are joined: "Led three testers." and "Designed the test framework for the pension portal." became
+    "Led three testers in developing the test framework for the pension portal" (an unseen candidate, 26 Dec 2026)."""
+    from .generate import LEADING
+    leads = [source for source in sources if LEADING.search(source)] if LEADING.search(line) else []
+    neutral, taken = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}, ''
+    for source in leads:
+        near = {stem(w)[:5] for w in words(source)}
+        others = {stem(w)[:5] for other in sources if other != source for w in words(other)}
+        taken = next((word for word, term in tokens(line) if (term or len(word) > 3 and stem(word) not in neutral)
+                      and stem(word)[:5] not in near and stem(word)[:5] in others), '')
+        if not taken:
+            return ''
+    return taken
+
+
 def _hard_facts(text):
     """Technologies, names and numbers a line states: what a rewrite may never lose."""
     return ({stem(w) for w, term in tokens(text) if term} - TITLE_WORDS) | {'#' + n for n in numbers(text)}
@@ -349,7 +373,9 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
             reason = additions('\n'.join(source[i] for i in origin), text, context) or (
                 taken and 'uses words of another source line: ' + ', '.join(taken)) or '; '.join(
                 new_defects(text, ' '.join(source[i] for i in origin), tense=tense)) or (
-                helped and f'the source only helped with this ("{helped[:60]}"): open with Supported or Contributed to')
+                helped and f'the source only helped with this ("{helped[:60]}"): open with Supported or Contributed to') or (
+                (apart([source[i] for i in origin]) or lead_joined(source, text))
+                and 'joins separate tasks in one line: write one line for each')
             if reason:
                 problems.append(f'"{text[:70]}": {reason}')
                 continue
@@ -1408,6 +1434,9 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
             helped = overstates(source, line)
             if helped:
                 problems.append(f'job {index}: "{line[:50]}" claims work the candidate only helped with')
+            joined = lead_joined(source, line)
+            if joined:
+                problems.append(f'job {index}: "{line[:50]}" says others were led in what another line tells ("{joined}")')
         kept = [line for line in source if not stated_in(line, project_points)]
         lost = coverage(kept, after['bullets'])
         if lost:
@@ -1431,8 +1460,8 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
         for point in points:
             reason = (project_point_problem(name, stack, details, point) if preserve_project_details
                       else additions('\n'.join([name, *details]), point, context))
-            if reason:
-                problems.append(f'project {index}: {reason}')
+            if reason or lead_joined(details, point):
+                problems.append(f'project {index}: ' + (reason or f'"{point[:50]}" says others were led in what another line tells'))
         lost = [key for key in coverage(details, [*points, ', '.join(stack)])
                 if key not in {stem(w) for w in words(name)}]
         if lost:

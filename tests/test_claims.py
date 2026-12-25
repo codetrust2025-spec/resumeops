@@ -303,6 +303,18 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(line_problems(line, kind='work'), [])
         self.assertTrue(overstates(['Helped the team triage nightly failures.'], 'Triaged nightly failures.'))
 
+    def test_two_true_lines_joined_into_a_claim_about_leading_are_found(self):
+        confirmed = ['Designed the test framework for the pension portal, with Selenium.', 'Led three testers.']
+        self.assertEqual(claim_judge.joined_lead('Led a team of three testers.', confirmed), [])
+        self.assertEqual(claim_judge.joined_lead(confirmed[1], confirmed), [])
+        self.assertIn('framework', claim_judge.joined_lead(
+            'Led three testers in developing the test framework for the pension portal using Selenium.', confirmed))
+
+    def test_a_short_task_the_candidate_only_helped_with_is_not_offered_again(self):
+        from resume_bot.generate import _own_task
+        self.assertTrue(_own_task('Supported IAM access reviews with monthly user lists.', ['Helped with IAM access reviews.']))
+        self.assertFalse(_own_task('Set up CloudWatch alarms for the ticketing servers.', ['Helped with IAM access reviews.']))
+
     def test_guiding_others_is_named_in_any_wording(self):
         from resume_bot.claims import LEADERSHIP, added_facts
         own = 'Built the vendor module with TypeScript and React.js.'

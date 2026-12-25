@@ -621,6 +621,25 @@ def claims(line, used, own='', leads=False, own_lines=()):
 
 # Kinds of work, each with the words it is told in. A line that tells one the person never did there is not true of them,
 # whatever tool it names.
+def joined_lead(line, sources):
+    """The words of a printed ``line`` about leading others that come from another confirmed line than the one about leading
+    them: two true lines joined into a claim nobody made. Judged on plain words, without ResumeOps' own rules."""
+    same = lambda text: ' '.join(re.findall(r'\w+', text.casefold()))  # noqa: E731
+    if not LEADING.search(line) or same(line) in map(same, sources):
+        return []
+    found = None
+    for source in (source for source in sources if LEADING.search(source)):
+        near = [word for word in re.findall(r'[A-Za-z][\w.+#-]{3,}', source)]
+        others = [word for other in sources if other != source for word in re.findall(r'[A-Za-z][\w.+#-]{3,}', other)]
+        extra = [word for word in re.findall(r'[A-Za-z][\w+#-]{3,}', line)
+                 if word.casefold() not in ('with', 'using', 'including', 'covering', 'from', 'into', 'their', 'and')
+                 and not any(word.casefold()[:5] == other.casefold()[:5] for other in near)
+                 and any(word.casefold()[:5] == other.casefold()[:5] for other in others)]
+        if found is None or len(extra) < len(found):
+            found = extra
+    return found or []
+
+
 KINDS = {name: re.compile(r'\b(?:' + words + r')', re.I) for name, words in (line.split(' = ') for line in '''
 testing = tests?\b(?! data)|tested|testing|test cases|assertion|mocks?\b|mocked|mocking|fixtures?\b
 caching = cach(?:e|es|ed|ing)\b

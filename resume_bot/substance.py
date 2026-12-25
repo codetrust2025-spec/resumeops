@@ -97,7 +97,7 @@ _QUALITY = re.compile(r'^(?P<thing>.+?)(?:,?\s+(?:and\s+)?(?:accuracy|reliabilit
 _AND_PREVENT = re.compile(r'\b(?P<to>to\s+)ensure\s+(?P<what>[^,.;]+?),?\s+and\s+(?=(?:prevent|protect|avoid|block|catch|detect)\s)', re.IGNORECASE)
 # "ensuring seamless data exchange with the warehouse": a promise, whatever it is made about.
 _PROMISE = re.compile(r',?\s+(?:and\s+)?(?:to\s+(?:ensure|enable|provide|allow|facilitate|deliver|support)|ensuring|enabling|providing|allowing|facilitating|'
-                      r'delivering|supporting)\s+(?:an?\s+)?(?:\w+\s+and\s+)?(?:seamless|smooth|timely|efficient|optimal|effortless|hassle-free)\s+[^.;]+\.$',
+                      r'delivering|supporting)\s+(?:an?\s+)?(?:\w+\s+and\s+)?(?:seamless|smooth|timely|efficient|optimal|effortless|hassle-free|fast|quick|proper|easy)\s+[^.;]+\.$',
                       re.IGNORECASE)
 _WHEN = re.compile(r'\s+(?:before|after|during)\s+.+$', re.IGNORECASE)
 

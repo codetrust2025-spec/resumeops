@@ -91,6 +91,13 @@ class ProposedDetails(unittest.TestCase):
         self.assertNotIn('error logs review', offered)
         self.assertIn('late file checks', offered)
 
+    def test_a_testing_line_gets_testing_details_whatever_it_checks(self):
+        for line in ('Automated login and renewal checks on a loan portal.', 'Tested the checkout and payment pages.'):
+            self.assertIn('invalid input cases', known_details(line), line)
+            self.assertNotIn('password hashing', known_details(line), line)
+        self.assertIn('password hashing', known_details('Added login with Spring Security.'))
+        self.assertIn('schema tests', known_details('Wrote data checks in dbt for the claims mart.'))  # its tool decides first
+
     def test_the_model_only_fills_up_what_is_known(self):
         asked = []
 

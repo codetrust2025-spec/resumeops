@@ -235,10 +235,13 @@ def place_metrics(folder, run, truth, form):
     approval = folder / 'approval.json'
     if not approval.is_file():
         return out
-    facts = json.loads(approval.read_text(encoding='utf-8')).get('automation', {}).get('facts') or {}
+    automation = json.loads(approval.read_text(encoding='utf-8')).get('automation', {})
+    facts, confirmed = automation.get('facts') or {}, (automation.get('sources') or {}).get('experience') or []
     for index, job in enumerate(facts.get('experience') or []):
         for line in job.get('bullets') or []:
             out['unsupported'] += [f'{claim} | {line}' for claim in judged(line, jobs[index], stated[index])]
+            if index < len(confirmed) and claim_judge.joined_lead(line, confirmed[index].get('bullets') or []):
+                out['unsupported'].append(f'others led in work another line tells | {line}')
     typed = flat(' '.join([*stated, *told]))
     printed = [line for job in facts.get('experience') or [] for line in job.get('bullets') or []]
     printed += [point for project in facts.get('projects') or [] for point in split_project(str(project))[2]]

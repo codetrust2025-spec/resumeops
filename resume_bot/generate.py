@@ -2171,7 +2171,7 @@ def _own_task(line, own_lines):
     adds would be guessed. (A fuller version of work they did themselves is a useful suggestion.)"""
     from .ai_sections import _content, unsaid
     from .claims import PARTIAL
-    return any(PARTIAL.search(own) and len(_content(own)) >= 3 and len(unsaid(own, [line])) <= len(_content(own)) / 4
+    return any(PARTIAL.search(own) and len(_content(own)) >= 2 and len(unsaid(own, [line])) <= len(_content(own)) / 4
                for own in own_lines)
 
 

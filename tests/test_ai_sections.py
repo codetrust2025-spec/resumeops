@@ -68,6 +68,29 @@ class Experience(unittest.TestCase):
         self.assertEqual(sorted(lines), sorted(JOB['bullets']), 'every confirmed line, verbatim where not rewritten')
         self.assertTrue(ai.prompts[1].startswith('IMPORTANT: YOUR PREVIOUS ANSWER WAS REJECTED'))
 
+    def test_leading_others_is_never_joined_with_another_line(self):
+        # Printed on an unseen candidate's resume (26 Dec 2026): each half was true, the whole was never said.
+        job = {**JOB, 'position': 'QA Lead', 'bullets': ['Designed the test framework for the pension portal, with Selenium.', 'Led three testers.']}
+        joined = 'Led three testers in developing the test framework for the pension portal using Selenium.'
+        bad = {'lines': [{'text': 'Designed the test framework for the pension portal using Selenium.', 'from': [0]},
+                         {'text': joined, 'from': [1, 0]}]}
+        lines, problems = write_experience(job, [], 'QA Automation Engineer', Scripted(bad, bad, bad))
+        self.assertEqual(problems, [])
+        self.assertIn('Led three testers.', lines)
+        self.assertFalse([line for line in lines if 'testers in' in line])
+        # The publisher's own check refuses it too, whoever wrote it.
+        sources = {'experience': [job], 'skills': [], 'education': []}
+        told = lambda line: rewrite_problems(sources, {**sources, 'experience': [{**job, 'bullets': [job['bullets'][0], line]}]})  # noqa: E731
+        self.assertTrue(any('others were led' in problem for problem in told(joined)))
+        self.assertEqual(told('Led three testers.'), [])
+
+    def test_two_separate_tasks_are_not_told_as_one(self):
+        job = {**JOB, 'bullets': ['Wrote release notes for the claims mart.', 'Tuned slow Snowflake queries.']}
+        bad = {'lines': [{'text': 'Tuned slow Snowflake queries for the claims mart release notes.', 'from': [0, 1]}]}
+        lines, problems = write_experience(job, [], 'Data Engineer', Scripted(bad, bad, bad))
+        self.assertIsNone(lines, 'no line can be used: the caller keeps the confirmed ones')
+        self.assertTrue(any('joins separate tasks' in problem for problem in problems), problems)
+
     def test_line_repeating_a_project_is_left_to_the_project(self):
         job = {**JOB, 'bullets': [*JOB['bullets'], 'Handled end-to-end cloud infrastructure migration, Azure VM '
                                   'provisioning, network configuration, replication, cutover, and post-migration '

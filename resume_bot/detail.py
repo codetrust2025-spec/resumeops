@@ -109,6 +109,9 @@ TECHNIQUES = [(re.compile(pattern, re.IGNORECASE), [part.strip() for part in det
     (r'\bmodel (?:scoring|serving|deployment|monitoring)\b|\bmlflow\b', 'versioned models|input checks|experiment tracking|drift checks'),
     (r'\bnotebooks?\b|\bexploratory\b|\banalys[ei]', 'data cleaning steps|summary statistics|segment-wise comparisons|charts of the findings'),
     (r'\bkpis?\b|\bglossary\b', 'metric definitions|calculation rules|data owners|update dates'),
+    # A test is a test whatever it checks: "Automated login checks" is no work on sign-in or password hashing
+    (r'^\W*(?:automated?|wrote|write|ran|run|execut\w*|added|created|prepared|designed)\b.*\b(?:tests|checks|test (?:cases|scripts)|scenarios)\b|^\W*tested\b',
+     'invalid input cases|boundary values|expected results|retests after fixes'),
     # Applications
     (r'\bworkmanager\b', 'network constraints|retry with backoff|unique work names|periodic sync'),
     (r'\broom\b', 'DAO queries|schema migrations|offline reads|cache refresh rules'),
@@ -227,7 +230,8 @@ def detail_problem(line, detail, allowed, names):
         return 'a detail is a short noun phrase of two to six words'
     if not re.fullmatch(r"[A-Za-z][\w /+#.&'()-]*", detail) or re.search(r'\d', detail) or detail[-1] in '.-(':
         return 'a detail is plain words, without numbers'
-    if EMPTY.search(detail) or VAGUE.search(detail) or DRAFT_ACHIEVEMENT.search(detail) or DRAFT_INFLATION.search(detail) \
+    from .substance import STOCK
+    if EMPTY.search(detail) or STOCK.search(detail) or VAGUE.search(detail) or DRAFT_ACHIEVEMENT.search(detail) or DRAFT_INFLATION.search(detail) \
             or proposal_problems(detail) or LEADING.search(detail):
         return 'name a specific technique, setting, field, check or step, never a quality or a result'
     first = words[0].casefold()
