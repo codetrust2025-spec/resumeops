@@ -179,7 +179,7 @@ GENERIC_TAIL = re.compile(r',\s*(?:ensuring|enhancing|improving|boosting|streaml
                           r'smooth \w+|seamless \w+|better \w+|high \w+)(?:\s+and\s+\w+)?\.?$', re.IGNORECASE)
 # The same, as a purpose clause at the end ("... to ensure code reliability.", "... and prevent common errors."):
 # seen in the first local drafts of project details (Dec 2026).
-_GENERIC_NOUN = (r'(?:code\s+|data\s+|app\s+|application\s+|system\s+|software\s+)?(?:quality|reliability|integrity|'
+_GENERIC_NOUN = (r'(?:(?:code|data|app|application|system|software)(?:\'s)?\s+)?(?:quality|reliability|robustness|integrity|'
                  r'performance|efficiency|functionality|maintainability|stability|user experience|usability|accuracy|'
                  r'correctness|consistency|security|scalability|availability|common errors|errors|issues|bugs)')
 GENERIC_PURPOSE = re.compile(r'\b(?:to|and)\s+(?:ensure|maintain|guarantee|improve|enhance|increase|boost|prevent|'

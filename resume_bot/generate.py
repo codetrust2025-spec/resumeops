@@ -50,8 +50,10 @@ PLAIN_WORDS = [(re.compile(p, re.IGNORECASE), r) for p, r in (
 
 
 # What a removed filler word can leave behind ("ensuring a robust and current setup" -> "ensuring a and current
-# setup"; "leveraging its" -> ", use its"): such a drafted line is not offered.
-BROKEN_WORDING = re.compile(r'\b(?:a|an|the)\s+(?:and|or|of|for|to|with|in)\b|,\s+use\b', re.IGNORECASE)
+# setup"; "leveraging its" -> ", use its"), or an instruction of the prompt told as work ("..., but focused on Java and
+# Selenium.", 25 Dec 2026): such a drafted line is not offered.
+BROKEN_WORDING = re.compile(r'\b(?:a|an|the)\s+(?:and|or|of|for|to|with|in)\b|,\s+use\b|'
+                            r',?\s+but\s+(?:only|focus\w*|limited|using)\b', re.IGNORECASE)
 
 
 def plain_words(text):

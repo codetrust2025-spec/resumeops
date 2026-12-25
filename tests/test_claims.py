@@ -271,12 +271,23 @@ class LinesACandidateCanConfirm(unittest.TestCase):
         self.assertEqual(lines[:4], self.OWN, 'what a truthful candidate can tick comes first')
         self.assertTrue(set(lines[4:]) <= set(self.BORROWED) and lines[4:], 'lines with other tools are still offered')
 
+    def test_an_apps_robustness_is_a_generic_ending(self):
+        """Seen on 25 Dec 2026 in a suggested project detail."""
+        line = "Created unit tests for the habit reminders to ensure the app's reliability and robustness."
+        self.assertTrue([p for p in line_problems(line, kind='work') if 'generic ending' in p])
+        self.assertEqual(line_problems('Created unit tests for the habit reminders and the streak counter.', kind='work'), [])
+
     def test_a_culture_claim_at_the_end_is_not_offered(self):
         """Seen on 25 Dec 2026: "Mentored junior engineers..., fostering a knowledge-sharing culture." """
         from resume_bot.generate import without_generic_tail
         self.assertEqual(without_generic_tail('Mentored junior engineers on Kubernetes deployments, fostering a '
                                               'knowledge-sharing culture.'),
                          'Mentored junior engineers on Kubernetes deployments.')
+
+    def test_the_request_for_own_tools_is_not_told_as_work(self):
+        leaked = 'Monitored API endpoints with Docker health checks each night, but focused on Jenkins and Terraform.'
+        lines, _ = self.draft([leaked, *self.OWN])
+        self.assertEqual(lines, self.OWN)
 
     def test_enough_own_tool_lines_need_no_second_request(self):
         lines, prompts = self.draft(self.OWN + self.BORROWED[:4])
