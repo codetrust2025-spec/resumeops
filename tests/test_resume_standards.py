@@ -325,8 +325,8 @@ class SparseJobTests(unittest.TestCase):
     def test_two_stated_lines_get_drafted_additions(self):
         work = next(q for q in self.questions(self.LINES[:2]) if q['field'] == 'bullets')
         self.assertTrue(work['drafted'])
-        self.assertEqual(work['value'].split('\n')[:2], self.LINES[:2], "the candidate's own lines come first")
-        self.assertEqual(len(work['value'].split('\n')), 5)
+        self.assertEqual(work['value'].split('\n'), self.LINES[:2], "the box holds the candidate's own lines only")
+        self.assertEqual(len(work['suggestions']), 3, 'the drafted additions are offered beside them, unticked')
 
     def test_a_job_described_in_depth_keeps_what_the_candidate_wrote(self):
         self.assertFalse([q for q in self.questions(self.LINES) if q['field'] == 'bullets'])

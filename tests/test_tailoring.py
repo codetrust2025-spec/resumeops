@@ -201,5 +201,13 @@ class RealModelOutputTests(unittest.TestCase):
 
     def test_captured_rewrites_are_grounded(self):
         context = '\n'.join(self.WEAK)
-        for before, after in zip(self.WEAK, self.REAL):
-            self.assertEqual(grounded(before, after, context), '', after)
+        for index, (before, after) in enumerate(zip(self.WEAK, self.REAL)):
+            if index != 1:
+                self.assertEqual(grounded(before, after, context), '', after)
+
+    def test_a_captured_rewrite_that_takes_the_whole_credit_is_refused(self):
+        """"Worked on a Flask API" does not say the candidate developed it: since 25 Dec 2026 a part of the work stays a
+        part, and the safe wording passes."""
+        context = '\n'.join(self.WEAK)
+        self.assertIn('only helped', grounded(self.WEAK[1], self.REAL[1], context))
+        self.assertEqual(grounded(self.WEAK[1], self.REAL[1].replace('Developed', 'Contributed to'), context), '')

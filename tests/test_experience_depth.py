@@ -210,12 +210,13 @@ class ReviewAndResumeTests(unittest.TestCase):
         self.assertEqual(job['status'], 'needs_input')
         work = next(q for q in job['questions'] if q['field'] == 'bullets')
         self.assertTrue(work['drafted'])
-        self.assertEqual(work['value'].split('\n'), GCP_LINES[:5])
-        self.assertIn('drafts until you confirm', work['explanation'])
+        self.assertEqual((work['value'], work['suggestions']), ('', GCP_LINES[:5]), 'no draft is pre-filled')
+        self.assertIn('an unticked suggestion is never printed', work['explanation'])
         self.assertEqual(len(job['proposals']), 2, 'two projects beside real work experience, not three')
-        # The fictional candidate keeps the drafts and the skills, and includes one project.
-        self.jobs.answer(OWNER, self.id, {q['id']: q['value'] for q in job['questions']},
-                         [{'include': True}, {'include': False}])
+        # The fictional candidate ticks the drafts, keeps the skills, and includes one project.
+        self.jobs.answer(OWNER, self.id, {q['id']: '\n'.join(q['suggestions']) if q['field'] == 'bullets' else q['value']
+                                          for q in job['questions']}, [{'include': True}, {'include': False}],
+                         facts_confirmed={work['id']: work['confirm_facts']})
         enqueue = self.prepare()
         self.assertEqual(self.row()['status'], 'handed_off', self.row()['error'])
         packet, approval = json.loads(enqueue.call_args.args[0]), enqueue.call_args.kwargs['approval']

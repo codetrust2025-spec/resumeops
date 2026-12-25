@@ -721,8 +721,7 @@ function skillSuggestions(question, field) {
     || (!offered && question.field !== 'skills')) return null;
   const box = element('fieldset');
   box.className = 'auto-picks';
-  // Work lines that use role tools the candidate has not listed, and suggested project details: unticked, added to
-  // the job or project only when ticked.
+  // Suggested work lines and project details: unticked, added to the job or project only when ticked.
   box.lines = question.field === 'bullets' || question.field === 'project_details';
   box.target = field;
   box.original = new Set(String(question.value || '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean));
@@ -749,6 +748,20 @@ function skillSuggestions(question, field) {
       part.append(element('span', group.name), ...group.items.map(pick));
       box.append(part);
     }
+  } else if (box.lines) {
+    // Beside each suggested line, what it says beyond the candidate's own details of that job or project.
+    (question.suggestions || []).forEach((line, index) => {
+      const option = pick(line);
+      const added = (question.suggestion_facts || [])[index] || [];
+      box.append(option);
+      if (!added.length) return;
+      const note = element('span', 'Adds: ' + added.join(', '));
+      note.className = 'auto-pick-adds';
+      note.id = 'adds-' + (++pickNotes);
+      option.querySelector('input').setAttribute('aria-describedby', note.id);
+      box.append(note);
+    });
+    box.append(factConfirmation(box, question));
   } else {
     box.append(...(question.suggestions || []).map(pick));
   }
@@ -758,6 +771,56 @@ function skillSuggestions(question, field) {
     field.addEventListener('input', () => box.updatePicks());
   }
   return box;
+}
+
+let pickNotes = 0;
+
+// The facts the ticked lines state that the candidate's details never do (a tool, a number, leading others), each with
+// its own unticked box. A line is printed without a tool left unconfirmed; the server refuses a line that cannot be
+// said without it. A fact whose line is unticked again is no longer asked, and is confirmed again if it comes back.
+function factConfirmation(box, question) {
+  const area = element('div');
+  area.className = 'auto-pick-facts';
+  area.setAttribute('role', 'group');
+  const needed = new Set(question.confirm_facts || []);
+  const title = element('p', 'Not in the candidate\u2019s details. Tick only what they actually used or did in this work; '
+    + 'a tool left unticked is left out of the line:');
+  title.className = 'field-hint';
+  title.id = 'facts-' + (++pickNotes);
+  area.setAttribute('aria-labelledby', title.id);
+  const list = element('div');
+  list.className = 'auto-pick-fact-list';
+  area.append(title, list);
+  const asked = new Map();
+  box.updateFacts = () => {
+    const facts = new Set();
+    box.querySelectorAll('input[name=line_suggestion]').forEach((tick, index) => {
+      if (tick.checked) for (const fact of (question.suggestion_facts || [])[index] || []) if (needed.has(fact)) facts.add(fact);
+    });
+    for (const [fact, option] of asked) if (!facts.has(fact)) { option.remove(); asked.delete(fact); }
+    for (const fact of facts) {
+      if (asked.has(fact)) continue;
+      const option = element('label'); const tick = element('input');
+      tick.type = 'checkbox'; tick.name = 'fact_confirmation'; tick.value = fact;
+      option.append(tick, ' ' + fact);
+      asked.set(fact, option);
+      list.append(option);
+    }
+    area.hidden = !facts.size;
+  };
+  box.addEventListener('change', event => { if (event.target.name === 'line_suggestion') box.updateFacts(); });
+  box.updateFacts();
+  return area;
+}
+
+// {question id: [facts confirmed by name]} for the ticked lines, sent with the answers.
+function confirmedFacts(form) {
+  const facts = {};
+  for (const box of form.querySelectorAll('.auto-picks')) {
+    const ticked = [...box.querySelectorAll('input[name=fact_confirmation]:checked')].map(item => item.value);
+    if (ticked.length) facts[box.target.name] = ticked;
+  }
+  return facts;
 }
 
 // Skills typed into the box beyond the candidate's own (the value the question arrived with).
@@ -825,21 +888,25 @@ function skillsConfirmed(form) {
     && !box.confirmed.closest('label').hidden);
 }
 
-function addTickedSkills(form) {
+// The ticked suggestions join their field's answer. The boxes themselves stay as typed, so after a refused answer a
+// line can still be unticked.
+function tickedAnswers(form) {
+  const answers = {};
   for (const box of form.querySelectorAll('.auto-picks')) {
     if (box.lines) {
-      const ticked = [...box.querySelectorAll('input[type=checkbox]:checked')].map(item => item.value);
+      const ticked = [...box.querySelectorAll('input[name=line_suggestion]:checked')].map(item => item.value);
       const kept = box.target.value.split('\n').map(line => line.trim()).filter(Boolean);
       const fresh = ticked.filter(line => !kept.includes(line));
-      if (fresh.length) box.target.value = [...kept, ...fresh].join('\n');
+      if (fresh.length) answers[box.target.name] = [...kept, ...fresh].join('\n');
       continue;
     }
     const typed = box.target.value.split(',').map(item => item.trim()).filter(Boolean);
     const have = new Set(typed.map(item => item.toLowerCase()));
     const ticked = [...box.querySelectorAll('input[name=skill_suggestion]:checked')].map(item => item.value)
       .filter(item => !have.has(item.toLowerCase()));
-    if (ticked.length) box.target.value = [...typed, ...ticked].join(', ');
+    if (ticked.length) answers[box.target.name] = [...typed, ...ticked].join(', ');
   }
+  return answers;
 }
 
 function chosenCertifications(form) {
@@ -885,6 +952,8 @@ function proposalCards(job) {
     const bulletsLabel = element('label', 'Bullets (one per line)'); bulletsLabel.append(bullets);
     const hint = element('p', 'Include this project only if you built it. Verify the name, stack and every bullet.');
     hint.className = 'field-hint';
+    const added = element('p', 'Uses tools that are not in the candidate\u2019s details: ' + (proposal.added || []).join(', ') + '.');
+    added.className = 'auto-pick-adds';
     const choice = element('div');
     choice.className = 'auto-choice';
     for (const [value, text] of [['include', 'I built this: include it'], ['skip', 'Skip']]) {
@@ -893,7 +962,7 @@ function proposalCards(job) {
       radio.checked = false;  // no default: each suggested project is included only by an explicit choice
       option.append(radio, ' ' + text); choice.append(option);
     }
-    card.append(nameLabel, stackLabel, bulletsLabel, hint, choice, ...(facts.children.length ? [about] : []));
+    card.append(nameLabel, stackLabel, bulletsLabel, hint, ...((proposal.added || []).length ? [added] : []), choice, ...(facts.children.length ? [about] : []));
     return card;
   });
 }
@@ -1040,7 +1109,7 @@ function stageText(job) {
   return job.stage + ' · ' + held + ahead;
 }
 
-// Work lines and skills arrive as AI drafts for the selected role: several lines, editable, and optional.
+// Work lines and skills arrive with AI suggestions for the selected role: each unticked, and the box optional.
 const DRAFTED = new Set(['bullets', 'skills', 'project_details']);
 
 function answerForm(job) {
@@ -1088,7 +1157,8 @@ function answerForm(job) {
       return;
     }
     const confirmedSkills = skillsConfirmed(box);
-    addTickedSkills(box);
+    const ticked = tickedAnswers(box);
+    const facts = confirmedFacts(box);
     const empty = fields.find(field => field.required && !field.value.trim());
     if (empty) { fieldError(empty, 'Enter this detail to continue.'); return; }
     const decisions = cards.length ? projectDecisions(cards) : undefined;
@@ -1100,9 +1170,11 @@ function answerForm(job) {
     try {
       const response = await ResumeAuth.call('/api/automation/answer', {method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({id: job.id, answers: Object.fromEntries(fields.map(field => [field.name, field.value])),
+        body: JSON.stringify({id: job.id, answers: {...Object.fromEntries(fields.map(field => [field.name, field.value])),
+          ...ticked},
           ...(decisions ? {decisions} : {}), ...(certifications ? {certifications} : {}),
-          ...(confirmedSkills ? {skills_confirmed: true} : {})})});
+          ...(confirmedSkills ? {skills_confirmed: true} : {}),
+          ...(Object.keys(facts).length ? {facts_confirmed: facts} : {})})});
       const result = await response.json();
       if (!response.ok) {
         const card = /^project\.(\d+)$/.exec(result.field || '');

@@ -290,7 +290,7 @@ class FinalPass(unittest.TestCase):
                                 'end': 'Dec 2022', 'location': '', 'bullets': [
                                     'Troubleshooted failed builds in Jenkins for the payment services.',
                                     'Write Python scripts that clean up old build artifacts every night.',
-                                    'Worked on the release checklist.']}]}
+                                    'Responsible for the release checklist.']}]}
 
     def test_repairs_then_a_checked_correction(self):
         source = self.source()
@@ -307,8 +307,21 @@ class FinalPass(unittest.TestCase):
         source = self.source()
         ai = Scripted({'line': 'Owned the release checklist for 12 services in Kubernetes.'})
         out, report = polish_language(source, source, ai)
-        self.assertEqual(out['experience'][0]['bullets'][2], 'Worked on the release checklist.')
+        self.assertEqual(out['experience'][0]['bullets'][2], 'Responsible for the release checklist.')
         self.assertTrue(report['remaining'])
+
+
+    def test_a_duty_opening_is_no_detail_to_keep(self):
+        from resume_bot.ai_sections import unsaid
+        self.assertEqual(unsaid('Was responsible for writing unit tests for payments.', ['Wrote unit tests for payments.']), [])
+        self.assertTrue(unsaid('Built a responsible lending report.', ['Built a lending report.']), 'a detail elsewhere')
+
+    def test_a_sentence_may_end_in_a_two_word_verb(self):
+        """Seen in a benchmark (25 Dec 2026): this complete line was reported as cut after "in"."""
+        whole = 'Updated the streak counter with a Room query each time a habit is checked in.'
+        self.assertEqual([p for p in line_problems(whole) if 'incomplete' in p], [])
+        self.assertTrue([p for p in line_problems('Stored the booking history in.') if 'incomplete' in p])
+        self.assertTrue([p for p in line_problems('Built the reports the team worked on.') if 'incomplete' in p])
 
 
 class LevelAwareDrafts(unittest.TestCase):

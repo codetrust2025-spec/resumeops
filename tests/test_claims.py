@@ -1,0 +1,347 @@
+"""No claim reaches a resume unless the candidate stated it or confirmed it by name (resume_bot.claims).
+
+A benchmark of 25 Dec 2026 (39 resumes of fictional candidates) printed nine tools the candidates never used: each was
+in an AI-suggested line that was ticked although the review never said the tool was new. NINE holds those lines, with
+what each application says about the job. The candidates are fictional; the model is faked."""
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+
+import claim_judge
+from resume_bot.ai_sections import additions, polish_language, rewrite_problems, write_experience
+from resume_bot.automation import CONSENT_VERSION, AnswerError, apply_answers, verified_request
+from resume_bot.claims import (LEADERSHIP, added_facts, confirmed_lines, overstates, plain_part, reviewable, vocabulary,
+                               with_added_tools, without_tools)
+from resume_bot.language import line_problems, repair_line
+from resume_bot.polish import grounded
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'dashboard'))
+from automation_jobs import AutomationJobs  # noqa: E402
+from resume_dashboard import Workspace  # noqa: E402
+
+OWNER = 'd' * 64
+DEVOPS = 'Jenkins, Docker, Kubernetes, Terraform, Git, Microservices'
+DATA = 'Spark, PySpark, Python, SQL, Hive'
+# (the tool never used, the suggested line, the candidate's stated skills, the line without the tool or '')
+NINE = [
+    ('AWS Glue', 'Automated testing and deployment of Spark jobs using AWS Glue.', DATA, ''),
+    ('AWS Glue', 'Integrated AWS Glue with PySpark jobs to automate metadata extraction and schema validation.', DATA, ''),
+    ('Groovy', 'Developed Jenkins pipelines using Groovy to automate testing and deployment of microservices.', DEVOPS,
+     'Developed Jenkins pipelines to automate testing and deployment of microservices.'),
+    ('DNS', 'Automated load balancing and DNS updates with Terraform.', DEVOPS, ''),
+    ('ASP.NET Core Web API', 'Developed REST APIs using ASP.NET Core Web API to expose payment service functionalities.',
+     'C#, ASP.NET Core, SQL Server', 'Developed REST APIs to expose payment service functionalities.'),
+    ('AWS CodePipeline', 'Automated testing and deployment of PySpark jobs using AWS CodePipeline to ensure reliable '
+     'data pipelines.', DATA, 'Automated testing and deployment of PySpark jobs to ensure reliable data pipelines.'),
+    ('GitLab CI/CD', 'Integrated Jenkins pipelines with GitLab CI/CD for automated testing and deployment of '
+     'microservices.', DEVOPS, 'Integrated Jenkins pipelines for automated testing and deployment of microservices.'),
+    ('GitLab', 'Integrated Jenkins pipelines with GitLab for automated testing and deployment of microservices.', DEVOPS,
+     'Integrated Jenkins pipelines for automated testing and deployment of microservices.'),
+    ('MVC', 'Designed the architecture using MVC pattern for better code organization.', 'Node.js, MongoDB', ''),
+]
+
+
+def facts(skills, bullets=(), projects=()):
+    return {'full_name': 'Asha Example (fictional)', 'email': '', 'phone': '+91 90000 00009', 'location': '',
+            'skills': [s.strip() for s in skills.split(',')], 'certifications': [], 'achievements': [],
+            'projects': list(projects),
+            'experience': [{'company': 'Example Systems (fictional)', 'position': 'Software Engineer', 'start': 'Jan 2021',
+                            'end': 'Present', 'location': '', 'bullets': list(bullets)}],
+            'education': [{'institution': 'Example Institute of Technology', 'degree': 'B.Tech', 'start': '',
+                           'end': '2020', 'details': ''}]}
+
+
+def question(lines, value='', **extra):
+    return {'id': 'experience.0.bullets', 'section': 'experience', 'entry': 0, 'field': 'bullets', 'drafted': True,
+            'label': 'Work', 'value': value, 'suggestions': list(lines), **extra}
+
+
+class TheNineTools(unittest.TestCase):
+    def test_each_is_named_beside_its_line_and_must_be_confirmed(self):
+        for tool, line, skills, _ in NINE:
+            with self.subTest(tool=tool, line=line):
+                card = reviewable(question([line]), facts(skills))
+                self.assertIn(tool, card['suggestion_facts'][0], 'the card says what the line adds')
+                self.assertIn(tool, card['confirm_facts'], 'and asks for it by name')
+
+    def test_an_unconfirmed_one_is_never_printed(self):
+        for tool, line, skills, shorter in NINE:
+            with self.subTest(tool=tool, line=line):
+                given = facts(skills)
+                card = reviewable(question([line]), given)
+                if shorter:
+                    done = apply_answers(copy.deepcopy(given), [card], {card['id']: line})
+                    self.assertEqual(done['experience'][0]['bullets'], [shorter], 'the work is kept, without the tool')
+                    self.assertEqual(claim_judge.unsupported_names(shorter, given['skills']), [])
+                else:
+                    with self.assertRaises(AnswerError) as caught:
+                        apply_answers(copy.deepcopy(given), [card], {card['id']: line})
+                    self.assertIn(tool, str(caught.exception))
+                    self.assertEqual(caught.exception.field, card['id'])
+
+    def test_a_confirmed_one_is_printed_as_suggested(self):
+        for tool, line, skills, _ in NINE:
+            with self.subTest(tool=tool, line=line):
+                given = facts(skills)
+                card, ticked = reviewable(question([line]), given), {}
+                done = apply_answers(copy.deepcopy(given), [card], {card['id']: line}, ticked=ticked,
+                                     facts_confirmed={card['id']: card['confirm_facts']})
+                self.assertEqual(done['experience'][0]['bullets'], [line], 'no realistic detail is lost')
+                self.assertEqual(ticked, {card['id']: [line]})
+
+
+class AddedFacts(unittest.TestCase):
+    def test_a_name_is_stated_only_as_a_whole_and_in_any_known_spelling(self):
+        self.assertEqual(added_facts('Wrote Docker Compose files for local databases.', 'Docker'), ['Docker Compose'])
+        self.assertEqual(added_facts('Wrote Docker Compose files for local databases.', 'Docker Compose'), [])
+        self.assertEqual(added_facts('Tuned PostgreSQL queries behind the reports.', 'Postgres'), [])
+        self.assertEqual(added_facts('Built React.js pages for the booking flow.', 'React'), [])
+        self.assertEqual(added_facts('Built ETL jobs in AWS Glue for the finance team.', 'AWS'), ['AWS Glue'])
+
+    def test_a_product_the_catalog_does_not_know_is_still_named(self):
+        self.assertNotIn('Nodemailer', vocabulary())
+        self.assertEqual(added_facts('Integrated Nodemailer for booking reminders.', 'Node.js'), ['Nodemailer'])
+
+    def test_everyday_words_and_the_verb_are_not_facts(self):
+        for line in ('Render booking pages from JSON returned by the REST API.', 'Built an express checkout for the shop.',
+                     'Reviewed CSV exports with the finance team every Monday in January.'):
+            self.assertEqual(added_facts(line, ''), [], line)
+
+    def test_a_way_of_working_is_a_claim_too(self):
+        line = 'Built Jenkins pipelines for automated testing and deployment of microservices.'
+        self.assertEqual(added_facts(line, 'Jenkins'), ['Microservices'])
+        self.assertEqual(without_tools(line, ['Microservices']),
+                         'Built Jenkins pipelines for automated testing and deployment of services.')
+        self.assertEqual(added_facts('Wrote unit tests for the MVC controllers.', 'Model-View-Controller'), [])
+
+    def test_numbers_and_leading_others_are_facts(self):
+        self.assertEqual(added_facts('Reduced report time by 40% for 12 teams.', ''), ['40%', '12'])
+        self.assertEqual(added_facts('Stored exports in S3 behind Route 53 records.', 'S3, Route 53'), [])
+        self.assertEqual(added_facts('Mentored junior engineers on Docker builds.', 'Docker'), [LEADERSHIP])
+        self.assertEqual(added_facts('Mentored junior engineers on Docker builds.', 'Docker\nMentored two interns.'), [])
+
+    def test_a_line_is_shortened_only_to_a_complete_line_without_the_tool(self):
+        self.assertEqual(without_tools('Built nightly pipelines using Airflow, Groovy and Python to refresh sales tables.',
+                                       ['Groovy']),
+                         'Built nightly pipelines using Airflow and Python to refresh sales tables.')
+        self.assertEqual(without_tools('Migrated Groovy scripts using Groovy to shared Jenkins libraries for builds.',
+                                       ['Groovy']), '', 'the sentence is about it')
+        for tool, line, _, shorter in NINE:
+            if shorter:
+                self.assertEqual(line_problems(shorter), line_problems(line), shorter)
+
+
+class ReviewQuestions(unittest.TestCase):
+    LINE = 'Configured Prometheus alerts for the order service and routed them to the support channel.'
+
+    def test_nothing_is_prefilled_for_any_source(self):
+        for grounded_ in (True, False):
+            card = AutomationJobs._draft_question(facts(DEVOPS, ['Built Docker images for the order service.']), 0,
+                                                  ['Wrote Terraform modules for the staging network.', self.LINE],
+                                                  'DevOps Engineer', grounded=grounded_)
+            self.assertEqual(card['value'], 'Built Docker images for the order service.')
+            self.assertEqual(card['suggestions'], ['Wrote Terraform modules for the staging network.', self.LINE])
+            # Terraform is new to this job but in the candidate's skills; Prometheus is nowhere in their details.
+            self.assertEqual(card['suggestion_facts'], [['Terraform'], ['Prometheus']])
+            self.assertEqual(card['confirm_facts'], ['Prometheus'])
+
+    def test_a_question_stored_with_prefilled_drafts_gets_them_unticked(self):
+        own = 'Built Docker images for the order service.'
+        old = question([], value=own + '\n' + self.LINE)
+        old.pop('suggestions')
+        card = reviewable(old, facts(DEVOPS, [own]))
+        self.assertEqual((card['value'], card['suggestions']), (own, [self.LINE]))
+        self.assertEqual(reviewable(card, facts(DEVOPS, [own])), card, 'done once')
+
+    def test_a_project_with_a_stated_stack_asks_about_any_other_tool(self):
+        given = facts('React.js, Firebase', projects=['Recipe Box - Tech stack: React.js, Express.js | Built recipe search.'])
+        line = 'Stored favourite recipes in Firebase so signed-in users see them on every device.'
+        card = reviewable({'id': 'projects.0.details', 'section': 'projects', 'entry': 0, 'field': 'project_details',
+                           'value': '', 'suggestions': [line]}, given)
+        self.assertEqual(card['confirm_facts'], ['Firebase'], 'Firebase is a skill, but not of this project')
+        with self.assertRaises(AnswerError):
+            apply_answers(copy.deepcopy(given), [card], {card['id']: line})
+        done = apply_answers(copy.deepcopy(given), [card], {card['id']: line}, facts_confirmed={card['id']: ['Firebase']})
+        self.assertIn(line, done['projects'][0])
+
+    def test_an_edited_suggestion_is_still_asked_about_and_own_words_are_not(self):
+        card = reviewable(question([self.LINE]), facts(DEVOPS))
+        edited = self.LINE.replace('support channel', 'on-call channel')
+        _, from_ai, refused = confirmed_lines(card, [edited], [])
+        self.assertEqual((from_ai, refused), ([], ['Prometheus']))
+        typed = 'Moved the build servers to Hetzner and wrote the rollback steps.'
+        self.assertEqual(confirmed_lines(card, [typed], []), ([typed], [], []), 'typed work is the candidate\'s statement')
+
+    def test_leading_others_is_confirmed_or_left_out(self):
+        line = 'Mentored junior engineers on Terraform reviews before each release.'
+        card = reviewable(question([line]), facts(DEVOPS))
+        self.assertEqual(card['confirm_facts'], [LEADERSHIP])
+        self.assertEqual(confirmed_lines(card, [line], [])[2], [LEADERSHIP])
+        self.assertEqual(confirmed_lines(card, [line], [LEADERSHIP])[0], [line])
+
+    def test_suggested_projects_say_which_tools_are_new(self):
+        shown = with_added_tools([{'name': 'Shop API', 'stack': ['Docker', 'Redis'],
+                                   'bullets': ['Cached product pages in Redis behind Nginx.']}], facts(DEVOPS))
+        self.assertEqual(shown[0]['added'], ['Redis', 'Nginx'])
+
+
+class AHelpingPartStaysAPart(unittest.TestCase):
+    JOB = {'company': 'Example Systems (fictional)', 'position': 'Developer', 'start': 'Jan 2020', 'end': 'Dec 2022',
+           'location': '', 'bullets': ['Assisted with API documentation in Swagger for the billing service.',
+                                       'Built the invoice export in Python for the finance team.']}
+
+    def profile(self, bullets=None):
+        return {**facts('Swagger, Python'), 'summary': '', 'linkedin': '', 'github': '',
+                'experience': [{**self.JOB, 'bullets': list(bullets or self.JOB['bullets'])}]}
+
+    def test_resume_wording_never_makes_it_bigger(self):
+        for before, after in (
+                ('Assisted with the Oracle version upgrade.', 'Supported the Oracle version upgrade.'),
+                ('Helped move shared components into a library.', 'Contributed to moving shared components into a library.'),
+                ('Helped set up EC2 instances for testing.', 'Contributed to setting up EC2 instances for testing.'),
+                ('Worked on WCF services for the dealer portal.', 'Contributed to WCF services for the dealer portal.'),
+                ('Participated in sprint testing for the claims app.', 'Contributed to sprint testing for the claims app.'),
+                ('Helped the team triage nightly failures.', 'Helped the team triage nightly failures.'),
+                ('Worked on fixing login bugs in Angular.', 'Worked on fixing login bugs in Angular.')):
+            self.assertEqual(plain_part(before), after)
+            self.assertEqual(repair_line(before), after)
+
+    def test_a_rewrite_that_takes_the_credit_is_found(self):
+        sources = self.JOB['bullets']
+        self.assertTrue(overstates(sources, 'Wrote API documentation in Swagger for the billing service.'))
+        self.assertFalse(overstates(sources, 'Supported API documentation in Swagger for the billing service.'))
+        self.assertFalse(overstates(sources, 'Built the invoice export in Python for the finance team.'))
+        self.assertFalse(overstates(['Worked on fixing login bugs in Angular.'], 'Fixed login bugs in Angular.'))
+        self.assertIn('only helped', grounded(sources[0], 'Wrote API documentation in Swagger for the billing service.',
+                                              sources[0]))
+
+    def test_the_watcher_refuses_it(self):
+        source, taken = self.profile(), self.profile()
+        taken['experience'][0]['bullets'][0] = 'Wrote API documentation in Swagger for the billing service.'
+        self.assertEqual(additions(self.JOB['bullets'][0], taken['experience'][0]['bullets'][0], ''), '',
+                         'word by word it adds nothing: only this rule sees it')
+        self.assertTrue(any('only helped' in p for p in rewrite_problems(source, taken)))
+        project = 'Billing Portal - Tech stack: Swagger | Assisted with API documentation in Swagger for the billing service.'
+        inflated = project.replace('Assisted with', 'Wrote')
+        self.assertTrue(rewrite_problems({**source, 'projects': [project]}, {**source, 'projects': [inflated]},
+                                         preserve_project_details=True))
+
+    def test_no_writer_prints_it(self):
+        taken = {'lines': [{'text': 'Wrote API documentation in Swagger for the billing service.', 'from': [0]},
+                           {'text': 'Built the invoice export in Python for the finance team.', 'from': [1]}]}
+        with patch('resume_bot.generate.generate', return_value=taken):
+            lines, _ = write_experience(self.JOB, [], 'Developer', object())
+        self.assertNotIn('Wrote API documentation in Swagger for the billing service.', lines or [])
+        source = self.profile(['Helped the team triage nightly failures in Jenkins.'])
+        with patch('resume_bot.generate.generate', return_value={'line': 'Triaged nightly failures in Jenkins.'}):
+            out, report = polish_language(source, source, object())
+        self.assertEqual(out['experience'][0]['bullets'], ['Helped the team triage nightly failures in Jenkins.'])
+        self.assertTrue(report['remaining'], 'a weak opening is reported, never turned into a claim')
+
+
+class Provenance(unittest.TestCase):
+    OWN = 'Built Docker images for the order service.'
+    AI = 'Wrote Terraform modules that create the staging network and its firewall rules.'
+
+    def test_a_confirmed_ai_line_is_never_recorded_as_verified_from_the_source(self):
+        profile = {**facts(DEVOPS, [self.OWN, self.AI]), 'headline': 'DevOps Engineer', 'summary': 'I am a DevOps Engineer.'}
+        intelligence = {'role': 'devops-engineer', 'terms': ['Docker', 'Terraform']}
+        by_line = lambda own: {c['text']: c['provenance'] for c in verified_request(  # noqa: E731
+            copy.deepcopy(profile), 'DevOps Engineer', 3, intelligence, own_lines=own)[1] if c['section'] == 'Responsibility'}
+        self.assertEqual(by_line([[self.OWN]]), {self.OWN: 'verified_from_source', self.AI: 'candidate_confirmed'})
+        self.assertEqual(set(by_line(None).values()), {'verified_from_source'}, 'no AI line was ticked')
+
+
+class OneReview(unittest.TestCase):
+    """The whole path of an operator's upload: the review, the refusal, the confirmation and the record."""
+    LINES = ['Developed Jenkins pipelines using Groovy to automate testing and deployment of microservices.',
+             'Built Docker images for each service and pushed them to the internal registry after every merge.',
+             'Automated load balancing and DNS updates with Terraform for the staging environment.']
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(self.temp.cleanup)
+        self.workspace = Workspace(Path(self.temp.name), code_root=ROOT)
+        self.jobs = AutomationJobs(self.workspace)
+        self.jobs.start = lambda: None
+        candidate = {'full_name': 'Asha Example (fictional)', 'phone': '+91 9000000009', 'skills': DEVOPS + ', Linux, Python',
+                     'work_experience': [{'company': 'Example Systems (fictional)', 'position': 'DevOps Engineer',
+                                          'start': 'Jan 2022', 'end': 'Present'}],
+                     'education': [{'degree': 'B.Tech', 'university': 'Example Institute (fictional)', 'graduation_year': '2021'}]}
+        self.id = self.jobs.enqueue(OWNER, {'consent': CONSENT_VERSION, 'role': 'DevOps Engineer', 'candidate': candidate})
+
+    def prepare(self):
+        with closing(self.jobs.connection()) as db:
+            row = db.execute('SELECT * FROM automation WHERE id=?', (self.id,)).fetchone()
+        with patch('resume_bot.generate.draft_role_content', return_value=({0: self.LINES}, [])), \
+                patch('resume_bot.generate.propose_projects', return_value=[]), \
+                patch('resume_bot.generate.generate', side_effect=RuntimeError('no model')), \
+                patch('resume_bot.automation.generate', return_value={}), \
+                patch.object(self.workspace, 'enqueue', return_value={'name': f'private-{OWNER}-{"5" * 64}.json'}) as sent:
+            self.jobs._prepare(row)
+        return sent, self.jobs.list(OWNER, self.id)[0]
+
+    def test_unconfirmed_facts_are_refused_shortened_or_recorded(self):
+        sent, job = self.prepare()
+        self.assertEqual(job['status'], 'needs_input', job.get('error'))
+        work = next(q for q in job['questions'] if q['field'] == 'bullets')
+        self.assertEqual((work['value'], work['suggestions']), ('', self.LINES))
+        self.assertEqual(work['confirm_facts'], ['Groovy', 'DNS'], 'only what the details never state')
+        answers = {q['id']: q['value'] or '' for q in job['questions']}
+        # Ticked without confirming anything: refused, and the review still waits with everything in it.
+        with self.assertRaises(AnswerError) as caught:
+            self.jobs.answer(OWNER, self.id, {**answers, work['id']: '\n'.join(self.LINES)})
+        self.assertIn('DNS', str(caught.exception))
+        self.assertEqual(self.jobs.list(OWNER, self.id)[0]['questions'], job['questions'])
+        # DNS confirmed, Groovy not: the pipelines stay, without Groovy.
+        self.jobs.answer(OWNER, self.id, {**answers, work['id']: '\n'.join(self.LINES)},
+                         facts_confirmed={work['id']: ['DNS']})
+        sent, job = self.prepare()
+        packet, approval = json.loads(sent.call_args.args[0]), sent.call_args.kwargs['approval']
+        printed = packet['profile']['experience'][0]['bullets']
+        self.assertEqual(len(printed), 3)
+        self.assertNotIn('Groovy', json.dumps(packet))
+        self.assertIn('DNS', ' '.join(printed))
+        lines = {c['text']: c['provenance'] for c in approval['claims'] if c['section'] == 'Responsibility'}
+        self.assertEqual(set(lines.values()), {'candidate_confirmed'}, lines)
+        self.assertTrue(any('Confirmed by name' in note and 'DNS' in note for note in job['notice']), job['notice'])
+
+    def test_a_review_waiting_since_an_earlier_version_is_answered_safely(self):
+        self.prepare()
+        with closing(self.jobs.connection()) as db, db:
+            saved = json.loads(db.execute('SELECT checkpoints FROM automation WHERE id=?', (self.id,)).fetchone()[0])
+            old = next(q for q in saved['questions'] if q['field'] == 'bullets')
+            for key in ('suggestions', 'suggestion_facts', 'confirm_facts', 'suggestions_legend'):
+                old.pop(key)
+            old['value'] = '\n'.join(self.LINES)  # as it was pre-filled
+            db.execute('UPDATE automation SET checkpoints=? WHERE id=?', (json.dumps(saved), self.id))
+        job = self.jobs.list(OWNER, self.id)[0]
+        work = next(q for q in job['questions'] if q['field'] == 'bullets')
+        self.assertEqual((work['value'], work['suggestions'], work['confirm_facts']), ('', self.LINES, ['Groovy', 'DNS']))
+        answers = {q['id']: q['value'] or '' for q in job['questions']}
+        with self.assertRaises(AnswerError):  # a page opened before the update still sends the pre-filled box
+            self.jobs.answer(OWNER, self.id, {**answers, work['id']: '\n'.join(self.LINES)})
+
+
+class TheIndependentJudge(unittest.TestCase):
+    """claim_judge.py, which the benchmark judges printed resumes with, never imports the product it judges."""
+
+    def test_it_finds_every_flagged_tool_without_the_products_help(self):
+        self.assertNotIn('resume_bot', (ROOT / 'claim_judge.py').read_text(encoding='utf-8').split('"""', 2)[2])
+        for tool, line, skills, _ in NINE:
+            self.assertTrue(claim_judge.unsupported_names(line, [s.strip() for s in skills.split(',')]), line)
+
+    def test_true_lines_and_names_with_digits_are_clean(self):
+        self.assertEqual(claim_judge.claims('Pointed Route 53 records at the new load balancer.', ['Route 53'],
+                                            'Pointed Route 53 records at the new load balancer.'), [])
+        self.assertTrue(claim_judge.claims('Cut costs by 30% with Docker.', ['Docker'], 'Used Docker.'))
+
+
+if __name__ == '__main__':
+    unittest.main()

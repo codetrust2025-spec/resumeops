@@ -265,7 +265,8 @@ class ApplicationDraftTests(unittest.TestCase):
         ticked = first['suggestions'][0]
         answers = {q['id']: q['value'] for q in job['questions']}
         answers['experience.0.bullets'] = first['value'] + '\n' + ticked  # what the page sends for a ticked line
-        self.jobs.answer(OWNER, self.id, answers)
+        self.assertEqual(first['confirm_facts'][:2], ['HTML', 'CSS'], 'tools the application never names')
+        self.jobs.answer(OWNER, self.id, answers, facts_confirmed={first['id']: first['confirm_facts']})
         facts = json.loads(self.row()['checkpoints'])['facts']
         self.assertIn(ticked, facts['experience'][0]['bullets'])
         notice = json.loads(self.row()['notice'] or '[]')
@@ -320,8 +321,11 @@ class ReviewOnceTests(unittest.TestCase):
         # Two stated skills: the role's skills catalog is offered too, unticked, in the same review.
         self.assertEqual([q['id'] for q in job['questions']], ['experience.0.bullets', 'experience.1.bullets', 'skills'])
         # Drafts using unstated tools (HTML, CSS, Cloud Run, Angular) and the invented metric are discarded; the two
-        # drafts using only the candidate's own React.js and TypeScript are offered rather than an empty box.
-        self.assertEqual(job['questions'][0]['value'].splitlines(), [
+        # drafts using only the candidate's own React.js and TypeScript are offered, unticked, with nothing to confirm.
+        self.assertEqual(job['questions'][0]['value'], '')
+        mine = [line for line, added in zip(job['questions'][0]['suggestions'], job['questions'][0]['suggestion_facts'])
+                if not set(added) & set(job['questions'][0]['confirm_facts'])]
+        self.assertEqual(mine, [
             'Integrated REST APIs into React.js pages with shared TypeScript types for order tracking screens.',
             'Built reusable React.js components with TypeScript for internal dashboards and forms.'])
         # Every draft for this job names tools the candidate has not listed (Angular, JavaScript): nothing is

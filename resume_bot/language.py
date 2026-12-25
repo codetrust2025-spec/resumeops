@@ -146,6 +146,11 @@ DANGLING = {'a', 'an', 'the', 'this', 'that', 'these', 'those', 'its', 'their', 
             'with', 'in', 'on', 'by', 'from', 'into', 'via', 'using', 'including', 'include', 'such', 'as', 'and',
             'or', 'but', 'nor', 'like', 'through', 'across', 'between', 'within', 'without', 'than', 'both', 'either',
             'each', 'every', 'any', 'some', 'which', 'where', 'while', 'when', 'whose', 'per', 'at', 'over', 'under'}
+# A two-word verb that may close a sentence ("... when a habit is checked in", "... before a shift is taken over").
+PHRASAL_END = re.compile(r'^(?:(?:checked|signed|logged|clocked|opted|dialled|dialed|typed|filled|plugged|phased|turned|'
+                         r'handed|sent|locked) in|(?:switched|turned|signed|logged|carried|moved|passed|kept|left|rolled|'
+                         r'handed) on|(?:taken|handed|carried|switched|failed|rolled|left) over|(?:handed|turned|cut|taken) '
+                         r'over|(?:followed|passed|dropped|stopped|stood) by)$')
 # An adjective a sentence cannot end on after an article ("Developed a reusable.").
 ADJECTIVE_END = re.compile(r"(?:able|ible|ful|ive|ous|ical|driven|based|level|oriented|specific|ready|friendly|"
                            r"facing|wide|centric|aware|free|enabled|powered)$", re.IGNORECASE)
@@ -241,7 +246,7 @@ def line_problems(line, *, tense=None, kind='work', tools=None):
     if end[-1:] in (',', ';', ':', '-', '&', '/'):
         problems.append('incomplete sentence: ends with "' + end[-1] + '"')
     last = bare[-1] if bare else ''
-    if last in DANGLING:
+    if last in DANGLING and not (len(bare) > 3 and PHRASAL_END.search(' '.join(bare[-2:]))):
         problems.append(f'incomplete sentence: ends with "{last}"')
     elif len(bare) >= 2 and bare[-2] in ARTICLES and ADJECTIVE_END.search(last):
         problems.append(f'incomplete sentence: "{bare[-2]} {last}" names no thing')
@@ -444,7 +449,9 @@ def _gerund_to_past(match):
 def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     """``line`` with what can be fixed without changing what it says: wrong verb forms, the tense of its opening verbs
     (``tense``), spacing, a doubled word, technology names in their proper case, a trailing tool list the sentence
-    already states, "Completed <doing>" -> "<Did>", a capital first letter and a final period."""
+    already states, "Completed <doing>" -> "<Did>", a helping part in resume wording ("Assisted with X" -> "Supported
+    X", never "Built X"), a capital first letter and a final period."""
+    from .claims import plain_part
     from .facts_quality import canonical_case
     text = ' '.join(str(line or '').split())
     if not text:
@@ -457,6 +464,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
                                                 if m.group(0)[0].isupper() else WRONG_PAST[m.group(0).casefold()])
                   if m.group(0).casefold() in WRONG_PAST else m.group(0), text)
     text = re.sub(r'^(?:Completed|Performed|Did)\s+([a-z]+ing)\b', _gerund_to_past, text)
+    text = plain_part(text)  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
     text = canonical_case(text, vocabulary)
     text = proper_case(text)
     text = redundant_tail(text, tools)

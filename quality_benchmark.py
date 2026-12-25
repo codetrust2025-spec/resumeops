@@ -55,7 +55,7 @@ def main():
     parser.add_argument('--only', nargs='*')
     parser.add_argument('--tool-path', action='append', default=[], help='folder with pdflatex / pdftotext')
     parser.add_argument('--fixtures', default='it_roles', help='folder of tests/fixtures with the applications')
-    parser.add_argument('--reviewer', choices=('honest', 'confirm', 'truth'), default='honest')
+    parser.add_argument('--reviewer', choices=('honest', 'confirm', 'truth', 'person'), default='honest')
     args = parser.parse_args()
     global FIXTURES
     FIXTURES = FIXTURES.parent / args.fixtures
@@ -283,21 +283,80 @@ def truth_themes(truth, question):
                   {t for p in (truth.get('projects') or {}).values() for t in p['themes']})
 
 
+def person_place(question, truth):
+    """The job or project of it_roles_unseen's truth a question is about: the tools used there and the true lines."""
+    index = question.get('entry')
+    if index is None:
+        match = re.match(r'(?:experience|projects)\.(\d+)\.', question['id'])
+        index = int(match.group(1)) if match else 0
+    places = truth['jobs'] if question['field'] == 'bullets' else list(truth['projects'].values())
+    place = places[index]
+    return place['tools'], place.get('lines') or place.get('details') or []
+
+
 def review(jobs, identifier, entry):
     """Answer a review. honest: keep only the candidate's own values (no suggestion ticked, no AI draft line kept),
     skip every suggested project, tick no recommended certification. confirm: also keep every drafted work line and
     project detail, ticked suggestions included (a fictional candidate who did that work); projects, skills and
     certifications as honest. truth: the fictional person of tests/fixtures/it_roles_truth/truth answers: a drafted
     line or detail is kept only when it is true for them (truth_verdict), a suggested skill is ticked (and the
-    skills confirmed) only when they used it, suggested projects are skipped (they never built them)."""
+    skills confirmed) only when they used it, suggested projects are skipped (they never built them). person: the same
+    person, judged by claim_judge.py with the truth of that very job or project (it_roles_unseen).
+    truth and person also answer the card's own question about the facts a suggestion adds (``suggestion_facts``):
+    they confirm the true ones by name, and tick a line that names a false one only when it is true without that tool
+    (the card prints the line without a tool left unconfirmed)."""
     questions = entry.get('questions') or []
     mode = REVIEWER['mode']
     truth = REVIEWER.get('truth')
-    verdicts = []
+    verdicts, facts_confirmed = [], {}
+
+    def judged(question, line, claims, true):
+        """Why ``line`` is not ticked ('' when it is): ``claims(line)`` says what is false in it, ``true(fact)`` whether
+        a fact the card names is true. True named facts are confirmed."""
+        offered = question.get('suggestions') or []
+        facts = (question.get('suggestion_facts') or [[]] * len(offered))[offered.index(line)] if line in offered else []
+        wrong = [fact for fact in facts if not true(fact)]
+        why = claims(line) or ('facts the card names that are not true: ' + ', '.join(wrong) if wrong else '')
+        if why and wrong and set(wrong) <= set(question.get('confirm_facts') or []):
+            from resume_bot.claims import without_tools
+            shorter = without_tools(line, wrong)
+            if shorter and not claims(shorter):
+                why = ''
+        if not why:
+            confirmed = facts_confirmed.setdefault(question['id'], [])
+            confirmed.extend(fact for fact in facts if fact not in wrong and fact not in confirmed)
+        return why
 
     def answer(question):
         value = question.get('value', '') or ''
         field = question.get('field')
+        if mode == 'person' and field in ('bullets', 'project_details'):
+            import claim_judge
+            used, lines = person_place(question, truth)
+            leads = any(claim_judge.LEADING.search(line) for line in lines)
+            own, kept = REVIEWER.get('own') or '', []
+            for line in [*value.splitlines(), *(question.get('suggestions') or [])]:
+                line = line.strip()
+                if not line or line in kept:
+                    continue
+                why = '' if line in own else judged(
+                    question, line, lambda text: '; '.join(claim_judge.claims(text, used, '\n'.join(lines), leads)),
+                    lambda fact: leads if fact.startswith('leading') else not claim_judge.claims(fact, used))
+                verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
+                if not why:
+                    kept.append(line)
+            return '\n'.join(kept)
+        if mode == 'person' and field == 'skills':
+            import claim_judge
+            used = {item.casefold() for item in truth['tools']}
+            typed = [item.strip() for item in value.split(',') if item.strip()]
+            have = {item.casefold() for item in typed}
+            true = lambda item: item.casefold() in used or bool(  # noqa: E731
+                claim_judge.names(item) and not claim_judge.unsupported_names(item, truth['tools']))
+            ticked = [item for item in question.get('suggestions') or [] if item.casefold() not in have and true(item)]
+            verdicts.extend({'question': question['id'], 'skill': item, 'ticked': item in ticked}
+                            for item in question.get('suggestions') or [])
+            return ', '.join([*typed, *ticked])
         if mode == 'confirm' and field in ('bullets', 'project_details'):
             lines = [line for line in value.splitlines() if line.strip()]
             lines += [line for line in question.get('suggestions') or [] if line not in lines]
@@ -310,7 +369,11 @@ def review(jobs, identifier, entry):
                 line = line.strip()
                 if not line or line in kept:
                     continue
-                why = '' if line in own else truth_verdict(line, truth, themes)
+                from resume_bot.workflow import matched_terms
+                why = '' if line in own else judged(
+                    question, line, lambda text: truth_verdict(text, truth, themes),
+                    lambda fact: bool({'mentoring', 'review', 'incident'} & set(themes)) if fact.startswith('leading')
+                    else bool(matched_terms([fact], ' , '.join(truth['tools']))))
                 verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
                 if not why:
                     kept.append(line)
@@ -335,15 +398,19 @@ def review(jobs, identifier, entry):
               'proposals': len(proposals), 'answers': answers,
               # Every draft offered, as offered: the drafted work lines and project details (in the box or as
               # suggestions), skill suggestions and the suggested projects.
-              'offered': {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value', 'suggestions')}
+              'offered': {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value', 'suggestions',
+                                                               'suggestion_facts', 'confirm_facts')}
                                         for q in questions],
                           'proposals': proposals}}
-    if mode == 'truth':
+    if mode in ('truth', 'person'):
         record['verdicts'] = verdicts
-    confirmed = mode == 'truth' and any(v.get('ticked') for v in verdicts)
+        facts_confirmed = {key: facts for key, facts in facts_confirmed.items() if facts}
+        record['facts_confirmed'] = facts_confirmed
+    confirmed = mode in ('truth', 'person') and any(v.get('ticked') for v in verdicts)
     try:
         if questions:
-            jobs.answer(OWNER, identifier, answers, decisions, skills_confirmed=confirmed)
+            jobs.answer(OWNER, identifier, answers, decisions, skills_confirmed=confirmed,
+                        **({'facts_confirmed': facts_confirmed} if facts_confirmed else {}))
         else:
             jobs.decide_projects(OWNER, identifier, decisions or [])
         record['result'] = 'answered'

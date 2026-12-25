@@ -1,0 +1,338 @@
+"""What a resume line claims beyond what the candidate has stated, and what they have to confirm before it is printed.
+
+Every claim on a resume is the candidate's own statement or one they confirmed. Two ways an unsupported one got in
+(benchmarks of 25 Dec 2026): a suggested line was ticked although it named a tool the candidate never mentioned
+("Developed Jenkins pipelines using Groovy"), because the review never said which part of the line was new; and a line
+that only assisted with a task was rewritten as having done it. So a suggestion carries the facts it adds
+(``added_facts``), which are confirmed by name, and a rewrite never turns a helping part into the whole (``overstates``).
+"""
+import re
+from functools import lru_cache
+
+LEADERSHIP = 'leading or mentoring others'
+# Capitalised everyday resume words: no product, so nothing to confirm.
+PLAIN_NAMES = set('''api apis rest restful ui ux crud json xml http https url urls ci cd ci/cd sdk cli id ids pdf csv qa uat e2e
+oop dto dtos dao daos dag dags orm ide it hr otp faq kpi kpis etl elt sla slas slo slos ssl tls erp crm os ml ai gui cpu
+i a an the english hindi january february march april may june july august september october november december
+monday tuesday wednesday thursday friday saturday sunday'''.split())
+CONCEPTS = ('Concepts', 'Testing Practices', 'Test Design', 'Methodologies')
+# Ways of working and architectures that are a claim about a job in themselves, though they name no product.
+METHODS = {
+    'Microservices': r'micro-?services?(?: architecture)?', 'Event-Driven Architecture': r'event[- ]driven',
+    'Serverless': r'serverless', 'Domain-Driven Design': r'domain[- ]driven(?: design)?|DDD',
+    'Test-Driven Development': r'test[- ]driven(?: development)?|TDD', 'BDD': r'behaviou?r[- ]driven(?: development)?|BDD',
+    'MVC': r'MVC|model[- ]view[- ]controller', 'MVVM': r'MVVM|model[- ]view[- ]viewmodel', 'MVP Pattern': r'MVP pattern',
+    'Agile': r'agile', 'Scrum': r'scrum', 'Kanban': r'kanban', 'GitOps': r'gitops', 'DevSecOps': r'devsecops',
+    'Blue-Green Deployment': r'blue[- /]green', 'Canary Releases': r'canary', 'Machine Learning': r'machine[- ]learning',
+    'Deep Learning': r'deep learning', 'Star Schema': r'star schemas?', 'Clean Architecture': r'clean architecture',
+    'Load Testing': r'load[- ]test(?:s|ing|ed)?', 'Penetration Testing': r'penetration test(?:s|ing)?'}
+METHOD = {name: re.compile(r'(?<![\w-])(?:' + pattern + r')(?!\w)', re.IGNORECASE) for name, pattern in METHODS.items()}
+PRACTICE_ENDING = re.compile(r'(?:ing|ion|ions|ment|ments|ity|ure|ance|ence|ics|ies|ness|ism|s)$', re.IGNORECASE)
+
+
+@lru_cache(maxsize=1)
+def vocabulary():
+    """Every technology ResumeOps knows by name: the named tools and the role catalog's products (Groovy, AWS Glue),
+    without its practices written as plain words (Data Validation), longest first."""
+    from .facts_quality import skill_vocabulary
+    from .generate import named_tools
+    from .workflow import ROLES, load_roles
+    load_roles()
+    concepts = {item.casefold() for role in ROLES.values() for name, items in (role.get('groups') or {}).items()
+                if name in CONCEPTS for item in items}
+
+    def product(term):
+        parts = re.split(r'[\s/-]+', term)
+        if any(re.search(r'[a-z][A-Z]|\d|\.', part) or (len(part) > 1 and part.isupper()) for part in parts):
+            return True
+        return len(parts) == 1 and not PRACTICE_ENDING.search(parts[0])
+
+    terms = {*named_tools(), *(t for t in skill_vocabulary() if t.casefold() not in concepts and product(t))}
+    return tuple(sorted((t for t in terms if t.casefold() not in PLAIN_NAMES), key=lambda t: (-len(t), t)))
+
+
+def _known(line):
+    """The vocabulary's names in ``line``. A name written out is read before another's
+    alias inside it: "AWS Glue" is AWS Glue, not also Amazon Web Services; "GitLab CI/CD" is not also GitLab."""
+    from .generate import CASED_TOOLS
+    from .language import BASE_VERBS
+    from .workflow import matched_terms
+    found, rest = [], line
+    present = matched_terms(vocabulary(), line)
+    literal = lambda term: re.compile(r'(?<![\w.])' + re.escape(term) + r'(?!\w)', re.IGNORECASE)  # noqa: E731
+    for term in sorted(present, key=lambda term: (not literal(term).search(line), -len(term))):
+        # A one-word tool that is also an everyday word counts only as written ("Render", not "render the page").
+        if re.fullmatch(r'[A-Z][a-z]+', term) and literal(term).search(rest) and not re.search(
+                r'(?<![\w.])' + term + r'(?!\w)', rest):
+            continue
+        # A line opens with its verb: "Render booking pages" does not name Render.
+        first = rest.split()[0] if rest.split() else ''
+        if term == first and term.casefold() in BASE_VERBS and rest.count(term) == 1:
+            continue
+        if matched_terms([term], rest):
+            found.append(term)
+            rest = literal(term).sub(' \u00b7 ', rest)
+    found += [term for term, pattern in CASED_TOOLS.items() if pattern.search(rest) and term not in found]
+    found += [name for name, pattern in METHOD.items() if pattern.search(rest) and name not in found]
+    return found
+
+
+def _names(line):
+    """The technology and product names in ``line``: those ResumeOps knows, then any other capitalised name."""
+    from .workflow import matched_terms
+    line = ' '.join(str(line).split())
+    found = _known(line)
+    known = {word for term in found for word in re.findall(r'[a-z0-9]+', term.casefold())}
+    run = []
+    for match in re.finditer(r"[A-Za-z0-9][A-Za-z0-9.+#/&'-]*", line):
+        word = re.sub(r"'s$", '', match.group(0)).rstrip(".'/-")
+        start = not line[:match.start()].strip() or line[:match.start()].rstrip()[-1] in '.:!?'
+        named = re.search(r'[A-Z]', word) and (not start or re.search(r'[A-Z]', word[1:]))
+        if named and run and line[run[-1][1]:match.start()] == ' ':
+            run[-1] = (run[-1][0] + ' ' + word, match.end())
+        elif named:
+            run.append((word, match.end()))
+    plain = lambda word: all(p.casefold() in PLAIN_NAMES for p in re.split(r'[/-]', word) if p)  # noqa: E731
+    for name, _ in run:
+        parts = [word for word in name.split() if not plain(word)]
+        if parts and not (len(parts) == 1 and matched_terms(found, name)) and not set(re.findall(r'[a-z0-9]+', ' '.join(parts).casefold())) <= known:
+            name = ' '.join(name.split()) if plain(name.split()[-1]) is False else ' '.join(parts)
+            # The longer name replaces the known word it starts with ("Docker" in "Docker Compose").
+            found = [term for term in found if not re.search(r'(?<!\w)' + re.escape(term) + r'(?!\w)', name)
+                     or re.search(r'(?<!\w)' + re.escape(term) + r'(?!\w)', line.replace(name, ' '))]
+            found.append(name)
+    return list(dict.fromkeys(found))
+
+
+def added_facts(line, stated):
+    """The facts ``line`` claims that the text ``stated`` never says: technologies and products by name, numbers, and
+    leading or mentoring other people. A name is stated only as a whole: "Docker" does not state Docker Compose."""
+    from .generate import LEADING
+    from .workflow import matched_terms
+    text = ' '.join(str(stated).split())
+    said = lambda name: (name in METHOD and METHOD[name].search(text)) or bool(  # noqa: E731
+        matched_terms([name], text)) or re.search(
+        r'(?<!\w)' + re.escape(name.casefold()) + r'(?!\w)', text.casefold())
+    names = _names(line)
+    out = [name for name in names if not said(name)]
+    bare = line  # a digit inside a name (Route 53, S3) is not a number the line claims
+    for name in names:
+        bare = re.sub(re.escape(name), ' ', bare, flags=re.IGNORECASE)
+    out += [n for n in re.findall(r'(?<![\w.])\d[\d,.]*\d%?|(?<![\w.])\d%?(?!\w)', bare) if n not in text]
+    if LEADING.search(line) and not LEADING.search(text):
+        out.append(LEADERSHIP)
+    return list(dict.fromkeys(out))
+
+
+TOOL_NOUN = (r'(?:\s+(?:scripts?|scripting|templates?|charts?|librar(?:y|ies)|pipelines?|queries|framework|playbooks?))?')
+
+
+def without_tools(line, names):
+    """``line`` without the ``names`` it says the work was done with, or '' when they carry the sentence: "Developed
+    Jenkins pipelines using Groovy to automate testing" -> "Developed Jenkins pipelines to automate testing", but
+    "Automated DNS updates" is about DNS. What is left must still be a complete line of at least eight words."""
+    from .language import line_problems
+    full = line
+    if 'Microservices' in names:
+        line = re.sub(r'\bmicro-?(service)', r'\1', line)  # "deployment of microservices": of services, in any case
+    drop = {name.casefold() for name in names}
+    known = sorted({*_names(line), *names}, key=len, reverse=True)
+    if not drop or not known:
+        return ''
+    item = r'(?:' + '|'.join(re.escape(name) for name in known) + r')(?!\w)' + TOOL_NOUN
+    phrase = re.compile(r'(,?\s+)(using|with|via|through|in)\s+(' + item + r'(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)' + item
+                        + r')*)(?=\s+(?:to|for|that|and|on|from|into|by|across|during|before|after|in|with)\b|\s*[,.]|$)',
+                        re.IGNORECASE)
+
+    def left(match):
+        items = re.findall(item, match.group(3), flags=re.IGNORECASE)
+        kept = [text for text in items if not any(re.match(re.escape(name) + r'(?!\w)', text, re.IGNORECASE) for name in drop)]
+        if len(kept) == len(items):
+            return match.group(0)
+        listed = kept[0] if len(kept) == 1 else ', '.join(kept[:-1]) + ' and ' + kept[-1] if kept else ''
+        return match.group(1) + match.group(2) + ' ' + listed if kept else ''
+
+    out = re.sub(r'\s{2,}', ' ', phrase.sub(left, line)).strip()
+    if out == full or len(out.split()) < 8 or any(name.casefold() in drop for name in _names(out)) \
+            or len(line_problems(out)) > len(line_problems(full)):
+        return ''
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The review card: suggested lines and the facts each one adds
+# ---------------------------------------------------------------------------------------------------------------
+
+LINE_FIELDS = ('bullets', 'project_details')
+_same = lambda line: ' '.join(str(line).split()).rstrip('.').casefold()  # noqa: E731
+
+
+def _place(facts, question):
+    """(what the candidate stated about the very job or project ``question`` is for, whether its tools are stated)."""
+    from .ai_sections import split_project
+    try:
+        if question['field'] == 'project_details':
+            name, stack, points = split_project(facts['projects'][question['entry']])
+            return '\n'.join([name, ', '.join(stack), *points]), bool(stack)
+        job = facts['experience'][question['entry']]
+        return '\n'.join([job.get('position') or '', *(job.get('bullets') or [])]), False
+    except (KeyError, IndexError, TypeError):
+        return '', False
+
+
+def reviewable(question, facts):
+    """A question about work lines or project details as the review card shows it: every AI line is an unticked
+    suggestion, with the facts it adds to that job or project beside it (``suggestion_facts``, one list per suggestion).
+    ``confirm_facts`` are the added facts the candidate confirms by name before a line stating them is printed: those
+    their details never state (for a project with a stated tech stack, those that project's own details never state),
+    numbers, and leading or mentoring. A question stored by an earlier version with AI lines already in its box gets
+    them moved out of it: leaving a line there never confirms it."""
+    if question.get('field') not in LINE_FIELDS or 'suggestion_facts' in question or not isinstance(facts, dict):
+        return question
+    offered = list(question.get('suggestions') or [])
+    value = [line for line in str(question.get('value') or '').splitlines() if line.strip()]
+    if question['field'] == 'bullets' and question.get('drafted'):
+        own = {_same(line) for line in _place(facts, question)[0].splitlines()}
+        offered = list(dict.fromkeys([*(line for line in value if _same(line) not in own), *offered]))
+        value = [line for line in value if _same(line) in own]
+    if not offered:
+        return question
+    from .automation import skill_evidence
+    here, stated_tools = _place(facts, question)
+    anywhere = here if stated_tools else skill_evidence(facts)
+    added = [added_facts(line, here) for line in offered]
+    return {**question, 'value': '\n'.join(value), 'suggestions': offered, 'suggestion_facts': added,
+            'confirm_facts': list(dict.fromkeys(fact for facts_ in added for fact in facts_
+                                                if fact == LEADERSHIP or added_facts('Used ' + fact, anywhere))),
+            'suggestions_legend': question.get('suggestions_legend')
+            or 'AI-suggested lines (tick only work actually done)'}
+
+
+def with_added_tools(proposals, facts):
+    """Suggested projects for the review card, each with the technologies it uses that the candidate's details never
+    name (``added``): shown beside "I built this", which is the only way a suggested project is ever printed."""
+    from .automation import skill_evidence
+    if not isinstance(facts, dict):
+        return proposals
+    stated = skill_evidence(facts)
+    return [{**item, 'added': [fact for fact in dict.fromkeys(
+        fact for text in ['Used ' + ', '.join(item.get('stack') or []), *(item.get('bullets') or [])]
+        for fact in added_facts(text, stated + '\n' + str(item.get('name') or ''))) if fact != LEADERSHIP]}
+            for item in proposals]
+
+
+def without_points(project, lines):
+    """``project`` without the points that are among ``lines`` (AI suggestions the candidate ticked): what the
+    candidate wrote about it themselves."""
+    from .ai_sections import join_project, split_project
+    name, stack, points = split_project(project)
+    own = [point for point in points if point not in lines]
+    return project if own == points else join_project(name, stack, own) if stack or own else name
+
+
+def _suggested(question, line):
+    """The facts a submitted ``line`` adds when it is one of the question's AI suggestions, as offered or lightly
+    edited; None for the candidate's own words."""
+    from .generate import _near_duplicate
+    if any(_same(line) == _same(own) for own in str(question.get('value') or '').splitlines()):
+        return None
+    offered = list(zip(question.get('suggestions') or [], question.get('suggestion_facts') or []))
+    for suggestion, facts in offered:
+        if _same(line) == _same(suggestion):
+            return facts
+    for suggestion, facts in offered:
+        if _near_duplicate(line, [suggestion]):
+            return [fact for fact in facts if fact == LEADERSHIP or fact.casefold() in line.casefold()]
+    return None
+
+
+def confirmed_lines(question, lines, confirmed):
+    """The answered ``lines`` of a question with AI suggestions, as they may be printed: (lines, those that came from
+    a suggestion, [added facts that were not confirmed]). ``confirmed``: the facts the candidate confirmed by name. A
+    ticked line that says the work was done with a tool they did not confirm is kept without that tool
+    (``without_tools``); one that cannot be said without it is reported, never printed."""
+    named = {str(fact).casefold() for fact in confirmed or [] if isinstance(fact, str)}
+    required = {fact.casefold() for fact in question.get('confirm_facts') or []}
+    out, from_ai, refused = [], [], []
+    for line in lines:
+        facts = _suggested(question, line)
+        if facts is None:
+            out.append(line)
+            continue
+        missing = [fact for fact in facts if fact.casefold() in required - named]
+        if missing:
+            line = without_tools(line, missing) if LEADERSHIP not in missing else ''
+            if not line:
+                refused += [fact for fact in missing if fact not in refused]
+                continue
+        out.append(line)
+        from_ai.append(line)
+    return list(dict.fromkeys(out)), from_ai, refused
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# A helping part stays a helping part
+# ---------------------------------------------------------------------------------------------------------------
+
+# "Worked on fixing X" says the fixing was done; "worked on X" and "assisted with X" only say a part of it was.
+PARTIAL = re.compile(r'^\W*(?:(?:i\s+)?(?:was\s+)?(?:help(?:ed|ing)|assist(?:ed|ing)|support(?:ed|ing)|contribut(?:ed|ing)|'
+                     r'participat(?:ed|ing)|collaborated|involved|shadowed|observed|learned|learnt|part of)|'
+                     r'worked with|worked on(?!\s+\w+ing\b))\b', re.IGNORECASE)
+STILL_PARTIAL = re.compile(r'\b(?:(?:help|assist|support)(?:ed|ing)|contribut\w+|participat\w+|collaborat\w+|involved|shadowed|'
+                           r'observed|worked (?:on|with)|part of|alongside|jointly)\b', re.IGNORECASE)
+
+
+def overstates(sources, rewrite):
+    """The source line that says the candidate only helped with a task which ``rewrite`` tells as their own work
+    ("Assisted with the API documentation" -> "Wrote the API documentation"), or ''."""
+    if STILL_PARTIAL.search(rewrite):
+        return ''
+    from .language import _content
+    stems = lambda text: {word[:5] for word in _content(text)}  # noqa: E731
+    mine = stems(rewrite)
+    whole = set().union(*(stems(line) for line in sources if not PARTIAL.search(line)), set())
+    for line in sources:
+        if PARTIAL.search(line):
+            task = stems(STILL_PARTIAL.sub(' ', line)) - whole
+            if task and len(task & mine) >= max(1, round(0.6 * len(task))):
+                return line
+    return ''
+
+
+# Verbs after "helped" that open no resume line of their own.
+EVERYDAY_VERBS = {'move', 'answer', 'close', 'open', 'raise', 'follow', 'pull', 'push', 'switch', 'shift', 'start',
+                  'finish', 'scan', 'seed', 'chase', 'keep', 'roll'}
+
+
+def _gerund(verb):
+    from .language import DOUBLE
+    if verb in DOUBLE or verb in ('set', 'run', 'get', 'cut', 'put'):
+        return verb + verb[-1] + 'ing'
+    if verb.endswith('e') and not verb.endswith(('ee', 'ye', 'oe')):
+        return verb[:-1] + 'ing'
+    return verb + 'ing'
+
+
+def plain_part(line):
+    """A helping part in resume wording, never made bigger: "Assisted with the Oracle upgrade" -> "Supported the
+    Oracle upgrade", "Helped move components" -> "Contributed to moving components", "Worked on WCF services" ->
+    "Contributed to WCF services". A line it cannot reword safely stays as it is ("Helped the team triage ...")."""
+    from .language import BASE_VERBS, IRREGULAR
+    text = ' '.join(str(line).split())
+    match = re.match(r'(helped|assisted)\s+(with\s+|in\s+|on\s+|to\s+)?(?=\S)', text, re.IGNORECASE)
+    if match:
+        verb, link, rest = match.group(1).casefold(), (match.group(2) or '').strip().casefold(), text[match.end():]
+        word = re.match(r'[A-Za-z]*', rest).group(0)
+        after = rest[len(word):].split()
+        if link in ('with', 'in', 'on'):
+            # "Assisted with moving X into Y" -> "Contributed to moving X into Y"; "with load testing" stays a noun.
+            doing = word.endswith('ing') and len(word) > 5 and after and after[0] not in ('and', 'of')
+            return ('Contributed to ' if doing else 'Supported ') + rest
+        if word and word == word.lower() and after \
+                and (word in BASE_VERBS or word in IRREGULAR or word in EVERYDAY_VERBS):
+            return 'Contributed to ' + _gerund(word) + rest[len(word):]
+        if verb == 'assisted' and re.match(r'(?:the|a|an|our|other|senior|two|three)\b', word):
+            return 'Supported ' + rest
+        return text
+    return re.sub(r'^(?:participated in|was involved in|involved in|was part of|worked on(?!\s+\w+ing\b))\s+(?=\S)',
+                  'Contributed to ', text, flags=re.IGNORECASE)

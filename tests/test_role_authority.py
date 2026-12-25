@@ -108,13 +108,21 @@ class AcceptanceCases(unittest.TestCase):
             self.jobs._prepare(self.row(ident))
         return enqueue
 
+    def ticked(self, questions):
+        """Every suggested line ticked and every fact it adds confirmed by name, as the page sends them."""
+        answers = {q['id']: '\n'.join(filter(None, [q['value'], *(q.get('suggestions') or [])]))
+                   if q['field'] in ('bullets', 'project_details') else q['value'] for q in questions}
+        return answers, {q['id']: q.get('confirm_facts') or [] for q in questions}
+
     def confirm(self, ident, model):
-        """Prepare, then confirm the review card exactly as drafted (the first suggested project included)."""
+        """Prepare, then tick every suggested line of the review card (the first suggested project included)."""
         self.prepare(ident, model)
         job = self.jobs.list(OWNER, ident)[0]
         self.assertEqual(job['status'], 'needs_input', job.get('error'))
-        self.jobs.answer(OWNER, ident, {q['id']: q['value'] for q in job['questions']},
-                         [{'include': index == 0} for index, _ in enumerate(job.get('proposals') or [])] or None)
+        answers, facts = self.ticked(job['questions'])
+        self.jobs.answer(OWNER, ident, answers,
+                         [{'include': index == 0} for index, _ in enumerate(job.get('proposals') or [])] or None,
+                         facts_confirmed=facts)
         enqueue = self.prepare(ident, model)
         self.assertEqual(self.row(ident)['status'], 'handed_off', self.row(ident)['error'])
         packet, approval = json.loads(enqueue.call_args.args[0]), enqueue.call_args.kwargs['approval']
@@ -145,7 +153,8 @@ class AcceptanceCases(unittest.TestCase):
         ident = self.jobs.enqueue(OWNER, {'consent': CONSENT_VERSION, 'role': 'GCP Data Engineer', 'candidate': candidate})
         job, packet = self.confirm(ident, GCP_MODEL())
         work = next(q for q in job['questions'] if q['field'] == 'bullets')
-        self.assertEqual(work['value'].split('\n'), GCP_DRAFTS[:5], 'the React.js line is not on the GCP review card')
+        self.assertEqual((work['value'], work['suggestions']), ('', GCP_DRAFTS[:5]),
+                         'every draft is an unticked suggestion; the React.js line is not on the GCP review card')
         self.assertIn('kept for other roles', work['explanation'])
         self.assertTrue(job['proposals'][0]['name'].startswith('Clickstream'))
 
@@ -192,7 +201,7 @@ class AcceptanceCases(unittest.TestCase):
         drafts_prompt = next(p for p in model.prompts if p.startswith('Draft the professional experience'))
         self.assertNotIn('Cloud Composer DAGs', drafts_prompt, 'the model never sees the other field\'s lines')
         work = next(q for q in job['questions'] if q['field'] == 'bullets')
-        self.assertEqual(work['value'].split('\n'), JAVA_DRAFTS[:5])
+        self.assertEqual((work['value'], work['suggestions']), ('', JAVA_DRAFTS[:5]))
 
         profile = packet['profile']
         self.assertTrue(re.match(r'I am .*Java Backend Developer.* focused on ', profile['summary']), profile['summary'])

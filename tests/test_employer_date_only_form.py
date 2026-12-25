@@ -217,7 +217,8 @@ class EmployerDateOnlyTests(unittest.TestCase):
             answers = {q['id']: ', '.join(filter(None, [q['value'], *(q.get('suggestions') or [])]))
                        if q['field'] == 'skills' else '\n'.join(filter(None, [q['value'], *(q.get('suggestions') or [])]))
                        for q in questions}
-            jobs.answer(owner, identity, answers, [{'include': True}, {'include': False}], skills_confirmed=True)
+            jobs.answer(owner, identity, answers, [{'include': True}, {'include': False}], skills_confirmed=True,
+                        facts_confirmed={q['id']: q.get('confirm_facts') or [] for q in questions})
             prepare()
             result = jobs.list(owner, identity)[0]
             queued = list(workspace.private_inbox.glob('*.json'))
