@@ -116,10 +116,12 @@ even with personal details withheld (below).
 - **Nothing is paid.** Before every request ResumeOps checks that the provider will not charge it. Groq: the limits it
   reported in the last 10 minutes are the free plan's, or a request without candidate data reads them; a paid plan's
   key is never used again. OpenRouter: the account has never bought credits and spent nothing, the model is a `:free`
-  one priced at 0 in OpenRouter's list, and its free requests for the day are not used up; an answer that cost anything
-  stops OpenRouter for good. Cloudflare: the neurons used today (counted from each answer's tokens and Cloudflare's
-  published rates) stay under 9,000 with this request's largest answer, so an account on Workers Paid is never billed
-  either. A `402 Payment Required` from any provider moves the request on.
+  one priced at 0 in OpenRouter's list, and its free requests for the day are not used up; an answer that cost
+  anything stops OpenRouter for good. Cloudflare: the neurons used today (counted from each answer's tokens and
+  Cloudflare's published rates, or Cloudflare's own count in the answer when that is more) stay under 9,000 with this
+  request's largest answer, so an account on Workers Paid is never billed either. Gemma 4 26B and GLM 4.7 Flash are
+  told not to think (`enable_thinking: false`): left to, they spent a whole answer's tokens on thinking and wrote no
+  answer. A `402 Payment Required` from any provider moves the request on.
 - **Limits and capacity.** Requests are spaced to keep within a provider's per-minute limits, and one it still refuses
   for its minute's limit is sent again after the wait it names. Groq also limits Qwen 3.8 27B to 1,000 answer tokens a
   minute (its refusals say so; its published limits do not), with an expected answer size of its own: 25 of 112

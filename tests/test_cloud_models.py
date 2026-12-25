@@ -555,6 +555,32 @@ class CloudflareTests(CloudCase):
             cloud.PROVIDERS['cloudflare'].affordable(self.ledger, cloud.SPECS[GLM_FLASH], self.pool(GLM_FLASH), 500,
                                                      4096)
 
+    def test_the_cloudflare_models_are_told_not_to_think(self):
+        # Left to think, Gemma 4 26B spent 1,536, 3,072 and then 6,144 answer tokens on one project description and
+        # wrote no answer (about 350 neurons); GLM 4.7 Flash spent 1,824 tokens the same way.
+        self.job(PROMPT)
+        self.job(PROMPT, job='job-2', client=self.model(GLM_FLASH))
+        for request in self.cloudflare.chats():
+            self.assertEqual(request['body']['chat_template_kwargs'], {'enable_thinking': False})
+        self.assertEqual(len(self.cloudflare.chats()), 2)
+        self.assertEqual(cloud.SPECS[GLM_FLASH].reasoning_tokens, 0)
+        self.assertFalse(any(spec.no_thinking for spec in cloud.CATALOG if spec.provider != 'cloudflare'))
+
+    def test_cloudflares_own_neuron_count_is_kept_when_it_is_more(self):
+        computed = 310 * 9091 / 1e6 + 120 * 27273 / 1e6
+        for reported in (50.0, 1.0):
+            def answer(body, reported=reported):
+                result = self.cloudflare.completion(ANSWER, body['model'])
+                result['usage']['neurons'] = reported
+                return 200, {}, result
+            self.cloudflare.script.append(answer)
+        self.job(PROMPT)
+        self.job(PROMPT, job='job-2')
+        with closing(sqlite3.connect(self.ledger.path)) as db:
+            counted = [row[0] for row in db.execute("SELECT neurons FROM requests WHERE outcome='ok' ORDER BY rowid")]
+        self.assertAlmostEqual(counted[0], 50.0, places=3)
+        self.assertAlmostEqual(counted[1], computed, places=3)
+
     def test_an_answer_without_token_counts_is_counted_as_its_largest(self):
         self.cloudflare.script.append(lambda body: (200, {}, self.cloudflare.completion(ANSWER, body['model'],
                                                                                         usage=False)))

@@ -89,6 +89,10 @@ class Spec:
     json_mode: str = 'schema'  # 'schema' (json_schema, then json_object), 'object', or 'prompt' (no response_format)
     extra: tuple = ()  # (field, value) pairs added to each request
     reasoning_tokens: int = 0  # allowed for reasoning on top of a step's answer
+    # The model thinks before it answers unless told not to (chat_template_kwargs enable_thinking false). Gemma 4 26B
+    # and GLM 4.7 Flash on Cloudflare spent 6,144 and 1,824 answer tokens on thinking for one project description and
+    # wrote no answer; told not to, they answered in 39 and 38 tokens.
+    no_thinking: bool = False
     neurons: tuple | None = None  # Cloudflare: neurons per million (input, output) tokens
     preview: bool = False
     license: str | None = None
@@ -109,10 +113,10 @@ CATALOG = (
          preview=True, source='console.groq.com/docs/model/qwen/qwen3.8-27b'),
     Spec('cloudflare/gemma-4-26b-a4b-it', 'cloudflare', '@cf/google/gemma-4-26b-a4b-it',
          'Gemma 4 26B (Cloudflare free allocation)', 'Gemma 4 26B (Cloudflare, free)', '26B (4B active)', 'moe',
-         neurons=(9091, 27273), source='developers.cloudflare.com/workers-ai/platform/pricing'),
+         neurons=(9091, 27273), no_thinking=True, source='developers.cloudflare.com/workers-ai/platform/pricing'),
     Spec('cloudflare/glm-4.7-flash', 'cloudflare', '@cf/zai-org/glm-4.7-flash',
          'GLM 4.7 Flash (Cloudflare free allocation)', 'GLM 4.7 Flash (Cloudflare, free)', None, 'moe',
-         reasoning_tokens=1024, neurons=(5500, 36400), source='developers.cloudflare.com/workers-ai/platform/pricing'),
+         no_thinking=True, neurons=(5500, 36400), source='developers.cloudflare.com/workers-ai/platform/pricing'),
     Spec('openrouter/z-ai/glm-5.3:free', 'openrouter', 'z-ai/glm-5.3:free',
          'GLM 5.3 (OpenRouter free, fictional tests only)', 'GLM 5.3 (OpenRouter, tests)', None, 'moe',
          audience='synthetic', reasoning_tokens=4096, source='openrouter.ai/z-ai/glm-5.3:free'),
@@ -514,6 +518,8 @@ class Provider:
         body = {'model': spec.remote, 'temperature': 0, self.answer_field: answer,
                 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': text}],
                 **dict(spec.extra)}
+        if spec.no_thinking:
+            body['chat_template_kwargs'] = {'enable_thinking': False}
         if spec.json_mode == 'schema' and schema is not None:
             body['response_format'] = {'type': 'json_schema',
                                        'json_schema': {'name': 'answer', 'schema': schema, 'strict': False}}
@@ -828,6 +834,12 @@ class Cloudflare(Provider):
 
     def daily(self, refused):
         return super().daily(refused) or 'neuron' in refused.message.lower() or refused.kind in (4006, '4006')
+
+    def neurons(self, spec, usage):
+        """From the tokens and the published rates, or Cloudflare's own count in the answer when that is more."""
+        counted = super().neurons(spec, usage)
+        reported = _number(usage.get('neurons'))
+        return counted if reported is None or counted is None else max(counted, reported)
 
 
 PROVIDERS = {provider.name: provider for provider in (Groq(), OpenRouter(), Cloudflare())}
