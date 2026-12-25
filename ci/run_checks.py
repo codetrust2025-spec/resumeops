@@ -20,6 +20,13 @@ import os  # noqa: E402
 os.environ['OLLAMA_URL'] = 'http://127.0.0.1:9'
 # The ResumeOps Ollama servers as well (11440 and 11441 in production): closed ports 9 and 10.
 os.environ['RESUMEOPS_OLLAMA_PORT'] = '9'
+# And never a cloud model: no check reads the operator's keys (from the environment or the account's variables) or
+# spends a free plan's daily requests. Checks of the cloud models start their own stand-ins (tests/test_cloud_models.py).
+for variable in ('GROQ_API_KEY', 'OPENROUTER_API_KEY', 'CLOUDFLARE_WORKERS_AI_TOKEN', 'CLOUDFLARE_ACCOUNT_ID',
+                 'RESUMEOPS_CLOUD_LEDGER'):
+    os.environ.pop(variable, None)
+for variable in ('RESUMEOPS_GROQ_URL', 'RESUMEOPS_OPENROUTER_URL', 'RESUMEOPS_CLOUDFLARE_URL'):
+    os.environ[variable] = 'http://127.0.0.1:9'
 SLOW_UNIT_MODULES = {'test_live_progress', 'test_acceptance'}
 # 'live' is the dashboard's live progress end to end: one submit, a real watcher, a stand-in model. (Until December
 # 2026 it was check_live.py on the classic builder, which the one dashboard replaced.)

@@ -3,7 +3,9 @@
 // The operator's AI model dropdown (Create Resume and Candidates). One persisted choice for the workspace: a resume
 // submitted now is pinned to the model selected now and keeps it through every AI step and retry. The list shows
 // each model's size, whether it is installed and where it runs on this laptop; the details panel (an overlay, so the
-// page never moves) shows its memory layout, measured speed and what to expect.
+// page never moves) shows its memory layout, measured speed and what to expect. The free cloud models (Groq,
+// Cloudflare Workers AI) run off this laptop: their panel shows the free limits, the usage per day, what is left and
+// where requests go past them. The OpenRouter models are listed for the fictional test candidates only, never chosen.
 (function () {
   const instances = [...document.querySelectorAll('[data-model-selector]')].filter(node => !node.hidden);
   let state = null;
@@ -29,8 +31,19 @@
       a.weight_bytes - (a.gpu_weight_bytes || 0) > a.ram_available;
   };
 
+  const isCloud = model => (model.availability || {}).mode === 'cloud';
+  const cloudPlace = {groq: 'Groq cloud · free plan', cloudflare: 'Cloudflare Workers AI · free allocation',
+                      openrouter: 'OpenRouter · free models'};
+
   function placement(model) {
     const a = model.availability || {};
+    if (isCloud(model)) {
+      const cloud = model.cloud || {};
+      if (cloud.synthetic_only) return {key: 'blocked', text: 'Fictional test candidates only'};
+      if (!model.installed) return {key: 'missing', text: `No ${cloud.provider || 'API'} key`};
+      if (a.memory_ok === false) return {key: 'blocked', text: 'Not a free plan: not used'};
+      return {key: 'gpu', text: cloudPlace[model.server] || 'Cloud · free plan'};
+    }
     if (model.installed === false) return {key: 'missing', text: 'Not installed'};
     if (model.installed === null || model.installed === undefined) {
       return {key: 'unknown', text: 'Status unavailable'};
@@ -54,10 +67,97 @@
     'qwen3:30b-a3b-instruct-2507-q4_K_M': 'Qwen3 30B',
     'mistral-small3.2:24b': 'Mistral 3.2 24B',
   };
+  const shortName = model => shortNames[model.name] || model.short || model.label || model.name;
 
   function optionText(model) {
-    const name = shortNames[model.name] || model.label || model.name;
+    const name = shortName(model);
+    if (isCloud(model)) {
+      const cloud = model.cloud || {};
+      return [name, cloud.synthetic_only ? 'fictional tests only' : model.installed ? '' : 'no API key']
+        .filter(Boolean).join(' · ');
+    }
     return [name, gb(sizeBytes(model))].filter(Boolean).join(' · ');
+  }
+  const unselectable = model => model.installed === false || Boolean(model.cloud && model.cloud.synthetic_only);
+
+  const count = value => Number.isFinite(value) ? value.toLocaleString() : '?';
+  const clock = seconds => Number.isFinite(seconds)
+    ? new Date(seconds * 1000).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'}) : '';
+
+  const plural = (value, word) => `${count(value)} ${word}${value === 1 ? '' : 's'}`;
+  const byName = name => (state.catalog ? state.catalog.models : []).find(item => item.name === name);
+
+  function limitText(model, limits, cloud) {
+    if (model.server === 'cloudflare') {
+      return `${count(limits.neurons_per_day)} neurons a day, reset at 00:00 UTC (ResumeOps stops at ` +
+        `${count(cloud.cap)})`;
+    }
+    if (model.server === 'openrouter') {
+      return `${count(limits.requests_per_minute)} requests a minute and ${count(limits.requests_per_day)} a day`;
+    }
+    return `${count(limits.requests_per_minute)} requests and ${count(limits.tokens_per_minute)} tokens a minute; ` +
+      `${count(limits.requests_per_day)} requests and ${count(limits.tokens_per_day)} tokens a day`;
+  }
+
+  function leftText(model, left, need) {
+    const resumes = `about ${plural(left.resumes, 'resume')}`;
+    if (model.server === 'cloudflare') {
+      return `about ${count(Math.round(left.neurons))} neurons · ${resumes} (about ${count(Math.round(need.neurons))} ` +
+        'neurons each)';
+    }
+    if (model.server === 'openrouter') {
+      return `${count(left.requests)} requests · ${resumes} (about ${count(need.requests)} requests each)`;
+    }
+    return `${count(left.requests)} requests · about ${count(left.tokens)} tokens · ${resumes} (about ` +
+      `${count(need.requests)} requests and ${count(need.tokens)} tokens each)`;
+  }
+
+  // A free cloud model: its limits (and who shares them), the checks that keep it free, today's use, what is left,
+  // and where requests go past them.
+  function cloudFacts(model, add) {
+    const cloud = model.cloud || {};
+    const usage = cloud.usage;
+    add('Runs on', `${cloud.provider || 'Cloud'} (${model.address}), free plan only` +
+      (cloud.preview ? ' · a preview model, which the provider may withdraw at short notice' : ''));
+    add('Free limits', limitText(model, cloud.limits || {}, cloud) + ((cloud.shared_with || []).length
+      ? '; shared with ' + cloud.shared_with.map(name => shortName(byName(name) || {name})).join(', ') : ''));
+    if (cloud.plan) {
+      add('Free plan', cloud.plan.free ? `Confirmed ${clock(cloud.plan.checked)}, and checked before every request`
+        : `Not free (${cloud.plan.reason || count(cloud.plan.limit_requests) + ' requests a day'}): not used`);
+    } else if (cloud.key) {
+      add('Free plan', 'Checked before every request');
+    }
+    if (usage) {
+      const today = (usage.history || []).find(day => day.day === usage.today) ||
+        {requests: 0, tokens: 0, neurons: 0, resumes: 0, fallback_requests: 0, fallback_resumes: 0};
+      add('Today', `${count(today.requests)} requests · ${count(today.tokens)} tokens · ` +
+        (model.server === 'cloudflare' ? `${count(Math.round(today.neurons || 0))} neurons · ` : '') +
+        plural(today.resumes, 'resume') + (today.fallback_resumes ? ` · ${count(today.fallback_resumes)} moved on` : ''));
+      add('Left now', leftText(model, usage.left || {}, usage.per_resume || {}));
+      const reported = usage.reported;
+      if (model.server === 'groq' && reported && Number.isFinite(reported.reset_requests) &&
+          reported.remaining_requests < reported.limit_requests) {
+        add('Daily requests full again', clock(reported.at + reported.reset_requests) + ' (as Groq reported)');
+      }
+      if (usage.blocked_until) add('Free limit reached', `Until ${clock(usage.blocked_until.until)}`);
+      const past = (usage.history || []).filter(day => day.day !== usage.today);
+      if (past.length) {
+        add('Earlier days', past.map(day => `${day.day}: ${count(day.requests)} requests, ${count(day.tokens)} ` +
+          `tokens, ${count(day.resumes)} resumes`).join('; '));
+      }
+    }
+    const next = (cloud.chain || []).map(name => {
+      const other = byName(name);
+      const left = other && other.cloud && other.cloud.usage && other.installed
+        ? ` (about ${plural(other.cloud.usage.left.resumes, 'resume')} left)` : other && !other.installed ? ' (no key)' : '';
+      return shortName(other || {name}) + left;
+    });
+    add('Past the limits', 'Requests move to ' + [...next, model.fallback].join(', then ') +
+      ', and the resume says which model wrote what');
+    add('Privacy', cloud.synthetic_only
+      ? 'For the fictional test candidates only: its provider keeps or may use what is sent, so real candidates’ ' +
+        'facts never go to it, not even with personal details withheld'
+      : 'Name, contact details, links and ID numbers are withheld; uploaded resumes are read on this laptop');
   }
 
   const badge = (text, kind) => make('span', `rm-badge rm-badge-${kind}`, text);
@@ -69,7 +169,9 @@
     box.append(head);
     const badges = make('div', 'rm-badges');
     const where = placement(model);
-    badges.append(badge(model.installed ? 'Installed' : model.installed === false ? 'Not installed' : 'Unknown',
+    const cloud = isCloud(model);
+    badges.append(badge(cloud ? (model.installed ? 'API key set' : 'No API key')
+                        : model.installed ? 'Installed' : model.installed === false ? 'Not installed' : 'Unknown',
                         model.installed ? 'ok' : 'warn'));
     if (model.installed) {
       badges.append(badge(where.text, where.key === 'gpu' ? 'ok' : where.key === 'blocked' ? 'bad' : 'info'));
@@ -86,9 +188,10 @@
       .filter(Boolean).join(', '));
     add('Quantization', model.quantization);
     const at = model.address ? ` (${model.address})` : '';
-    add('Runs on', (model.server === 'shared' ? 'Shared Ollama service' : 'ResumeOps Ollama server') + at);
+    if (cloud) cloudFacts(model, add);
+    else add('Runs on', (model.server === 'shared' ? 'Shared Ollama service' : 'ResumeOps Ollama server') + at);
     // Two Ollama servers run on this laptop, and "ollama ps" lists only the shared one: name both.
-    if (Array.isArray(state.loaded)) {
+    if (!cloud && Array.isArray(state.loaded)) {
       add('In memory now', state.loaded.map(item => `${item.name} on ${item.address}` +
         (item.server === 'resumeops' ? '' : ' (shared with other programs)')).join('; ') || 'No model');
     }
@@ -100,13 +203,13 @@
     if (model.measured) {
       add('Measured speed', `${model.measured.tokens_per_second.toLocaleString(undefined, {maximumFractionDigits: 1})}` +
         ' tokens/s' + (model.measured.load_seconds ? ` · load ${Math.round(model.measured.load_seconds)} s` : ''));
-    } else if (model.installed && model.server !== 'shared') {
+    } else if (model.installed && model.server !== 'shared' && !cloud) {
       add('Measured speed', 'Not measured yet');
     }
     add('Licence', model.license);
     box.append(facts);
     const notes = [];
-    if (model.installed === false) notes.push(`Install it on the RTX laptop with: ollama pull ${model.name}`);
+    if (model.installed === false && !cloud) notes.push(`Install it on the RTX laptop with: ollama pull ${model.name}`);
     if (model.load_error) {
       notes.push(`Its last load stopped on this laptop: ${model.load_error} A resume with it fails; it is never ` +
                  'switched to another model. It may work after an Ollama update.');
@@ -137,7 +240,7 @@
       const select = root.querySelector('select');
       const choices = models.map(item => {
         const option = new Option(optionText(item), item.name);
-        option.disabled = item.installed === false;
+        option.disabled = unselectable(item);
         return option;
       });
       if (state.current && !model) {

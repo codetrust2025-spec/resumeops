@@ -2,13 +2,16 @@
 
 The operator chooses one model from the ResumeOps list (resume_bot.model_runtime.CATALOG). Every job records the
 model selected when it was submitted and keeps it through extraction, drafting, AI edits and retries; a model that
-cannot run is reported, never replaced by another one.
+cannot run is reported, never replaced by another one. The one exception is the free cloud models (resume_bot.cloud),
+which run off this laptop: past a model's free limits, or when its provider cannot answer, a request moves to the next
+free model of resume_bot.cloud.CHAIN and then to the default model, and the job's record says so.
 """
 import json
 import os
 from pathlib import Path
 from urllib.request import urlopen
 
+from . import cloud
 from . import model_runtime as runtime
 from .ollama import Ollama, OllamaUnavailableError
 from .storage import write_json
@@ -41,10 +44,22 @@ class ModelSettings:
         """A client for ``model`` (or the current selection). The default model runs on the shared service exactly
         as before; any other model runs on the dedicated ResumeOps server with its runtime plan."""
         name = model if model is not None else self.current()
+        if cloud.is_cloud(name):
+            return cloud.CloudModel(name, self.root, self.fallback_client, cloud.chain(name))
         profile = None
         if runtime.canonical(name) != runtime.canonical(runtime.DEFAULT_MODEL) and runtime.dedicated_enabled():
             profile = runtime.Profile(name, self.root)
         return Ollama(name, self.url, profile=profile)
+
+    def fallback_client(self, max_tokens=None, deadline=None, num_ctx=None):
+        """The default model on the shared service, with one request's limits: where a cloud model's requests go
+        past the free models of the chain."""
+        name = self.local_default()
+        client = Ollama(name, self.url)
+        return client.derive(max_tokens, deadline, num_ctx)
+
+    def local_default(self):
+        return self.default if not cloud.is_cloud(self.default) else runtime.DEFAULT_MODEL
 
     def installed(self):
         return self.inventory('/api/tags')
@@ -87,7 +102,7 @@ class ModelSettings:
 
     def allowed(self):
         """The models the operator may select: the ResumeOps list, plus the configured default."""
-        names = [spec.name for spec in runtime.CATALOG]
+        names = [spec.name for spec in runtime.CATALOG] + [spec.name for spec in cloud.CATALOG]
         return names if self.default in names else [self.default, *names]
 
     def update(self, model):
@@ -95,9 +110,45 @@ class ModelSettings:
             raise ValueError('Choose an installed Ollama model.')
         if model is not None and model not in self.allowed():
             raise ValueError('That model is not in the ResumeOps model list.')
-        if model is not None and not any(item['name'] == model for item in self.installed()):
+        if cloud.is_cloud(model):
+            spec = cloud.SPECS[model]
+            provider = cloud.PROVIDERS[spec.provider]
+            if spec.synthetic_only:
+                raise ValueError(f'{spec.short} is for the fictional test candidates only: its provider keeps what is '
+                                 'sent, so it cannot write real candidates’ resumes.')
+            if provider.credentials() is None:
+                raise ValueError(f'Set {" and ".join(provider.variables)} on the RTX laptop first.')
+            plan = cloud.status(self.root, spec)['plan']
+            if plan is not None and not plan['free']:
+                raise ValueError(f'That {provider.label} key is not on a free plan; ResumeOps uses only free plans.')
+        elif model is not None and not any(item['name'] == model for item in self.installed()):
             raise ValueError('That model is not installed on this Ollama server.')
         write_json(self.path, {'model': model})
+
+    def cloud_entries(self):
+        """The free cloud models: "installed" when the provider's keys are set; each one's free limits, the usage per
+        day, what is left, and where its requests go past them."""
+        entries = []
+        for spec in cloud.CATALOG:
+            facts = cloud.status(self.root, spec)
+            plan = facts['plan']
+            if spec.synthetic_only:
+                message = (f'For the fictional test candidates only: {facts["provider"]} passes what is sent to a '
+                           'provider that keeps or may use it, so real candidates’ resumes never go there.')
+            elif not facts['key']:
+                message = f'Set {" and ".join(facts["variables"])} on the RTX laptop to use it.'
+            elif plan is not None and not plan['free']:
+                message = f'This {facts["provider"]} key is not on a free plan: ResumeOps will not use it.'
+            else:
+                message = None
+            entries.append({
+                'name': spec.name, 'label': spec.label, 'short': spec.short, 'architecture': spec.architecture,
+                'license': spec.license, 'download_bytes': None, 'default': spec.name == self.default,
+                'installed': facts['key'], 'size': None, 'digest': None, 'parameters': spec.parameters,
+                'quantization': None, 'server': spec.provider, 'address': cloud.PROVIDERS[spec.provider].host,
+                'loaded': None, 'cloud': facts, 'fallback': self.local_default(),
+                'availability': {'mode': 'cloud', 'memory_ok': plan is None or bool(plan['free']), 'message': message}})
+        return entries
 
     def catalog(self, num_ctx=8192):
         """Each listed model with its installation, where it runs and whether it can load with the memory free now.
@@ -155,6 +206,7 @@ class ModelSettings:
             elif item:
                 entry['availability'] = {'mode': 'shared', 'memory_ok': True, 'message': None}
             entries.append(entry)
+        entries.extend(self.cloud_entries())
         return {'models': entries, 'installed_inventory': installed is not None,
                 'dedicated': {'enabled': dedicated, 'url': runtime.dedicated_url() if dedicated else None,
                               'running': (runtime.dedicated_url() in running

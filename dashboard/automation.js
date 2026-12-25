@@ -1390,12 +1390,27 @@ function executedModels(rows) {
   return {names: unique('executed'), servers: unique('server'), confirmed: sum('confirmed'), requests: sum('requests')};
 }
 
+// The free cloud models run off this laptop; past a model's free limits its requests move to the next free model and
+// then to the default model, and the card says why.
+const cloudModel = name => typeof name === 'string' && /^(groq|cloudflare|openrouter)\//.test(name);
+
+function modelFallback(rows) {
+  return [...(rows || [])].reverse().find(row => row.model_fallback)?.model_fallback || null;
+}
+
+function serviceName(name, model) {
+  return model?.provider || (cloudModel(name) ? 'Cloud provider' : 'Ollama');
+}
+
 function modelLabel(job) {
   const ran = executedModels(job.execution);
   if (ran.names.length) {
     const other = job.ai_model && ran.names.some(name => name !== job.ai_model);
+    const moved = modelFallback(job.execution);
+    const service = ran.names.some(cloudModel) ? 'the cloud provider or Ollama' : 'Ollama';
     return {text: 'Ran on ' + ran.names.join(', ') + (other ? ' (selected: ' + job.ai_model + ')' : ''),
-      title: 'Named by Ollama in ' + ran.confirmed + ' of ' + ran.requests + ' AI requests · ' + ran.servers.join(', ')};
+      title: 'Named by ' + service + ' in ' + ran.confirmed + ' of ' + ran.requests + ' AI requests · ' +
+        ran.servers.join(', ') + (moved ? ' · Moved to ' + moved.to + ': ' + moved.reason : '')};
   }
   if (!job.ai_model) return null;
   return {text: 'Selected model: ' + job.ai_model,
@@ -1419,9 +1434,13 @@ function executionStrip(job, rows, latest) {
   const server = request?.server || observedModel?.models[observedModel.last_model].server;
   const now = Date.now() / 1000;
   const fresh = request && Number.isFinite(request.checked) && now - request.checked <= 8;
-  const gpuState = request ? fresh ? request.state : 'unavailable' : 'idle';
+  // A cloud request has no GPU on this laptop to sample: its state is set when it starts and holds until it ends.
+  const cloudState = ['cloud', 'limit'].includes(request?.state);
+  const gpuState = request ? fresh || cloudState ? request.state : 'unavailable' : 'idle';
+  const provider = request?.provider || 'Groq';
   const stateLabel = {loading: 'Model loading', gpu: 'GPU processing', cpu: 'CPU processing',
-    unavailable: 'Telemetry unavailable', idle: 'Idle'};
+    unavailable: 'Telemetry unavailable', idle: 'Idle', cloud: provider + ' cloud',
+    limit: 'Waiting for ' + provider + '’s per-minute free limit'};
   const measuredPlacements = readings.map(model => model.placement)
     .filter(placement => Number.isFinite(placement?.gpu_percent));
   const placement = measuredPlacements.reduce((last, measured) =>
@@ -1613,12 +1632,21 @@ function executionFlow(job, expanded, confirmation) {
     const models = Object.entries(row.models || {});
     if (!models.length && row.ai_requests !== 0) executionMetric(metrics, 'Ollama model', unavailable);
     for (const [name, model] of models) {
-      executionMetric(metrics, 'Ollama model', name + ' · ' + model.requests + ' requests');
-      executionMetric(metrics, 'Confirmed by Ollama', model.executed ? model.executed + ' · ' + model.confirmed +
+      const service = serviceName(name, model);
+      executionMetric(metrics, service + ' model', name + ' · ' + model.requests + ' requests');
+      executionMetric(metrics, 'Confirmed by ' + service, model.executed ? model.executed + ' · ' + model.confirmed +
         ' of ' + model.requests + ' requests' + (model.server ? ' · ' + model.server : '') : unavailable);
-      executionMetric(metrics, 'Ollama request time', duration(model.request_seconds));
+      executionMetric(metrics, service + ' request time', duration(model.request_seconds));
       executionMetric(metrics, 'AI inference time', duration(model.inference_seconds) +
         coverageLabel(model.inference_samples, model.requests));
+      if (cloudModel(name)) {
+        if (Number.isFinite(model.prompt_tokens)) {
+          executionMetric(metrics, service + ' tokens', model.prompt_tokens.toLocaleString() + ' in · ' +
+            (model.completion_tokens || 0).toLocaleString() + ' out' +
+            (Number.isFinite(model.neurons) ? ' · ' + Math.round(model.neurons).toLocaleString() + ' neurons' : ''));
+        }
+        continue;  // nothing of it runs on this laptop's GPU
+      }
       executionMetric(metrics, 'Ollama load time', duration(model.load_seconds) +
         coverageLabel(model.load_samples, model.requests));
       if (model.switches) {
@@ -1630,6 +1658,14 @@ function executionFlow(job, expanded, confirmation) {
       executionMetric(metrics, 'GPU utilization and VRAM (device-wide)', model.gpu_samples?.length ?
         deviceReading(model.gpu_samples) +
         (Number.isFinite(model.gpu_sampled_at) ? ' · ' + timeInIST(model.gpu_sampled_at) : '') : unavailable);
+    }
+    if (row.model_fallback) {
+      executionMetric(metrics, 'Moved to ' + row.model_fallback.to, (row.fallback_requests || 0) + ' requests · ' +
+        row.model_fallback.reason);
+      // Along the chain: each model that could not take a request, and why.
+      for (const move of (row.model_fallbacks || []).slice(1)) {
+        executionMetric(metrics, 'Then ' + move.from + ' → ' + move.to, move.reason);
+      }
     }
     if (row.ai_retry_reason) executionMetric(metrics, 'Last AI retry', row.ai_retry_reason);
     if (row.reason) executionMetric(metrics, 'Reason', row.reason);

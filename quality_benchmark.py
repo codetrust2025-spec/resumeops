@@ -10,7 +10,13 @@ workspace: no MongoDB, no Overleaf upload, nothing in production's inbox or data
 same GPU queue as production's (RESUMEOPS_GPU_GATE), so a benchmark never competes with a candidate's job.
 
 Writes <out>/<name>/run.json (timings, Ollama requests and their answers, the job's notices) beside the PDF and its
-text. Evaluate with quality_report.py."""
+text. Evaluate with quality_report.py.
+
+With --model and a free cloud model (resume_bot.cloud.CATALOG, e.g. groq/openai/gpt-oss-120b) the requests go to that
+provider's free plan, with the candidates' names and contact details withheld (resume_bot.privacy); the usage log is
+<out>/cloud-usage.sqlite. The fixtures are registered as fictional test candidates, so the OpenRouter models (for those
+only) can be measured too. Requests past the free limits move along the chain to the next free model and then to
+qwen2.5:7b, and are counted as such."""
 import argparse
 import hashlib
 import json
@@ -43,10 +49,34 @@ def main():
         del os.environ[key]
     os.environ['PYTHONUTF8'] = '1'
 
+    from resume_bot import cloud as cloud_module
     from resume_bot import ollama as ollama_module
+    from resume_bot import privacy as privacy_module
 
+    os.environ.setdefault('RESUMEOPS_CLOUD_LEDGER', str(args.out.resolve() / 'cloud-usage.sqlite'))
+    privacy_module.register_synthetic(json.loads(path.read_text(encoding='utf-8')) for path in FIXTURES.glob('*.json'))
+    args.out.mkdir(parents=True, exist_ok=True)
     calls = []
     original = ollama_module.Ollama._response
+    original_cloud = cloud_module.CloudModel._send
+
+    def counted_cloud(self, credentials, body, *rest, **kwargs):
+        started = time.monotonic()
+        prompt = body['messages'][-1]['content']
+        # The whole prompt as sent (fictional candidates only), so a run can show no personal detail left this laptop.
+        entry = {'started': time.time(), 'model': self.model, 'prompt_chars': len(prompt),
+                 'prompt_head': prompt[:160], 'sent': json.dumps(body, ensure_ascii=False)}
+        calls.append(entry)
+        try:
+            result, usage = original_cloud(self, credentials, body, *rest, **kwargs)
+            entry['answer'] = result['choices'][0]['message'].get('content')
+            entry['usage'] = usage
+            return result, usage
+        except BaseException as error:
+            entry['error'] = f'{type(error).__name__}: {error}'
+            raise
+        finally:
+            entry['seconds'] = round(time.monotonic() - started, 2)
 
     def counted(self, prompt, *rest, **kwargs):
         started = time.monotonic()
@@ -63,6 +93,7 @@ def main():
             entry['seconds'] = round(time.monotonic() - started, 2)
 
     ollama_module.Ollama._response = counted
+    cloud_module.CloudModel._send = counted_cloud
 
     names = args.only or sorted(path.stem for path in FIXTURES.glob('*.json'))
     for name in names:
@@ -77,11 +108,27 @@ def main():
         except Exception as error:  # noqa: BLE001 - record the failure and go on with the next designation
             import traceback
             run = {'status': 'harness_error', 'error': traceback.format_exc()}
+        cloud = [c for c in calls if c.get('model') in cloud_module.SPECS]
         run.update(name=name, role=form['role'], code=str(code), model=args.model,
-                   ollama={'requests': len(calls), 'seconds': round(sum(c.get('seconds', 0) for c in calls), 1),
-                           'errors': sum('error' in c for c in calls)})
+                   ollama={'requests': len(calls) - len(cloud),
+                           'seconds': round(sum(c.get('seconds', 0) for c in calls if c not in cloud), 1),
+                           'errors': sum('error' in c for c in calls if c not in cloud)})
+        if cloud_module.is_cloud(args.model):
+            def summed(items):
+                return {'requests': len(items), 'seconds': round(sum(c.get('seconds', 0) for c in items), 1),
+                        'errors': sum('error' in c for c in items),
+                        'prompt_tokens': sum((c.get('usage') or {}).get('prompt_tokens') or 0 for c in items),
+                        'completion_tokens': sum((c.get('usage') or {}).get('completion_tokens') or 0 for c in items)}
+            selected = [c for c in cloud if c['model'] == args.model]
+            # 'requests' and its tokens: the selected model only (an answer that was refused counts as a request);
+            # 'moved': what the selected model did not write, by the model that wrote it.
+            run['cloud'] = {**summed(selected), 'model': args.model,
+                            'moved': {model: summed([c for c in cloud if c['model'] == model])
+                                      for model in sorted({c['model'] for c in cloud} - {args.model})},
+                            'local_requests': len(calls) - len(cloud)}
         (folder / 'run.json').write_text(json.dumps({**run, 'calls': calls}, indent=1, default=str), encoding='utf-8')
-        print(json.dumps({k: run.get(k) for k in ('name', 'status', 'seconds', 'ollama', 'error')}, default=str)[:600],
+        print(json.dumps({k: run.get(k) for k in ('name', 'status', 'seconds', 'ollama', 'cloud', 'error')},
+                         default=str)[:600],
               flush=True)
 
 
