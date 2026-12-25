@@ -324,7 +324,7 @@ def settle(profile, sources, record, title=''):
                 if lost or any(judge.printed(line, said) for line in kept):
                     kept = list(said)
                 back = [line for line in kept if line not in lines]
-                held += [_held(where, line, claims[line], back[:3] or ['the confirmed lines']) for line in bad]
+                held += [_held(where, line, claims[line], back[:3]) for line in bad]
                 put(kept)
         except Exception:
             kept = _own_only(_bare(record, where, index), said)
