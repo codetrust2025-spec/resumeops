@@ -141,6 +141,17 @@ class Confirming(unittest.TestCase):
         self.assertEqual(gained, {})
         self.assertIn('too many details', problems[0])
 
+    def test_a_suggested_line_joins_only_with_something_ticked(self):
+        question = {**self.question, 'line_details': [*self.offered, {'line': 'Built backend services in Node.js.', 'lead': 'with',
+                                                                      'details': ['route handlers', 'request logging'], 'suggested': True}]}
+        for details, line, own in (({'1': ['request logging']}, 'Built backend services in Node.js, with request logging.', False),
+                                   ({'1': []}, None, False), ({}, None, False)):
+            ticked, detailed = {}, {}
+            bullets = apply_answers(copy.deepcopy(PROFILE), [question], {'experience.0.bullets': question['value']}, ticked=ticked,
+                                    detailed=detailed, details_confirmed={'experience.0.bullets': details})['experience'][0]['bullets']
+            self.assertEqual(bullets, [*PROFILE['experience'][0]['bullets'], *([line] if line else [])])
+            self.assertEqual((ticked.get('experience.0.bullets'), detailed), ([line] if line else None, {}), 'never their own words')
+
     def test_project_points_take_details_too(self):
         project = 'Auction Hub - Tech stack: Node.js, Redis | Cached lot details in Redis.'
         question = {'id': 'projects.0.details', 'section': 'projects', 'entry': 0, 'field': 'project_details', 'drafted': True,
@@ -184,7 +195,8 @@ class OnTheReviewCard(unittest.TestCase):
         self.prepare(identifier)
         job = self.jobs.list(OWNER, identifier)[0]
         work = next(q for q in job['questions'] if q['field'] == 'bullets')
-        self.assertEqual([item['line'] for item in work['line_details']], ['Built refund APIs in Django.', 'Cached price lists in Redis.'])
+        self.assertEqual([item['line'] for item in work['line_details'] if not item.get('suggested')],
+                         ['Built refund APIs in Django.', 'Cached price lists in Redis.'])
         self.assertIn('details for the lines you wrote', job['error'])
         self.jobs.answer(OWNER, identifier, {q['id']: q['value'] for q in job['questions']},
                          details_confirmed={work['id']: {'1': ['expiry times']}})
@@ -203,6 +215,38 @@ class OnTheReviewCard(unittest.TestCase):
         self.jobs.answer(OWNER, identifier, {q['id']: q['value'] for q in questions})
         packet = json.loads(self.prepare(identifier).call_args[0][0])
         self.assertEqual(packet['profile']['experience'][0]['bullets'], ['Built refund APIs in Django.', 'Cached price lists in Redis.'])
+
+    def test_usual_work_with_their_tools_is_printed_with_what_they_tick_and_never_as_their_own(self):
+        identifier = self.submit('Python, Django, Redis')
+        self.prepare(identifier)
+        questions = self.jobs.list(OWNER, identifier)[0]['questions']
+        work = next(q for q in questions if q['field'] == 'bullets')
+        usual = [(place, item) for place, item in enumerate(work['line_details']) if item.get('suggested')]
+        self.assertEqual([item['line'] for _, item in usual], ['Wrote data and automation scripts in Python.'],
+                         'Django and Redis are told in their own lines, and no unlisted tool is asked about')
+        self.jobs.answer(OWNER, identifier, {q['id']: q['value'] for q in questions},
+                         details_confirmed={work['id']: {str(usual[0][0]): ['input checks', 'run logs']}})
+        enqueue = self.prepare(identifier)
+        packet, approval = json.loads(enqueue.call_args[0][0]), enqueue.call_args.kwargs['approval']
+        told = 'Wrote data and automation scripts in Python, with input checks and run logs.'
+        self.assertEqual(sorted(packet['profile']['experience'][0]['bullets']),
+                         sorted(['Built refund APIs in Django.', 'Cached price lists in Redis.', told]))
+        claim = next(claim for claim in approval['claims'] if claim['text'] == told)
+        self.assertIn('candidate_confirmed', json.dumps(claim))
+
+    def test_a_job_the_model_only_guessed_about_is_offered_usual_work_instead(self):
+        guessed = ['Built Django pages that show customer churn for the marketing campaigns of each region.',
+                   'Wrote Python scripts that total the sales orders for the monthly finance report.']
+        identifier = self.submit('Python, Django, Redis')
+        with closing(self.jobs.connection()) as db:
+            row = db.execute('SELECT * FROM automation WHERE id=?', (identifier,)).fetchone()
+        with patch('resume_bot.generate.draft_role_content', return_value=({0: guessed}, [])), \
+                patch('resume_bot.generate.generate', side_effect=RuntimeError('no model')), \
+                patch('resume_bot.automation.generate', return_value={}):
+            self.jobs._prepare(row)
+        work = next(q for q in self.jobs.list(OWNER, identifier)[0]['questions'] if q['field'] == 'bullets')
+        self.assertFalse(work.get('suggestions'))
+        self.assertTrue(any(item.get('suggested') for item in work['line_details']))
 
 
 if __name__ == '__main__':

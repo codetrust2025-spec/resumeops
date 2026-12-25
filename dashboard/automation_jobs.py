@@ -913,10 +913,11 @@ class AutomationJobs:
         return reviewable(question, facts)
 
     @classmethod
-    def _with_line_details(cls, facts, questions, for_role, label, checkpoints, draft, grounded=False):
+    def _with_line_details(cls, facts, questions, for_role, label, checkpoints, draft, grounded, target, years):
         """``questions`` of a review with details to tick for the candidate's own short lines (resume_bot.detail), in their
-        technical jobs and their projects. Only added to a review that happens anyway: a resume is never stopped for them.
-        ``draft(lines)`` asks the model, once per resume."""
+        technical jobs and their projects, and with ordinary work with their own tools (resume_bot.workbank) where a job or
+        project that is asked about has too little to choose from. Only added to a review that happens anyway: a resume is
+        never stopped for them. ``draft(lines)`` asks the model, once per resume."""
         from resume_bot.detail import as_offered, short_lines
         from resume_bot.generate import split_project, technical_job
         jobs = {} if checkpoints.get('drafts_reviewed') else {
@@ -924,11 +925,9 @@ class AutomationJobs:
         projects = {} if checkpoints.get('project_details_reviewed') else {
             index: short_lines(split_project(project)[2]) for index, project in enumerate(facts.get('projects') or [])}
         lines = [line for group in (jobs, projects) for own in group.values() for line in own]
-        if not lines:
-            return questions
         details = checkpoints.get('line_details')
         if details is None:
-            details = draft(lines)
+            details = draft(lines) if lines else {}
         questions, place = list(questions), {(q['field'], q['entry']): q for q in questions}
         for index, own in jobs.items():
             offered = as_offered(details, own)
@@ -946,8 +945,62 @@ class AutomationJobs:
                     'drafted': True, 'label': f"Additional details for {split_project(facts['projects'][index])[0]}", 'value': '',
                     'line_details': offered, 'explanation': 'Tick the details that are true of what is already written: only ticked '
                     'details are added. Add any other fact, one per line, or leave the box blank.'})
+        cls._with_ordinary_work(facts, questions, for_role, target, years)
         order = {'bullets': 0, 'skills': 1, 'project_details': 2}
         return sorted(questions, key=lambda q: (order.get(q['field'], 1), q['entry'] or 0))
+
+    @staticmethod
+    def _role_tools(facts, target):
+        """The candidate's own tools that the role uses, its everyday ones (Git, Jira) last."""
+        from resume_bot.generate import GENERIC_TOOLS, evidence_tools, role_vocabulary
+        from resume_bot.workflow import matched_terms
+        vocabulary = role_vocabulary(target)
+        mine = [tool for tool in evidence_tools(facts) if matched_terms(vocabulary, tool)]
+        return sorted(mine, key=lambda tool: bool(matched_terms(GENERIC_TOOLS, tool)))
+
+    @classmethod
+    def _without_guesses(cls, facts, target, label, work):
+        """The drafted ``work`` without lines about a subject the candidate never named ("customer churn"), for a job where the
+        model mostly guessed and ordinary work with their own tools can stand in their place."""
+        from resume_bot.generate import technical_job
+        from resume_bot.substance import invented_subject
+        from resume_bot.workbank import known_tool
+        if not any(map(known_tool, cls._role_tools(facts, target))):
+            return work
+        out = {}
+        for index, lines in work.items():
+            entry = facts['experience'][index]
+            about = [entry['position'], label, *entry['bullets']]
+            plain = [line for line in lines if not invented_subject(line, about)]
+            out[index] = lines if not technical_job(entry['position']) or 2 * len(plain) >= len(lines) else plain
+        return out
+
+    @classmethod
+    def _with_ordinary_work(cls, facts, questions, for_role, target, years):
+        """Adds ordinary work with the candidate's own tools to the job and project ``questions`` that offer too little."""
+        from resume_bot.generate import draft_weakness, minimum_lines, split_project, technical_job
+        from resume_bot.workbank import ordinary_work
+        tools, told = cls._role_tools(facts, target), []
+        for question in questions:
+            offered = question.get('suggestions') or []
+            if question['field'] == 'bullets':
+                entry = facts['experience'][question['entry']]
+                if not technical_job(entry['position']):
+                    continue
+                own, mine = for_role(entry), tools
+                needed = max(3, minimum_lines(question['entry'], entry['position'], years))
+            elif question['field'] == 'project_details':
+                _, mine, own = split_project(facts['projects'][question['entry']])
+                offered, needed = [line for line in offered if not draft_weakness(line)], 3
+            else:
+                continue
+            # One more than it lacks: the candidate can tick only what is true.
+            lacking = needed + 1 - len(own) - len(offered)
+            more = ordinary_work(mine, [*own, *(question.get('suggestions') or []), *told], lacking, 2 * (question['entry'] or 0)) \
+                if lacking > 1 else []
+            if more:
+                question['line_details'] = [*question.get('line_details', []), *({**item, 'suggested': True} for item in more)]
+                told += [item['line'] for item in more]
 
     @staticmethod
     def _project_choices(checkpoints, notes, decisions):
@@ -1718,7 +1771,8 @@ class AutomationJobs:
                 # Drafts may use the role's catalog tools: a line naming a tool the candidate has not listed is never
                 # pre-filled, it arrives as an unticked suggestion (_draft_question), so it is printed only when ticked.
                 work, skills = draft_role_content(facts, target, label, years, missing, need_skills, model,
-                                                  draft_progress, grounded=False, top_up=True)
+                                                  draft_progress, grounded=False)
+                work = self._without_guesses(facts, target, label, work)
                 # A job without lines is always asked about; a thin job that already has lines only when there are
                 # drafts to review (asking it again with nothing new would be an unnecessary question).
                 questions = [self._draft_question(facts, index, work.get(index), label,
@@ -1767,7 +1821,7 @@ class AutomationJobs:
                     for index, project in thin_projects:
                         # Two projects built with the same tools are not offered the same lines.
                         details[str(index)] = draft_project_details(facts, project, label, years, model, draft_progress,
-                                                                    avoid=[*work_lines, *offered_before], top_up=True)
+                                                                    avoid=[*work_lines, *offered_before])
                         offered_before += details[str(index)]
                     checkpoint('project_suggestions', details)
                 for index, project in thin_projects:
@@ -1791,7 +1845,7 @@ class AutomationJobs:
                     questions.append(reviewable(question, facts))
             if questions:
                 questions = self._with_line_details(facts, questions, for_role, label, checkpoints, lambda lines: checkpoint(
-                    'line_details', draft_line_details(facts, lines, label, model, draft_progress)), grounded)
+                    'line_details', draft_line_details(facts, lines, label, model, draft_progress)), grounded, target, years)
                 proposals = []
                 if offer_projects:
                     proposals = checkpoints.get('proposals_made')
@@ -1815,8 +1869,11 @@ class AutomationJobs:
                 lines_drafted = any(q['field'] == 'bullets' and q.get('suggestions') for q in questions)
                 drafted = [text for text, given in ((('work lines from your job titles and dates' if titled
                                                       else 'work lines from your employers and dates'), lines_drafted),
-                                                    ('details for the lines you wrote', any(q.get('line_details') for q in questions)),
+                                                    ('details for the lines you wrote', any(
+                                                        not item.get('suggested') for q in questions for item in q.get('line_details') or [])),
                                                     ('skill suggestions', has('skills', True))) if given]
+                if len(drafted) > 2:
+                    drafted = [', '.join(drafted[:-1]), drafted[-1]]
                 # A skills box already holding the candidate's skills is not asked for again: the review offers the
                 # role's other skills to tick instead.
                 stated = any(q['field'] == 'skills' and q.get('value') for q in questions)

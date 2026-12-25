@@ -325,12 +325,9 @@ class ReviewOnceTests(unittest.TestCase):
         self.assertEqual(job['questions'][0]['value'], '')
         mine = [line for line, added in zip(job['questions'][0]['suggestions'], job['questions'][0]['suggestion_facts'])
                 if not set(added) & set(job['questions'][0]['confirm_facts'])]
-        self.assertEqual([line for line in mine if line in FRONTEND_DRAFT['roles'][0]['bullets']], [
+        self.assertEqual(mine, [
             'Integrated REST APIs into React.js pages with shared TypeScript types for order tracking screens.',
             'Built reusable React.js components with TypeScript for internal dashboards and forms.'])
-        # Two are fewer than a five-year job needs: ordinary work with those same two tools stands beside them.
-        from resume_bot.workbank import WORK
-        self.assertTrue(set(mine) - set(FRONTEND_DRAFT['roles'][0]['bullets']) <= {*WORK['React.js'], *WORK['TypeScript']})
         # Every draft for this job names tools the candidate has not listed (Angular, JavaScript): nothing is
         # pre-filled; the drafts are unticked suggestions, printed only if ticked.
         self.assertEqual(job['questions'][1]['value'], '')

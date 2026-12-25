@@ -778,14 +778,17 @@ let pickNotes = 0;
 // Details for a line the candidate wrote themselves ("Cached lot details in Redis."): their line stays word for word, and
 // each detail has its own unticked box. Only ticked ones are added, and the line is shown exactly as it will read. The
 // server composes the same sentence (resume_bot/detail.py), so nothing else can get in.
-function lineDetails(question) {
-  const offered = question.line_details || [];
+// Ordinary work with the candidate's own tools (``suggested``) looks the same, in a group of its own: such a line is added
+// only when something is ticked for it.
+function lineDetails(question, suggested) {
+  const offered = (question.line_details || []).map((item, position) => [item, position]).filter(([item]) => !!item.suggested === suggested);
   if (!offered.length) return null;
   const box = element('fieldset');
   box.className = 'auto-details';
   box.question = question.id;
-  box.append(element('legend', 'Add details to what is already written (tick only what is true)'));
-  offered.forEach((item, position) => {
+  box.append(element('legend', suggested ? 'Usual work with these tools (tick what was really done; a line is added only when something is ticked)'
+    : 'Add details to what is already written (tick only what is true)'));
+  offered.forEach(([item, position]) => {
     const part = element('div');
     part.className = 'auto-own-line';
     part.setAttribute('role', 'group');
@@ -1184,8 +1187,7 @@ function answerForm(job) {
     hint.className = 'field-hint';
     label.append(field, hint);
     box.append(label);
-    const details = lineDetails(question);
-    if (details) box.append(details);
+    for (const details of [lineDetails(question, false), lineDetails(question, true)]) if (details) box.append(details);
     const picks = skillSuggestions(question, field);
     if (picks) box.append(picks);
   }

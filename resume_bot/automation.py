@@ -583,8 +583,11 @@ def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confi
         for line, own in gained.items():
             if ticked is not None:
                 ticked[question['id']] = [*ticked.get(question['id'], []), line]
-            if detailed is not None:
+            if detailed is not None and own:  # a suggested line is not the candidate's own, with details or without
                 detailed[line] = own
+        most = DRAFTED_FIELDS[question['field']][0]
+        if len(out) > most and gained:
+            raise AnswerError(f'Use at most {most} lines: untick or remove the least important ones.', question['id'])
         return out
 
     for unknown in set(answers) - set(known):

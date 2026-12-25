@@ -19,7 +19,6 @@ from resume_bot.generate import (_checked_proposals, composed_summary, conflicti
                                  draft_role_content, role_entry, skill_groups, summary_problems)
 from resume_bot.latex import education_details, expected_text, render
 from resume_bot.profile import validate_profile
-from resume_bot.workbank import WORK
 from resume_bot.workflow import ROLES, analyze, load_roles, normalize_request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -327,14 +326,7 @@ class SparseJobTests(unittest.TestCase):
         work = next(q for q in self.questions(self.LINES[:2]) if q['field'] == 'bullets')
         self.assertTrue(work['drafted'])
         self.assertEqual(work['value'].split('\n'), self.LINES[:2], "the box holds the candidate's own lines only")
-        ordinary = [line for lines in WORK.values() for line in lines]
-        self.assertEqual(len([line for line in work['suggestions'] if line not in ordinary]), 3,
-                         'the drafted additions are offered beside them, unticked')
-        # One of the three is about a finance team the candidate never named: ordinary work with a tool they listed is
-        # offered too, and nothing else.
-        self.assertTrue(all(line in [*WORK['Python'], *WORK['Django'], *WORK['PostgreSQL'], *WORK['FastAPI'], *WORK['Redis'],
-                                     *WORK['Django REST Framework'], *WORK['Git']]
-                            for line in work['suggestions'] if line in ordinary))
+        self.assertEqual(len(work['suggestions']), 3, 'the drafted additions are offered beside them, unticked')
 
     def test_a_job_described_in_depth_keeps_what_the_candidate_wrote(self):
         # No drafted line is added. Its short lines are offered details to tick; untouched, they stay word for word.

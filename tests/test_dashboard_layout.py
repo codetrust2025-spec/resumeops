@@ -728,6 +728,8 @@ class DashboardLayoutTests(unittest.TestCase):
         own = ['Cached lot details in Redis.', 'Wrote Espresso tests for the inspection flow']
         offered = as_offered({own[0]: ['expiry times', 'fallback to the database', 'key naming rules'],
                               own[1]: ['view matchers', 'idling resources']}, own)
+        offered.append({'line': 'Built app screens in Jetpack Compose.', 'lead': 'with', 'details': ['lazy lists', 'screen previews'],
+                        'suggested': True})
         jobs[0].update(stage='Review AI drafts for Android Developer', role='Android Developer', error='Then confirm once.',
                        questions=[{'id': 'experience.0.bullets', 'field': 'bullets', 'drafted': True, 'value': '\n'.join(own),
                                    'label': 'Work as Engineer at Example Systems', 'explanation': 'Tick what is true.',
@@ -735,7 +737,8 @@ class DashboardLayoutTests(unittest.TestCase):
         page = self.open(jobs=jobs, viewport={'width': 390, 'height': 844})
         row = page.locator('#auto-job-list > li[data-status="needs_input"]')
         parts = row.locator('.auto-own-line')
-        self.assertEqual(parts.count(), 2)
+        self.assertEqual(parts.count(), 3)
+        expect(row.get_by_role('group', name=re.compile('^Usual work with these tools'))).to_contain_text('Built app screens in Jetpack Compose.')
         self.assertEqual(row.locator('.auto-details input:checked').count(), 0, 'nothing is ticked in advance')
         first = parts.nth(0)
         for detail in ('expiry times', 'key naming rules'):
@@ -748,11 +751,14 @@ class DashboardLayoutTests(unittest.TestCase):
         expect(second.locator('.auto-own-text')).to_have_text(with_details(own[1], ['view matchers']))
         second.get_by_label('view matchers').uncheck()
         expect(second.locator('.auto-own-text')).to_have_text(own[1])  # as it was written
+        usual = parts.nth(2)
+        usual.get_by_label('lazy lists').check()
+        expect(usual.locator('.auto-own-text')).to_have_text('Built app screens in Jetpack Compose, with lazy lists.')
         self.assertGreaterEqual(first.locator('label').first.bounding_box()['height'], 32, 'easy to tap')
         with page.expect_request('**/api/automation/answer'):
             row.get_by_role('button', name='Confirm and continue').click()
         self.assertEqual(self.posts[-1]['answers'], {'experience.0.bullets': '\n'.join(own)})
-        self.assertEqual(self.posts[-1]['details_confirmed'], {'experience.0.bullets': {'0': ['expiry times']}})
+        self.assertEqual(self.posts[-1]['details_confirmed'], {'experience.0.bullets': {'0': ['expiry times'], '2': ['lazy lists']}})
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
         page.close()
 

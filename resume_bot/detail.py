@@ -354,7 +354,8 @@ def _same(line):
 def apply_details(question, lines, confirmed):
     """``lines`` with the details the candidate ticked: (lines, {completed line: the line as written}, [problems]). ``confirmed``:
     {position in ``line_details``: [ticked details]}. Only a detail that was offered for that very line is ever added, and
-    only while the candidate's line is there as it was offered."""
+    only while the candidate's line is there as it was offered. A ``suggested`` line (resume_bot.workbank) is no line of
+    theirs: it joins with what they ticked for it, as '' in the second value, and not at all when nothing was."""
     out, gained, problems = list(lines), {}, []
     offered = question.get('line_details') or []
     for key, ticked in (confirmed.items() if isinstance(confirmed, dict) else ()):
@@ -366,6 +367,12 @@ def apply_details(question, lines, confirmed):
             item = None
         if item is None or not isinstance(ticked, list) or any(detail not in item['details'] for detail in ticked):
             problems.append('a detail that was not offered')
+            continue
+        if item.get('suggested'):
+            line = with_details(item['line'], [detail for detail in item['details'] if detail in ticked], item.get('lead'))
+            if line not in out:
+                out.append(line)
+                gained[line] = ''
             continue
         place = next((index for index, line in enumerate(out) if _same(line) == _same(item['line'])), None)
         if place is None:
