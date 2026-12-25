@@ -71,31 +71,37 @@ All of this applies to every model, local and cloud, because the checks run on t
 No candidate data is changed: existing records and completed resumes are untouched, and the new checks apply to new
 preparations and rebuilds.
 
-## Results
+## Verifying claims before publication
 
-RESULTS_PLACEHOLDER
+The first reviewer accepted nine unsupported tool mentions in six of the 39 development resumes. These included
+AWS Glue twice, AWS CodePipeline, Groovy, DNS, GitLab, GitLab CI/CD, ASP.NET Core Web API and MVC.
+The original examples are regression cases in tests/test_claims.py and tests/test_tool_evidence.py.
 
-## Remaining limitations
+- Draft checks compare each product with individual evidence entries. A platform alone cannot establish a service.
+- A review card starts with the person's own text. Suggested work is unticked. Each suggestion lists what it adds to
+  this job or project. The server checks confirmations, including edits to suggested lines.
+- An optional unconfirmed tool phrase can be dropped if the remaining line makes sense and passes the language checks.
+  Otherwise the line needs review. A contribution described as assistance must remain assistance.
+- Candidate-confirmed lines have separate provenance from statements supplied by the candidate.
+- Skills suggested for review omit unstated version numbers. Product names such as Route 53 retain their digits.
 
-- **Career Objective unchanged, needs your decision.** AGENTS.md requires the approved role-wide template
-  (`broad_objective_problems`), so the objective still reads the same for every candidate of a role ("I am a
-  professional seeking a DevOps Engineer role focused on dependable infrastructure..."). Making it specific to the
-  candidate's level and work conflicts with that rule; it was left as it is.
-- **Only the local default model was benchmarked** (qwen2.5:7b, 39 runs before and 39 after). The cloud models were
-  not run, to spend no free daily quota without approval. Every new check runs on the model's answers, not only in
-  the prompts, so it applies to every local and cloud model the same way; how much each model gains is not measured.
-- **The language checks are rules, not a grammar model.** They cover the defect classes of V1-V10 and the baseline
-  (fragments, cut lines, verb forms, tenses, weak openings, padding, filler, generic endings, vague objects, repeated
-  facts, mixed stacks) and are tested on each. An error of another kind can pass, and an unusual but correct line can
-  be flagged; a flag never changes content, it only keeps the resume from being reported as verified, with the line
-  and the reason named.
-- **Existing records and finished resumes are untouched.** A resume rebuilt from an existing record is scored by
-  the new standards, so one that showed 11/11 may now show what it lacks.
-- **Suggestions are only as specific as the model.** The local 7B model writes some generic suggestions; the checks
-  refuse the generic and repeated ones, so a project can get fewer than five, and occasionally none.
-- **The simulated reviewer's tool list is narrower than the catalog.** At review time it knows the 244 named tools,
-  so a suggestion naming a rarer catalog tool (HashiCorp Vault) can be ticked for a person who never used it, in both
-  runs alike. The report judges every suggestion again with the whole catalog, which is the precision shown.
-- **Preparation takes longer.** Project suggestions, stricter retries and the language check add model requests;
-  the times are listed for information only. The slow-model guard and cancellation are unchanged.
-- **Out of scope, still open:** after Continue on a slow model, `automation_jobs.py` overwrites the job's `ai_model`.
+## Benchmark procedure
+
+Use quality_benchmark.py with --fixtures it_roles_unseen/applications --reviewer person for each checkout,
+then use quality_report.py with the same fixtures and both output directories. The 52 fictional applications
+cover 13 roles at four experience levels. The model sees the application. Only the simulated reviewer and report
+can see the per-job and per-project answer key. The report distinguishes unsupported suggestions, missing review
+disclosures and unsupported statements that made it into the output. A missing PDF is a build failure.
+
+Compare the count of unsupported claims together with meaningful work and project lines, gaps for the person's
+experience level, true tool coverage, wording, grammar and duplicates. Exclude elapsed time. Replaying saved
+responses controls for model variation. Report those separately from fresh end-to-end generations. Once a case
+has informed a fix, mark it as a regression case and reserve independent examples for the next check.
+
+## Limitations
+
+- The approved role-wide objective template and the slow-model guard remain in place.
+- The local benchmark uses qwen2.5:7b. Cloud providers share the output checks but can produce different drafts.
+- Rule-based checks can miss unfamiliar names and cannot verify that someone really performed a task.
+  The reviewer must confirm each suggested line and any additional facts. The benchmark assumes truthful review.
+- Existing records and completed PDFs stay intact. Rebuilding a resume applies the revised standards.

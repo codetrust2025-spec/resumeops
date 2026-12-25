@@ -248,7 +248,7 @@ def score(name, folder, reference, fixtures=None):
     if reference and truth_file.is_file():
         truth = json.loads(truth_file.read_text(encoding='utf-8'))
         result.update(truth_metrics(folder, run, truth, form))
-        if 'jobs' in truth:  # it_roles_unseen: the truth of every job and project
+        if 'tier' in truth and 'jobs' in truth:  # it_roles_unseen: the truth of every job and project
             result.update(place_metrics(folder, run, truth, form))
     if not (folder / 'resume.txt').is_file():
         return result
