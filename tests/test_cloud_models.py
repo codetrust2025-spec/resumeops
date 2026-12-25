@@ -564,7 +564,6 @@ class CloudflareTests(CloudCase):
             self.assertEqual(request['body']['chat_template_kwargs'], {'enable_thinking': False})
         self.assertEqual(len(self.cloudflare.chats()), 2)
         self.assertEqual(cloud.SPECS[GLM_FLASH].reasoning_tokens, 0)
-        self.assertFalse(any(spec.no_thinking for spec in cloud.CATALOG if spec.provider != 'cloudflare'))
 
     def test_cloudflares_own_neuron_count_is_kept_when_it_is_more(self):
         computed = 310 * 9091 / 1e6 + 120 * 27273 / 1e6
@@ -643,6 +642,22 @@ class OpenRouterTests(CloudCase):
             self.ledger.record(spec, pool, 'ok', usage={'total_tokens': 400}, at=now,
                                reported=groq.parse({**FREE_HEADERS, 'x-ratelimit-remaining-requests': remaining}))
         self.assertEqual(groq.left(self.ledger, spec, pool, now)['requests'], 8)
+
+    def test_the_openrouter_models_do_not_think_their_answer_away(self):
+        # Nemotron 3.5 Lightning thought through 3,584, 7,168 and 8,192 answer tokens and wrote no answer, so Groq
+        # wrote it instead and the day's 50 free requests were half gone (25 Dec 2026).
+        for number, spec in enumerate(spec for spec in cloud.CATALOG if spec.provider == 'openrouter'):
+            with self.subTest(spec.name):
+                self.job(PROMPT, job=f'job-{number}', client=self.model(spec.name))
+                body = self.openrouter.chats()[-1]['body']
+                self.assertEqual(body['model'], spec.remote)
+                self.assertNotIn('chat_template_kwargs', body)
+                if spec.name == GLM_53:  # it cannot answer without thinking (OpenRouter: reasoning mandatory)
+                    self.assertEqual(body['reasoning'], {'effort': 'low', 'exclude': True})
+                    self.assertGreater(spec.reasoning_tokens, 0)
+                else:
+                    self.assertEqual(body['reasoning'], {'enabled': False, 'exclude': True})
+                    self.assertEqual(spec.reasoning_tokens, 0)
 
     def test_a_real_candidate_is_never_sent_to_an_openrouter_model(self):
         answers, row = self.job(PROMPT, PROMPT, learn=REAL)
