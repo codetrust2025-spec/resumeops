@@ -229,6 +229,18 @@ class WhatTheDetailsState(unittest.TestCase):
         self.assertEqual(added_facts('Set up Azure DevOps boards for the team.', 'DevOps Engineer'), ['Azure DevOps'])
 
 
+class SuggestedSkills(unittest.TestCase):
+    def test_a_suggested_skill_names_no_version(self):
+        """Seen on 25 Dec 2026: ".NET 6/8" was ticked for a developer who had only said .NET."""
+        from resume_bot.generate import catalog_skill_suggestions
+        for title, plain_name, versioned in (('.NET Developer', '.NET', '.NET 6/8'), ('Java Backend Developer', 'Java', 'Java 8/11/17')):
+            offered = catalog_skill_suggestions(role(title), ['Git'])
+            self.assertIn(plain_name, offered)
+            self.assertNotIn(versioned, offered)
+            self.assertNotIn(plain_name, catalog_skill_suggestions(role(title), [plain_name]), 'their own skill is not asked')
+        self.assertIn('Route 53', catalog_skill_suggestions(role('AWS Cloud Engineer'), ['Git']), 'a number in the name stays')
+
+
 class LinesACandidateCanConfirm(unittest.TestCase):
     """Drafts built on the candidate's own tools come first, and are asked for until the job has its level's minimum:
     lines naming tools they never listed took those places in a benchmark (25 Dec 2026)."""

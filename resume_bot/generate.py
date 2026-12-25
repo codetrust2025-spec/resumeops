@@ -608,6 +608,15 @@ SKILL_SUGGESTIONS = 36
 SUPPORT_CATEGORY = re.compile(r'\b(?:version control|collaboration|development tools|ai-powered)\b', re.IGNORECASE)
 
 
+NUMBERED_NAMES = ('Route 53',)
+
+
+def without_version(skill):
+    """A catalog skill as it is suggested: ".NET 6/8" and "JUnit 5" name versions the candidate never stated, so one tick
+    would claim them; ".NET" and "JUnit" are what is asked. A number that belongs to the name stays (Route 53)."""
+    return skill if skill in NUMBERED_NAMES else re.sub(r'\s\d+(?:/\d+)*\+?$', '', skill)
+
+
 def catalog_skill_suggestions(target, have, limit=30):
     """The role's Technical Skills catalog (its recruiter-style categories) minus what the candidate has listed:
     offered unticked in the skills review, so the candidate can tick every skill they have used and the skills
@@ -629,7 +638,9 @@ def catalog_skill_suggestions(target, have, limit=30):
                                                    or matched_terms([h], term) for h in owned):
                     continue
                 taken.add(term.casefold())
-                out.append(term)
+                term = without_version(term)
+                if term.casefold() not in {item.casefold() for item in out}:
+                    out.append(term)
     return out[:limit]
 
 
@@ -1986,7 +1997,7 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                 and t.casefold() not in have and not any(matched_terms([t], h) or matched_terms([h], t) for h in have)
                 and not any(matched_terms([s], t) or matched_terms([t], s) for s in skills)]
         skills = (skills + used)[:12]
-    return work, skills
+    return work, list(dict.fromkeys(map(without_version, skills)))
 
 
 
