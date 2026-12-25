@@ -349,6 +349,20 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         lines, _, refused = confirmed_lines(card, [line], [])
         self.assertEqual((lines, refused), ([], [LEADERSHIP]))
 
+    def test_the_candidates_own_leading_line_prints_as_typed_and_asks_nothing(self):
+        from resume_bot.claims import LEADERSHIP, confirmed_lines
+        from resume_bot.language import repair_lines
+        suggestion = 'Configured nightly backups for the billing service.'
+        for own, ended in (('Leads a team of 4 on the billing service.', False), ('Leads a team of 4', False),
+                           ('Led the migration of the billing service to Azure.', True)):
+            card = self.card(suggestion, [own], 'Solution Architect')  # typed in the application
+            self.assertNotIn(LEADERSHIP, card['confirm_facts'], own)
+            self.assertEqual(confirmed_lines(card, [own], []), ([own], [], []))
+            card = self.card(suggestion, ['Built the billing service.'], 'Solution Architect')  # typed on the card
+            self.assertEqual(confirmed_lines(card, [own], []), ([own], [], []))
+            repaired = repair_lines([own], ended=ended)
+            self.assertEqual([str(line).rstrip('.') for line in repaired], [own.rstrip('.')])
+
     def test_what_the_app_does_is_not_reworded_as_helping(self):
         from resume_bot.ai_sections import additions
         own = 'Sellers upload book photos to Cloudinary.'
