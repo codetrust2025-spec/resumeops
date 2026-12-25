@@ -1735,7 +1735,11 @@ LEVEL_SCOPE = {
               'engineers, while still naming the hands-on work and technologies',
 }
 # Claims of leading or developing people: offered only at a senior level.
-LEADING = re.compile(r'\b(?:led|lead(?:ing)?|mentor\w*|coach\w*|supervis\w*|managed (?:a |the )?(?:team|engineers)|'
+# Guiding others needs no "mentored": "Reviewed junior developers' code", "Trained new analysts" say it too.
+LEADING = re.compile(r'\bjunior\s+(?:\w+\s+)?(?:developer|engineer|analyst|tester|scientist|colleague|member|staff|team)\w*|'
+                     r'\b(?:guid|train|onboard)(?:ed|ing)\s+(?:(?:the|a|new|other|two|three|our)\s+)*(?:team|developer|engineer|analyst|'
+                     r'tester|scientist|colleague|member|staff|hire|joiner|intern|peer)\w*|'
+                     r'\b(?:led|lead(?:ing)?|mentor\w*|coach\w*|supervis\w*|managed (?:a |the )?(?:team|engineers)|'
                      r'spearhead\w*|architected|headed|onboarded (?:new|junior))\b', re.IGNORECASE)
 
 

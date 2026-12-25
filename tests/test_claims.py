@@ -303,6 +303,28 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(line_problems(line, kind='work'), [])
         self.assertTrue(overstates(['Helped the team triage nightly failures.'], 'Triaged nightly failures.'))
 
+    def test_guiding_others_is_named_in_any_wording(self):
+        from resume_bot.claims import LEADERSHIP, added_facts
+        own = 'Built the vendor module with TypeScript and React.js.'
+        for line in ("Reviewed and provided feedback on junior developers' TypeScript and React.js code.",
+                     'Trained new analysts on the reporting tools.', 'Guided the team on branching in Git.',
+                     'Onboarded new engineers to the React.js codebase.', 'Mentored a junior engineer on React.js.'):
+            self.assertIn(LEADERSHIP, added_facts(line, own), line)
+            self.assertIn('leading others', claim_judge.claims(line, ['TypeScript', 'React.js', 'Git'], own, False), line)
+        for line in ('Built a Spring Boot service for merchant onboarding.', 'Trained models on customer feedback data.',
+                     'Reviewed Terraform configurations for the team.', 'Built training pages for the staff portal in React.js.'):
+            self.assertNotIn(LEADERSHIP, added_facts(line, own), line)
+            self.assertNotIn('leading others', claim_judge.claims(line, ['TypeScript', 'React.js', 'Git'], own, False), line)
+
+    def test_what_the_app_does_is_not_reworded_as_helping(self):
+        from resume_bot.ai_sections import additions
+        own = 'Sellers upload book photos to Cloudinary.'
+        self.assertIn('only helped', additions(own, 'Supported sellers in uploading book photos to Cloudinary.', own))
+        self.assertEqual(additions(own, 'Enabled sellers to upload book photos to Cloudinary.', own), '')
+        for helped, line in (('Assisted with IIS server patching.', 'Supported IIS server patching.'),
+                             ('Worked on WCF services.', 'Contributed to WCF services.')):
+            self.assertEqual(additions(helped, line, helped), '')
+
     def test_a_rewrite_adds_no_second_action(self):
         from resume_bot.ai_sections import additions
         own = "Designed the Airflow DAG structure and naming standards for the team's pipelines."

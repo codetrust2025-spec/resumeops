@@ -25,7 +25,7 @@ import re
 # Past tense of irregular verbs a resume uses; the regular ones follow the rules in ``past``.
 IRREGULAR = {
     'build': 'built', 'rebuild': 'rebuilt', 'write': 'wrote', 'rewrite': 'rewrote', 'lead': 'led', 'run': 'ran',
-    'set': 'set', 'reset': 'reset', 'make': 'made', 'keep': 'kept', 'hold': 'held', 'uphold': 'upheld',
+    'set': 'set', 'let': 'let', 'reset': 'reset', 'make': 'made', 'keep': 'kept', 'hold': 'held', 'uphold': 'upheld',
     'take': 'took', 'undertake': 'undertook', 'give': 'gave', 'drive': 'drove', 'troubleshoot': 'troubleshot',
     'oversee': 'oversaw', 'find': 'found', 'begin': 'began', 'choose': 'chose', 'teach': 'taught', 'get': 'got',
     'put': 'put', 'read': 'read', 'cut': 'cut', 'spin': 'spun', 'split': 'split', 'feed': 'fed', 'fit': 'fit',
@@ -213,21 +213,84 @@ def _tools_in(text, tools=None):
     return matched_terms(tools or skill_vocabulary(), text)
 
 
-# Openings whose object is an activity: "Automated server setup and patching", "Handled deployment and testing".
-ACTIVITY_OPENING = re.compile(r'^\W*(?:automated|supported|handled|managed|performed|planned|coordinated|documented|improved|'
-                              r'streamlined|simplified|standardi[sz]ed|scheduled|led|monitored|owned|contributed|collaborated)\b',
-                              re.IGNORECASE)
+# "-ing" forms that open a clause and never stand before a noun as its name ("ensuring", unlike "reporting pages").
+CLAUSE_ONLY = ('ensuring|maintaining|providing|improving|reducing|enabling|creating|implementing|resolving|validating|'
+               'optimi[sz]ing|identifying|preventing|increasing')
 
 
-def _names_activity(text, end):
-    """Whether the "-ing" word ending at ``end`` is a noun beside another noun ("server setup and patching with
-    Ansible"), not a verb in the wrong tense ("validated the loads and troubleshooting the batches"): a verb has an object
-    right after it."""
-    rest = text[end:]
-    if re.match(r'\s*(?:[.,;:)]|$)|\s+(?:with|in|on|for|by|from|to|using|of|at|across|through|via|and|or|as|during|between|'
-                r'into|under|within)\b', rest, re.IGNORECASE):
+def _second_verb(text, start, end):
+    """Whether the "-ing" word at ``text[start:end]``, after "and", is surely a verb in the wrong tense ("Validated the
+    loads and troubleshooting the failed batches"). Most are not: "login and reporting pages", "subnets and routing
+    tables", "building and testing the app" are correct English, and changing them would break the line. A verb takes an
+    object with an article, another determiner or a participle of its own."""
+    before, rest = text[:start].rstrip(), text[end:]
+    before = re.sub(r'\band$', '', before, flags=re.IGNORECASE).rstrip()
+    if any(base_of(word) for word in re.findall(r'\b[a-z]+ing\b', before)) or re.search(
+            r'\b(?:for|by|of|in|on|from|through|while|before|after|when|without|including)\s+[a-z]+ing\b', before, re.IGNORECASE):
+        return False  # "building and testing the app", "for storing the events and ensuring their order"
+    if re.match(r'\s+(?:the|a|an|its|their|our|this|these|those|all|each|every|any)\s+\w', rest, re.IGNORECASE):
         return True
-    return bool(ACTIVITY_OPENING.match(text)) and not re.match(r'\s+(?:the|a|an|its|their|this|these|all|each|every)\b', rest, re.I)
+    if re.match(r'\s+[a-z]+ed\s+[a-z]', rest):
+        return True  # "troubleshooting failed imports"
+    return bool(re.fullmatch(CLAUSE_ONLY, text[start:end], re.IGNORECASE)) and bool(re.match(r'\s+[a-z]', rest)) \
+        and not re.match(r'\s+(?:with|in|on|for|by|from|to|using|of|at|and|or|as)\b', rest, re.IGNORECASE)
+
+
+# Verbs that are not also everyday nouns or adjectives: after a comma or "and" they can only be a second action
+# ("Analyze sales data, create charts and deliver insights"). "Access controls", "test cases", "report pages" stay.
+LATER_VERBS = set('''
+achieve adapt adopt aggregate allocate analyse analyze annotate apply assemble assess assist automate calculate
+classify collaborate collect combine communicate compare compile configure conduct connect consolidate construct
+containerize contribute coordinate create customize define delegate deliver deploy determine develop diagnose enable
+encrypt enhance ensure establish evaluate examine execute expand explore extract facilitate finalize formulate gather
+generate handle identify implement improve incorporate integrate investigate maintain manage migrate mitigate modernize
+modify monitor normalize operate optimise optimize orchestrate organize participate perform prepare prioritize provide provision
+publish recommend reconcile redesign reduce refactor refine remediate resolve retrieve standardize streamline strengthen
+summarize supervise synchronize transform translate troubleshoot unify utilize validate verify visualize write
+'''.split())
+# Words after which a base-form verb is right ("to extract, transform and load", "lets users create, edit and share").
+KEEPS_BASE = re.compile(r'\b(?:let|lets|letting|help|helps|helped|helping|make|makes|made|can|could|will|would|must|should|'
+                        r'that|which|who|where|when|while|so|users|customers|to\s+(?!(?:the|a|an|its|their|our|this|these|all)\b)'
+                        r'[a-z]+)\b')
+
+
+def _later_verbs(text, form):
+    """Spans of the actions after the opening one that stand in ``form`` ('present' or 'past'): "Analyze sales data, create
+    charts and deliver insights" -> create, deliver. Only words that are surely verbs count: a verb that is no everyday noun,
+    one before an article ("test the login page"), or a pair of verbs ("schedule and monitor workflows")."""
+    spans = []
+    for match in re.finditer(r'(?:,\s*(?:and\s+)?|\band\s+)([a-z]+)(?:\s+and\s+([a-z]+))?(?=\s+[\w.])', text):
+        first, second = match.groups()
+        if form == 'past':
+            spans += [match.span(1)] if is_past(first) and (next(
+                (b for b, p in IRREGULAR.items() if p == first), None) or _regular_base(first)) in LATER_VERBS else []
+            continue
+        if KEEPS_BASE.search(text[:match.start(1)]):
+            break
+        if second and first in BASE_VERBS and second in BASE_VERBS and {first, second} & LATER_VERBS:
+            spans += [match.span(1), match.span(2)]
+        elif first in LATER_VERBS or (first in BASE_VERBS and re.match(
+                r'\s+(?:the|a|an|its|their|this|these|those|all|each|every|any)\s', text[match.end(1):])) or (
+                first == 'present' and re.match(r'\s+(?:findings|results|insights|reports)\b', text[match.end(1):])):
+            spans.append(match.span(1))
+    return spans
+
+
+# A noun phrase whose first word could be read as a verb: "Report generation in Power BI", "Test cases for login".
+NOUN_OPENING = re.compile(
+    r'^\W*(?:report\s+(?:generation|automation|creation|design|development|preparation)|test\s+(?:automation|cases?|plans?|planning|'
+    r'execution|data|scripts?|suites?|coverage)|process\s+(?:improvement|automation|optimi[sz]ation|documentation|mapping)|'
+    r'model\s+(?:training|evaluation|deployment|tuning|development|building|selection)|support\s+tickets?|design\s+(?:documents?|'
+    r'documentation|reviews?|patterns?)|log\s+(?:analysis|monitoring|management|files?)|(?:index|query)\s+(?:tuning|optimi[sz]ation|'
+    r'performance)|release\s+(?:management|notes?|planning)|change\s+(?:management|requests?)|code\s+(?:reviews?|quality|coverage)|'
+    r'record\s+keeping|map\s+integration|schedule\s+management|audit\s+(?:logs?|reports?)|access\s+(?:control|management)|'
+    r'track\s+record|build\s+(?:automation|pipelines?|scripts?)\s+(?:for|in|with)|research\s+(?:paper|project)s?)\b', re.IGNORECASE)
+
+
+def opening_form(text):
+    """verb_form of the word ``text`` opens with, None when that word belongs to a noun phrase."""
+    tokens = words(text)
+    return None if not tokens or NOUN_OPENING.match(text) else verb_form(tokens[0])
 
 
 def _parallel_participles(text, position):
@@ -268,7 +331,7 @@ def line_problems(line, *, tense=None, kind='work', tools=None):
     elif len(bare) >= 2 and bare[-2] in ARTICLES and ADJECTIVE_END.search(last):
         problems.append(f'incomplete sentence: "{bare[-2]} {last}" names no thing')
     first = tokens[0]
-    form = verb_form(first)
+    form = opening_form(text)
     if form is None and len(tokens) > 1 and _bare(first) in VERB_MODIFIERS:
         # A two-word verb: "Lazy loaded the widget code", "Smoke tested each build", "Cross compiled ...".
         first = tokens[1]
@@ -291,7 +354,7 @@ def line_problems(line, *, tense=None, kind='work', tools=None):
         # "Defined the glossary with finance and marketing.": a team, named last; a verb would have an object.
         if re.search(r'\bwith\b', ' '.join(before[-4:]), re.I) and re.match(r'\s*(?:[.,;]|$)', text[match.end():]):
             continue
-        if form == 'past' and base_of(match.group(1)) and len(before) >= 2 and not _names_activity(text, match.end(1)) \
+        if form == 'past' and base_of(match.group(1)) and len(before) >= 2 and _second_verb(text, match.start(1), match.end(1)) \
                 and not _parallel_participles(text, match.start()) and not re.search(
                 r'\b(?:for|by|of|in|on|to|while|before|after|when|without|including)\b', ' '.join(before[-4:]), re.I):
             problems.append(f'mixed tenses: "{match.group(1)}" after a past-tense verb')
@@ -400,7 +463,7 @@ def section_problems(lines, *, kind='work', tense=None):
         top = max(set(openers), key=openers.count)
         if openers.count(top) * 2 > len(openers):
             problems.append(f'{openers.count(top)} of {len(openers)} lines open with "{top}"')
-    forms = {verb_form(words(line)[0]) for line in lines if words(line)} - {None}
+    forms = {opening_form(line) for line in lines if words(line)} - {None}
     if kind == 'work' and len(forms) > 1:
         problems.append('mixed tenses within one job')
     return problems
@@ -413,6 +476,8 @@ def section_problems(lines, *, kind='work', tense=None):
 def _opening_verbs(text):
     """Spans of the coordinated verbs a line opens with ("Design, develop, and maintain ...")."""
     spans = []
+    if NOUN_OPENING.match(text):
+        return spans
     for match in re.finditer(r"[A-Za-z][A-Za-z-]*", text):
         word = match.group(0)
         if spans and word.casefold() in ('and', 'or'):
@@ -429,10 +494,17 @@ def _opening_verbs(text):
 
 def set_tense(line, tense):
     """``line`` with the verbs it opens with in ``tense`` ('past' or 'present'): "Design, develop, and maintain X" ->
-    "Designed, developed, and maintained X". Only those verbs change."""
+    "Designed, developed, and maintained X", with a later action of the line in the same tense ("..., and write Y")."""
     spans = _opening_verbs(line)
     if not spans:
         return line
+    # Only a line that opens in the present is a list of present-tense actions; "Defined clear build, test, and deploy
+    # sequences" is not.
+    opening = line[slice(*spans[0])]
+    if tense == 'past' and (verb_form(opening) == 'present' or opening.casefold() == 'set'):
+        # "Set" may be the past already, so there only a listed action counts ("Set up Grafana, configure alerts").
+        spans += [span for span in _later_verbs(line, 'present') if span[0] > spans[-1][1] and (
+            opening.casefold() != 'set' or re.search(r',\s*(?:and\s+)?$', line[:span[0]]))]
     out, position = [], 0
     for start, end in spans:
         word = line[start:end]
@@ -462,8 +534,13 @@ def _regular_base(word):
 
 
 def _gerund_to_past(match):
-    base = base_of(match.group(1))
-    return past(base).capitalize() if base else match.group(0)
+    """"Completed testing of the login page" -> "Tested the login page", "Completed fixing the build" -> "Fixed the build". A
+    noun stays: "Completed training sessions for new staff", "Performed debugging and testing of the app"."""
+    base, rest = base_of(match.group(1)), match.string[match.end():]
+    of = re.match(r'\s+of\s+(?=\w)', rest)
+    if not base or not (of or re.match(r'\s+(?:the|a|an|its|their|this|these|those|all|each|every|any)\s+\w|\s+[a-z]+ed\s+[a-z]', rest)):
+        return match.group(0)
+    return past(base).capitalize() + ('\0' if of else '')
 
 
 def repair_line(line, *, tense=None, vocabulary=None, tools=None):
@@ -476,14 +553,14 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     text = ' '.join(str(line or '').split())
     if not text:
         return text
-    text = re.sub(r'\s+([,.;:])', r'\1', text)
+    text = re.sub(r'\s+([,;:]|\.(?=\s|$))', r'\1', text)  # never "using .NET" -> "using.NET"
     text = re.sub(r'(?<=[a-z\)])([,;])(?=[A-Za-z])', r'\1 ', text)
     text = re.sub(r'\b([A-Za-z]{2,})\s+\1\b', r'\1', text, flags=re.IGNORECASE) \
         if not re.search(r'\b(that that|had had)\b', text, re.IGNORECASE) else text
     text = re.sub(r'\b[A-Za-z]+\b', lambda m: (WRONG_PAST[m.group(0).casefold()].capitalize()
                                                 if m.group(0)[0].isupper() else WRONG_PAST[m.group(0).casefold()])
                   if m.group(0).casefold() in WRONG_PAST else m.group(0), text)
-    text = re.sub(r'^(?:Completed|Performed|Did)\s+([a-z]+ing)\b', _gerund_to_past, text)
+    text = re.sub(r'^(?:Completed|Performed|Did)\s+([a-z]+ing)\b', _gerund_to_past, text).replace('\0 of ', ' ')
     text = plain_part(text)  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
     text = canonical_case(text, vocabulary)
     text = proper_case(text)
@@ -495,7 +572,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     if verb_form(first) == 'past':
         text = re.sub(r'(\band\s+)([a-z]+ing)\b(?=\s+[a-z])', lambda m: m.group(1) + (
             past(base_of(m.group(2))) if base_of(m.group(2)) and not _parallel_participles(text, m.start())
-            and not _names_activity(text, m.end(2))
+            and _second_verb(text, m.start(2), m.end(2))
             and not re.search(
                 r'\b(?:for|by|of|in|on|to|while|before|after|when|without|including)\s+(?:\w+\s+){0,3}$',
                 text[:m.start()], re.I) else m.group(2)), text)
@@ -549,12 +626,14 @@ def join_wrapped(lines):
 def harmonize_tense(lines, ended):
     """One tense for a job's lines: the past for a job that ended; for a current job the tense most of its lines
     open with (the past on a tie), so "Design, develop ..." beside "Built ..." reads as one voice."""
-    forms = [verb_form(words(line)[0]) for line in lines if words(line)]
+    forms = [opening_form(line) for line in lines if words(line)]
     if ended:
         tense = 'past'
     else:
         past_count, present_count = forms.count('past'), forms.count('present')
-        tense = 'present' if present_count > past_count else 'past'
+        # A line with later past-tense actions ("Built the page, and deployed it") cannot be put in the present safely.
+        tense = 'present' if present_count > past_count and not any(
+            _later_verbs(line, 'past') for line in lines if opening_form(line) == 'past') else 'past'
     return [set_tense(line, tense) for line in lines], tense
 
 

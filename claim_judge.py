@@ -574,7 +574,10 @@ def unsupported_names(line, used, own=''):
 
 
 NUMBER = re.compile(r'(?<![\w.])\d[\d,]*(?:\.\d+)?\s*%?')
-LEADING = re.compile(r'\b(?:led|lead|leading|mentor\w*|coach\w*|supervis\w*|spearhead\w*|managed (?:a |the )?(?:team|engineers|'
+LEADING = re.compile(r'\bjuniors?\b(?! (?:\w+ )?(?:role|position|level))|\b(?:guided|guiding|trained|training|onboarded|onboarding) '
+                     r'(?:(?:the|a|new|other|our) )*(?:team|developers?|engineers?|analysts?|testers?|colleagues?|members?|staff|'
+                     r'hires?|joiners?|interns?|peers?)\b|'
+                     r'\b(?:led|lead|leading|mentor\w*|coach\w*|supervis\w*|spearhead\w*|managed (?:a |the )?(?:team|engineers|'
                      r'developers)|trained (?:junior|new|team))\b', re.I)
 HEDGED = re.compile(r'^\W*(?:helped|assisted|supported|contributed|participated|worked (?:on|with)|was (?:involved|part)|'
                     r'involved in|collaborated|learn(?:ed|t)|observed|shadowed)\b', re.I)

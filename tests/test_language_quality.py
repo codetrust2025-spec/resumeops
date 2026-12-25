@@ -77,6 +77,69 @@ class LineDefects(unittest.TestCase):
         self.assertEqual(repair_line('Completed troubleshooting failed nightly loads in the reporting pipeline.'),
                          'Troubleshot failed nightly loads in the reporting pipeline.')
 
+    def test_correct_english_is_never_changed_by_the_repair(self):
+        # Every one of these was damaged once: "routed tables", "reported pages", "using.NET", "Reported generation" ...
+        for line in ('Configured VPC subnets and routing tables using Terraform.', 'Built login and reporting pages in React.',
+                     'Wrote runbooks and troubleshooting guides for the team.', 'Created training and testing datasets with Pandas.',
+                     'Set up logging and monitoring dashboards in Grafana.', 'Automated building and testing the Android app.',
+                     'Integrated MongoDB for storing processed event data and ensuring data integrity.',
+                     'Built WCF services using .NET and C# for dealer data access.', 'Split the order module into .NET microservices.',
+                     'Performed debugging and testing of Android apps.', 'Completed training sessions for new staff.',
+                     'Completed training in Power BI.', 'Performed monitoring tasks for the network.',
+                     'Report generation in Power BI for the sales team.', 'Test automation with Selenium for the login page.',
+                     'Process improvement for the billing team.', 'Support tickets handled in Jira for 3 teams.',
+                     'Built jobs to extract, transform, and load data.', 'Let patients book and cancel appointments.',
+                     'Built a portal that lets sellers create, edit, and publish listings.',
+                     'Configured Snowflake to store and manage the sales data.', 'Set up API limits to prevent abuse and ensure fair use.',
+                     'Defined pipeline stages for clear build, test, and deploy sequences.',
+                     'Checked drift with Terraform plan and apply commands.',
+                     'Set up automatic testing with Terraform validate and apply checks.',
+                     'Maintained servers, access controls and backups.', 'Wrote scripts, test cases and release notes.'):
+            self.assertEqual(repair_line(line, tense='past'), line)
+        for line in ('Report generation in Power BI for the sales team.', 'Test automation with Selenium for the login page.'):
+            self.assertTrue(has(line_problems(line, tense='past'), 'fragment'), line)  # no verb: said so, not "Reported"
+        self.assertEqual(line_problems('Let patients book and cancel appointments.', kind='project'), [])
+
+    def test_the_candidates_own_correct_lines_stay_word_for_word(self):
+        """Every line the fictional people wrote (three sets, about 400 lines) keeps its words; only a helping part is reworded."""
+        import json
+        from pathlib import Path
+        from resume_bot.claims import plain_part
+        seen = 0
+        for path in Path(__file__).parent.joinpath('fixtures').glob('it_roles_*/**/*.json'):
+            form = json.loads(path.read_text(encoding='utf-8'))
+            if not isinstance(form, dict):
+                continue
+            own = [j.get('responsibilities') or '' for j in form.get('work_experience') or []]
+            own += [p.get('description') or '' for p in form.get('projects') or [] if isinstance(p, dict)]
+            for line in (l.strip() for text in own for l in text.splitlines()):
+                if len(line.split()) < 4 or line[-1] != '.' or plain_part(line) != line:
+                    continue
+                seen += 1
+                self.assertEqual(repair_line(line).casefold(), line.casefold(), path.name)
+        self.assertGreater(seen, 250)
+
+    def test_every_action_of_a_line_gets_one_tense(self):
+        for line, fixed in (
+                ('Analyze customer data, develop predictive models, and present the findings.',
+                 'Analyzed customer data, developed predictive models, and presented the findings.'),
+                ('Analyze sales data, create charts and present findings to the store managers.',
+                 'Analyzed sales data, created charts and presented findings to the store managers.'),
+                ('Design and implement SQL views for reporting, and prepare reports in Excel.',
+                 'Designed and implemented SQL views for reporting, and prepared reports in Excel.'),
+                ('Set up Prometheus and Grafana, configure alerts, and manage dashboards.',
+                 'Set up Prometheus and Grafana, configured alerts, and managed dashboards.'),
+                ('Design ETL processes, manage data quality, schedule and monitor workflows.',
+                 'Designed ETL processes, managed data quality, scheduled and monitored workflows.'),
+                ('Maintain servers, access controls and backups.', 'Maintained servers, access controls and backups.'),
+                ('Work with teams to gather requirements, develop models, and deploy solutions.',
+                 'Work with teams to gather requirements, develop models, and deploy solutions.'),
+                ('Completed testing of the login page.', 'Tested the login page.')):
+            self.assertEqual(repair_line(line, tense='past'), fixed)
+        lines = ['Develop APIs in Django.', 'Write tests in pytest.', 'Built the login page, created reports, and deployed the app.']
+        self.assertEqual(harmonize_tense(lines, ended=False), (
+            ['Developed APIs in Django.', 'Wrote tests in pytest.', lines[2]], 'past'))
+
     def test_d5_wrong_verb_forms_and_two_tenses_in_one_line(self):
         self.assertTrue(has(line_problems('Troubleshooted failed builds in the release pipeline.'), 'wrong verb form'))
         self.assertEqual(repair_line('Troubleshooted failed builds in the release pipeline.'),
