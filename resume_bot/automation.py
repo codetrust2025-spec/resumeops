@@ -888,7 +888,7 @@ def verified_request(profile, title, years, intelligence, confirmed_skills=(), o
             add(label, item, provenance='generated_from_verified_facts' if key == 'summary' else
                 'candidate_confirmed' if key == 'skills' and item.casefold() in confirmed else 'verified_from_source')
     for index, job in enumerate(profile['experience']):
-        own = ' '.join(own_lines[index]) if own_lines is not None else None
+        own = '\n'.join(own_lines[index]) if own_lines is not None else None
         for line in job['bullets']:
             stated = own is None or line in own_lines[index] or bool(own) and not additions(own, line, own)
             add('Responsibility', line, index, 'verified_from_source' if stated else 'candidate_confirmed')

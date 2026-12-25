@@ -2144,7 +2144,9 @@ def told_again(line, others):
     """The one of ``others`` whose work ``line`` tells again in other words and order, or '': "Configured Celery tasks to
     queue invoice notifications with RabbitMQ" beside "Queued invoice emails with Celery and RabbitMQ"."""
     from .ai_sections import _content
-    keys = lambda text: {SAME_THING.get(word[:5], word[:5]) for word in _content(text)}  # noqa: E731
+    from .substance import EMPTY
+    # Words that name nothing ("critical data") do not make it another piece of work.
+    keys = lambda text: {SAME_THING.get(word[:5], word[:5]) for word in _content(text) if word not in EMPTY}  # noqa: E731
     # Two lines that share only their tools are two pieces of work ("Built Django REST endpoints for ...", twice).
     tools = {word for term in matched_terms(named_tools(), line) for word in keys(term)} | {'rest', 'api', 'apis'}
     mine = keys(line)

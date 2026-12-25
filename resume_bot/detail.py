@@ -206,6 +206,14 @@ NAMING = set('''index log test cache query schema filter partition route patch b
 version report review plan sample monitor segment step stage alert trace map form load order queue token access error code'''.split())
 
 
+# A detail made only of these names no detail: "API endpoints", "UI interactions", "background processing".
+SAYS_LITTLE = set('''api apis ui ux app application background backend frontend data database endpoint endpoints interaction interactions
+processing process flow flows call calls code codebase system systems service services server servers user users web page pages screen
+screens test tests testing setup set build builds deployment deployments integration integrations configuration configurations
+component components module modules element elements content information operations usage analysis script scripts file files
+document documents report reports result results'''.split())
+
+
 def detail_problem(line, detail, allowed, names):
     """Why ``detail`` cannot be offered for ``line`` (None if it can)."""
     from .ai_sections import _content
@@ -228,6 +236,11 @@ def detail_problem(line, detail, allowed, names):
             or first in BASE_VERBS - NOT_VERBS_AT_START and first not in NAMING and not words[0].isupper() \
             or first in ('to', 'that', 'which', 'when', 'it', 'is', 'was', 'not', 'no') or re.search(r'\b(?:is|are|was|were)\b', detail):
         return 'a detail is a noun phrase, never a sentence'
+    if re.match(r'(?:in|on|at|from|into|onto|per|after|before|during|within|across|between|over|under)\b', first) \
+            or is_past(first) and len(words) > 1 and re.fullmatch(r'(?:in|on|at|to|from|into|by|with|as|for|using|via)', words[1].casefold()):
+        return 'a detail is a noun phrase that follows "with"'
+    if all(word.casefold() in SAYS_LITTLE for word in words):
+        return 'name a specific technique, setting, field, check or step'
     if tools_outside(detail, allowed, named_tools()) or unverified_names('Used ' + detail, [*allowed, line]):
         return 'only technologies the candidate has stated'
     if any(re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', detail, re.IGNORECASE) for name in names if len(name) > 2):
@@ -246,6 +259,19 @@ def _similar(detail, others):
     mine = {word[:5] for word in _content(detail)}
     return any(mine <= theirs or theirs <= mine or len(mine & theirs) >= 2
                for theirs in ({word[:5] for word in _content(other)} for other in others))
+
+
+# What is done with a thing: "error logs review" beside "log analysis" is the same detail, told twice.
+_DOING = {'analys', 'analyz', 'review', 'check', 'handl', 'manag', 'track', 'inspec', 'usage', 'setup', 'proces', 'step', 'monito'}
+
+
+def _same_detail(detail, others):
+    """Whether a proposed ``detail`` is about the same thing as one of ``others``."""
+    from .ai_sections import _content
+    things = lambda text: {word for word in (re.sub(r's$', '', word)[:6] for word in _content(text))  # noqa: E731
+                           if not any(word.startswith(doing) for doing in _DOING)}
+    mine = things(detail)
+    return bool(mine) and any(theirs and (mine <= theirs or theirs <= mine) for theirs in map(things, others))
 
 
 def known_details(line):
@@ -316,7 +342,8 @@ def draft_line_details(profile, lines, role_title, ai, on_progress=None):
             line = batch[item['index']]
             for raw in item['details']:
                 detail = tidy(raw)
-                if detail and not detail_problem(line, detail, allowed, names) and not _similar(detail, [*proposed[line], *known[line]]):
+                if detail and not detail_problem(line, detail, allowed, names) and not _similar(detail, [*proposed[line], *known[line]]) \
+                        and not _same_detail(detail, [*proposed[line], *known[line]]):
                     proposed[line].append(detail)
     offered = {}
     for line in lines:

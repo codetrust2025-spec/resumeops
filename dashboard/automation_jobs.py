@@ -994,10 +994,11 @@ class AutomationJobs:
                 offered, needed = [line for line in offered if not draft_weakness(line)], 3
             else:
                 continue
-            # One more than it lacks: the candidate can tick only what is true.
-            lacking = needed + 1 - len(own) - len(offered)
+            # One more than it lacks, and never none while the candidate's own lines are too few: a model's lines are guesses,
+            # and a job whose guesses are all untrue would be left empty.
+            lacking = max(needed + 1 - len(own) - len(offered), min(3, needed - len(own)))
             more = ordinary_work(mine, [*own, *(question.get('suggestions') or []), *told], lacking, 2 * (question['entry'] or 0)) \
-                if lacking > 1 else []
+                if lacking > 0 else []
             if more:
                 question['line_details'] = [*question.get('line_details', []), *({**item, 'suggested': True} for item in more)]
                 told += [item['line'] for item in more]

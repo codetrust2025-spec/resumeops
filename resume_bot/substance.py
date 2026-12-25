@@ -3,7 +3,8 @@
 Three faults of lines that are correct English and name only the right tools, all seen in benchmarks (Dec 2026):
 
 * an empty purpose: "..., for data access", "to ensure functionality", "contributing to team knowledge". It is cut
-  (``without_empty_purpose``): the work before it stays.
+  (``without_empty_purpose``): the work before it stays, and what the purpose was about stays with it ("to ensure the
+  integrity of loan records" is "for loan records").
 * no work at all: "Integrated Matplotlib APIs.", "Implemented C# and .NET best practices." It is refused (``says_nothing``).
 * an invented subject: "to predict customer churn" for a candidate who never said what their models were about. It is
   refused (``invented_subject``): what a system, a report or a data set was about is the candidate's to say.
@@ -31,18 +32,25 @@ decision decisions decision-making collaboration communication issue issues prob
 architecture microservices compatibility flexibility productivity teamwork organization organisation health
 availability disaster recovery fault tolerance resilience uptime
 handles edge cases works working behaves runs running expected intended control resource resources delivery that
+privacy protection sensitive handled processed cohesive comprehensive uniform seamless seamlessly valid compliance compliant uninterrupted
 '''.split())
 PURPOSE = re.compile(
     r'(?:,?\s+and|,)?\s+(?:to\s+(?:ensure|maintain|provide|support|streamline|facilitate|enable|allow|simplify|guarantee|promote|deliver|'
     r'drive|meet|achieve|help)|for|(?:thereby\s+|thus\s+)?(?:ensuring|contributing\s+to|supporting|enabling|facilitating|allowing|'
     r'maintaining|providing|streamlining|promoting|fostering|following|driving|meeting))\s+(?P<what>[^,.;]+)\.$', re.IGNORECASE)
+# "to ensure ..." with something real in it: a quality of a thing ("the reliability of payment APIs") or an empty sentence
+# about it ("log data was handled securely").
+_ENSURE = re.compile(r'(?P<and>,?\s+and)?,?\s+(?:to\s+)?(?:ensur(?:e|ing)|guarantee(?:ing)?|maintain(?:ing)?)\s+(?:that\s+)?(?P<what>[^,.;]+)\.$', re.IGNORECASE)
+_OF = re.compile(r'\s+(?P<word>of|for|in|across|between|within|throughout|before|after|during)\s+', re.IGNORECASE)
+_STATE = re.compile(r'\s+(?:is|are|was|were|be|being|remains?|remained|functions?|functioned|works?|worked|behaves?|behaved|runs?|ran|meets?|met)(?:\s+(?P<how>.+))?$',
+                    re.IGNORECASE)
 _WORD = re.compile(r"[A-Za-z][A-Za-z0-9+#./'-]*")
 MIN_LEFT = 6  # words a line keeps: a shorter one is no longer a sentence about work
 # Said of any work by anyone: the words of a job advertisement or of the drafting prompt itself.
 STOCK = re.compile(
     r'\b(?:(?:industry\s+|coding\s+)?best\s+practices|technical\s+(?:decisions?|excellence|guidance|standards?|expertise|solutions)|'
     r'design\s+decisions\s+and\s+standards|incident\s+follow-up|team\s+(?:knowledge|standards)|agile\s+methodolog\w+|'
-    r'(?:clean|quality|maintainable)\s+code|user[- ]friendly|modern\s+(?:design|look|ui)|'
+    r'(?:clean|quality|maintainable)\s+code|production[- ]read(?:y|iness)|(?:thorough|extensive|comprehensive)\s+(?:\w+\s+)?test(?:s|ing)|user[- ]friendly|modern\s+(?:design|look|ui)|'
     r'high(?:ly)?[- ]availab\w+|day-to-day|cross-functional|(?<!to-)end\s+users?|stakeholder\s+(?:needs|requirements)|business\s+(?:needs|requirements|goals|value))\b',
     re.IGNORECASE)
 _PRACTICES = re.compile(r'\s+(?:on|in)\s+(?:the\s+)?(?:industry\s+|coding\s+)?best\s+practices\s+(?:for|in|of|on|with|when\s+using)\s+', re.IGNORECASE)
@@ -50,12 +58,49 @@ _PRACTICES = re.compile(r'\s+(?:on|in)\s+(?:the\s+)?(?:industry\s+|coding\s+)?be
 _HANGING = re.compile(r'(?:,\s*(?:and\s+)?\w+ing\s+(?:it|them|(?:raw\s+|the\s+)?data)(?:\s+into\s+(?:an?\s+)?(?:usable|structured|clean|suitable)\s+'
                       r'(?:format|form))?|\s+and\s+\w+\s+(?:it|them))\.$', re.IGNORECASE)
 _FOLLOWING = re.compile(r',?\s+(?:following|applying|adhering\s+to|according\s+to|in\s+line\s+with|using|with)\s+(?:the\s+)?(?:industry\s+|coding\s+)?'
-                        r'(?:best\s+practices|(?:coding|team|industry)\s+standards)\b(?:\s+(?:for|in)\s+[^,.;]+)?', re.IGNORECASE)
+                        r'(?:best\s+practices|(?:coding|team|industry)\s+standards)\b(?:\s+(?:for|in)\s+[^,.;]+)?|'
+                        r',?\s+(?:to\s+ensure|ensuring|maintaining|enforcing)\s+(?:the\s+)?(?:adherence\s+to|compliance\s+with|consistency\s+with)?\s*'
+                        r'[^,;]*?\b(?:standards|best\s+practices|guidelines|conventions)(?=[,.;])', re.IGNORECASE)
 
 
 def _empty(text):
     words = [w.casefold().strip(".'") for w in _WORD.findall(text)]
     return bool(words) and all(w in EMPTY for w in words)
+
+
+# Of what is only "ensured": the thing itself says nothing either ("code quality", "the model's robustness", "test reliability").
+ENSURED = set('''correct correctness complete completeness initial basic generalizability generalisability generalization component
+method methods layer accessible authorization predictions intervention resolution alerts cross-browser response responses robust error-free issue-free working interactions elements consistent visual design designs
+manipulation fetching flow flows'''.split())
+_AND_PREVENT = re.compile(r'\b(?P<to>to\s+)ensure\s+(?P<what>[^,.;]+?),?\s+and\s+(?=(?:prevent|protect|avoid|block|catch|detect)\s)', re.IGNORECASE)
+_WHEN = re.compile(r'\s+(?:before|after|during)\s+.+$', re.IGNORECASE)
+
+
+def _hollow(text):
+    words = [re.sub(r"'s$", '', w.casefold().strip('.')) for w in _WORD.findall(text)]
+    return bool(words) and all(w in EMPTY or w in PLAIN or w in ENSURED for w in words)
+
+
+def _without_ensuring(line):
+    """``line`` without a closing "to ensure ..." that only names a quality, or None when it says something."""
+    match = _ENSURE.search(line)
+    if not match or not line[:match.start()].strip():
+        return None
+    left, what = line[:match.start()].rstrip(' ,;'), match.group('what')
+    when = _WHEN.search(what)
+    state = _STATE.search(_WHEN.sub('', what))
+    if state and _hollow(state.group('how') or 'correct'):
+        return left + (when.group(0) if when and not match.group('and') and not _hollow(when.group(0)) else '') + '.'
+    for of in _OF.finditer(what):
+        if not _hollow(what[:of.start()]):
+            return None  # it names a thing of its own: "to ensure test coverage of ..."
+        about, word = what[of.end():], of.group('word').casefold()
+        if _hollow(about) or match.group('and'):
+            return left + '.'
+        word = 'for' if word == 'of' else word
+        # A second "for" (or "in") would tie the thing to the wrong word.
+        return left + '.' if re.search(rf'\b{word}\b', left, re.IGNORECASE) else f'{left} {word} {about}.'
+    return left + '.' if _hollow(what) else None
 
 
 def without_empty_purpose(line):
@@ -64,6 +109,9 @@ def without_empty_purpose(line):
     told = _PRACTICES.sub(' on ', str(line).strip())
     shorter = _FOLLOWING.sub('', told)
     told = shorter if len(shorter.split()) >= MIN_LEFT else told
+    told = _AND_PREVENT.sub(lambda m: m.group('to') if _hollow(m.group('what')) else m.group(0), told)
+    shorter = _without_ensuring(told)
+    told = shorter if shorter and len(shorter.split()) >= MIN_LEFT else told
     while True:
         bare = _HANGING.sub('.', told)
         told = bare if len(bare.split()) >= MIN_LEFT else told
@@ -98,9 +146,12 @@ monitored monitoring write wrote review reviewed optimize optimise code codebase
 library libraries framework frameworks api apis restful rest component components module modules container containers
 server servers cloud infrastructure network database databases pipeline pipelines model models dashboards dashboard visualization
 visualizations visualisation report reports result results language programming technology technologies cluster clusters node nodes instance instances conducted performed
-business logic error errors handling existing internal external collaborated collaborate
+check checks checked checking validation validate validated validations business logic error errors handling existing internal external collaborated collaborate
 technique techniques method methods approach concept concepts principles pattern patterns object-oriented
 '''.split())
+
+
+_ABOUT = re.compile(r'\b(?:for|of|on|in|cover(?:ing|s)?|that|against)\s', re.IGNORECASE)
 
 
 def says_nothing(line, tools):
@@ -108,8 +159,12 @@ def says_nothing(line, tools):
     stock = STOCK.search(line)
     if stock:
         return f'say what was done instead of "{stock.group(0)}"'
-    if not _own_words(line, tools):
+    bare = _without_ensuring(line)
+    own = _own_words(bare or line, tools)
+    if not own or set(own) <= {'unit', 'end-to-end'} and not _ABOUT.search(bare or line):  # "Automated unit tests with Jest."
         return 'name the part of the work: the screen, table, endpoint, check, job or file it was about, not only the tool'
+    if bare and len(bare.split()) < MIN_LEFT:
+        return 'leave out what it was "to ensure": say which part of the work was done, and how'
     return None
 
 

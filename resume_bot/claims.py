@@ -367,11 +367,13 @@ _PRESENT_PART = r'(?:help|assist|contribute|participate|collaborate|support(?!\s
 PARTIAL = re.compile(r'^\W*(?:(?:i\s+)?(?:was\s+)?(?:help(?:ed|ing)|assist(?:ed|ing)|support(?:ed|ing)|contribut(?:ed|ing)|'
                      r'participat(?:ed|ing)|collaborat(?:ed|ing)|involved|shadowed|observed|learned|learnt|part of)|'
                      + _PRESENT_PART + r'|work(?:ed|ing)? with|work(?:ed|ing)? on(?!\s+\w+ing\b))\b', re.IGNORECASE)
-STILL_PARTIAL = re.compile(r'^\W*' + _PRESENT_PART + r'\b|'
+STILL_PARTIAL = re.compile(r'(?:^|(?<=[.!?;]\s))\W*' + _PRESENT_PART + r'\b|'
                            r'\b(?:(?:help|assist|support)(?:ed|ing)|contribut\w+|participat\w+|collaborat\w+|involved|shadowed|'
-                           r'observed|worked (?:on|with)|part of|alongside|jointly)\b', re.IGNORECASE)
-# The source itself says help, assist or support: only then may its rewrite.
-HELPED = re.compile(r'^\W*(?:i\s+|was\s+)*(?:help|assist|support)|\b(?:help|assist|support)(?:ed|ing)\b', re.IGNORECASE)
+                           r'observed|worked (?:on|with)|part of|alongside|jointly)\b', re.IGNORECASE | re.MULTILINE)
+# The source itself says help, assist or support: only then may its rewrite. The source may be all the lines of a job, so a
+# line that opens with "Assist with" counts wherever it stands among them.
+HELPED = re.compile(r'(?:^|(?<=[.!?;]\s))\W*(?:i\s+|was\s+)*(?:help|assist|support)|\b(?:help|assist|support)(?:ed|ing)\b',
+                    re.IGNORECASE | re.MULTILINE)
 # The words that say a part was done, before the work itself.
 HELP_OPENING = re.compile(r'^\W*(?:help(?:ed)?|assist(?:ed)?|support(?:ed)?|contributed?)(?:\s+(?:with|in|on|to))?\s+', re.IGNORECASE)
 # What goes wrong: nobody "supports" a failure, they help to deal with it.

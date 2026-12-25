@@ -32,6 +32,27 @@ class EmptyPurposes(unittest.TestCase):
                  'Automated API testing of the claim forms using Rest Assured.')):
             self.assertEqual(without_empty_purpose(line), told)
 
+    def test_what_was_only_ensured_goes_and_the_thing_itself_stays(self):
+        for line, told in (
+                ('Implemented data validation checks to ensure the integrity of loan records before analysis.',
+                 'Implemented data validation checks for loan records before analysis.'),
+                ('Automated unit tests using JUnit to ensure robustness and reliability of payment processing APIs.',
+                 'Automated unit tests using JUnit for payment processing APIs.'),
+                ('Automated data validation using Great Expectations to ensure data quality in Snowflake warehouses.',
+                 'Automated data validation using Great Expectations in Snowflake warehouses.'),
+                ('Added form validation using TypeScript to ensure user inputs are correct before submission.',
+                 'Added form validation using TypeScript before submission.'),
+                ('Integrated validation checks on the claim form to ensure data integrity and prevent duplicate entries.',
+                 'Integrated validation checks on the claim form to prevent duplicate entries.'),
+                ('Built end-to-end tests for the claims portal using pytest to ensure the stability of releases.',
+                 'Built end-to-end tests for the claims portal using pytest.')):
+            self.assertEqual(without_empty_purpose(line), told)
+        self.assertEqual(without_empty_purpose('Reviewed pull requests for the billing services, ensuring adherence to C# and .NET coding standards.'),
+                         'Reviewed pull requests for the billing services.')
+        for line in ('Validated user inputs to ensure only valid habits and check-ins were recorded.',
+                     'Conducted unit tests on the site to ensure all links and resources were accessible from the menu.'):
+            self.assertEqual(without_empty_purpose(line), line, 'it says what was checked')
+
     def test_a_real_purpose_stays(self):
         for line in ('Built BigQuery views that join order and refund tables for the weekly finance report.',
                      'Wrote validation checks to reject empty route names and invalid time formats before saving.',
@@ -55,7 +76,10 @@ class LinesThatSayNothing(unittest.TestCase):
         for line in ('Implemented C# and .NET best practices.', 'Automated build and test processes using Android Studio.',
                      'Built a responsive web application using React.js.', 'Configured Spring Boot applications to integrate with MySQL databases.',
                      'Documented technical decisions and standards for data pipelines.', 'Set up monitoring and incident follow-up for Node.js services.',
-                     'Collaborated with cross-functional teams on regression testing.'):
+                     'Collaborated with cross-functional teams on regression testing.',
+                     'Implemented security checks to ensure log data was handled securely.', 'Automated unit tests with Jest and Mockito.',
+                     'Conducted thorough testing to ensure the model\'s accuracy.', 'Validated the platform for production readiness.',
+                     'Integrated client-side validation to ensure data integrity before submission.'):
             self.assertIsNotNone(says_nothing(line, tools), line)
         for line in ('Wrote unit tests for Room DAOs to verify data insertion, retrieval, and deletion operations.',
                      'Set up CloudWatch alarms on error counts and disk space.', 'Built a login screen in Jetpack Compose with form validation.',

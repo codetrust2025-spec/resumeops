@@ -346,7 +346,7 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
                 text += '.'
             helped = overstates(source, text)
             taken = borrowed(' '.join(source[i] for i in origin), text, '\n'.join(source))
-            reason = additions(' '.join(source[i] for i in origin), text, context) or (
+            reason = additions('\n'.join(source[i] for i in origin), text, context) or (
                 taken and 'uses words of another source line: ' + ', '.join(taken)) or '; '.join(
                 new_defects(text, ' '.join(source[i] for i in origin), tense=tense)) or (
                 helped and f'the source only helped with this ("{helped[:60]}"): open with Supported or Contributed to')
@@ -722,7 +722,7 @@ def open_with_verb(project):
 
 def project_point_problem(name, stack, details, point):
     context = '\n'.join([name, ', '.join(stack), *details])
-    reason = additions(' '.join([name, *details]), point, context)
+    reason = additions('\n'.join([name, *details]), point, context)
     if reason:
         return reason
     from .claims import overstates
@@ -747,7 +747,7 @@ def project_point_problem(name, stack, details, point):
         evidence = [name, *lines]
         # Connecting words ("Employed", "section") carry no detail of their own to borrow.
         gone = [key for key in unsaid(point, evidence) if key not in EXTRA_NEUTRAL_STEMS]
-        return not additions(' '.join(evidence), point, context) and not gone
+        return not additions('\n'.join(evidence), point, context) and not gone
 
     if any(supported([line]) for line in details):
         return ''
@@ -1228,6 +1228,21 @@ DROPPABLE = set('responsible involved worked helped assisted participated handle
 LANGUAGE_REPAIRS = 12  # model requests at most, per resume
 
 
+def restored(source, out):
+    """``out`` with every job and project the publisher's own check (``rewrite_problems``) would refuse told in the verified
+    ``source``'s lines again, and how many: one refused line would stop the whole resume after it was approved."""
+    refused = {tuple(problem.split(':')[0].split()) for problem in rewrite_problems(source, out, preserve_project_details=True)}
+    out = copy.deepcopy(out)
+    places = [(kind, int(index)) for kind, index in (place for place in refused if len(place) == 2)
+              if kind in ('job', 'project') and index.isdigit()]
+    for kind, index in places:
+        if kind == 'job':
+            out['experience'][index]['bullets'] = [_clean(line) for line in source['experience'][index]['bullets']]
+        else:
+            out['projects'][index] = source['projects'][index]
+    return out, len(places)
+
+
 def polish_language(source, out, ai, on_progress=None):
     """The last pass over the written resume before it is checked and approved: every work line and project point is
     repaired where that changes no fact (resume_bot.language: verb forms, one tense per job, lines cut by a PDF wrap
@@ -1238,8 +1253,8 @@ def polish_language(source, out, ai, on_progress=None):
     verified ``source``; a change that would not is not made. Returns (profile, report): what was repaired, what the
     model corrected, and the problems left, which the standards report shows."""
     from .language import FILLER, GENERIC_TAIL, WEAK_OPENER, job_ended, line_problems, repair_lines
-    out = copy.deepcopy(out)
-    report = {'repaired': 0, 'corrected': 0, 'remaining': []}
+    out, refused = restored(source, out)
+    report = {'repaired': 0, 'corrected': 0, 'remaining': [], **({'restored': refused} if refused else {})}
     baseline = set(rewrite_problems(source, out, preserve_project_details=True))
 
     def safe(trial):
@@ -1387,7 +1402,7 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
         for line in after['bullets']:
             if line in source:
                 continue
-            reason = additions(' '.join(source), line, context)
+            reason = additions('\n'.join(source), line, context)
             if reason:
                 problems.append(f'job {index}: {reason}')
             helped = overstates(source, line)
@@ -1415,7 +1430,7 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
         context = '\n'.join([name, ', '.join(stack), *details])
         for point in points:
             reason = (project_point_problem(name, stack, details, point) if preserve_project_details
-                      else additions(' '.join([name, *details]), point, context))
+                      else additions('\n'.join([name, *details]), point, context))
             if reason:
                 problems.append(f'project {index}: {reason}')
         lost = [key for key in coverage(details, [*points, ', '.join(stack)])

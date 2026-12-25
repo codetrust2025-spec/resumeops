@@ -82,6 +82,33 @@ class HelpingPart(unittest.TestCase):
                          'Supported server moves to Docker.')
         self.assertEqual(repair_line('Help desk tickets for 40 users.', tense='past'), 'Help desk tickets for 40 users.')
 
+    def test_a_helping_line_among_others_passes_the_publishers_check(self):
+        # Seen on 26 Dec 2026: "Assist with ..." below another line was not seen as helping when all lines are read together,
+        # so the finished resume was refused after the candidate had approved it.
+        lines = ['Design and develop Laravel modules for the tender portal.', 'Assist with server moves to Docker.', 'Contribute to release notes.']
+        job = {'company': 'Example', 'position': 'Developer', 'start': 'April 2022', 'end': 'Present', 'location': '', 'bullets': lines}
+        source = {'experience': [job], 'projects': ['Shop - Tech stack: PHP | Built a cart. | Assist with unit tests for the cart.'], 'skills': ['PHP'], 'education': []}
+        told = {**source, 'projects': ['Shop - Tech stack: PHP | Built a cart. | Supported unit tests for the cart.'], 'experience': [{**job, 'bullets': [
+            'Designed and developed Laravel modules for the tender portal.', 'Supported server moves to Docker.', 'Contributed to release notes.']}]}
+        self.assertEqual(rewrite_problems(source, told), [])
+        self.assertEqual(rewrite_problems(source, told, preserve_project_details=True), [])
+        own = {'experience': [{**job, 'bullets': [lines[0]]}], 'projects': [], 'skills': [], 'education': []}
+        self.assertTrue(rewrite_problems(own, {**own, 'experience': [{**job, 'bullets': [
+            'Supported Laravel modules for the tender portal.']}]}), 'work they did themselves is still not told as helping')
+
+    def test_a_rewrite_the_publisher_would_refuse_is_told_in_the_candidates_own_lines(self):
+        job = {'company': 'Example', 'position': 'Developer', 'start': 'April 2022', 'end': 'May 2024', 'location': '',
+               'bullets': ['Develop REST APIs in Laravel for tenders.']}
+        source = {'experience': [job, {**job, 'bullets': ['Built MySQL views for monthly reports.']}], 'projects': [], 'summary': '',
+                  'skills': [], 'education': []}
+        wrong = {**source, 'experience': [{**job, 'bullets': ['Developed 40 REST APIs in Laravel for tenders.']}, source['experience'][1]]}
+        self.assertTrue(rewrite_problems(source, wrong, preserve_project_details=True))
+        out, report = polish_language(source, wrong, object())
+        self.assertEqual([entry['bullets'] for entry in out['experience']],
+                         [['Developed REST APIs in Laravel for tenders.'], ['Built MySQL views for monthly reports.']])
+        self.assertEqual(report['restored'], 1)
+        self.assertEqual(rewrite_problems(source, out, preserve_project_details=True), [])
+
     def test_working_with_a_team_is_not_supporting_it(self):
         source = 'Worked with the security team on access reviews.'
         self.assertIn('only helped', additions(source, 'Supported the security team on access reviews.', source))

@@ -76,10 +76,20 @@ class ProposedDetails(unittest.TestCase):
     def test_vague_claiming_or_foreign_phrases_are_refused(self):
         for detail in ('best practices', 'improved performance', 'high availability', 'user experience', 'various features',
                        'Memcached fallback', 'zero downtime', '40 lots', 'configure the alerts', 'expiry and eviction',
-                       'data visualization', 'mentoring juniors', 'lot details'):
+                       'data visualization', 'mentoring juniors', 'lot details', 'API endpoints', 'UI interactions',
+                       'background processing', 'in a healthcare setting', 'exported to files', 'across regions'):
             self.assertIsNotNone(detail_problem(CACHED, detail, ['Redis', 'Node.js'], []), detail)
         for detail in ('hash keys', 'connection retries', 'eviction settings', 'key prefixes'):
             self.assertIsNone(detail_problem(CACHED, detail, ['Redis', 'Node.js'], []), detail)
+
+    def test_the_same_detail_in_other_words_is_not_offered_twice(self):
+        line = 'Assisted with load failures in the morning shift.'
+        model = answered([{'index': 0, 'details': ['error logs review', 'late file checks']}])
+        with patch('resume_bot.generate.generate', model):
+            offered = draft_line_details(PROFILE, [line], 'Data Engineer', object())[line]
+        self.assertIn('log analysis', offered)
+        self.assertNotIn('error logs review', offered)
+        self.assertIn('late file checks', offered)
 
     def test_the_model_only_fills_up_what_is_known(self):
         model = answered([{'index': 0, 'details': ['with connection retries.', 'best practices', 'expiry times']},

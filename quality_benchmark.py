@@ -224,6 +224,11 @@ def build_one(code, form, model, folder, calls, root):
             finally:
                 faulthandler.cancel_dump_traceback_later()
         build = time.monotonic() - before
+        # Why a build was refused: the card only says that it was.
+        state = workspace.inbox / '.resume-bot-state.json'
+        records = json.loads(state.read_text(encoding='utf-8')) if state.is_file() else {}
+        run['build_error'] = [record['error_detail'] for record in records.values()
+                              if isinstance(record, dict) and record.get('error_detail')]
         entry = next(item for item in jobs.list(OWNER) if item['id'] == identifier)
         run.update(status=entry['status'], stage=entry.get('stage'), error=entry.get('error'),
                    execution=entry.get('execution'))
