@@ -2002,6 +2002,7 @@ VAGUE = re.compile(r'\b(?:efficient(?:ly)?|effective(?:ly)?|successfully|complex
                    r'to ensure (?:data )?integrity)\b', re.IGNORECASE)
 # A closing participle that states no concrete result ("..., ensuring code quality and reliability.").
 GENERIC_TAIL = re.compile(r',\s*(?:ensuring|enhancing|improving|reducing|enabling|increasing|boosting|streamlining|'
+                          r'fostering|promoting|'
                           r'facilitating|maintaining|providing|allowing|resulting in)\b[^,.]*\.$', re.IGNORECASE)
 
 

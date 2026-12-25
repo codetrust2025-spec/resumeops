@@ -228,6 +228,13 @@ class LinesACandidateCanConfirm(unittest.TestCase):
         self.assertEqual(lines[:4], self.OWN, 'what a truthful candidate can tick comes first')
         self.assertTrue(set(lines[4:]) <= set(self.BORROWED) and lines[4:], 'lines with other tools are still offered')
 
+    def test_a_culture_claim_at_the_end_is_not_offered(self):
+        """Seen on 25 Dec 2026: "Mentored junior engineers..., fostering a knowledge-sharing culture." """
+        from resume_bot.generate import without_generic_tail
+        self.assertEqual(without_generic_tail('Mentored junior engineers on Kubernetes deployments, fostering a '
+                                              'knowledge-sharing culture.'),
+                         'Mentored junior engineers on Kubernetes deployments.')
+
     def test_enough_own_tool_lines_need_no_second_request(self):
         lines, prompts = self.draft(self.OWN + self.BORROWED[:4])
         self.assertEqual((lines[:4], len(prompts)), (self.OWN, 1))
