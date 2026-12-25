@@ -65,12 +65,16 @@ OWN_NAME = (r'(?:Athena|Airflow|Beam|BigQuery|CloudFormation|CloudFront|CloudTra
 VENDOR = re.compile('^' + VENDORS + '(?=' + OWN_NAME + '$)', re.IGNORECASE)
 VENDOR_PRODUCT = re.compile(r'(?<![\w.])' + VENDORS + OWN_NAME, re.IGNORECASE)
 # One product written as its framework and its part, each stated on its own.
-COMPOSED = {'ASP.NET Core Web API': ('ASP.NET Core', 'Web API')}
+COMPOSED = {'ASP.NET Core Web API': ('ASP.NET Core', 'Web API'),
+            'Hugging Face Transformers': ('Hugging Face', 'Transformers')}
+# A broad keyword can match an edition for search. Confirmation must retain the exact edition.
+EDITIONS = {'Entity Framework Core': ('EF Core',), '.NET Core': (),
+            'Azure Data Lake Storage': ('ADLS',), 'GitLab CI/CD': ('GitLab CI',)}
 
 
 def _pattern(term):
     from .workflow import ALIASES, _term_pattern
-    return _term_pattern(term, tuple(ALIASES.get(term, ())))[0]
+    return _term_pattern(term, EDITIONS.get(term, tuple(ALIASES.get(term, ()))))[0]
 
 
 def _known(line):
@@ -83,16 +87,21 @@ def _known(line):
     literal = lambda term: re.compile(r'(?<![\w.])' + re.escape(term) + r'(?!\w)', re.IGNORECASE)  # noqa: E731
     present = [(term, max((m.group(0) for m in _pattern(term).finditer(line)), key=len, default=''))
                for term in matched_terms(vocabulary(), line)]
+    for name in EDITIONS:
+        specific = _pattern(name).search(line)
+        if specific:
+            present.insert(0, (name, specific.group()))
     # "AWS CloudWatch" is one name even where the catalog knows only its short form.
     present += [(name, name) for name in VENDOR_PRODUCT.findall(line) if name.casefold() not in {t.casefold() for _, t in present}]
-    for term, text in sorted(present, key=lambda item: (-len(item[1]), not literal(item[0]).search(line), item[0])):
+    for term, text in sorted(present, key=lambda item: (-len(item[1]), item[0] not in EDITIONS,
+                                                         not literal(item[0]).search(line), item[0])):
         if term in EVERYDAY and literal(term).search(rest) and not re.search(r'(?<![\w.])' + term + r'(?!\w)', rest):
             continue
         # A line opens with its verb: "Render booking pages" does not name Render.
         first = rest.split()[0] if rest.split() else ''
         if term == first and term.casefold() in BASE_VERBS and rest.count(term) == 1:
             continue
-        if matched_terms([term], rest):
+        if _pattern(term).search(rest):
             found.append((term, text))
             rest = _pattern(term).sub(' \u00b7 ', rest)
     names = {term for term, _ in found}
@@ -106,6 +115,8 @@ def _stated(name, text):
     skills GitLab and CI/CD do not state GitLab CI/CD."""
     from .workflow import matched_terms
     text = ' , '.join(' '.join(item.split()) for item in str(text).splitlines() if item.strip())
+    if name in EDITIONS:
+        return bool(_pattern(name).search(text))
     if name in METHOD and METHOD[name].search(text):
         return True
     spellings = {name, VENDOR.sub('', name)}

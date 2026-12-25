@@ -300,8 +300,10 @@ Chakra UI
 Styled Components
 SCSS|Sass
 Less
-HTML|HTML5
-CSS|CSS3
+HTML
+HTML5
+CSS
+CSS3
 Webpack
 Vite
 Babel
@@ -562,6 +564,10 @@ def unsupported_names(line, used, own=''):
     """The names ``line`` claims that are neither among the tools ``used`` there nor in the person's ``own`` words."""
     true = {n.casefold() for n in names(' ; '.join(used))} | {n.casefold() for n in names(own)} | {t.casefold() for t in used}
     said = {w.casefold() for item in [*used, own] for w in re.findall(r'[A-Za-z0-9+#.]+', item)}
+    if 'html5' in true:
+        true.add('html')
+    if 'css3' in true:
+        true.add('css')
     if {'asp.net core', 'web api'} <= true:
         true.add('asp.net core web api')
     return [n for n in names(line) if n.casefold() not in true and n.casefold() not in said]

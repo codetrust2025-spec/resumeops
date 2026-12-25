@@ -96,3 +96,20 @@ class ToolEvidence(unittest.TestCase):
         for term in ('CloudFront', 'S3', 'EC2', 'CloudFormation'):
             self.assertFalse(tools_outside('Used AWS ' + term, [term]))
             self.assertTrue(tools_outside('Used AWS ' + term, ['AWS']))
+
+    def test_versions_are_not_inferred_from_search_aliases(self):
+        from claim_judge import unsupported_names
+        from resume_bot.claims import added_facts
+        from resume_bot.generate import without_version
+        for term, source in [('HTML5', 'HTML'), ('CSS3', 'CSS')]:
+            self.assertEqual(without_version(term), source)
+            self.assertTrue(unsupported_names('Used ' + term, [source]))
+            self.assertFalse(unsupported_names('Used ' + source, [term]))
+        for term, source in [('Entity Framework Core', 'Entity Framework'), ('EF Core', 'Entity Framework'),
+                             ('.NET Core', '.NET'), ('GitLab CI', 'GitLab')]:
+            self.assertTrue(added_facts('Configured ' + term, source), term)
+            self.assertTrue(tools_outside(term, [source]), term)
+        self.assertFalse(added_facts('Configured EF Core', 'Entity Framework Core'))
+        self.assertFalse(tools_outside('Hugging Face Transformers', ['Hugging Face', 'Transformers']))
+        self.assertTrue(tools_outside('Hugging Face Transformers', ['Hugging Face']))
+        self.assertFalse(tools_outside('Apache Spark', ['Spark']))

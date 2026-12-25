@@ -614,6 +614,7 @@ NUMBERED_NAMES = ('Route 53',)
 def without_version(skill):
     """A catalog skill as it is suggested: ".NET 6/8" and "JUnit 5" name versions the candidate never stated, so one tick
     would claim them; ".NET" and "JUnit" are what is asked. A number that belongs to the name stays (Route 53)."""
+    skill = {'HTML5': 'HTML', 'CSS3': 'CSS'}.get(skill, skill)
     return skill if skill in NUMBERED_NAMES else re.sub(r'\s\d+(?:/\d+)*\+?$', '', skill)
 
 
@@ -1259,6 +1260,10 @@ def _cased_tools(text):
 # A cloud/platform name alone is not evidence of a particular service.
 # Short spellings are for claim verification only, never for ATS scoring.
 SERVICE_NAMES = {
+    'Apache Spark': r'(?<![\w.])(?:Apache\s+)?Spark(?!\w)',
+    'Entity Framework Core': r'(?<![\w.])(?:Entity\s+Framework|EF)\s+Core(?!\w)',
+    '.NET Core': r'(?<!\w)\.NET\s+Core(?!\w)',
+    'Azure Data Lake Storage': r'(?<![\w.])(?:Azure\s+Data\s+Lake\s+Storage|ADLS)(?!\w)',
     'Amazon CloudWatch': r'(?<![\w.])(?:(?:AWS|Amazon)\s+)?CloudWatch(?!\w)',
     'Jupyter Notebook': r'(?<![\w.])Jupyter\s+Notebooks?(?!\w)',
     'AWS Glue': r'(?<![\w.])(?:AWS\s+Glue|Glue(?!\s+code\b))(?!\w)',
@@ -1288,8 +1293,9 @@ def tool_claims(text):
 
 def tool_stated(term, items):
     """One evidence item must state the entire product, except for a compositional API name."""
-    if term == 'ASP.NET Core Web API' and all(any(matched_terms([part], item) for item in items)
-                                              for part in ('ASP.NET Core', 'Web API')):
+    from .claims import COMPOSED
+    if term in COMPOSED and all(any(matched_terms([part], item) for item in items)
+                                for part in COMPOSED[term]):
         return True
     alias = next((p for p in SERVICE_PATTERNS.values() if p.fullmatch(term)), None)
     return any(matched_terms([term], item) or (alias and alias.search(item)) for item in items)
