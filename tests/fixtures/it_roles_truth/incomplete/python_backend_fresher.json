@@ -1,0 +1,42 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 1,
+ "full_name": "Kabir Truth",
+ "email": "kabir.truth@example.com",
+ "phone": "+91 90000 30013",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Apps Studio (fictional)",
+   "position": "Python Developer Intern",
+   "start": "January 2025",
+   "end": "June 2025",
+   "location": "",
+   "responsibilities": "Built Django REST Framework endpoints for the appointment booking module.\nWrote Django ORM queries and PostgreSQL migrations for appointments and doctors."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science and Engineering",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2024",
+   "cgpa": "8.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Blog API",
+   "stack": "Python, Django, PostgreSQL",
+   "description": "Built a blog REST API with Django REST Framework for posts, comments and tags."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Django, SQL, PostgreSQL, Git",
+ "certifications": "",
+ "achievements": ""
+}

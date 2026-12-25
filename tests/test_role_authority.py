@@ -341,18 +341,21 @@ class DraftQualityTests(unittest.TestCase):
     WEAK = ['Configured Cloud Composer to automate ETL processes, reducing manual intervention.',
             'Developed data models using Apache Spark for efficient data processing and analysis.',
             'Automated data ingestion into Cloud Storage using Dataflow.']
-    # As offered: a fill line loses its generic ending (tests/test_writing_quality.py).
-    FILLED = ['Configured Cloud Composer to automate ETL processes.', *WEAK[1:]]
+    # As offered and judged (Dec 2026): a line is judged as the candidate would see it, so the first is too short
+    # once its generic ending is cut, and filler ("efficient") is refused rather than offered as fill. Only the thin
+    # but complete line may fill the job.
+    FILLED = [WEAK[2]]
 
     def test_detailed_lines_from_the_retry_come_first(self):
         lines, prompts = self.draft(self.WEAK, GCP_DRAFTS[:5])
         self.assertEqual(len(prompts), 3, 'a job still short of its lines is asked twice more')
         self.assertIn('previous draft was rejected', prompts[1])
-        self.assertIn('Configured Cloud Composer to automate ETL processes', prompts[1], 'the retry sees kept lines')
-        # The five detailed lines; thinner ones are never used to pad a job up to eight (only to reach three).
+        self.assertIn('Automated data ingestion into Cloud Storage using Dataflow.', prompts[1],
+                      'the retry sees kept lines')
+        # The five detailed lines; thinner ones are never used to pad a job (only to reach three).
         self.assertEqual(lines, GCP_DRAFTS[:5])
 
-    def test_short_or_vague_lines_still_fill_the_job_when_nothing_better_comes(self):
+    def test_only_complete_lines_without_filler_fill_the_job_when_nothing_better_comes(self):
         lines, prompts = self.draft(self.WEAK, self.WEAK)
         self.assertEqual(len(prompts), 3)
         self.assertEqual(lines, self.FILLED)

@@ -1,0 +1,36 @@
+{
+ "role": "Java Backend Developer",
+ "years_of_experience": 4,
+ "full_name": "Rohan Truth",
+ "email": "rohan.truth@example.com",
+ "phone": "+91 90000 30011",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Payments Tech (fictional)",
+   "position": "Software Engineer",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2021",
+   "cgpa": "7.9"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

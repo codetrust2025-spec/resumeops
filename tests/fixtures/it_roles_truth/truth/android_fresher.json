@@ -1,0 +1,58 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tools": [
+  "Kotlin",
+  "Java",
+  "Android Studio",
+  "Jetpack Compose",
+  "Room",
+  "Retrofit",
+  "Coroutines",
+  "Git",
+  "MVVM",
+  "Firebase",
+  "Firebase Cloud Messaging",
+  "ViewModel",
+  "Gradle",
+  "JUnit",
+  "Material Design",
+  "StateFlow",
+  "WorkManager",
+  "GitHub"
+ ],
+ "jobs": [],
+ "projects": {
+  "Habit Tracker App": {
+   "stack": "Kotlin, Jetpack Compose, Room",
+   "details": [
+    "Built a habit tracker in Kotlin with Jetpack Compose screens for creating habits and marking daily check-ins.",
+    "Stored habits and check-in history in a Room database with DAOs and a repository layer.",
+    "Used ViewModel with StateFlow so the Compose screens update when a habit is checked in.",
+    "Scheduled daily reminder notifications with WorkManager.",
+    "Wrote JUnit tests for the streak calculation logic."
+   ],
+   "themes": [
+    "interface",
+    "storage",
+    "state",
+    "notifications",
+    "testing"
+   ]
+  },
+  "Campus News App": {
+   "stack": "Java, Retrofit, Firebase",
+   "details": [
+    "Developed a campus news reader in Java that fetches articles from a REST API with Retrofit.",
+    "Sent new-article alerts with Firebase Cloud Messaging.",
+    "Cached the latest articles so the feed opens without a network connection."
+   ],
+   "themes": [
+    "api",
+    "notifications",
+    "storage"
+   ]
+  }
+ }
+}

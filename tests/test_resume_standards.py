@@ -162,10 +162,16 @@ class LayoutTests(unittest.TestCase):
 
 
 class ExperienceDepthTests(unittest.TestCase):
-    def test_regular_jobs_get_seven_or_eight_lines_and_short_ones_fewer(self):
-        self.assertEqual([draft_lines(rank, 'Software Engineer') for rank in range(5)], [8, 7, 7, 7, 7])
-        self.assertEqual(draft_lines(0, 'Software Engineer Intern'), 7)
-        self.assertEqual(draft_lines(1, 'Freelance Developer'), 7)
+    def test_drafted_lines_are_capped_by_level_and_earlier_jobs_get_fewer(self):
+        # A cap, never a target to pad to (Dec 2026): the drafts asked every job for 7-8 lines whatever the
+        # candidate's level, and a small model padded them with generic and repeated work.
+        self.assertEqual([draft_lines(rank, 'Software Engineer', 'senior') for rank in range(3)], [7, 6, 6])
+        self.assertEqual([draft_lines(rank, 'Software Engineer') for rank in range(3)], [6, 5, 5])
+        self.assertEqual(draft_lines(0, 'Software Engineer', 'junior'), 5)
+        self.assertEqual(draft_lines(0, 'Software Engineer', 'fresher'), 4)
+        self.assertEqual(draft_lines(0, 'Software Engineer Intern', 'senior'), 4)
+        self.assertEqual(draft_lines(1, 'Software Engineer', 'fresher'), 3)
+        self.assertEqual(draft_lines(1, 'Freelance Developer', 'senior'), 4, 'a freelance stint takes four')
 
     def test_each_company_describes_different_work(self):
         facts = {'full_name': 'Nila', 'skills': ['Java'], 'education': [],

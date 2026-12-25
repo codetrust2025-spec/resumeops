@@ -245,8 +245,13 @@ def normalize_facts(facts):
         job = {**job}
         if job.get('position') and needs_title(job['position']):
             job['position'] = smart_title(job['position'])
-        job['bullets'] = [canonical_case(line, tools) for line in job.get('bullets') or []
-                          if not is_placeholder(line)]
+        if job.get('location'):
+            # "[Hyderabad]" or "(Remote)" as a form or a PDF left it: the place itself.
+            job['location'] = re.sub(r'^\s*[\[(]\s*(.*?)\s*[\])]\s*$', r'\1', job['location'])
+        # Lines a PDF wrapped are one line again ("..., performing root-cause analysis, and" + "delivering fixes ...").
+        from .language import join_wrapped, proper_case
+        job['bullets'] = [proper_case(canonical_case(line, tools)) for line in join_wrapped(
+            [line for line in job.get('bullets') or [] if not is_placeholder(line)])]
         experience.append(job)
     projects = []
     for project in facts.get('projects') or []:
@@ -273,6 +278,8 @@ def normalize_facts(facts):
             entry['institution'] = smart_title(entry['institution'])
         if entry.get('degree') and needs_title(entry['degree']):
             entry['degree'] = smart_title(entry['degree'])
+        if entry.get('degree'):
+            entry['degree'] = degree_case(entry['degree'])
         for key in ('institution', 'degree'):
             if entry.get(key):
                 entry[key] = acronym_case(entry[key])
@@ -281,10 +288,39 @@ def normalize_facts(facts):
                 and len(details[0].split()) <= 6 and needs_title(details[0]):
             details[0] = smart_title(details[0])
         details = [acronym_case(part) for part in details]
+        if details:
+            details[0] = degree_case(details[0])
         entry['details'] = ' | '.join(details)
         education.append(entry)
     facts['education'] = education
+    if isinstance(facts.get('certifications'), list):
+        facts['certifications'] = [certification_case(item) if isinstance(item, str) else item
+                                   for item in facts['certifications']]
     return facts
+
+
+# A degree abbreviation written in two parts ("B. Tech", "M. Sc"): printed as one word, as degrees are written.
+DEGREE_ABBREVIATION = re.compile(r'\b([BM])\.\s+(Tech|Sc|Com|E|A|Ed|Pharm|Arch|Des|Voc|Stat|Lib)\b(?!\.\w)',
+                                 re.IGNORECASE)
+TITLE_CONNECTIVE = re.compile(r'(?<=\S )(In|Of|And|With|For|At|On|The|To)(?= )')
+# A Microsoft exam code typed with a space ("DP 600"): written with its hyphen ("DP-600").
+EXAM_CODE = re.compile(r'\b(AZ|DP|AI|PL|SC|MS|MD|MB|DA)\s(\d{3})\b')
+
+
+def degree_case(text):
+    """A degree as it is written: "B. Tech In Computer Science" -> "B.Tech in Computer Science" (the abbreviation as
+    one word, and the small connecting words of a title in lower case, never the first word). Seen in a V10 resume
+    (Dec 2026). Only spacing and letter case change."""
+    text = DEGREE_ABBREVIATION.sub(lambda m: m.group(1).upper() + '.' + m.group(2)[:1].upper() + m.group(2)[1:].lower(),
+                                   str(text or ''))
+    return TITLE_CONNECTIVE.sub(lambda m: m.group(1).lower(), text)
+
+
+def certification_case(text):
+    """A certification with its product names and exam code as the vendor writes them: "Microsoft fabric DP 600" ->
+    "Microsoft Fabric DP-600". Only letter case and the code's hyphen change."""
+    from .language import proper_case
+    return EXAM_CODE.sub(r'\1-\2', proper_case(' '.join(str(text or '').split())))
 
 
 def weak_lines(lines):

@@ -1,0 +1,33 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Meghana Truth",
+ "email": "meghana.truth@example.com",
+ "phone": "+91 90000 30012",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science and Engineering",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2024",
+   "cgpa": "8.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Food Delivery App",
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "description": "Built a food ordering app with a React.js menu, cart and order tracking pages."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "MongoDB, Express.js, React.js, Node.js, JavaScript",
+ "certifications": "",
+ "achievements": ""
+}

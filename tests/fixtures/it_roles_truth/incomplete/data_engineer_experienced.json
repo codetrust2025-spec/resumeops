@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 6,
+ "full_name": "Farhan Truth",
+ "email": "farhan.truth@example.com",
+ "phone": "+91 90000 30005",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Streamhouse Example Data (fictional)",
+   "position": "Senior Data Engineer",
+   "start": "April 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the Airflow DAG structure and naming standards for the team's ingestion and transformation pipelines.\nBuilt PySpark jobs on Amazon EMR that read clickstream Parquet files from S3 and load sessionised tables into Snowflake."
+  },
+  {
+   "company": "Example Analytics Services (fictional)",
+   "position": "Data Engineer",
+   "start": "July 2019",
+   "end": "March 2022",
+   "location": "",
+   "responsibilities": "Built Python ETL jobs that moved CRM and billing extracts from PostgreSQL into Snowflake.\nScheduled the daily loads as Apache Airflow DAGs with retries and SLA alerts."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2019",
+   "cgpa": "7.8"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, SQL, PySpark, Apache Airflow, Snowflake, AWS, Amazon S3",
+ "certifications": "",
+ "achievements": ""
+}

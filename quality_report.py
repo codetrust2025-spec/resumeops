@@ -1,13 +1,26 @@
 """Score quality_benchmark.py runs against the fictional applications they came from, and compare two runs.
 
     python quality_report.py --before <out folder> --after <out folder> [--markdown report.md]
+    python quality_report.py --fixtures it_roles_truth/minimal --before <out> --after <out>   (ground truth)
 
 The checks read the printed resume (pdftotext) and the application only, so they judge the code under test from
 outside: skills, numbers and tools the application never states; contribution words the resume lost; fragments and
 bullets another bullet already states; an education line whose specialization restates its degree; institution
 acronyms printed in lower or title case; vague objective wording. One reference check comes from the code itself: the
 objective must be the approved role-wide template (AGENTS.md, ``broad_objective_problems``), and a project point must
-not tie a tool to a task the text does not (``unlinked_tools``), both from the --reference checkout."""
+not tie a tool to a task the text does not (``unlinked_tools``), both from the --reference checkout.
+
+With fixtures that have a ground truth (tests/fixtures/it_roles_truth: one fictional person, everything they really
+did, and an application that gives only part of it), the printed resume is also judged against the person:
+- suggestions offered, and the share the person could truthfully tick (``precision``: no tool they never used, no
+  invented number, no leadership they never had);
+- truth coverage: the share of the person's real tools the resume shows, and tools it names that they never used;
+- depth: jobs with fewer distinct, specific lines than their level needs (resume_bot.standards.minimum_lines);
+- language: grammar problems (fragments, cut sentences, wrong verb forms, mixed tenses) and wording problems (weak
+  openings, padding, filler, a fact stated twice), from resume_bot.language;
+- coherence: a job or project with two tools for the same purpose (Jenkins and GitHub Actions).
+The same --reference checkout judges both runs. Time is reported as information only: no quality figure depends
+on how long a resume took (the slow-model guard stops a model too slow to finish, as before)."""
 import argparse
 import json
 import re
@@ -65,13 +78,112 @@ def verb_like(word):
     return word.endswith('ed') or word in IRREGULAR
 
 
-def score(name, folder, reference):
-    form = json.loads((FIXTURES / f'{name}.json').read_text(encoding='utf-8'))
+CONCEPT_GROUPS = ('Concepts', 'Testing Practices', 'Test Design', 'Methodologies')
+
+
+GENERIC_ENDING = re.compile(r'(?:ing|ion|ions|ment|ments|ity|ure|ance|ence|ics|ies|ness|ism|s)$', re.IGNORECASE)
+
+
+def product_like(term):
+    """A catalog term that names a product rather than a practice: a word with an inner capital (HashiCorp, GitHub),
+    an acronym (Argo CD, Power BI), a digit or a dot, or a single word that is not a generic noun (Trivy, but not
+    Caching or Profiles). Practices written as plain words (Data Validation, Secrets Management) are not."""
+    words = term.replace('/', ' ').replace('-', ' ').split()
+    if any(re.search(r'[a-z][A-Z]|\d|\.', word) or (len(word) >= 2 and word.isupper()) for word in words):
+        return True
+    return len(words) == 1 and not GENERIC_ENDING.search(words[0])
+
+
+def catalog_tools():
+    """Every technology the role catalog names (HashiCorp Vault, Argo CD, Trivy...), without its concepts and practices
+    (Data Validation, Infrastructure as Code): what "a tool the person never used" is judged by. The benchmark's own
+    reviewer knows only resume_bot.generate.named_tools, so the report judges again, the same way for both runs."""
+    from resume_bot.facts_quality import skill_vocabulary
+    from resume_bot.generate import named_tools
+    from resume_bot.workflow import ROLES, load_roles
+    load_roles()
+    concepts = {item.casefold() for role in ROLES.values() for name, items in role['groups'].items()
+                if name in CONCEPT_GROUPS for item in items}
+    return sorted({*named_tools(), *(term for term in skill_vocabulary()
+                                    if term.casefold() not in concepts and product_like(term))})
+
+
+def never_used(line, truth_tools, vocabulary, stated=''):
+    """The tools ``line`` names that the person never used: outside their truth file and not in their application
+    (``stated``, whose own words may read as a tool: "combine" is not Apple's Combine). A one-word name counts only
+    as written, capitalised ("Render", not "render the page")."""
+    from resume_bot.generate import tools_outside
+    from resume_bot.workflow import matched_terms
+    out = []
+    for tool in tools_outside(line, truth_tools, vocabulary):
+        if stated and matched_terms([tool], stated):
+            continue
+        if len(tool.split()) == 1 and not re.search(r'(?<![\w.])' + re.escape(tool) + r'(?![\w])', line):
+            continue
+        out.append(tool)
+    return out
+
+
+def truth_metrics(folder, run, truth, form):
+    """The run judged against the person's ground truth (see the module docstring)."""
+    from resume_bot.language import incoherent_stacks, resume_findings
+    from resume_bot.standards import SPECIFIC_WORDS, minimum_lines
+    from resume_bot.workflow import matched_terms
+    out = {}
+    vocabulary = catalog_tools()
+    truth_tools = truth.get('tools') or []
+    verdicts = [v for review in run.get('reviews') or [] for v in review.get('verdicts') or []]
+    lines = [v for v in verdicts if 'line' in v and not v.get('own')]
+    out['suggested'] = len(lines)
+    out['suggestions_true'] = sum(1 for v in lines
+                                  if not v.get('refused') and not never_used(v['line'], truth_tools, vocabulary))
+    skills = [v for v in verdicts if 'skill' in v]
+    out['skills_suggested'] = len(skills)
+    out['skills_true'] = sum(1 for v in skills if v.get('ticked'))
+    approval = folder / 'approval.json'
+    if not approval.is_file():
+        return out
+    facts = json.loads(approval.read_text(encoding='utf-8')).get('automation', {}).get('facts') or {}
+    years = form.get('years_of_experience') or 0
+    try:
+        years = float(years)
+    except (TypeError, ValueError):
+        years = 0
+    thin = []
+    for rank, job in enumerate(facts.get('experience') or []):
+        specific = [line for line in job.get('bullets') or [] if len(line.split()) >= SPECIFIC_WORDS]
+        need = minimum_lines(rank, job.get('position') or '', years)
+        if len(specific) < need:
+            thin.append(f"{job.get('position')}: {len(specific)} of {need}")
+    out['thin_jobs'] = thin
+    findings = resume_findings(facts)
+    out['grammar'] = [f'{line} [{problem}]' if line else f'{where}: {problem}' for where, line, problem in findings['grammar']]
+    out['wording'] = [f'{line} [{problem}]' if line else f'{where}: {problem}' for where, line, problem in findings['wording']]
+    out['incoherent'] = [f'{where}: {", ".join(tools)}' for where, tools in incoherent_stacks(facts)]
+    printed = [*(facts.get('skills') or []), *(line for job in facts.get('experience') or [] for line in job.get('bullets') or []),
+               *(facts.get('projects') or [])]
+    text = ' '.join(str(item) for item in printed)
+    out['untrue_tools'] = sorted({tool for item in printed for tool in never_used(str(item), truth_tools, vocabulary,
+                                                                                    json.dumps(form))})
+    shown = set(matched_terms(truth_tools, text))
+    out['truth_coverage'] = round(100 * len(shown) / len(truth_tools)) if truth_tools else None
+    out['work_lines'] = sum(len(job.get('bullets') or []) for job in facts.get('experience') or [])
+    from resume_bot.generate import split_project
+    out['project_points'] = sum(len(split_project(str(project))[2]) for project in facts.get('projects') or [])
+    return out
+
+
+def score(name, folder, reference, fixtures=None):
+    fixtures = fixtures or FIXTURES
+    form = json.loads((fixtures / f'{name}.json').read_text(encoding='utf-8'))
     run = json.loads((folder / 'run.json').read_text(encoding='utf-8'))
     result = {'name': name, 'role': form['role'], 'built': bool(run.get('built')) or (folder / 'resume.pdf').is_file(), 'status': run.get('status'),
               'error': run.get('error'), 'seconds': (run.get('seconds') or {}).get('total'),
               'ollama_requests': run['ollama']['requests'], 'ollama_seconds': run['ollama']['seconds'],
               'retries_errors': run['ollama']['errors']}
+    truth_file = fixtures.parent / 'truth' / f'{name}.json'
+    if reference and truth_file.is_file():
+        result.update(truth_metrics(folder, run, json.loads(truth_file.read_text(encoding='utf-8')), form))
     if not (folder / 'resume.txt').is_file():
         return result
     text = (folder / 'resume.txt').read_text(encoding='utf-8')
@@ -92,7 +204,9 @@ def score(name, folder, reference):
     # Numbers the application never states (dates, phone and grades included in the application are fine).
     body = '\n'.join(line for key, lines in parts.items() if key != 'Header' for line in lines)
     numbers = set(re.findall(r'\d+(?:\.\d+)?', source))
-    result['invented_numbers'] = sorted({n for n in re.findall(r'\d+(?:\.\d+)?', body) if n not in numbers})
+    # A digit inside a name is not a number the resume claims (EC2, S3, OAuth2).
+    result['invented_numbers'] = sorted({n for n in re.findall(r'(?<![A-Za-z\d.])\d+(?:\.\d+)?', body)
+                                         if n not in numbers})
 
     # Contribution words lost: every content word of a project description or a responsibility line.
     printed = set(words(text))
@@ -214,6 +328,39 @@ def markdown(before, after):
     return '\n'.join(out) + '\n\n' + '\n\n'.join(totals) + '\n'
 
 
+TRUTH_COLUMNS = (('suggested', 'Suggested lines'), ('suggestions_true', 'True suggestions'),
+                 ('work_lines', 'Work lines'), ('project_points', 'Project points'), ('thin_jobs', 'Thin jobs'),
+                 ('grammar', 'Grammar'), ('wording', 'Wording'), ('repeats', 'Repeats'), ('fragments', 'Fragments'),
+                 ('incoherent', 'Two tools, one job'), ('untrue_tools', 'Tools never used'),
+                 ('invented_numbers', 'Invented numbers'), ('truth_coverage', 'Truth coverage %'))
+TOTALLED = ('suggested', 'suggestions_true', 'work_lines', 'project_points', 'thin_jobs', 'grammar', 'wording',
+            'repeats', 'fragments', 'incoherent', 'untrue_tools', 'invented_numbers')
+
+
+def truth_markdown(before, after):
+    """One row per designation and version; time is the last column, for information only."""
+    out = ['| Designation | Version | ' + ' | '.join(title for _, title in TRUTH_COLUMNS) + ' | Time (s) |',
+           '|' + '---|' * (len(TRUTH_COLUMNS) + 3)]
+    for name in sorted(after):
+        for label, data in (('before', before.get(name, {})), ('after', after[name])):
+            out.append('| ' + ' | '.join(str(x) for x in (
+                name if label == 'before' else '', label, *(count(data.get(key)) for key, _ in TRUTH_COLUMNS),
+                data.get('seconds'))) + ' |')
+    totals = []
+    for label, runs in (('before', before), ('after', after)):
+        if not runs:
+            continue
+        summed = {key: sum(count(r.get(key)) or 0 for r in runs.values()) for key in TOTALLED}
+        coverage = [r['truth_coverage'] for r in runs.values() if r.get('truth_coverage') is not None]
+        precision = (f"{round(100 * summed['suggestions_true'] / summed['suggested'])}%" if summed['suggested'] else '-')
+        totals.append(f'**{label}**: {sum(bool(r.get("built")) for r in runs.values())}/{len(runs)} built; '
+                      f'suggestion precision {precision} ({summed["suggestions_true"]}/{summed["suggested"]}); '
+                      + '; '.join(f'{title.lower()} {summed[key]}' for key, title in TRUTH_COLUMNS
+                                  if key in TOTALLED and key not in ('suggested', 'suggestions_true'))
+                      + f'; median truth coverage {sorted(coverage)[len(coverage) // 2] if coverage else "-"}%')
+    return '\n'.join(out) + '\n\n' + '\n\n'.join(totals) + '\n'
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--before', type=Path)
@@ -222,12 +369,15 @@ def main():
                         help='checkout whose approved-objective and tool-link validators are the reference')
     parser.add_argument('--markdown', type=Path)
     parser.add_argument('--details', type=Path, help='write every finding as JSON')
+    parser.add_argument('--fixtures', help='fixture folder under tests/fixtures (default it_roles); one with a '
+                                           'truth/ folder beside it is judged against the ground truth')
     args = parser.parse_args()
     sys.path.insert(0, str(args.reference.resolve()))
-    load = lambda root: {path.parent.name: score(path.parent.name, path.parent, True)
+    fixtures = FIXTURES.parent / args.fixtures if args.fixtures else FIXTURES
+    load = lambda root: {path.parent.name: score(path.parent.name, path.parent, True, fixtures)
                          for path in sorted(root.glob('*/run.json'))} if root else {}
     before, after = load(args.before), load(args.after)
-    table = markdown(before, after)
+    table = truth_markdown(before, after) if (fixtures.parent / 'truth').is_dir() else markdown(before, after)
     print(table)
     if args.markdown:
         args.markdown.write_text(table, encoding='utf-8')

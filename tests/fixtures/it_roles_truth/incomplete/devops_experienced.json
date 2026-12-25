@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 8,
+ "full_name": "Karthik Truth",
+ "email": "karthik.truth@example.com",
+ "phone": "+91 90000 30007",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Platform Works (fictional)",
+   "position": "Senior DevOps Engineer",
+   "start": "February 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed reusable Terraform modules for VPC, EKS and IAM used by every product team.\nBuilt Jenkins shared libraries for build, test and Docker image publishing across services."
+  },
+  {
+   "company": "Example Hosting Services (fictional)",
+   "position": "System Administrator",
+   "start": "June 2017",
+   "end": "January 2021",
+   "location": "",
+   "responsibilities": "Administered Linux web servers running Nginx and Apache for hosted customer sites.\nAutomated server setup and patching with Ansible playbooks."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Engineering College",
+   "graduation_year": "2017",
+   "cgpa": "7.2"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Docker, Kubernetes, Terraform, Jenkins, Linux, Ansible, Prometheus",
+ "certifications": "",
+ "achievements": ""
+}

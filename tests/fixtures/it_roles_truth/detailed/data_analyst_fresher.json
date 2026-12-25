@@ -1,0 +1,38 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 0,
+ "full_name": "Diya Truth",
+ "email": "diya.truth@example.com",
+ "phone": "+91 90000 30004",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Com",
+   "specialization": "Computer Applications",
+   "university": "Example Degree College",
+   "graduation_year": "2025",
+   "cgpa": "8.2"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Retail Sales Dashboard",
+   "stack": "Power BI, SQL",
+   "description": "Wrote SQL queries in MySQL to combine orders, products and store tables into a monthly sales view.\nCleaned the extracted data in Power Query, fixing date formats and removing duplicate orders.\nBuilt a Power BI dashboard with DAX measures for revenue by region, category and month.\nAdded slicers for store and date range so managers can filter the report themselves."
+  },
+  {
+   "name": "Customer Churn Analysis",
+   "stack": "Python, Pandas",
+   "description": "Analysed a public telecom churn dataset in Python with Pandas to compare churned and retained customers.\nPlotted churn by contract type and tenure with Matplotlib and Seaborn.\nSummarised the drivers of churn in a Jupyter Notebook report."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Excel, SQL, Power BI, Python, Pandas, Matplotlib, DAX, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

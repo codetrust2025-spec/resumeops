@@ -1,0 +1,36 @@
+{
+ "role": "Java Backend Developer",
+ "years_of_experience": 4,
+ "full_name": "Rohan Truth",
+ "email": "rohan.truth@example.com",
+ "phone": "+91 90000 30011",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Payments Tech (fictional)",
+   "position": "Software Engineer",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Developed Spring Boot REST APIs for merchant onboarding and payment refunds.\nMapped the payments schema in MySQL with Spring Data JPA and Hibernate, using Flyway migrations.\nPublished refund events to Apache Kafka and consumed settlement events from the ledger service.\nCached merchant configuration in Redis to cut repeated database reads.\nSecured the APIs with Spring Security and JWT.\nWrote JUnit and Mockito tests for the refund rules and integration tests for the repositories.\nBuilt Docker images with Maven and deployed them through Jenkins.\nDocumented the APIs with Swagger and reviewed teammates' pull requests."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2021",
+   "cgpa": "7.9"
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, MySQL, Hibernate, JUnit, Mockito, Maven, Docker, Git, Apache Kafka",
+ "certifications": "",
+ "achievements": ""
+}

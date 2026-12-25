@@ -332,6 +332,10 @@ def submission(payload):
             'document': base64.b64encode(raw).decode('ascii')}
 
 
+# A project with fewer points than this is offered AI-suggested details to tick (projects.N.details).
+PROJECT_THIN = 3
+
+
 class AutomationJobs:
     def __init__(self, workspace):
         self.workspace = workspace
@@ -1221,8 +1225,9 @@ class AutomationJobs:
                     if not question.get('suggestions_legend'):
                         return bool(question.get('drafted'))
                     offered = {' '.join(line.split()).rstrip('.').casefold() for line in question['suggestions']}
-                    return any(' '.join(line.split()).rstrip('.').casefold() in offered
-                               for line in facts['experience'][question['entry']]['bullets'])
+                    given = ((answers.get(question['id']) or '').splitlines() if question['field'] == 'project_details'
+                             else facts['experience'][question['entry']]['bullets'])
+                    return any(' '.join(line.split()).rstrip('.').casefold() in offered for line in given)
 
                 confirmed = [('Reviewed and confirmed by you (AI draft): ' if kept_draft(question) else
                               'Confirmed by you: ') + re.sub(r' \((?:AI draft|with AI suggestions)\)$', '',
@@ -1414,6 +1419,7 @@ class AutomationJobs:
                                          lacks_role_core, present_for_role, propose_projects,
                                          role_vocabulary, same_field, skill_fits_role, skill_groups, split_project,
                                          technical_job, without_note, work_skills, named_tools, catalog_terms, draft_lines,
+                                         draft_project_details, job_level,
                                          other_field_tools, catalog_skill_suggestions, SKILL_BREADTH,
                                          SKILL_SUGGESTIONS)
         from resume_bot.workflow import ROLES
@@ -1616,7 +1622,7 @@ class AutomationJobs:
             # content keep exactly what the candidate wrote.
             sparse = lambda index, entry: (technical_job(entry['position']) and 2 * len(
                 [line for line in entry['bullets'] if not other_field_tools(line, tools, target)])
-                < draft_lines(index, entry['position']))
+                < draft_lines(index, entry['position'], job_level(index, entry['position'], years)))
             # Every upload gets this, including one that states only employers and dates (a candidate form): the
             # AI drafts the work and skills for the selected role and the candidate confirms them once. A resume
             # asks about sparse work and skills. Projects come from candidate evidence or explicit confirmation.
@@ -1677,14 +1683,37 @@ class AutomationJobs:
                     checkpoints['skills_review_role'] = label
             if not checkpoints.get('project_details_reviewed'):
                 from resume_bot.ai_sections import needs_points
-                for index, project in enumerate(supplied_projects):
+                # A project told in a line or two gets AI-suggested details (its architecture, data, integrations,
+                # testing, deployment, a problem solved), each an unticked suggestion printed only when ticked.
+                thin_projects = [(index, project) for index, project in enumerate(supplied_projects)
+                                 if len(split_project(project)[2]) < PROJECT_THIN and not needs_points(project)]
+                details = checkpoints.get('project_suggestions')
+                if details is None and thin_projects:
+                    stage('draft')
+                    progress(29, 'AI drafting project detail suggestions for your review')
+                    work_lines = [line for entry in facts['experience'] for line in entry['bullets']]
+                    details = checkpoint('project_suggestions', {str(index): draft_project_details(
+                        facts, project, label, years, model, draft_progress, avoid=work_lines)
+                        for index, project in thin_projects})
+                for index, project in thin_projects:
                     name, _, points = split_project(project)
-                    if len(points) < 2 and not needs_points(project):
-                        questions.append({'id': f'projects.{index}.details', 'section': 'projects', 'entry': index,
-                                          'field': 'project_details', 'label': f'Additional details for {name}',
-                                          'value': '', 'explanation': 'Add any missing facts about what you built, '
-                                          'what you personally did, and the technologies you used. Enter one fact '
-                                          'per line, or leave this blank to keep the details already provided.'})
+                    offered = (details or {}).get(str(index)) or []
+                    if len(points) >= 2 and not offered:
+                        continue  # two complete points and nothing to suggest: nothing to ask
+                    question = {'id': f'projects.{index}.details', 'section': 'projects', 'entry': index,
+                                'field': 'project_details', 'drafted': bool(offered),
+                                'label': f'Additional details for {name}' + (' (with AI suggestions)' if offered else ''),
+                                'value': '', 'explanation': (
+                                    'AI suggested details from the project\'s name and tech stack. Tick only what was '
+                                    'actually done in this project; add any other fact, one per line, or leave it '
+                                    'blank to keep the details already provided.' if offered else
+                                    'Add any missing facts about what you built, what you personally did, and the '
+                                    'technologies you used. Enter one fact per line, or leave this blank to keep the '
+                                    'details already provided.')}
+                    if offered:
+                        question['suggestions'] = offered
+                        question['suggestions_legend'] = 'AI-suggested project details (tick only work actually done)'
+                    questions.append(question)
             if questions:
                 proposals = []
                 if offer_projects:

@@ -160,14 +160,19 @@ class Projects(unittest.TestCase):
                         'Implemented route search feature', 'Added traveller details and ticket booking functionality']}
 
     def test_fragments_and_partial_copies_never_reach_the_project(self):
-        from resume_bot.ai_sections import split_project
-        ai = Scripted(self.FIRST, self.FIRST, {'point': SENTENCE})
-        project, problems = write_project(PROJECT, [], 'Full Stack Developer', ai)
-        self.assertEqual(problems, [])
-        # The fragments are refused; the complete points keep every contribution ("feature" adds no fact).
-        self.assertEqual(split_project(project)[2], ['Developed bus booking website using HTML.',
-                                                     'Implemented route search feature.',
-                                                     'Added traveller details and ticket booking functionality.'])
+        from resume_bot.ai_sections import split_project, write_sections
+        # A sentence too long for one point (it is rewritten); the model cuts it into fragments, twice.
+        long = PROJECT.replace('ticket booking functionality.', 'ticket booking with seat selection, a printable '
+                               'e-ticket sent by email, cancellation with refunds to the original payment method, and a '
+                               'booking history page for each signed-in traveller.')
+        ai = Scripted(self.FIRST, self.FIRST)
+        project, problems = write_project(long, [], 'Full Stack Developer', ai)
+        self.assertIsNone(project)
+        self.assertTrue(any('CSS for styling' in p for p in problems), problems)
+        profile = {'summary': '', 'experience': [], 'projects': [long], 'education': [], 'skills': []}
+        out, _ = write_sections(profile, {}, 'Full Stack Developer', Scripted(self.FIRST, self.FIRST))
+        # The candidate's own sentence is printed, never a fragment.
+        self.assertEqual(split_project(out['projects'][0])[2], [split_project(long)[2][0]])
 
     def test_a_point_without_an_opening_action_verb_is_a_fragment(self):
         self.assertTrue(fragment_problem('JavaScript for functionality.'))
@@ -178,20 +183,23 @@ class Projects(unittest.TestCase):
         self.assertEqual(fragment_problem('Wrote unit tests for the booking service.'), '')
 
     def test_tool_names_are_not_listed_as_tasks(self):
-        ai = Scripted({}, {}, {})
-        write_project(PROJECT, [], 'Full Stack Developer', ai)
-        tasks = json.loads(ai.prompts[0].split('\nTASKS: ', 1)[1].split('\n', 1)[0])
-        self.assertNotIn('CSS', [item['task'] for item in tasks])  # a tool is listed with its task, not as one
-        self.assertIn('route search', [item['task'] for item in tasks])
+        from resume_bot.ai_sections import project_tasks, split_project
+        _, stack, details = split_project(PROJECT)
+        tasks = project_tasks(details, stack)
+        self.assertNotIn('CSS', tasks)  # a tool is listed with its task, not as one
+        self.assertIn('route search', tasks)
 
     def test_a_repeated_rejected_answer_is_not_asked_again(self):
         bad = {'points': ['Built a web application using React.js', 'Used Node.js for backend']}
         ai = Scripted(bad, bad, bad, {}, {}, {}, {})
         _, problems = write_project('Shop Portal - Tech stack: React.js, Node.js | Built a responsive web application '
-                                    'using React.js and Node.js with REST API integration and database management.',
+                                    'using React.js and Node.js with REST API integration, database management, '
+                                    'product search with filters, a shopping cart, order history for each customer, '
+                                    'email receipts for every order and an admin page for managing the product '
+                                    'catalogue and its stock levels.',
                                     [], 'Full Stack Developer', ai)
         self.assertTrue(problems)
-        rewrites = [p for p in ai.prompts if 'Write the description of one project' in p]
+        rewrites = [p for p in ai.prompts if 'the description of one project' in p]
         self.assertEqual(len(rewrites), 2, 'the identical second answer ends the retries')
 
 

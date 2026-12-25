@@ -132,7 +132,9 @@ class DraftRoleContentTests(unittest.TestCase):
                                    'Wrote unit tests for Angular services with TypeScript and Jest.',
                                    'Built Angular forms with reactive validation for internal tools.'])
         self.assertEqual(len(prompts), 3, 'still short of its lines after the retry, so asked once more')
-        self.assertIn('jobs that ended use past-tense verbs', prompts[1])
+        # The verbs are put in the past tense before any check (resume_bot.language.set_tense): the first answer's
+        # lines are kept as past-tense lines, not refused for their tense (Dec 2026; before, a whole answer was lost).
+        self.assertNotIn('jobs that ended use past-tense verbs', prompts[1])
 
     def test_the_model_never_sees_employer_names_and_failures_leave_fields_empty(self):
         model = Model(FRONTEND_DRAFT)

@@ -1,0 +1,61 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tools": [
+  "Python",
+  "Scikit-learn",
+  "Pandas",
+  "SQL",
+  "NumPy",
+  "XGBoost",
+  "Matplotlib",
+  "Jupyter Notebook",
+  "Git",
+  "Seaborn",
+  "Feature Engineering",
+  "Machine Learning",
+  "Statistics",
+  "A/B Testing",
+  "Flask",
+  "PostgreSQL",
+  "GitHub",
+  "Logistic Regression",
+  "Hyperparameter Tuning",
+  "Cross-Validation"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "lines": [
+    "Built customer churn models with Scikit-learn and XGBoost from subscription and support data.",
+    "Engineered features from usage logs in Pandas and validated them with cross-validation.",
+    "Wrote SQL queries in PostgreSQL to assemble training datasets.",
+    "Analysed A/B test results for pricing experiments and presented findings to product managers.",
+    "Served the scoring model behind a small Flask API for the retention team."
+   ],
+   "themes": [
+    "modeling",
+    "features",
+    "data",
+    "analysis",
+    "deployment"
+   ]
+  }
+ ],
+ "projects": {
+  "Loan Default Prediction": {
+   "stack": "Python, Scikit-learn, Pandas",
+   "details": [
+    "Trained logistic regression and gradient boosting models to predict loan default on a public dataset.",
+    "Handled class imbalance with class weights and compared models with ROC AUC.",
+    "Explained the main risk factors with feature importance plots in Matplotlib."
+   ],
+   "themes": [
+    "modeling",
+    "evaluation",
+    "analysis"
+   ]
+  }
+ }
+}

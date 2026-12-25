@@ -1,0 +1,42 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 2,
+ "full_name": "Aarav Truth",
+ "email": "aarav.truth@example.com",
+ "phone": "+91 90000 30009",
+ "location": "Pune, Maharashtra",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Webcraft Studio (fictional)",
+   "position": "Frontend Developer",
+   "start": "May 2023",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built React.js components in TypeScript for the customer booking portal from Figma designs.\nManaged booking and user state with Redux Toolkit slices.\nConnected forms to REST APIs with Axios and showed validation errors from the server.\nMade the pages responsive with Tailwind CSS and fixed keyboard accessibility issues.\nWrote unit tests with Jest and React Testing Library for form components."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Computer Science and Engineering",
+   "university": "Example Institute of Technology",
+   "graduation_year": "2024",
+   "cgpa": "8.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Movie Watchlist App",
+   "stack": "React.js, TypeScript",
+   "description": "Built a movie watchlist in React.js and TypeScript that searches a public movie API.\nSaved the watchlist in localStorage so it survives a page reload.\nAdded React Router pages for search results and movie details."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "React.js, JavaScript, HTML, CSS, TypeScript, Redux, Jest, Tailwind CSS, Git, React Testing Library",
+ "certifications": "",
+ "achievements": ""
+}

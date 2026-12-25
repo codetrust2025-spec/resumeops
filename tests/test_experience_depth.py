@@ -78,13 +78,15 @@ class DraftDepthTests(unittest.TestCase):
         self.assertIn('kind "role"', model.prompts[0])
         self.assertNotIn('DemoTech', model.prompts[0], 'the model never sees the employer')
 
-    def test_fragments_become_sentences_and_the_count_does_not_follow_years(self):
+    def test_fragments_become_sentences_and_the_count_follows_the_level(self):
+        # Up to 4 lines in a fresher's first job, 6 at a mid level and 7 for a senior (Dec 2026: one count for every
+        # level padded a fresher's job with a senior's work). Five lines are offered, so 4, 5 and 5.
         fragments = [line.rstrip('.') for line in GCP_LINES[:5]]
-        for years in (0, 3, 12):
+        for years, expected in ((0, 4), (3, 5), (12, 5)):
             with self.subTest(years=years), patch('resume_bot.generate.generate', Model(lines=fragments)):
                 work, _ = draft_role_content(arun(), role('GCP Data Engineer'), 'GCP Data Engineer', years, [0], False,
                                              object())
-                self.assertEqual(len(work[0]), 5)
+                self.assertEqual(len(work[0]), expected)
                 self.assertTrue(all(line.endswith('.') for line in work[0]))
 
     def test_existing_lines_are_kept_and_drafts_add_to_them(self):

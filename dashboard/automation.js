@@ -717,11 +717,13 @@ function certificationChoices(job) {
 // A skills question without suggestions still gets the box's confirmation, for skills typed beyond the candidate's own.
 function skillSuggestions(question, field) {
   const offered = (question.suggestions || []).length;
-  if (!['skills', 'bullets'].includes(question.field) || (!offered && question.field !== 'skills')) return null;
+  if (!['skills', 'bullets', 'project_details'].includes(question.field)
+    || (!offered && question.field !== 'skills')) return null;
   const box = element('fieldset');
   box.className = 'auto-picks';
-  // Work lines that use role tools the candidate has not listed: unticked, added to the job only when ticked.
-  box.lines = question.field === 'bullets';
+  // Work lines that use role tools the candidate has not listed, and suggested project details: unticked, added to
+  // the job or project only when ticked.
+  box.lines = question.field === 'bullets' || question.field === 'project_details';
   box.target = field;
   box.original = new Set(String(question.value || '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean));
   if (offered) {
@@ -1285,6 +1287,7 @@ const executionLabels = {
   role: 'Target role analysis', draft: 'AI content drafting', confirmation: 'Candidate confirmation',
   ranking: 'Evidence ranking', summary: 'Role summary draft', experience: 'Professional Work Experience',
   projects: 'Projects', skills: 'Technical Skills', education: 'Education', objective: 'Career Objective',
+  language: 'Language check',
   certifications: 'Certification evidence check', ai_verify: 'AI content verification',
   handoff: 'Queue verified build', packet: 'Validate approved build input', build_claims: 'Verify candidate claims',
   ats: 'ATS validation', latex: 'LaTeX generation', pdf: 'Local PDF compilation and checks',
@@ -1328,7 +1331,8 @@ function refreshExecutionClocks() {
 const milestones = [
   ['Submission', ['submission']],
   ['Extraction', ['files', 'facts', 'certifications']],
-  ['AI Drafting', ['role', 'draft', 'ranking', 'summary', 'experience', 'projects', 'skills', 'education', 'objective']],
+  ['AI Drafting', ['role', 'draft', 'ranking', 'summary', 'experience', 'projects', 'skills', 'education', 'objective',
+    'language']],
   ['Verification', ['ai_verify', 'handoff', 'packet', 'build_claims', 'ats', 'verify_cached']],
   ['PDF / Overleaf', ['latex', 'pdf', 'ats_standards', 'publish', 'overleaf', 'remote_verify']],
   ['Final Output', ['verify', 'delivery']]

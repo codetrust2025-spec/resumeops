@@ -1,0 +1,55 @@
+{
+ "role": ".NET Developer",
+ "years": 5,
+ "level": "mid",
+ "tools": [
+  "C#",
+  "ASP.NET Core",
+  "SQL Server",
+  "Entity Framework Core",
+  "Azure DevOps",
+  "xUnit",
+  "LINQ",
+  "Git",
+  "Microsoft Azure",
+  "Azure",
+  "Angular",
+  "Azure App Service",
+  "Moq",
+  "REST APIs",
+  "Swagger",
+  "JWT",
+  "Web API",
+  ".NET",
+  "Dependency Injection",
+  "Azure Service Bus",
+  "T-SQL",
+  "Stored Procedures"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "lines": [
+    "Developed ASP.NET Core Web APIs in C# for invoice creation, approval and payment status.",
+    "Designed the SQL Server schema and wrote stored procedures for month-end reconciliation.",
+    "Used Entity Framework Core with LINQ for data access and migrations.",
+    "Secured the APIs with JWT bearer authentication and role-based policies.",
+    "Wrote unit tests with xUnit and Moq for the approval rules.",
+    "Built Azure DevOps pipelines that deploy the APIs to Azure App Service.",
+    "Published invoice events to Azure Service Bus for the reporting service.",
+    "Reviewed pull requests and documented API contracts in Swagger."
+   ],
+   "themes": [
+    "api",
+    "database",
+    "security",
+    "testing",
+    "deployment",
+    "messaging",
+    "review",
+    "documentation"
+   ]
+  }
+ ],
+ "projects": {}
+}

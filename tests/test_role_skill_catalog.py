@@ -61,8 +61,8 @@ def frontend_resume(**extra):
                         'bullets': bullets} for position, company, start, end, bullets in jobs],
         'projects': [
             'Merchant Service Portal - Tech stack: React.js, Redux, Material UI | Developed a merchant dashboard for '
-            'transaction management and account administration. | Handled large datasets with sorting, filtering and '
-            'pagination. | Implemented debounced search and CSV export for reporting. | Built role-based access '
+            'transaction management and account administration. | Added sorting, filtering and '
+            'pagination for large datasets. | Implemented debounced search and CSV export for reporting. | Built role-based access '
             'control with protected routes and session timeout handling.',
             'Dynamic Dashboard Builder - Tech stack: Next.js, TypeScript | Built a builder for charts, tables and KPI '
             'widgets from selected datasets. | Implemented drill-down filters synchronized across widgets. | '
@@ -191,7 +191,9 @@ class StandardsReportTests(unittest.TestCase):
         self.assertEqual(failed, [])
         self.assertTrue(report['verified'])
         self.assertEqual(report['met'], report['applicable'])
-        self.assertEqual(len(report['checks']), 11)
+        # Eleven structural standards, and since Dec 2026 three that read the content: complete sentences, wording
+        # without repetition or filler, and coherent stacks (tests/test_language_quality.py).
+        self.assertEqual(len(report['checks']), 14)
 
     def test_gaps_are_named_and_the_resume_is_not_marked_verified(self):
         profile = frontend_resume(certifications=[], skills=['React.js', 'JavaScript', 'Git'])
@@ -201,7 +203,8 @@ class StandardsReportTests(unittest.TestCase):
         self.assertFalse(report['verified'])
         self.assertIn('Certifications', failed['sections'])
         self.assertIn('None listed', failed['certifications'])
-        self.assertIn('Example Retail Labs (fictional) (3 lines)', failed['experience'])
+        # Three lines for a mid-level current job: four specific lines are the least its level needs.
+        self.assertIn('Example Retail Labs (fictional) (3 of 4)', failed['experience'])
         self.assertIn(f'at least {SKILL_BREADTH}', failed['skills'])
         self.assertIn('30%', failed['keywords'])
         self.assertIn('61/100', failed['ats'])
@@ -221,7 +224,9 @@ class StandardsReportTests(unittest.TestCase):
         checks = {c['id']: c for c in report['checks']}
         self.assertTrue(checks['sections']['ok'])
         self.assertIsNone(checks['experience']['ok'])
-        self.assertEqual(report['applicable'], 10)
+        # The ten that apply without a job, and the three content standards, which read the projects.
+        self.assertEqual(report['applicable'], 13)
+        self.assertTrue(all(checks[key]['ok'] is not None for key in ('language', 'wording', 'coherence')))
         self.assertTrue(re.search(r'\d+ project', checks['projects']['detail']))
 
 

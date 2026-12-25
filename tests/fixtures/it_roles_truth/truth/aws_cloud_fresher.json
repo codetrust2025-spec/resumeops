@@ -1,0 +1,70 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 1,
+ "level": "junior",
+ "tools": [
+  "AWS",
+  "Amazon Web Services",
+  "Linux",
+  "Python",
+  "EC2",
+  "Amazon EC2",
+  "S3",
+  "Amazon S3",
+  "IAM",
+  "Lambda",
+  "AWS Lambda",
+  "CloudWatch",
+  "Amazon CloudWatch",
+  "Terraform",
+  "VPC",
+  "Amazon VPC",
+  "Git",
+  "API Gateway",
+  "Bash",
+  "Security Groups",
+  "Auto Scaling",
+  "Elastic Load Balancing",
+  "Boto3",
+  "GitHub",
+  "SNS"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Cloud Engineer",
+   "lines": [
+    "Provisioned EC2 instances, security groups and IAM roles for development environments with Terraform.",
+    "Set up a VPC with public and private subnets and NAT for the internal web application.",
+    "Configured CloudWatch alarms on CPU and disk usage that notify the team through SNS.",
+    "Wrote Python scripts with Boto3 to stop idle development instances outside office hours.",
+    "Configured S3 bucket policies and lifecycle rules for application logs.",
+    "Maintained Linux servers, applying patches and managing users with Bash scripts."
+   ],
+   "themes": [
+    "infrastructure",
+    "networking",
+    "monitoring",
+    "automation",
+    "storage",
+    "security",
+    "operations"
+   ]
+  }
+ ],
+ "projects": {
+  "Serverless Image Resizer": {
+   "stack": "AWS Lambda, S3, API Gateway",
+   "details": [
+    "Built an image resizing service where uploads to an S3 bucket trigger a Python AWS Lambda function.",
+    "Exposed an upload endpoint through API Gateway that returns a pre-signed S3 URL.",
+    "Granted the Lambda function least-privilege IAM permissions for the two buckets it uses."
+   ],
+   "themes": [
+    "serverless",
+    "api",
+    "security",
+    "storage"
+   ]
+  }
+ }
+}

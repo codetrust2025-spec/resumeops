@@ -1,0 +1,54 @@
+{
+ "role": "Automation Tester",
+ "years": 3,
+ "level": "mid",
+ "tools": [
+  "Selenium",
+  "Selenium WebDriver",
+  "Java",
+  "TestNG",
+  "Jenkins",
+  "Jira",
+  "Rest Assured",
+  "Maven",
+  "Postman",
+  "SQL",
+  "Git",
+  "Cucumber",
+  "Page Object Model",
+  "Extent Reports",
+  "GitHub",
+  "MySQL",
+  "REST APIs",
+  "Regression Testing",
+  "Smoke Testing",
+  "Cross-Browser Testing",
+  "BDD",
+  "Agile"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "lines": [
+    "Built a Selenium WebDriver framework in Java with the Page Object Model for the loan application portal.",
+    "Organised regression and smoke suites in TestNG groups and ran them in parallel across Chrome and Firefox.",
+    "Automated REST API checks for the account services with Rest Assured, validating status codes and response fields.",
+    "Wrote Cucumber feature files with business analysts for the loan approval flows.",
+    "Ran the suites nightly from a Jenkins job and published Extent Reports for the team.",
+    "Verified test data in MySQL with SQL queries before and after each run.",
+    "Logged and tracked defects in Jira with steps to reproduce and screenshots."
+   ],
+   "themes": [
+    "framework",
+    "testing",
+    "api",
+    "bdd",
+    "deployment",
+    "quality",
+    "reporting",
+    "defects"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,53 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tools": [
+  "JavaScript",
+  "React.js",
+  "Node.js",
+  "MongoDB",
+  "Express.js",
+  "HTML",
+  "CSS",
+  "Git",
+  "JWT",
+  "Mongoose",
+  "REST APIs",
+  "bcrypt",
+  "GitHub",
+  "Postman",
+  "localStorage",
+  "Bootstrap"
+ ],
+ "jobs": [],
+ "projects": {
+  "Online Bookstore": {
+   "stack": "React.js, Node.js, Express.js, MongoDB",
+   "details": [
+    "Built a bookstore with a React.js catalogue, cart and checkout pages.",
+    "Wrote Express.js REST APIs for books, carts and orders with Mongoose models in MongoDB.",
+    "Added sign-up and login with JWT tokens and bcrypt password hashing.",
+    "Tested the APIs with Postman collections."
+   ],
+   "themes": [
+    "interface",
+    "api",
+    "database",
+    "security",
+    "testing"
+   ]
+  },
+  "Task Manager": {
+   "stack": "JavaScript, HTML, CSS",
+   "details": [
+    "Built a task manager in plain JavaScript with add, edit, complete and delete actions.",
+    "Persisted tasks in localStorage and filtered them by status."
+   ],
+   "themes": [
+    "interface",
+    "storage"
+   ]
+  }
+ }
+}
