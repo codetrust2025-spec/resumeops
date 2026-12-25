@@ -11,9 +11,10 @@ pattern), for every designation:
 import unittest
 from unittest.mock import patch
 
-from resume_bot.ai_sections import (drop_unlinked_tools, fragment_problem, missing_contributions, project_clauses,
-                                    project_point_problem, project_tasks, rewrite_problems, split_project,
-                                    unlinked_tools, write_education, write_project)
+from resume_bot.ai_sections import (drop_project_name, drop_unlinked_tools, fragment_problem, missing_contributions,
+                                    open_with_verb, project_clauses, project_point_problem, project_tasks,
+                                    rewrite_problems, split_project, unlinked_tools, write_education, write_project,
+                                    write_sections)
 from resume_bot.facts_quality import acronym_case, acronym_problems, deliberate_case, normalize_facts, smart_title
 
 BUS = ('Bus Booking Website - Tech stack: HTML, CSS, JavaScript | Developed a bus booking website using HTML, CSS, and '
@@ -24,6 +25,8 @@ SPAM = ('Spam Filter - Tech stack: Python, scikit-learn, Pandas | Developed a ma
         'Scikit-learn, and Pandas to flag spam emails.')
 LIBRARY = ('Library Tracker - Tech stack: Java, MySQL | Built a library management system in Java with MySQL. | '
            'Implemented book issue and return tracking. | Added member search and fine calculation.')
+RECIPE = ('Recipe Finder - Tech stack: React.js, REST API | Recipe search app using React.js and a public REST API with '
+          'filters, favourites, and a dark mode.')
 
 
 class Scripted:
@@ -213,6 +216,67 @@ class ProjectWriting(unittest.TestCase):
 
     def test_acronyms_in_a_point_keep_the_casing_of_the_text(self):
         self.assertEqual(deliberate_case('Integrated Mysql with Rest API.', SHOP), 'Integrated MySQL with REST API.')
+
+
+class VerblessDescription(unittest.TestCase):
+    """The 13-designation benchmark (25 Dec 2026): three of five models printed "Recipe search app using React.js and
+    ...", the candidate's own words, as a bullet with no verb, because every rewrite was refused. The answers below
+    are the ones those models gave."""
+
+    def test_a_one_word_task_is_asked_for_in_words_the_checks_accept(self):
+        # Gemma 4 26B and GLM 4.7 Flash: told that "Implemented <the task>." is right, they wrote "Implemented
+        # favourites.", which is refused as too short.
+        points = {'points': ['Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
+                             'Included favourites.', 'Added a dark mode.']}
+        ai = Scripted(points, points, {'point': 'Implemented favourites functionality.'})
+        written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
+        self.assertEqual(problems, [])
+        self.assertIn('"Implemented favourites functionality." is right', ai.prompts[2])
+        self.assertEqual(split_project(written)[2], [
+            'Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
+            'Implemented favourites functionality.', 'Added a dark mode.'])
+
+    def test_work_done_is_not_called_functionality(self):
+        project = 'Shop Site - Tech stack: Java | Built a shopping website using Java with order tracking and testing.'
+        points = {'points': ['Built a shopping website using Java.', 'Added order tracking.', 'Performed testing.']}
+        ai = Scripted(points, points)
+        write_project(project, [], 'Java Developer', ai)
+        self.assertIn('"testing"', ai.prompts[2])
+        self.assertNotIn('testing functionality', ai.prompts[2])
+
+    def test_a_point_that_ends_with_the_projects_name_loses_only_that(self):
+        # qwen2.5:7b's repair point was refused for the word "project".
+        points = {'points': ['Enabled recipe search functionality with React.js.', 'Implemented favourites feature.',
+                             'Added dark mode.']}
+        ai = Scripted(points, points, {'point': 'Developed a public REST API with filters for the Recipe Finder project.'})
+        written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
+        self.assertEqual(problems, [])
+        self.assertIn('Developed a public REST API with filters.', split_project(written)[2])
+        for point in ('Developed the Recipe Finder.', 'Worked in Recipe Finder', 'Added a dark mode.'):
+            self.assertEqual(drop_project_name('Recipe Finder', point), point)
+
+    def test_the_candidates_own_words_open_with_a_verb_when_no_rewrite_passes(self):
+        profile = {'summary': '', 'experience': [], 'projects': [RECIPE], 'education': [], 'skills': []}
+        out, report = write_sections(profile, {}, 'Frontend Developer', Scripted())
+        self.assertEqual(split_project(out['projects'][0])[2], [
+            'Developed Recipe search app using React.js and a public REST API with filters, favourites, and a dark '
+            'mode.'])
+        self.assertEqual(report['sections']['project_0']['by'], 'verified text kept')
+        # The watcher's own check finds nothing added and nothing lost.
+        sources = {'experience': [], 'projects': [RECIPE], 'education': []}
+        self.assertEqual(rewrite_problems(sources, {**sources, 'projects': out['projects']},
+                                          preserve_project_details=True), [])
+
+    def test_only_a_line_that_names_the_thing_built_gets_the_verb(self):
+        first = lambda text: split_project(open_with_verb('Demo - Tech stack: React.js | ' + text))[2][0]
+        for text, printed in (('A web app that tracks expenses', 'Developed a web app that tracks expenses.'),
+                              ('Netflix clone app using React.js.', 'Developed Netflix clone app using React.js.'),
+                              ('AI chatbot.', 'Developed AI chatbot.')):
+            self.assertEqual(first(text), printed)
+        for text in ('Built a chat app using React.js.', 'Developing a chat app in React.js.', 'This is a web app.',
+                     'My portfolio website.', 'Responsible for the payments system.', 'System design for a bank.',
+                     'Design of a library management system.', 'Weather app built with React.js.', 'Application'):
+            self.assertEqual(first(text), text)
 
 
 class Acronyms(unittest.TestCase):

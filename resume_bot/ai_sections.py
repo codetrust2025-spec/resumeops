@@ -86,6 +86,9 @@ IRREGULAR_PAST = set('built wrote made ran set led drove kept held took gave did
 # The shortest project point that still says what was done ("Performed fine calculation."): a past-tense verb and
 # the contribution. Verb-less pieces such as "JavaScript for functionality." are fragments whatever their length.
 MIN_POINT_WORDS = 3
+# A one-word task that is work done, not a feature: "Implemented testing functionality." would misstate it.
+ACTIVITY_ENDINGS = ('testing', 'debugging', 'deployment', 'documentation', 'maintenance', 'analysis', 'design',
+                    'cleaning', 'preprocessing', 'training', 'evaluation', 'optimization', 'optimisation')
 
 
 def fragment_problem(point):
@@ -557,6 +560,54 @@ def drop_unlinked_tools(name, stack, details, point):
     return shorter
 
 
+def drop_project_name(name, point):
+    """``point`` without a closing "for the Recipe Finder project": the title is printed above it. Unchanged when that
+    would leave a fragment."""
+    match = re.search(r'\s+(?:for|in|of|within)\s+(?:the\s+)?' + re.escape(name) + r'(?:\s+project)?\s*\.?$',
+                      point.strip(), re.IGNORECASE)
+    shorter = point.strip()[:match.start()].rstrip(' ,') + '.' if match else point
+    return point if fragment_problem(shorter) else shorter
+
+
+# What a project description that opens without a verb may say was built ("Recipe search app using React.js ...").
+BUILT_THINGS = set('app application website site portal platform system tool dashboard game chatbot bot model pipeline '
+                   'api service store marketplace extension plugin library script'.split())
+AFTER_THING = set('using with for in on to that which where and'.split())
+NOT_A_THING = set('i my we our it this that these those there is was are were be been has have had am of by '
+                  'responsible developing building creating making designing implementing'.split())
+
+
+def _names_a_thing(line):
+    """``line`` opens with what was built, in a few words with no verb: "Recipe search app using ...", "Chat app."."""
+    opening = line.split()[:7]
+    for index, word in enumerate(opening):
+        bare = word.rstrip('.,;')
+        if bare.casefold() in NOT_A_THING or not fragment_problem(bare.capitalize() + ' a point'):
+            return False
+        ends = bare != word or index + 1 == len(line.split()) or line.split()[index + 1].casefold() in AFTER_THING
+        if ends:
+            return index > 0 and _singular(bare.casefold()) in BUILT_THINGS
+    return False
+
+
+def open_with_verb(project):
+    """``project`` as the candidate wrote it, for when no rewrite passed the checks, with "Developed" before a line that
+    opens with the thing built: "Recipe search app using React.js." is a fragment as a resume point. The verb claims
+    no more than listing the project does; every other word stays, and any other line is unchanged."""
+    name, stack, details = split_project(project)
+    out = []
+    for line in details:
+        if _names_a_thing(line):
+            # Only an article loses its capital: the first word may be a name ("Netflix clone app").
+            article = line.split()[0].casefold() in ('a', 'an', 'the')
+            point = 'Developed ' + (line[0].lower() + line[1:] if article else line)
+            point += '' if point.endswith('.') else '.'
+            if not project_point_problem(name, stack, details, point):
+                line = point
+        out.append(line)
+    return join_project(name, stack, out) if out != details else project
+
+
 def project_point_problem(name, stack, details, point):
     context = '\n'.join([name, ', '.join(stack), *details])
     reason = additions(' '.join([name, *details]), point, context)
@@ -661,7 +712,7 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
             if not text.endswith('.'):
                 text += '.'
             text = deliberate_case(text, '\n'.join([name, *stack, *details]))
-            text = drop_unlinked_tools(name, stack, details, text)
+            text = drop_unlinked_tools(name, stack, details, drop_project_name(name, text))
             reason = project_point_problem(name, stack, details, text) or fragment_problem(text)
             if reason:
                 problems.append(f'"{text[:70]}": {reason}')
@@ -706,12 +757,15 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         """One point written from exactly ``task`` (one request: at temperature 0 a second one returns the same
         answer), or None when Ollama is unavailable, or '' when the point fails a check."""
         others = [other for other in tasks if other != task]
+        # A one-word task ("favourites") needs a third word: "Implemented favourites." is refused as too short.
+        example = f'Implemented {task} functionality.' if len(task.split()) == 1 and not task.lower().endswith(
+            ACTIVITY_ENDINGS) else 'Implemented <the task>.'
         ask = (f'Write one resume bullet point for the project "{name}" from exactly this task in its text: '
                f'"{task}". Start with a past-tense action verb and keep every word of the task. '
                + (f'Name these tools, which the text lists with the task: {", ".join(task_tools[task])}. '
                   if task_tools.get(task) else
                   'Name no tool and no other task: the text lists none with this task, so a short point such as '
-                  '"Implemented <the task>." is right. ')
+                  f'"{example}" is right. ')
                + (f'The other tasks have points of their own: never mention {json.dumps(others, ensure_ascii=False)}. '
                   if others else '')
                + 'Add nothing else. Return JSON {"point": string}. PROJECT TEXT: '
@@ -727,7 +781,7 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         if not text:
             return ''
         text = deliberate_case(text[0].upper() + text[1:] + ('' if text.endswith('.') else '.'), source_text)
-        text = drop_unlinked_tools(name, stack, details, text)
+        text = drop_unlinked_tools(name, stack, details, drop_project_name(name, text))
         # A point for one task that also states another ("Managed database with REST API integration") joins
         # two contributions the text lists apart, and would push that task's own point out as a repeat.
         # Naming the project ("... for the website") is not a task.
@@ -1108,7 +1162,7 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
         skip('projects', 'The verified profile has no projects.')
     for index, project in enumerate(out.get('projects') or []):
         written, problems = write_project(project, work, role_title, ai, step(f'project {index + 1}'))
-        projects.append(written if written and not problems else project)
+        projects.append(written if written and not problems else open_with_verb(project) if problems else project)
         note(f'project_{index}', problems, needs_project_rewrite(project))
     if 'projects' in out:
         out['projects'] = projects
