@@ -1,0 +1,43 @@
+{
+ "role": ".NET Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  ".NET",
+  ".NET Core",
+  "ASP.NET Core",
+  "ASP.NET Core Web API",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "REST APIs",
+  "SQL Server",
+  "Swagger",
+  "Visual Studio",
+  "Web API",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Software Developer",
+   "tools": [
+    "C#",
+    ".NET Core",
+    ".NET",
+    "SQL Server",
+    "Entity Framework Core",
+    "Swagger",
+    "Git",
+    "xUnit",
+    "Visual Studio",
+    "REST APIs",
+    "ASP.NET Core",
+    "Web API",
+    "ASP.NET Core Web API"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

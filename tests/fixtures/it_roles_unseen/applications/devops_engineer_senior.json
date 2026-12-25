@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 11,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.6.3@example.com",
+ "phone": "+91 90000 50603",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Lead DevOps Engineer",
+   "start": "March 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Linux Administrator",
+   "start": "June 2015",
+   "end": "February 2021",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "GCP, Kubernetes, Terraform, Python, Linux",
+ "certifications": "",
+ "achievements": ""
+}

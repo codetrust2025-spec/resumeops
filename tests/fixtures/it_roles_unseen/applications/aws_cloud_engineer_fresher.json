@@ -1,0 +1,42 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 0,
+ "full_name": "Asmi Unseen",
+ "email": "unseen.2.0@example.com",
+ "phone": "+91 90000 50200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Cloud Intern",
+   "start": "January 2026",
+   "end": "June 2026",
+   "location": "",
+   "responsibilities": "Helped set up EC2 instances and S3 buckets for a training environment."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Static Site Hosting",
+   "stack": "AWS, S3, CloudFront",
+   "description": "Hosted a personal site on S3 behind CloudFront."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "AWS, Linux, Python",
+ "certifications": "",
+ "achievements": ""
+}

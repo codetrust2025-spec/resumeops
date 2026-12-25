@@ -1,0 +1,32 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Docker",
+  "Git",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL",
+  "cron",
+  "requests"
+ ],
+ "jobs": [],
+ "projects": {
+  "Air Quality Pipeline": {
+   "stack": "Python, PostgreSQL",
+   "tools": [
+    "Python",
+    "PostgreSQL",
+    "Pandas",
+    "Docker",
+    "cron",
+    "Git",
+    "requests"
+   ],
+   "details": []
+  }
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "role": "Java Backend Developer",
+ "years_of_experience": 0,
+ "full_name": "Asmi Unseen",
+ "email": "unseen.10.0@example.com",
+ "phone": "+91 90000 51000",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Parking Slot API",
+   "stack": "Java, Spring Boot, MySQL",
+   "description": "Built REST APIs in Spring Boot to book and release parking slots."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

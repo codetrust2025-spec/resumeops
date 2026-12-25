@@ -1,0 +1,52 @@
+{
+ "role": "Python Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "Git",
+  "GitLab",
+  "GitLab CI",
+  "Gunicorn",
+  "Nginx",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "Redis",
+  "S3"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "Celery",
+    "Redis",
+    "PostgreSQL",
+    "Django REST Framework",
+    "Docker",
+    "Pytest",
+    "Git",
+    "GitLab",
+    "GitLab CI",
+    "AWS",
+    "S3",
+    "REST APIs",
+    "Nginx",
+    "Gunicorn"
+   ],
+   "lines": [
+    "Built Django REST endpoints for courier bookings.",
+    "Helped tune slow PostgreSQL queries."
+   ]
+  }
+ ],
+ "projects": {}
+}

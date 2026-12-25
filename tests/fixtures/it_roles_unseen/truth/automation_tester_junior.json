@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Allure",
+  "Git",
+  "GitLab CI",
+  "Jira",
+  "Playwright",
+  "Postman",
+  "Pytest",
+  "Python"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "Python",
+    "Pytest",
+    "Playwright",
+    "Git",
+    "GitLab CI",
+    "Allure",
+    "Postman",
+    "Jira"
+   ],
+   "lines": [
+    "Wrote Playwright tests in Python for the claims portal.",
+    "Helped the team triage nightly failures."
+   ]
+  }
+ ],
+ "projects": {}
+}

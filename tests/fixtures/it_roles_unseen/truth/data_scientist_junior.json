@@ -1,0 +1,40 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Jupyter Notebook",
+  "MLflow",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SHAP",
+  "SQL",
+  "Scikit-learn",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Scientist",
+   "tools": [
+    "Python",
+    "SQL",
+    "XGBoost",
+    "Pandas",
+    "Scikit-learn",
+    "MLflow",
+    "Git",
+    "PostgreSQL",
+    "Jupyter Notebook",
+    "SHAP"
+   ],
+   "lines": [
+    "Trained XGBoost models that rank overdue invoices by risk.",
+    "Assisted a senior data scientist with feature selection."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 9,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.0.3@example.com",
+ "phone": "+91 90000 50003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Android Developer",
+   "start": "April 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Split the field service app into Gradle feature modules with Hilt.\nMoved the work order screens from XML layouts to Jetpack Compose.\nBuilt offline sync of work orders with Room, Coroutines and Flow.\nReviewed pull requests and mentored two junior developers.\nAdded Detekt rules to the GitHub Actions build."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Android Developer",
+   "start": "July 2017",
+   "end": "March 2021",
+   "location": "",
+   "responsibilities": "Developed attendance and leave screens in Java.\nStored attendance records in SQLite and synced them over REST APIs with Volley.\nWrote JUnit tests for the leave balance rules."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Jetpack Compose, Coroutines, Hilt, Room, Gradle, Git",
+ "certifications": "",
+ "achievements": ""
+}

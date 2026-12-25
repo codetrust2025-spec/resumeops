@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 5,
+ "full_name": "Charvi Unseen",
+ "email": "unseen.1.2@example.com",
+ "phone": "+91 90000 50102",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "SDET",
+   "start": "August 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built a Cypress framework in JavaScript for the policy renewal site.\nRan Postman collections with Newman in an Azure DevOps pipeline.\nWrote Cucumber scenarios with the business analysts.\nAssisted in performance test planning."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "JavaScript, Cypress, Postman, Jira, Azure DevOps, Git",
+ "certifications": "",
+ "achievements": ""
+}

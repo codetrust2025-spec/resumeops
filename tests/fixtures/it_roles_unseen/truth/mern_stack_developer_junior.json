@@ -1,0 +1,41 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JWT",
+  "JavaScript",
+  "MongoDB",
+  "Mongoose",
+  "Node.js",
+  "Postman",
+  "REST APIs",
+  "React.js",
+  "Redux",
+  "Tailwind CSS"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "Express.js",
+    "Mongoose",
+    "Redux",
+    "JWT",
+    "Git",
+    "JavaScript",
+    "REST APIs",
+    "Tailwind CSS",
+    "Postman"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

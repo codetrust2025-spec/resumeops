@@ -1,0 +1,52 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "CSV",
+  "Excel",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "NumPy",
+  "Pandas",
+  "Python",
+  "SQL",
+  "SQLite",
+  "Tableau",
+  "Tableau Public"
+ ],
+ "jobs": [],
+ "projects": {
+  "Rainfall Trends Dashboard": {
+   "stack": "Tableau, Excel",
+   "tools": [
+    "Tableau",
+    "Excel",
+    "CSV",
+    "Tableau Public"
+   ],
+   "details": [
+    "Cleaned ten years of district rainfall data in Excel.",
+    "Built a Tableau dashboard that compares monsoon rainfall by district and year.",
+    "Published the dashboard on Tableau Public."
+   ]
+  },
+  "Library Loans Analysis": {
+   "stack": "SQL, Python, Pandas",
+   "tools": [
+    "SQL",
+    "Python",
+    "Pandas",
+    "SQLite",
+    "Matplotlib",
+    "Jupyter Notebook",
+    "NumPy"
+   ],
+   "details": [
+    "Queried the loan records with SQL to find the most borrowed categories.",
+    "Plotted monthly loans with Pandas and Matplotlib."
+   ]
+  }
+ }
+}

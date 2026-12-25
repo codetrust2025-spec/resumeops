@@ -1,0 +1,43 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET MVC",
+  "Bootstrap",
+  "C#",
+  "CSS",
+  "Entity Framework",
+  "Git",
+  "HTML",
+  "LINQ",
+  "MVC",
+  "SQL Server",
+  "Visual Studio"
+ ],
+ "jobs": [],
+ "projects": {
+  "Clinic Queue System": {
+   "stack": "C#, ASP.NET MVC, SQL Server",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    "SQL Server",
+    "Entity Framework",
+    "Bootstrap",
+    "HTML",
+    "CSS",
+    "Visual Studio",
+    "Git",
+    "MVC",
+    "LINQ"
+   ],
+   "details": [
+    "Built a clinic queue site in ASP.NET MVC with token and doctor screens.",
+    "Stored patients and tokens in SQL Server through Entity Framework.",
+    "Styled the pages with Bootstrap."
+   ]
+  }
+ }
+}

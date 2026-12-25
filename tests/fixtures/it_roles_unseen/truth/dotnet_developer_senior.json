@@ -1,0 +1,79 @@
+{
+ "role": ".NET Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  ".NET",
+  "ADO.NET",
+  "ASP.NET",
+  "ASP.NET Core",
+  "Application Insights",
+  "Azure",
+  "Azure DevOps",
+  "Azure Functions",
+  "Azure Service Bus",
+  "C#",
+  "Docker",
+  "Entity Framework Core",
+  "Git",
+  "IIS",
+  "JavaScript",
+  "Microservices",
+  "Microsoft Azure",
+  "REST APIs",
+  "SQL Server",
+  "Stored Procedures",
+  "TFS",
+  "WCF",
+  "jQuery",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Senior .NET Engineer",
+   "tools": [
+    "C#",
+    ".NET",
+    "Azure",
+    "Microsoft Azure",
+    "SQL Server",
+    "Microservices",
+    "Azure Functions",
+    "Azure Service Bus",
+    "Entity Framework Core",
+    "Git",
+    "Azure DevOps",
+    "Docker",
+    "xUnit",
+    "REST APIs",
+    "ASP.NET Core",
+    "Application Insights"
+   ],
+   "lines": [
+    "Split the order module into .NET microservices.",
+    "Designed Azure Service Bus topics for order events."
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "C#",
+    "ASP.NET",
+    "WCF",
+    "SQL Server",
+    "jQuery",
+    "TFS",
+    "ADO.NET",
+    ".NET",
+    "JavaScript",
+    "IIS",
+    "Stored Procedures"
+   ],
+   "lines": [
+    "Worked on WCF services for the dealer portal."
+   ]
+  }
+ ],
+ "projects": {}
+}

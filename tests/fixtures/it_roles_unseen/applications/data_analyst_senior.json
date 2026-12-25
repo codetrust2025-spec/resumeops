@@ -1,0 +1,44 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 9,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.3.3@example.com",
+ "phone": "+91 90000 50303",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Senior Data Analyst",
+   "start": "March 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Owned the churn and retention dashboards in Tableau.\nDefined the KPI glossary with finance and marketing."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "MIS Executive",
+   "start": "June 2017",
+   "end": "February 2022",
+   "location": "",
+   "responsibilities": "Prepared daily collection reports in Excel with VBA macros."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Tableau, Snowflake, Excel, Python",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,38 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Asmi Unseen",
+ "email": "unseen.9.0@example.com",
+ "phone": "+91 90000 50900",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Hostel Mess Planner",
+   "stack": "React.js, Node.js, MySQL",
+   "description": ""
+  },
+  {
+   "name": "Notes Share",
+   "stack": "PHP, MySQL",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "JavaScript, Node.js, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

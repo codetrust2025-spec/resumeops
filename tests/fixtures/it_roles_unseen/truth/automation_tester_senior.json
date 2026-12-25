@@ -1,0 +1,57 @@
+{
+ "role": "Automation Tester",
+ "years": 8,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Docker",
+  "Git",
+  "HP ALM",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Maven",
+  "Oracle",
+  "Page Object Model",
+  "Rest Assured",
+  "SQL",
+  "Selenium",
+  "Selenium Grid",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Automation Engineer",
+   "tools": [
+    "Java",
+    "Selenium",
+    "Rest Assured",
+    "Jenkins",
+    "SQL",
+    "TestNG",
+    "Maven",
+    "Docker",
+    "Selenium Grid",
+    "Git",
+    "Jira",
+    "Oracle",
+    "Page Object Model"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Test Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "SQL",
+    "HP ALM",
+    "Jira",
+    "TestNG",
+    "Oracle"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

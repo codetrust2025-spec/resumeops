@@ -1,0 +1,49 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Bootstrap",
+  "CSS",
+  "Express.js",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "MySQL",
+  "Node.js",
+  "PHP",
+  "Postman",
+  "React.js",
+  "XAMPP"
+ ],
+ "jobs": [],
+ "projects": {
+  "Hostel Mess Planner": {
+   "stack": "React.js, Node.js, MySQL",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MySQL",
+    "Express.js",
+    "JavaScript",
+    "Bootstrap",
+    "Git",
+    "Postman"
+   ],
+   "details": []
+  },
+  "Notes Share": {
+   "stack": "PHP, MySQL",
+   "tools": [
+    "PHP",
+    "MySQL",
+    "HTML",
+    "CSS",
+    "Bootstrap",
+    "XAMPP"
+   ],
+   "details": []
+  }
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Amazon ECS",
+  "CloudFormation",
+  "CloudWatch",
+  "Docker",
+  "EC2",
+  "ECR",
+  "Git",
+  "IAM",
+  "Jenkins",
+  "Linux",
+  "Python",
+  "S3",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "AWS Engineer",
+   "tools": [
+    "AWS",
+    "CloudFormation",
+    "Docker",
+    "Jenkins",
+    "Amazon ECS",
+    "ECR",
+    "IAM",
+    "VPC",
+    "CloudWatch",
+    "Python",
+    "Linux",
+    "Git",
+    "EC2",
+    "S3"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

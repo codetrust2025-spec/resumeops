@@ -1,0 +1,44 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 8,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.11.3@example.com",
+ "phone": "+91 90000 51103",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Senior MERN Developer",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built the tutor scheduling service in NestJS with MongoDB.\nMentored three developers through code reviews."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Frontend Developer",
+   "start": "July 2018",
+   "end": "May 2021",
+   "location": "",
+   "responsibilities": "Developed student progress pages in React.js."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Node.js, MongoDB, NestJS, AWS",
+ "certifications": "",
+ "achievements": ""
+}

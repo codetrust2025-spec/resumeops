@@ -1,0 +1,35 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Bash",
+  "DigitalOcean",
+  "Docker",
+  "Git",
+  "GitHub",
+  "GitHub Actions",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blog Deployment Pipeline": {
+   "stack": "Docker, GitHub Actions, Nginx",
+   "tools": [
+    "Docker",
+    "GitHub Actions",
+    "Nginx",
+    "Linux",
+    "Git",
+    "GitHub",
+    "DigitalOcean",
+    "Bash"
+   ],
+   "details": [
+    "Deployed a blog in Docker containers behind Nginx."
+   ]
+  }
+ }
+}

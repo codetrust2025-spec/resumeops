@@ -1,0 +1,36 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 4,
+ "full_name": "Charvi Unseen",
+ "email": "unseen.0.2@example.com",
+ "phone": "+91 90000 50002",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Android Engineer",
+   "start": "June 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built the ticket booking screens in Kotlin with MVVM.\nAssisted the release engineer with Gradle build flavours."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, MVVM, Dagger",
+ "certifications": "",
+ "achievements": ""
+}

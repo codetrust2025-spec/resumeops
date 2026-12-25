@@ -1,0 +1,45 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Flask",
+  "Git",
+  "JWT",
+  "MySQL",
+  "Postman",
+  "PyPDF2",
+  "Python",
+  "REST APIs",
+  "SQLAlchemy",
+  "Tkinter"
+ ],
+ "jobs": [],
+ "projects": {
+  "Event Tickets API": {
+   "stack": "Python, Flask, MySQL",
+   "tools": [
+    "Python",
+    "Flask",
+    "MySQL",
+    "SQLAlchemy",
+    "JWT",
+    "Postman",
+    "Git",
+    "REST APIs"
+   ],
+   "details": []
+  },
+  "PDF Merge Tool": {
+   "stack": "Python",
+   "tools": [
+    "Python",
+    "PyPDF2",
+    "Tkinter",
+    "Git"
+   ],
+   "details": []
+  }
+ }
+}

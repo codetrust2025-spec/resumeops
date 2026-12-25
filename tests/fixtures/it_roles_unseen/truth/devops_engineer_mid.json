@@ -1,0 +1,47 @@
+{
+ "role": "DevOps Engineer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AKS",
+  "Azure",
+  "Azure DevOps",
+  "Azure Key Vault",
+  "Azure Kubernetes Service",
+  "Azure Monitor",
+  "Docker",
+  "Git",
+  "Helm",
+  "Kubernetes",
+  "Linux",
+  "Microsoft Azure",
+  "PowerShell",
+  "Terraform",
+  "YAML"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Azure",
+    "Microsoft Azure",
+    "Azure DevOps",
+    "Docker",
+    "Terraform",
+    "AKS",
+    "Azure Kubernetes Service",
+    "Kubernetes",
+    "Helm",
+    "PowerShell",
+    "Git",
+    "Azure Monitor",
+    "YAML",
+    "Azure Key Vault",
+    "Linux"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

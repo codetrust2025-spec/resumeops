@@ -1,0 +1,74 @@
+{
+ "role": "DevOps Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Apache",
+  "Argo CD",
+  "Bash",
+  "Cloud Build",
+  "GCP",
+  "GKE",
+  "Git",
+  "GitHub",
+  "GitHub Actions",
+  "Google Cloud Platform",
+  "Google Kubernetes Engine",
+  "Grafana",
+  "HashiCorp Vault",
+  "Helm",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "Nagios",
+  "Prometheus",
+  "Puppet",
+  "Python",
+  "Red Hat",
+  "Shell Scripting",
+  "Terraform",
+  "Vault"
+ ],
+ "jobs": [
+  {
+   "position": "Lead DevOps Engineer",
+   "tools": [
+    "GCP",
+    "Google Cloud Platform",
+    "Kubernetes",
+    "GKE",
+    "Google Kubernetes Engine",
+    "Terraform",
+    "Python",
+    "Linux",
+    "Argo CD",
+    "Prometheus",
+    "Grafana",
+    "Git",
+    "Helm",
+    "GitHub",
+    "GitHub Actions",
+    "Vault",
+    "HashiCorp Vault",
+    "Cloud Build"
+   ],
+   "lines": []
+  },
+  {
+   "position": "Linux Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Puppet",
+    "Nagios",
+    "Apache",
+    "MySQL",
+    "Red Hat",
+    "Shell Scripting"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}

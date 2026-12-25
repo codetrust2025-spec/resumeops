@@ -1,0 +1,44 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 10,
+ "full_name": "Devaj Unseen",
+ "email": "unseen.7.3@example.com",
+ "phone": "+91 90000 50703",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Senior .NET Engineer",
+   "start": "July 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Split the order module into .NET microservices.\nDesigned Azure Service Bus topics for order events."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Software Engineer",
+   "start": "June 2016",
+   "end": "June 2021",
+   "location": "",
+   "responsibilities": "Worked on WCF services for the dealer portal."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, .NET, Azure, SQL Server, Microservices",
+ "certifications": "",
+ "achievements": ""
+}

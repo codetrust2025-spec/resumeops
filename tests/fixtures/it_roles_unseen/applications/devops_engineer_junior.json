@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 1,
+ "full_name": "Bodhi Unseen",
+ "email": "unseen.6.1@example.com",
+ "phone": "+91 90000 50601",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Junior DevOps Engineer",
+   "start": "September 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Wrote Ansible playbooks that configure Nginx on new servers.\nAdded Docker build stages to the GitLab CI pipelines.\nAssisted with on-call alerts from Zabbix."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Linux, Bash, Ansible, GitLab CI, Docker",
+ "certifications": "",
+ "achievements": ""
+}

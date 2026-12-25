@@ -1,0 +1,80 @@
+{
+ "role": "Python Backend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Amazon EKS",
+  "Apache Kafka",
+  "Asyncio",
+  "Celery",
+  "Docker",
+  "FastAPI",
+  "Flask",
+  "Git",
+  "Grafana",
+  "Jenkins",
+  "Kafka",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "OpenTelemetry",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "RabbitMQ",
+  "SQLAlchemy",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Backend Engineer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "Kafka",
+    "Apache Kafka",
+    "AWS",
+    "PostgreSQL",
+    "Docker",
+    "Kubernetes",
+    "Git",
+    "Pytest",
+    "Asyncio",
+    "OpenTelemetry",
+    "Grafana",
+    "Amazon EKS",
+    "Terraform",
+    "REST APIs"
+   ],
+   "lines": [
+    "Designed asynchronous FastAPI services for the claims workflow.",
+    "Published claim events to Kafka for the reporting service.",
+    "Traced requests across services with OpenTelemetry.",
+    "Assisted the platform team with the Kubernetes move."
+   ]
+  },
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Flask",
+    "MySQL",
+    "Celery",
+    "RabbitMQ",
+    "Jenkins",
+    "Git",
+    "Linux",
+    "REST APIs",
+    "SQLAlchemy"
+   ],
+   "lines": [
+    "Developed Flask APIs for supplier invoices.",
+    "Queued invoice emails with Celery and RabbitMQ."
+   ]
+  }
+ ],
+ "projects": {}
+}

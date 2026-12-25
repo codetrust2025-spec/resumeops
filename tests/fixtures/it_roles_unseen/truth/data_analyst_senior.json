@@ -1,0 +1,54 @@
+{
+ "role": "Data Analyst",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Git",
+  "Jira",
+  "MySQL",
+  "Pandas",
+  "Power Query",
+  "Python",
+  "SQL",
+  "Snowflake",
+  "Tableau",
+  "VBA",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Snowflake",
+    "Excel",
+    "Python",
+    "dbt",
+    "Git",
+    "Pandas",
+    "Jira"
+   ],
+   "lines": [
+    "Owned the churn and retention dashboards in Tableau.",
+    "Defined the KPI glossary with finance and marketing."
+   ]
+  },
+  {
+   "position": "MIS Executive",
+   "tools": [
+    "Excel",
+    "VBA",
+    "SQL",
+    "MySQL",
+    "Power Query"
+   ],
+   "lines": [
+    "Prepared daily collection reports in Excel with VBA macros."
+   ]
+  }
+ ],
+ "projects": {}
+}

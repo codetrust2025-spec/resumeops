@@ -1,0 +1,48 @@
+{
+ "role": "Full Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Angular",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Maven",
+  "MySQL",
+  "REST APIs",
+  "Spring Boot",
+  "Spring Security",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Engineer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "Spring Boot",
+    "Java",
+    "MySQL",
+    "Docker",
+    "Git",
+    "Jenkins",
+    "JUnit",
+    "REST APIs",
+    "Hibernate",
+    "Spring Security",
+    "Maven"
+   ],
+   "lines": [
+    "Built warehouse stock screens in Angular.",
+    "Developed Spring Boot REST APIs for stock transfers backed by MySQL.",
+    "Wrote JUnit tests for the transfer rules.",
+    "Contributed to the Jenkins build pipeline."
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,36 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 5,
+ "full_name": "Charvi Unseen",
+ "email": "unseen.5.2@example.com",
+ "phone": "+91 90000 50502",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Data Scientist",
+   "start": "April 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Fine-tuned a BERT model in PyTorch to route support tickets.\nServed the model with FastAPI in a Docker container.\nLabelled training tickets with the support leads.\nContributed to the annotation guidelines."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, PyTorch, NLP, SQL, Docker, FastAPI",
+ "certifications": "",
+ "achievements": ""
+}

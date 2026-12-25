@@ -1,0 +1,46 @@
+{
+ "role": "Data Scientist",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "BERT",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "Hugging Face",
+  "NLP",
+  "PyTorch",
+  "Python",
+  "SQL",
+  "Transformers",
+  "Weights & Biases",
+  "spaCy"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "NLP",
+    "SQL",
+    "Docker",
+    "FastAPI",
+    "Hugging Face",
+    "Transformers",
+    "BERT",
+    "Git",
+    "spaCy",
+    "Weights & Biases"
+   ],
+   "lines": [
+    "Fine-tuned a BERT model in PyTorch to route support tickets.",
+    "Served the model with FastAPI in a Docker container.",
+    "Labelled training tickets with the support leads.",
+    "Contributed to the annotation guidelines."
+   ]
+  }
+ ],
+ "projects": {}
+}

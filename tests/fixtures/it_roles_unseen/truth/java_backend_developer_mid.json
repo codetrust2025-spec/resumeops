@@ -1,0 +1,43 @@
+{
+ "role": "Java Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Apache Kafka",
+  "Docker",
+  "Git",
+  "Gradle",
+  "JUnit",
+  "Java",
+  "Kafka",
+  "Kubernetes",
+  "Microservices",
+  "MongoDB",
+  "Quarkus",
+  "REST APIs",
+  "Testcontainers"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Engineer",
+   "tools": [
+    "Java",
+    "Quarkus",
+    "Kafka",
+    "Apache Kafka",
+    "MongoDB",
+    "Docker",
+    "Kubernetes",
+    "Gradle",
+    "JUnit",
+    "Git",
+    "REST APIs",
+    "Testcontainers",
+    "Microservices"
+   ],
+   "lines": []
+  }
+ ],
+ "projects": {}
+}
