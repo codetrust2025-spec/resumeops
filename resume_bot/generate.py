@@ -1485,7 +1485,8 @@ def draft_project_details(profile, project, role_title, years, ai, on_progress=N
             if not reason and overstates(points, line, strict=True):
                 reason = HELPED_ONLY
             if not reason and (_near_duplicate(line, [*points, *kept, *avoid]) or _same_task(line, [*points, *kept])
-                               or _same_start(line, kept, 3) or restates(line, [*points, *kept]) or _own_task(line, points)):
+                               or _same_start(line, kept, 3) or restates(line, [*points, *kept]) or _own_task(line, points)
+                               or told_again(line, [*points, *kept])):
                 reason = 'a repeated detail'
             if reason:
                 rejected.add(reason)
@@ -2014,7 +2015,8 @@ def draft_role_content(profile, target, role_title, years, missing, need_skills,
                                                                   *role['existing_lines']]]
                     if not reason and (line.casefold() in seen or _near_duplicate(bare, own_bare)
                                        or _same_start(bare, own_bare, 3) or _same_task(bare, own_bare)
-                                       or restates(bare, own_bare) or _own_task(bare, role['existing_lines'])):
+                                       or restates(bare, own_bare) or _own_task(bare, role['existing_lines'])
+                                       or told_again(bare, own_bare)):
                         reason = 'a repeated line'
                     elsewhere_bare = [without_generic_tail(o) for o in others]
                     if not reason and (_near_duplicate(bare, elsewhere_bare) or _same_start(bare, elsewhere_bare, 3)
@@ -2094,6 +2096,29 @@ EMPTY_PURPOSE = re.compile(r'\s+(?:for|to\s+(?:provide|ensure|create|deliver|off
 HELPED_ONLY = 'the candidate only helped with this: write about other work, or open the bullet with "Supported"'
 
 
+# Different words for the same thing in two lines about one task: "invoice emails" and "invoice notifications".
+SAME_THING = {'notif': 'mail', 'email': 'mail', 'messa': 'mail', 'alert': 'mail', 'proce': 'work', 'workf': 'work'}
+# Tooling no language or framework ships with ("PHP's built-in testing framework").
+UNREAL_TOOLING = re.compile(r'\bbuilt-in\s+(?:unit\s+)?(?:test\w*|deploy\w*)\s+(?:frameworks?|tools?|suites?|features?)\b', re.IGNORECASE)
+
+
+def told_again(line, others):
+    """The one of ``others`` whose work ``line`` tells again in other words and order, or '': "Configured Celery tasks to
+    queue invoice notifications with RabbitMQ" beside "Queued invoice emails with Celery and RabbitMQ"."""
+    from .ai_sections import _content
+    keys = lambda text: {SAME_THING.get(word[:5], word[:5]) for word in _content(text)}  # noqa: E731
+    # Two lines that share only their tools are two pieces of work ("Built Django REST endpoints for ...", twice).
+    tools = {word for term in matched_terms(named_tools(), line) for word in keys(term)} | {'rest', 'api', 'apis'}
+    mine = keys(line)
+    for other in others:
+        theirs = keys(other)
+        shared = mine & theirs
+        if len(shared) >= 3 and len(shared - tools) >= 2 and len(shared) >= 0.6 * min(len(mine), len(theirs)) \
+                and len(shared) >= 0.5 * max(len(mine), len(theirs)):
+            return other
+    return ''
+
+
 def _own_task(line, own_lines):
     """``line`` tells again a task the candidate only helped with: their own line already says it, and what a longer one
     adds would be guessed. (A fuller version of work they did themselves is a useful suggestion.)"""
@@ -2161,6 +2186,8 @@ def draft_problem(line, allowed, tools, names, tense, stated=()):
         return 'bullets must be complete sentences of 12-28 words'
     if proposal_problems(line) or DRAFT_INFLATION.search(line):
         return 'no metrics, production claims, filler or inflated qualities'
+    if UNREAL_TOOLING.search(line):
+        return 'name the tool that was used, never "built-in" testing or deployment tools'
     # Judged as offered: a generic closing clause (", reducing manual intervention.") is cut from a fill line
     # before the candidate sees it, so only a claim that would be shown rejects the line.
     if DRAFT_ACHIEVEMENT.search(without_generic_tail(line)):

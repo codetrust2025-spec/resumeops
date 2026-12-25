@@ -304,8 +304,10 @@ pages data user users system systems service services support daily weekly code 
     result['fragments'] = [p for p in points if len(p.split()) < 3 or not verb_like(p.split()[0])]
     every = points + bullets(parts.get('Certifications', []) + parts.get('Achievements', []))
     sets = [set(words(p)) for p in every]
+    from resume_bot.generate import told_again
     result['repeats'] = sorted({every[i] for i, a in enumerate(sets) for j, b in enumerate(sets)
-                                if i != j and a and a <= b and (a != b or i > j)})
+                                if i != j and a and a <= b and (a != b or i > j)}
+                               | {point for i, point in enumerate(points) if told_again(point, points[:i])})
 
     # Education wording.
     education = parts.get('Education', [])

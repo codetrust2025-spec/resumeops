@@ -303,6 +303,24 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(line_problems(line, kind='work'), [])
         self.assertTrue(overstates(['Helped the team triage nightly failures.'], 'Triaged nightly failures.'))
 
+    def test_the_same_work_in_other_words_is_not_suggested(self):
+        from resume_bot.generate import told_again
+        for own, again in (
+                ('Queued invoice emails with Celery and RabbitMQ.',
+                 'Configured Celery tasks to queue invoice notifications with RabbitMQ.'),
+                ('Designed asynchronous FastAPI services for the claims workflow.',
+                 'Built asynchronous FastAPI services for real-time claim processing.')):
+            self.assertEqual(told_again(again, ['Wrote unit tests with Pytest for the tax rules.', own]), own)
+        for one, other in (
+                ('Built Django REST endpoints for courier bookings.', 'Built Django REST endpoints for driver payouts.'),
+                ('Queued invoice emails with Celery and RabbitMQ.', 'Monitored Celery workers with Flower for failed tasks.')):
+            self.assertEqual(told_again(one, [other]), '')
+        drafts = LinesACandidateCanConfirm()
+        own = 'Deployed the tracking service to Kubernetes with Helm charts.'
+        again = 'Configured Helm charts that deploy the tracking service to a Kubernetes cluster for the team.'
+        unreal = "Wrote checks with Terraform's built-in testing framework to verify the network modules before review."
+        self.assertFalse({again, unreal} & set(drafts.draft([again, unreal, *drafts.OWN], own=[own])[0]))
+
     def test_an_empty_user_experience_is_cut(self):
         from resume_bot.generate import plain_words, without_generic_tail
         self.assertEqual(without_generic_tail(plain_words('Created booking screens with Jetpack Compose for a seamless user experience.')),
