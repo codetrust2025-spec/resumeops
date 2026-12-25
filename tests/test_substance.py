@@ -162,5 +162,38 @@ class GuessedSubjects(unittest.TestCase):
         self.assertEqual(work[0], guessed, 'the drafting itself only prefers other lines; the card decides (test_detail)')
 
 
+class Benefits(unittest.TestCase):
+    """Endings that praise the work: nobody measured them (recorded answers of four models, Dec 2026)."""
+
+    def test_a_benefit_told_after_the_work_is_cut(self):
+        for line, told in (
+                ('Configured Hilt modules for the login screens, simplifying code structure and maintainability.',
+                 'Configured Hilt modules for the login screens.'),
+                ('Set up Redis for caching session records, reducing the load on MongoDB and improving response times.',
+                 'Set up Redis for caching session records.'),
+                ('Built loan servicing APIs with Spring MVC, ensuring seamless data exchange between frontend and backend services.',
+                 'Built loan servicing APIs with Spring MVC.'),
+                ('Designed the recipe screens using Jetpack Compose for a clean and intuitive design.',
+                 'Designed the recipe screens using Jetpack Compose.'),
+                ('Monitored nightly data loads using CloudWatch, identifying and resolving issues promptly.',
+                 'Monitored nightly data loads using CloudWatch.'),
+                ('Deployed the ledger application using Docker containers for consistent and reliable deployment.',
+                 'Deployed the ledger application using Docker containers.'),
+                ('Created unit tests for React components using Jest to ensure robust functionality and quick debugging.',
+                 'Created unit tests for React components using Jest.')):
+            self.assertEqual(without_empty_purpose(line), told)
+
+    def test_a_purpose_that_names_something_stays(self):
+        for line in ('Built Kafka consumers in Java for analytics on user behavior.',
+                     'Integrated IAM policies to restrict access to VPC resources for specific users.',
+                     'Wrote Bash scripts that rotate log files, identifying servers with full disks.',
+                     'Set up GitHub Actions builds, automating release signing for the store upload.'):
+            self.assertEqual(without_empty_purpose(line), line)
+
+    def test_moving_from_one_tool_to_another_says_something(self):
+        self.assertIsNone(says_nothing('Migrated the app from Java to Kotlin.', named_tools()))
+        self.assertIsNotNone(says_nothing('Automated unit tests for a complex feature using JUnit.', named_tools()))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -33,11 +33,21 @@ architecture microservices compatibility flexibility productivity teamwork organ
 availability disaster recovery fault tolerance resilience uptime
 handles edge cases works working behaves runs running expected intended control resource resources delivery that
 privacy protection sensitive handled processed cohesive comprehensive uniform seamless seamlessly valid compliance compliant uninterrupted through
+persistence retrieval proactive proactively prompt promptly regularly rapid rapidly quick quickly faster transparent complex exchange scaling intuitive
+identifying resolving addressing detection troubleshooting debugging
 '''.split())
+# With one of these, a purpose of plain words is praise: "for consistent deployment", "for faster test execution".
+_PRAISE = re.compile(r'\b(?:consistent|consistency|reliable|reliability|efficient|efficiency|faster|quick(?:er)?|rapid|smooth\w*|seamless\w*|robust|scalable|'
+                     r'scalability|maintainab\w+|transparent|better|easy|easier|optimal|stable|stability|effective|accurate|repeatable|'
+                     r'intuitive|proactive\w*|prompt\w*|timely|high|clean|proper\w*|flexib\w+)\b', re.IGNORECASE)
 PURPOSE = re.compile(
     r'(?:,?\s+and|,)?\s+(?:to\s+(?:ensure|maintain|provide|support|streamline|facilitate|enable|allow|simplify|guarantee|promote|deliver|'
     r'drive|meet|achieve|help)|for|(?:thereby\s+|thus\s+)?(?:ensuring|contributing\s+to|supporting|enabling|facilitating|allowing|'
-    r'maintaining|providing|streamlining|promoting|fostering|following|driving|meeting))\s+(?P<what>[^,.;]+)\.$', re.IGNORECASE)
+    r'maintaining|providing|streamlining|promoting|fostering|following|driving|meeting)|(?<=,\s)(?:identifying|addressing|resolving|automating|'
+    r'monitoring|managing)(?:\s+and\s+(?:addressing|resolving|fixing))?)\s+(?P<what>[^,.;]+)\.$', re.IGNORECASE)
+# A benefit told after the work: nobody measured it, whatever it is said of ("..., simplifying code structure").
+_BENEFIT = re.compile(r',?\s+(?:and\s+|thereby\s+|thus\s+)?(?:simplifying|improving|enhancing|centrali[sz]ing|optimi[sz]ing|boosting|strengthening|'
+                      r'easing|speeding\s+up|increasing|reducing|minimi[sz]ing|maximi[sz]ing|accelerating)\s+[^,.;]+\.$', re.IGNORECASE)
 # "to ensure ..." with something real in it: a quality of a thing ("the reliability of payment APIs") or an empty sentence
 # about it ("log data was handled securely").
 _ENSURE = re.compile(r'(?P<and>,?\s+and)?,?\s+(?:to\s+)?(?:ensur(?:e|ing)|guarantee(?:ing)?|maintain(?:ing)?|'
@@ -64,7 +74,13 @@ _FOLLOWING = re.compile(r',?\s+(?:following|applying|adhering\s+to|according\s+t
                         r'[^,;]*?\b(?:standards|best\s+practices|guidelines|conventions)(?=[,.;])', re.IGNORECASE)
 
 
+# What users do is a subject of its own ("analytics on user behavior"), however plain the words.
+_BEHAVIOUR = re.compile(r'\buser\s+(?:behaviou?r|activity|journeys?)\b', re.IGNORECASE)
+
+
 def _empty(text):
+    if _BEHAVIOUR.search(text):
+        return False
     words = [w.casefold().strip(".'") for w in _WORD.findall(text)]
     return bool(words) and all(w in EMPTY for w in words)
 
@@ -78,6 +94,10 @@ manipulation fetching flow flows'''.split())
 _QUALITY = re.compile(r'^(?P<thing>.+?)(?:,?\s+(?:and\s+)?(?:accuracy|reliability|quality|performance|consistency|stability|correctness|robustness|'
                       r'compatibility|security|efficiency|(?<!referential )integrity))+$', re.IGNORECASE)
 _AND_PREVENT = re.compile(r'\b(?P<to>to\s+)ensure\s+(?P<what>[^,.;]+?),?\s+and\s+(?=(?:prevent|protect|avoid|block|catch|detect)\s)', re.IGNORECASE)
+# "ensuring seamless data exchange with the warehouse": a promise, whatever it is made about.
+_PROMISE = re.compile(r',?\s+(?:and\s+)?(?:to\s+(?:ensure|enable|provide|allow|facilitate|deliver|support)|ensuring|enabling|providing|allowing|facilitating|'
+                      r'delivering|supporting)\s+(?:an?\s+)?(?:\w+\s+and\s+)?(?:seamless|smooth|timely|efficient|optimal|effortless|hassle-free)\s+[^.;]+\.$',
+                      re.IGNORECASE)
 _WHEN = re.compile(r'\s+(?:before|after|during)\s+.+$', re.IGNORECASE)
 
 
@@ -122,14 +142,18 @@ def without_empty_purpose(line):
     shorter = _FOLLOWING.sub('', told)
     told = shorter if len(shorter.split()) >= MIN_LEFT else told
     told = _AND_PREVENT.sub(lambda m: m.group('to') if _hollow(m.group('what')) else m.group(0), told)
+    shorter = _BENEFIT.sub('.', told)
+    told = shorter if len(shorter.split()) >= MIN_LEFT and not re.search(r'\b(?:by|and|for|of|with|on|in)\.$', shorter) else told
     shorter = _without_ensuring(told)
     told = shorter if shorter and len(shorter.split()) >= MIN_LEFT else told
+    shorter = _PROMISE.sub('.', told)
+    told = shorter if len(shorter.split()) >= MIN_LEFT else told
     while True:
         bare = _HANGING.sub('.', told)
         told = bare if len(bare.split()) >= MIN_LEFT else told
         match = PURPOSE.search(told)
         # "for" may stand inside the clause: the last one that is empty is cut first.
-        while match and not _empty(match.group('what')):
+        while match and not (_empty(match.group('what')) or _hollow(match.group('what')) and _PRAISE.search(match.group('what'))):
             match = PURPOSE.search(told, match.start() + 1)
         if not match:
             return told
@@ -163,7 +187,7 @@ technique techniques method methods approach concept concepts principles pattern
 '''.split())
 
 
-_ABOUT = re.compile(r'\b(?:for|of|on|in|cover(?:ing|s)?|that|against)\s', re.IGNORECASE)
+_ABOUT = re.compile(r'\b(?:for|of|on|in|cover(?:ing|s)?|that|against)\s+(.+?)(?=\s+(?:using|with|in|via)\b|[,;]|\.?$)', re.IGNORECASE)
 
 
 def names_only_tools(line, tools):
@@ -171,14 +195,21 @@ def names_only_tools(line, tools):
     return not STOCK.search(line) and _without_ensuring(line) is None and not _own_words(line, tools)
 
 
+# Moving a system from one tool to another is work that needs no other subject: "Migrated the app from Java to Kotlin."
+_MOVED = re.compile(r'^(?:Migrated|Moved|Ported|Converted|Upgraded|Rewrote|Replaced)\b.*\b(?:from\b.*\bto|to|with)\s', re.IGNORECASE)
+
+
 def says_nothing(line, tools):
     """Why an AI line cannot be offered although it is well formed, or None."""
     stock = STOCK.search(line)
     if stock:
         return f'say what was done instead of "{stock.group(0)}"'
+    if _MOVED.search(line):
+        return None
     bare = _without_ensuring(line)
     own = _own_words(bare or line, tools)
-    if not own or set(own) <= {'unit', 'end-to-end'} and not _ABOUT.search(bare or line):  # "Automated unit tests with Jest."
+    about = any(not _empty(told) for told in _ABOUT.findall(bare or line))
+    if not own or set(own) <= {'unit', 'end-to-end'} and not about:  # "Automated unit tests with Jest."
         return 'name the part of the work: the screen, table, endpoint, check, job or file it was about, not only the tool'
     if bare and len(bare.split()) < MIN_LEFT:
         return 'leave out what it was "to ensure": say which part of the work was done, and how'
