@@ -85,19 +85,25 @@ class ProposedDetails(unittest.TestCase):
     def test_the_same_detail_in_other_words_is_not_offered_twice(self):
         line = 'Assisted with load failures in the morning shift.'
         model = answered([{'index': 0, 'details': ['error logs review', 'late file checks']}])
-        with patch('resume_bot.generate.generate', model):
+        with patch('resume_bot.generate.generate', model), patch('resume_bot.detail.known_details', return_value=['log analysis']):
             offered = draft_line_details(PROFILE, [line], 'Data Engineer', object())[line]
         self.assertIn('log analysis', offered)
         self.assertNotIn('error logs review', offered)
         self.assertIn('late file checks', offered)
 
     def test_the_model_only_fills_up_what_is_known(self):
-        model = answered([{'index': 0, 'details': ['with connection retries.', 'best practices', 'expiry times']},
-                          {'index': 1, 'details': ['sprint planning', 'daily stand-ups']}])
+        asked = []
+
+        def model(ai, prompt, **_):
+            asked.append(prompt)
+            return {'lines': [{'index': 0, 'details': ['with sprint planning.', 'best practices', 'daily stand-ups']}]}
         with patch('resume_bot.generate.generate', model):
             offered = draft_line_details(PROFILE, [CACHED, 'Led four developers.'], 'Software Engineer', object())
-        self.assertEqual(offered[CACHED], [*known_details(CACHED)[:3], 'connection retries'])
-        self.assertEqual(offered['Led four developers.'], ['sprint planning', 'daily stand-ups'])
+            self.assertEqual(offered, {CACHED: known_details(CACHED), 'Led four developers.': ['sprint planning', 'daily stand-ups']})
+            self.assertEqual(len(asked), 1)
+            self.assertNotIn(CACHED, asked[0], 'only the line nothing is known about')
+            draft_line_details(PROFILE, [CACHED], 'Software Engineer', object())
+        self.assertEqual(len(asked), 1, 'no request when every line has its details')
 
     def test_a_model_that_answers_nothing_leaves_the_known_details(self):
         def broken(*_, **__):
@@ -108,7 +114,7 @@ class ProposedDetails(unittest.TestCase):
         with patch('resume_bot.generate.generate', broken):
             self.assertEqual(draft_line_details(PROFILE, [CACHED], 'Software Engineer', object()), {CACHED: known_details(CACHED)})
         with patch('resume_bot.generate.generate', away), self.assertRaises(OllamaUnavailableError):
-            draft_line_details(PROFILE, [CACHED], 'Software Engineer', object())  # the job waits, as for every other request
+            draft_line_details(PROFILE, ['Led four developers.'], 'Software Engineer', object())  # the job waits, as for every other request
 
     def test_a_phrase_is_tidied(self):
         self.assertEqual(tidy(' With implementing Retry limits. '), 'retry limits')

@@ -8,9 +8,9 @@ with backoff", "network constraints"), each with its own unticked box, and only 
 
     Scheduled photo uploads with WorkManager, using network constraints and retry with backoff.
 
-The model proposes noun phrases for each line (one request for all lines); a phrase that is vague, claims a result, names an
-unknown tool or repeats the line is dropped, and TECHNIQUES, what people who use that tool really configure, fills up what is
-missing. The sentence is composed here and never by a model, so it is grammatical and says nothing unconfirmed whichever
+TECHNIQUES holds what people who use that tool really configure. For a line it knows too little about, the model proposes noun
+phrases (one request for all such lines); one that is vague, claims a result, names an unknown tool or repeats the line is
+dropped. The sentence is composed here and never by a model, so it is grammatical and says nothing unconfirmed whichever
 model is selected."""
 import json
 import re
@@ -307,8 +307,9 @@ def short_lines(lines):
 
 def draft_line_details(profile, lines, role_title, ai, on_progress=None):
     """Details to offer for the candidate's own short ``lines`` (from their jobs and projects): {line: [detail, ...]}: the known
-    ones, and the model's own where fewer are known (one of them at least, when it has a usable one). A line neither knows
-    anything about is left out. A model that fails or answers nothing usable leaves the known details."""
+    ones, and the model's own only where fewer are known: asked about every line, small models wrote "lookalike modeling" for
+    a dbt line and "background processing" for WorkManager (Dec 2026). A line neither knows anything about is left out. A
+    model that fails or answers nothing usable leaves the known details, and is not asked when every line has them."""
     from .generate import evidence_tools, generate
     from .ollama import OllamaUnavailableError
     lines = list(dict.fromkeys(lines))
@@ -317,8 +318,9 @@ def draft_line_details(profile, lines, role_title, ai, on_progress=None):
              *(entry.get('institution') or '' for entry in profile.get('education', []))]
     known = {line: known_details(line) for line in lines}
     proposed = {line: [] for line in lines}
-    for start in range(0, len(lines), LINES_PER_REQUEST):
-        batch = lines[start:start + LINES_PER_REQUEST]
+    unknown = [line for line in lines if len(known[line]) < DETAILS]
+    for start in range(0, len(unknown), LINES_PER_REQUEST):
+        batch = unknown[start:start + LINES_PER_REQUEST]
         facts = {'target_role': role_title, 'lines': [
             {'index': index, 'line': line, 'examples': known[line][:2]} for index, line in enumerate(batch)]}
         prompt = ('Each line below is work a candidate did, told in a few words. For each line give up to 4 details of HOW people '
@@ -347,9 +349,7 @@ def draft_line_details(profile, lines, role_title, ai, on_progress=None):
                     proposed[line].append(detail)
     offered = {}
     for line in lines:
-        ours = known[line]
-        own = proposed[line][:max(1, DETAILS - len(ours))]
-        details = [*ours[:DETAILS - len(own)], *own]
+        details = [*known[line], *proposed[line]][:DETAILS]
         if details:
             offered[line] = details
     return offered
