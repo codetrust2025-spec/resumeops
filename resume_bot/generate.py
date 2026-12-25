@@ -1261,6 +1261,9 @@ def _cased_tools(text):
 # Short spellings are for claim verification only, never for ATS scoring.
 SERVICE_NAMES = {
     'Apache Spark': r'(?<![\w.])(?:Apache\s+)?Spark(?!\w)',
+    'Apache Airflow': r'(?<![\w.])(?:Apache\s+)?Airflow(?!\w)',
+    'Apache Beam': r'(?<![\w.])(?:Apache\s+)?Beam(?!\w)',
+    'Apache JMeter': r'(?<![\w.])(?:Apache\s+)?JMeter(?!\w)',
     'Entity Framework Core': r'(?<![\w.])(?:Entity\s+Framework|EF)\s+Core(?!\w)',
     '.NET Core': r'(?<!\w)\.NET\s+Core(?!\w)',
     'Azure Data Lake Storage': r'(?<![\w.])(?:Azure\s+Data\s+Lake\s+Storage|ADLS)(?!\w)',

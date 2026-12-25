@@ -113,3 +113,10 @@ class ToolEvidence(unittest.TestCase):
         self.assertFalse(tools_outside('Hugging Face Transformers', ['Hugging Face', 'Transformers']))
         self.assertTrue(tools_outside('Hugging Face Transformers', ['Hugging Face']))
         self.assertFalse(tools_outside('Apache Spark', ['Spark']))
+
+    def test_vendor_qualification_preserves_the_product(self):
+        for tool in ('Airflow', 'Spark', 'JMeter', 'Beam'):
+            full = 'Apache ' + tool
+            self.assertFalse(tools_outside('Configured ' + full, [tool]))
+            self.assertFalse(tools_outside('Configured ' + tool, [full]))
+            self.assertIn(full, tools_outside('Configured ' + full, ['Apache']))
