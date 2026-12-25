@@ -17,7 +17,7 @@ from resume_bot.ai_sections import additions, polish_language, rewrite_problems,
 from resume_bot.automation import CONSENT_VERSION, AnswerError, apply_answers, verified_request
 from resume_bot.claims import (LEADERSHIP, added_facts, confirmed_lines, overstates, plain_part, reviewable, vocabulary,
                                with_added_tools, without_tools)
-from resume_bot.generate import draft_role_content
+from resume_bot.generate import draft_role_content, tools_outside
 from resume_bot.language import line_problems, repair_line
 from resume_bot.polish import grounded
 
@@ -196,6 +196,37 @@ class ReviewQuestions(unittest.TestCase):
         shown = with_added_tools([{'name': 'Shop API', 'stack': ['Docker', 'Redis'],
                                    'bullets': ['Cached product pages in Redis behind Nginx.']}], facts(DEVOPS))
         self.assertEqual(shown[0]['added'], ['Redis', 'Nginx'])
+
+
+class WhatTheDetailsState(unittest.TestCase):
+    """What counts as stated: a whole name and a whole number, in one statement."""
+
+    def test_two_skills_never_make_a_third(self):
+        line = 'Configured GitLab CI/CD for releases of the booking app.'
+        self.assertEqual(added_facts(line, 'GitLab\nCI/CD'), ['GitLab CI/CD'])
+        self.assertEqual(added_facts(line, 'GitLab CI/CD'), [])
+        boards = 'Set up Azure DevOps pipelines for the booking app.'
+        self.assertEqual(tools_outside(boards, ['Azure', 'DevOps']), ['Azure DevOps'])
+        self.assertEqual(tools_outside(boards, ['Azure DevOps']), [])
+
+    def test_a_tool_is_named_in_any_case_but_an_everyday_word_is_not(self):
+        self.assertEqual(added_facts('Automated the release with groovy scripts in Jenkins.', 'Jenkins'), ['Groovy'])
+        self.assertEqual(added_facts('Used glue code to render the page and combine the fields.', ''), [])
+
+    def test_a_number_is_stated_whole_and_with_its_unit(self):
+        for other in ('15 files', '5% of files', '5.1 files', '5,000 files'):
+            self.assertIn('5', added_facts('Processed 5 files each night with the loader.', other), other)
+        self.assertEqual(added_facts('Processed 5 files each night with the loader.', 'Processed 5 files'), [])
+        self.assertEqual(added_facts('Managed DNS records in Route 53 for the shop.', 'Route 53, DNS'), [])
+
+    def test_another_spelling_of_a_stated_tool_is_not_asked_again(self):
+        for line, stated in (('Configured AWS CloudWatch alarms for the service.', 'CloudWatch'),
+                             ('Configured CloudWatch alarms for the service.', 'AWS CloudWatch'),
+                             ('Explored the sales data in Jupyter Notebooks.', 'Jupyter Notebook'),
+                             ('Built Apache Spark jobs for the order feed.', 'Spark'),
+                             ('Built ASP.NET Core Web API endpoints for orders.', 'ASP.NET Core\nWeb API')):
+            self.assertEqual(added_facts(line, stated), [], line)
+        self.assertEqual(added_facts('Set up Azure DevOps boards for the team.', 'DevOps Engineer'), ['Azure DevOps'])
 
 
 class LinesACandidateCanConfirm(unittest.TestCase):

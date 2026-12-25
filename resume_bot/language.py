@@ -271,6 +271,9 @@ def line_problems(line, *, tense=None, kind='work', tools=None):
     # Two verbs joined by "and" in different forms ("Validated ... and troubleshooting ...").
     for match in re.finditer(r'\band\s+([a-z]+ing)\b', text):
         before = text[:match.start()].split()
+        # "Defined the glossary with finance and marketing.": a team, named last; a verb would have an object.
+        if re.search(r'\bwith\b', ' '.join(before[-4:]), re.I) and re.match(r'\s*(?:[.,;]|$)', text[match.end():]):
+            continue
         if form == 'past' and base_of(match.group(1)) and len(before) >= 2 \
                 and not _parallel_participles(text, match.start()) and not re.search(
                 r'\b(?:for|by|of|in|on|to|while|before|after|when|without|including)\b', ' '.join(before[-4:]), re.I):

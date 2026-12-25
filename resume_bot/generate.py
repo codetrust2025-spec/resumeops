@@ -1246,8 +1246,9 @@ def _cased_tools(text):
 
 
 def tools_outside(text, allowed, tools=None):
-    """Named tools a sentence uses that are not among `allowed` (a stack and/or confirmed skills)."""
-    listed = ' '.join(allowed)
+    """Named tools a sentence uses that are not among `allowed` (a stack and/or confirmed skills). Two of them never make
+    one product together: GitLab and CI/CD do not list GitLab CI/CD."""
+    listed = ' , '.join(map(str, allowed))
     named = list(dict.fromkeys([*matched_terms(tools or named_tools(), text), *_cased_tools(text)]))
     have = set(_cased_tools(listed))
     return [term for term in named if term not in have and not matched_terms([term], listed)]

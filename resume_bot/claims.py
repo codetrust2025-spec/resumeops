@@ -51,38 +51,77 @@ def vocabulary():
     return tuple(sorted((t for t in terms if t.casefold() not in PLAIN_NAMES), key=lambda t: (-len(t), t)))
 
 
+# Tools whose name is also an everyday word: one of these counts only as written ("Render", not "render the page").
+# Any other tool is found in any case ("groovy scripts").
+EVERYDAY = set('''Access Apex Bootstrap Combine Compose Dagger Dart Detox Eclipse Excel Expo Express Fabric Flutter
+Foundation Glue Go Helm Hive Lambda Oracle Parcel Poetry Prettier Provider Puppet React Render Retrofit Room Rust Snowflake
+Spark Spring Storybook Stripe Swift Teams Vault Word Workbench Yarn Zephyr'''.split())
+# A vendor's name before a product that is just as well known without it: "AWS CloudWatch" is stated by "CloudWatch".
+VENDORS = r'(?:AWS|Amazon|Apache|HashiCorp|Microsoft|Google|GCP|Azure)\s+'
+OWN_NAME = (r'(?:Athena|Airflow|Beam|BigQuery|CloudFormation|CloudFront|CloudTrail|CloudWatch|CodeBuild|CodeDeploy|CodePipeline|'
+            r'Databricks|Dataflow|Dataproc|DynamoDB|EC2|ECR|ECS|EKS|EMR|Excel|Fargate|Flink|Glue|Hadoop|Hive|IAM|JMeter|Kafka|'
+            r'Kinesis|Lambda|Maven|QuickSight|RDS|Redshift|S3|SageMaker|SNS|Spark|SQS|Synapse|Terraform|Tomcat|Vault)(?!\w)')
+VENDOR = re.compile('^' + VENDORS + '(?=' + OWN_NAME + '$)', re.IGNORECASE)
+VENDOR_PRODUCT = re.compile(r'(?<![\w.])' + VENDORS + OWN_NAME, re.IGNORECASE)
+# One product written as its framework and its part, each stated on its own.
+COMPOSED = {'ASP.NET Core Web API': ('ASP.NET Core', 'Web API')}
+
+
+def _pattern(term):
+    from .workflow import ALIASES, _term_pattern
+    return _term_pattern(term, tuple(ALIASES.get(term, ())))[0]
+
+
 def _known(line):
-    """The vocabulary's names in ``line``. A name written out is read before another's alias inside it: "AWS Glue" is
-    AWS Glue, not also Amazon Web Services; "GitLab CI/CD" is not also GitLab."""
+    """The vocabulary's names in ``line``: [(name, the text that names it)]. The longest text is read first, so "AWS Glue"
+    is AWS Glue, not also Amazon Web Services, and "GitLab CI/CD" is not also GitLab."""
     from .generate import CASED_TOOLS
     from .language import BASE_VERBS
     from .workflow import matched_terms
     found, rest = [], line
-    present = matched_terms(vocabulary(), line)
     literal = lambda term: re.compile(r'(?<![\w.])' + re.escape(term) + r'(?!\w)', re.IGNORECASE)  # noqa: E731
-    for term in sorted(present, key=lambda term: (not literal(term).search(line), -len(term))):
-        # A one-word tool that is also an everyday word counts only as written ("Render", not "render the page").
-        if re.fullmatch(r'[A-Z][a-z]+', term) and literal(term).search(rest) and not re.search(
-                r'(?<![\w.])' + term + r'(?!\w)', rest):
+    present = [(term, max((m.group(0) for m in _pattern(term).finditer(line)), key=len, default=''))
+               for term in matched_terms(vocabulary(), line)]
+    # "AWS CloudWatch" is one name even where the catalog knows only its short form.
+    present += [(name, name) for name in VENDOR_PRODUCT.findall(line) if name.casefold() not in {t.casefold() for _, t in present}]
+    for term, text in sorted(present, key=lambda item: (-len(item[1]), not literal(item[0]).search(line), item[0])):
+        if term in EVERYDAY and literal(term).search(rest) and not re.search(r'(?<![\w.])' + term + r'(?!\w)', rest):
             continue
         # A line opens with its verb: "Render booking pages" does not name Render.
         first = rest.split()[0] if rest.split() else ''
         if term == first and term.casefold() in BASE_VERBS and rest.count(term) == 1:
             continue
         if matched_terms([term], rest):
-            found.append(term)
-            rest = literal(term).sub(' \u00b7 ', rest)
-    found += [term for term, pattern in CASED_TOOLS.items() if pattern.search(rest) and term not in found]
-    found += [name for name, pattern in METHOD.items() if pattern.search(rest) and name not in found]
+            found.append((term, text))
+            rest = _pattern(term).sub(' \u00b7 ', rest)
+    names = {term for term, _ in found}
+    found += [(term, term) for term, pattern in CASED_TOOLS.items() if pattern.search(rest) and term not in names]
+    found += [(name, METHOD[name].search(rest).group(0)) for name in METHOD if METHOD[name].search(rest) and name not in names]
     return found
+
+
+def _stated(name, text):
+    """Whether ``text`` (one statement per line) states ``name``. Two statements never make one product together: the
+    skills GitLab and CI/CD do not state GitLab CI/CD."""
+    from .workflow import matched_terms
+    text = ' , '.join(' '.join(item.split()) for item in str(text).splitlines() if item.strip())
+    if name in METHOD and METHOD[name].search(text):
+        return True
+    spellings = {name, VENDOR.sub('', name)}
+    spellings |= {re.sub(r'(?<=[a-z]{3})s$', '', item) for item in spellings}  # Jupyter Notebooks: Jupyter Notebook
+    if any(matched_terms([item], text) or re.search(r'(?<!\w)' + re.escape(item) + r'(?!\w)', text, re.IGNORECASE)
+           for item in spellings):
+        return True
+    return name in COMPOSED and all(matched_terms([part], text) for part in COMPOSED[name])
 
 
 def _names(line):
     """The technology and product names in ``line``: those ResumeOps knows, then any other capitalised name."""
     from .workflow import matched_terms
     line = ' '.join(str(line).split())
-    found = _known(line)
-    known = {word for term in found for word in re.findall(r'[a-z0-9]+', term.casefold())}
+    known = _known(line)
+    found = [term for term, _ in known]
+    known = {word for pair in known for word in re.findall(r'[a-z0-9]+', ' '.join(pair).casefold())}
     run = []
     for match in re.finditer(r"[A-Za-z0-9][A-Za-z0-9.+#/&'-]*", line):
         word = re.sub(r"'s$", '', match.group(0)).rstrip(".'/-")
@@ -109,17 +148,16 @@ def added_facts(line, stated):
     """The facts ``line`` claims that the text ``stated`` never says: technologies and products by name, numbers, and
     leading or mentoring other people. A name is stated only as a whole: "Docker" does not state Docker Compose."""
     from .generate import LEADING
-    from .workflow import matched_terms
-    text = ' '.join(str(stated).split())
-    said = lambda name: (name in METHOD and METHOD[name].search(text)) or bool(  # noqa: E731
-        matched_terms([name], text)) or re.search(
-        r'(?<!\w)' + re.escape(name.casefold()) + r'(?!\w)', text.casefold())
+    text = str(stated)
     names = _names(line)
-    out = [name for name in names if not said(name)]
+    out = [name for name in names if not _stated(name, text)]
     bare = line  # a digit inside a name (Route 53, S3) is not a number the line claims
     for name in names:
-        bare = re.sub(re.escape(name), ' ', bare, flags=re.IGNORECASE)
-    out += [n for n in re.findall(r'(?<![\w.])\d[\d,.]*\d%?|(?<![\w.])\d%?(?!\w)', bare) if n not in text]
+        bare = _pattern(name).sub(' ', re.sub(re.escape(name), ' ', bare, flags=re.IGNORECASE))
+    # A number is stated only whole and with its unit: "15 files" does not state 5, nor "5 files" 5%.
+    number = re.compile(r'(?<![\w.])\d+(?:[.,]\d+)*(?:\s?%)?(?![\w%])')
+    given = {n.replace(' ', '') for n in number.findall(text)}
+    out += [n for n in number.findall(bare) if n.replace(' ', '') not in given]
     if LEADING.search(line) and not LEADING.search(text):
         out.append(LEADERSHIP)
     return list(dict.fromkeys(out))
@@ -136,8 +174,10 @@ def without_tools(line, names):
     full = line
     if 'Microservices' in names:
         line = re.sub(r'\bmicro-?(service)', r'\1', line)  # "deployment of microservices": of services, in any case
-    drop = {name.casefold() for name in names}
-    known = sorted({*_names(line), *names}, key=len, reverse=True)
+    from .workflow import ALIASES
+    spelled = lambda all_names: {s for name in all_names for s in (name, *ALIASES.get(name, ()))}  # noqa: E731
+    drop = {name.casefold() for name in spelled(names)}
+    known = sorted(spelled({*_names(line), *names}), key=len, reverse=True)
     if not drop or not known:
         return ''
     item = r'(?:' + '|'.join(re.escape(name) for name in known) + r')(?!\w)' + TOOL_NOUN
@@ -174,7 +214,7 @@ def _place(facts, question):
     try:
         if question['field'] == 'project_details':
             name, stack, points = split_project(facts['projects'][question['entry']])
-            return '\n'.join([name, ', '.join(stack), *points]), bool(stack)
+            return '\n'.join([name, *stack, *points]), bool(stack)
         job = facts['experience'][question['entry']]
         return '\n'.join([job.get('position') or '', *(job.get('bullets') or [])]), False
     except (KeyError, IndexError, TypeError):

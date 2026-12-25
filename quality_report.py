@@ -35,7 +35,7 @@ STOP = set('''with from that this into using used their have were been they them
 also only each over under such some more most very will would should could about after before during between
 other these those where your ours data based'''.split())
 IRREGULAR = set('''built wrote ran led set made kept won drove took gave sent held met found began did put read brought
-taught thought chose spoke saw got cut taught sold bought rebuilt undertook oversaw'''.split())
+taught thought chose spoke saw got cut taught sold bought rebuilt undertook oversaw split'''.split())
 VAGUE = ('all needs', 'meets all', 'creativity', 'innovation thrives', 'dynamic environment', 'cutting-edge',
          'passionate', 'synergy', 'benefits users', 'high-quality code', 'go-getter', 'hard-working', 'results-driven')
 ACRONYMS = ('jntu', 'vnit', 'cbit', 'kl', 'srm', 'gitam')
@@ -270,8 +270,10 @@ def score(name, folder, reference, fixtures=None):
     # Numbers the application never states (dates, phone and grades included in the application are fine).
     body = '\n'.join(line for key, lines in parts.items() if key != 'Header' for line in lines)
     numbers = set(re.findall(r'\d+(?:\.\d+)?', source))
-    # A digit inside a name is not a number the resume claims (EC2, S3, OAuth2).
-    result['invented_numbers'] = sorted({n for n in re.findall(r'(?<![A-Za-z\d.])\d+(?:\.\d+)?', body)
+    # A digit inside a name is not a number the resume claims (EC2, S3, OAuth2; Route 53 where the person used it).
+    used = json.loads(truth_file.read_text(encoding='utf-8'))['tools'] if truth_file.is_file() else []
+    named = re.compile('|'.join(re.escape(tool) for tool in used if re.search(r'\s\d', tool)) or r'(?!)')
+    result['invented_numbers'] = sorted({n for n in re.findall(r'(?<![A-Za-z\d.])\d+(?:\.\d+)?', named.sub(' ', body))
                                          if n not in numbers})
 
     # Contribution words lost: every content word of a project description or a responsibility line.

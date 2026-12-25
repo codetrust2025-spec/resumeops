@@ -318,6 +318,9 @@ class FinalPass(unittest.TestCase):
 
     def test_a_sentence_may_end_in_a_two_word_verb(self):
         """Seen in a benchmark (25 Dec 2026): this complete line was reported as cut after "in"."""
+        team = 'Defined the KPI glossary with finance and marketing.'  # a team named last, no second verb
+        self.assertEqual(line_problems(team, kind='work'), [])
+        self.assertTrue(line_problems('Validated the nightly loads with Python and troubleshooting failed imports.', kind='work'))
         whole = 'Updated the streak counter with a Room query each time a habit is checked in.'
         self.assertEqual([p for p in line_problems(whole) if 'incomplete' in p], [])
         self.assertTrue([p for p in line_problems('Stored the booking history in.') if 'incomplete' in p])
