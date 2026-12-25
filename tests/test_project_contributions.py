@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from resume_bot.ai_sections import (drop_project_name, drop_unlinked_tools, fragment_problem, missing_contributions,
-                                    open_with_verb, project_clauses, project_point_problem, project_tasks,
+                                    name_feature, open_with_verb, project_clauses, project_point_problem, project_tasks,
                                     rewrite_problems, split_project, unlinked_tools, write_education, write_project,
                                     write_sections)
 from resume_bot.facts_quality import acronym_case, acronym_problems, deliberate_case, normalize_facts, smart_title
@@ -223,18 +223,27 @@ class VerblessDescription(unittest.TestCase):
     ...", the candidate's own words, as a bullet with no verb, because every rewrite was refused. The answers below
     are the ones those models gave."""
 
-    def test_a_one_word_task_is_asked_for_in_words_the_checks_accept(self):
-        # Gemma 4 26B and GLM 4.7 Flash: told that "Implemented <the task>." is right, they wrote "Implemented
-        # favourites.", which is refused as too short.
+    def test_a_one_word_feature_is_completed_not_refused(self):
+        # Gemma 4 26B: "Included favourites." was refused as too short, twice, and so was "Implemented favourites.",
+        # the very answer the one-task request called right.
         points = {'points': ['Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
                              'Included favourites.', 'Added a dark mode.']}
-        ai = Scripted(points, points, {'point': 'Implemented favourites functionality.'})
+        ai = Scripted(points)
         written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
-        self.assertEqual(problems, [])
-        self.assertIn('"Implemented favourites functionality." is right', ai.prompts[2])
+        self.assertEqual((problems, len(ai.prompts)), ([], 1))
         self.assertEqual(split_project(written)[2], [
             'Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
-            'Implemented favourites functionality.', 'Added a dark mode.'])
+            'Included favourites functionality.', 'Added a dark mode.'])
+        points['points'].pop(2)
+        for answer in ('Implemented favourites.', 'Implemented favourites functionality.'):
+            ai = Scripted(points, points, {'point': answer})
+            written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
+            self.assertEqual(problems, [])
+            self.assertIn('"Implemented favourites functionality." is right', ai.prompts[2])
+            self.assertIn('Implemented favourites functionality.', split_project(written)[2])
+        for tasks, point in ((['testing'], 'Performed testing.'), (['a dark mode'], 'Added favourites.'),
+                             (['favourites'], 'Added a favourites page.')):
+            self.assertEqual(name_feature(tasks, point), point)
 
     def test_work_done_is_not_called_functionality(self):
         project = 'Shop Site - Tech stack: Java | Built a shopping website using Java with order tracking and testing.'

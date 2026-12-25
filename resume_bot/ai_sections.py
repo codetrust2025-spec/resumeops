@@ -560,6 +560,19 @@ def drop_unlinked_tools(name, stack, details, point):
     return shorter
 
 
+def _one_word_feature(task):
+    return len(task.split()) == 1 and not task.casefold().endswith(ACTIVITY_ENDINGS)
+
+
+def name_feature(tasks, point):
+    """``point`` with "functionality" after a one-word feature of ``tasks``: "Included favourites." says all the text
+    does, and is refused as too short. Any other point is unchanged."""
+    said = point.rstrip('.').split()
+    if len(said) == 2 and _one_word_feature(said[1]) and said[1].casefold() in {task.casefold() for task in tasks}:
+        return f'{said[0]} {said[1]} functionality.'
+    return point
+
+
 def drop_project_name(name, point):
     """``point`` without a closing "for the Recipe Finder project": the title is printed above it. Unchanged when that
     would leave a fragment."""
@@ -712,7 +725,7 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
             if not text.endswith('.'):
                 text += '.'
             text = deliberate_case(text, '\n'.join([name, *stack, *details]))
-            text = drop_unlinked_tools(name, stack, details, drop_project_name(name, text))
+            text = drop_unlinked_tools(name, stack, details, name_feature(tasks, drop_project_name(name, text)))
             reason = project_point_problem(name, stack, details, text) or fragment_problem(text)
             if reason:
                 problems.append(f'"{text[:70]}": {reason}')
@@ -757,9 +770,7 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         """One point written from exactly ``task`` (one request: at temperature 0 a second one returns the same
         answer), or None when Ollama is unavailable, or '' when the point fails a check."""
         others = [other for other in tasks if other != task]
-        # A one-word task ("favourites") needs a third word: "Implemented favourites." is refused as too short.
-        example = f'Implemented {task} functionality.' if len(task.split()) == 1 and not task.lower().endswith(
-            ACTIVITY_ENDINGS) else 'Implemented <the task>.'
+        example = f'Implemented {task} functionality.' if _one_word_feature(task) else 'Implemented <the task>.'
         ask = (f'Write one resume bullet point for the project "{name}" from exactly this task in its text: '
                f'"{task}". Start with a past-tense action verb and keep every word of the task. '
                + (f'Name these tools, which the text lists with the task: {", ".join(task_tools[task])}. '
@@ -781,7 +792,7 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
         if not text:
             return ''
         text = deliberate_case(text[0].upper() + text[1:] + ('' if text.endswith('.') else '.'), source_text)
-        text = drop_unlinked_tools(name, stack, details, drop_project_name(name, text))
+        text = drop_unlinked_tools(name, stack, details, name_feature([task], drop_project_name(name, text)))
         # A point for one task that also states another ("Managed database with REST API integration") joins
         # two contributions the text lists apart, and would push that task's own point out as a repeat.
         # Naming the project ("... for the website") is not a task.
