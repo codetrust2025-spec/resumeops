@@ -89,10 +89,12 @@ class Spec:
     json_mode: str = 'schema'  # 'schema' (json_schema, then json_object), 'object', or 'prompt' (no response_format)
     extra: tuple = ()  # (field, value) pairs added to each request
     reasoning_tokens: int = 0  # allowed for reasoning on top of a step's answer
-    # The model thinks before it answers unless told not to (chat_template_kwargs enable_thinking false). Gemma 4 26B
-    # and GLM 4.7 Flash on Cloudflare spent 6,144 and 1,824 answer tokens on thinking for one project description and
-    # wrote no answer; told not to, they answered in 39 and 38 tokens.
+    # The model thinks before it answers unless told not to (chat_template_kwargs enable_thinking false; OpenRouter:
+    # reasoning enabled false). Gemma 4 26B and GLM 4.7 Flash on Cloudflare spent 6,144 and 1,824 answer tokens on
+    # thinking for one project description and wrote no answer; told not to, they answered in 39 and 38 tokens.
+    # Nemotron 3.5 Lightning on OpenRouter thought through 8,192 tokens and wrote no answer; told not to, 63 tokens.
     no_thinking: bool = False
+    effort: str | None = None  # OpenRouter: how much a model thinks that cannot answer without thinking
     neurons: tuple | None = None  # Cloudflare: neurons per million (input, output) tokens
     preview: bool = False
     license: str | None = None
@@ -119,18 +121,18 @@ CATALOG = (
          no_thinking=True, neurons=(5500, 36400), source='developers.cloudflare.com/workers-ai/platform/pricing'),
     Spec('openrouter/z-ai/glm-5.3:free', 'openrouter', 'z-ai/glm-5.3:free',
          'GLM 5.3 (OpenRouter free, fictional tests only)', 'GLM 5.3 (OpenRouter, tests)', None, 'moe',
-         audience='synthetic', reasoning_tokens=4096, source='openrouter.ai/z-ai/glm-5.3:free'),
+         audience='synthetic', reasoning_tokens=4096, effort='low', source='openrouter.ai/z-ai/glm-5.3:free'),
     Spec('openrouter/nvidia/nemotron-3-ultra-550b-a55b:free', 'openrouter', 'nvidia/nemotron-3-ultra-550b-a55b:free',
          'Nemotron 3 Ultra 550B (OpenRouter free, fictional tests only)', 'Nemotron 3 Ultra (OpenRouter, tests)',
-         '550B (55B active)', 'moe', audience='synthetic', json_mode='prompt', reasoning_tokens=2048,
+         '550B (55B active)', 'moe', audience='synthetic', json_mode='prompt', no_thinking=True,
          source='openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free'),
     Spec('openrouter/nvidia/nemotron-3.5-super-vl:free', 'openrouter', 'nvidia/nemotron-3.5-super-vl:free',
          'Nemotron 3.5 Super VL (OpenRouter free, fictional tests only)', 'Nemotron 3.5 Super VL (OpenRouter, tests)',
-         '120B (12B active)', 'moe', audience='synthetic', reasoning_tokens=2048,
+         '120B (12B active)', 'moe', audience='synthetic', no_thinking=True,
          source='openrouter.ai/nvidia/nemotron-3.5-super-vl:free'),
     Spec('openrouter/nvidia/nemotron-3.5-lightning:free', 'openrouter', 'nvidia/nemotron-3.5-lightning:free',
          'Nemotron 3.5 Lightning (OpenRouter free, fictional tests only)', 'Nemotron 3.5 Lightning (OpenRouter, tests)',
-         '30B (3B active)', 'moe', audience='synthetic', json_mode='prompt', reasoning_tokens=2048,
+         '30B (3B active)', 'moe', audience='synthetic', json_mode='prompt', no_thinking=True,
          source='openrouter.ai/nvidia/nemotron-3.5-lightning:free'),
 )
 SPECS = {spec.name: spec for spec in CATALOG}
@@ -778,8 +780,10 @@ class OpenRouter(Provider):
 
     def body(self, spec, system, text, schema, answer):
         body = super().body(spec, system, text, schema, answer)
+        body.pop('chat_template_kwargs', None)  # OpenRouter has its own setting, the same for every host
+        thinking = {'enabled': False} if spec.no_thinking else {'effort': spec.effort} if spec.effort else {}
         # The answer's cost (it must be 0), and reasoning kept out of the answer.
-        return {**body, 'usage': {'include': True}, 'reasoning': {'exclude': True}}
+        return {**body, 'usage': {'include': True}, 'reasoning': {**thinking, 'exclude': True}}
 
     def status(self, ledger, credentials):
         status = super().status(ledger, credentials)
