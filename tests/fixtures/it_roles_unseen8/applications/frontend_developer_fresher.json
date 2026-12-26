@@ -1,0 +1,33 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 0,
+ "full_name": "Farida Unseen",
+ "email": "unseen8.8.0@example.com",
+ "phone": "+91 90000 80800",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Lost Pet Board",
+   "stack": "React.js, JavaScript",
+   "description": "post a lost pet with photo and area\nfilter by area & kind of pet"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "HTML, CSS, JavaScript, React.js",
+ "certifications": "",
+ "achievements": ""
+}

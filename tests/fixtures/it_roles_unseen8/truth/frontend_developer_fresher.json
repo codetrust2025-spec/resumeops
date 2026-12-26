@@ -1,0 +1,41 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Axios",
+  "CSS",
+  "Firebase",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Lost Pet Board": {
+   "stack": "React.js, JavaScript",
+   "tools": [
+    "React.js",
+    "JavaScript",
+    "HTML",
+    "CSS",
+    "Git",
+    "Axios",
+    "Firebase"
+   ],
+   "details": [
+    "post a lost pet with photo and area",
+    "filter by area & kind of pet"
+   ],
+   "did": [
+    "people post a lost pet with photo and area",
+    "filter by area and kind",
+    "photo preview before upload",
+    "form messages for missing fields",
+    "works on phones"
+   ]
+  }
+ }
+}

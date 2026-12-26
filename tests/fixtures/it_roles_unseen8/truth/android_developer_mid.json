@@ -1,0 +1,64 @@
+{
+ "role": "Android Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Bitrise",
+  "Coroutines",
+  "Dagger",
+  "Espresso",
+  "Git",
+  "Java",
+  "Kotlin",
+  "MVVM",
+  "Retrofit",
+  "Room",
+  "SQLite"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "MVVM",
+    "Dagger",
+    "Room",
+    "Coroutines",
+    "Git",
+    "Bitrise",
+    "Espresso"
+   ],
+   "lines": [
+    "Kotlin migration of the loan agent app",
+    "document capture with compression before upload",
+    "test builds for the QA team in Bitrise"
+   ],
+   "did": [
+    "moved the loan agent app from Java to Kotlin screen by screen",
+    "Dagger modules per feature",
+    "document capture with compression before upload",
+    "Bitrise builds for testers",
+    "reviews code of two juniors"
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Retrofit",
+    "Git"
+   ],
+   "lines": [
+    "meter reading app for field staff"
+   ],
+   "did": [
+    "meter reading app in Java",
+    "readings kept in SQLite and sent when online"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,45 @@
+{
+ "role": "Python Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "FastAPI",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "SQLAlchemy"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "SQLAlchemy",
+    "Redis",
+    "Git",
+    "Docker",
+    "Pytest"
+   ],
+   "lines": [
+    "pickup slot APIs for a blood sample courier",
+    "status change mails from a background task",
+    "cache for route lists"
+   ],
+   "did": [
+    "APIs for a blood sample courier",
+    "pickup slots with overlap checks",
+    "SQLAlchemy models and migrations",
+    "Redis cache of route lists",
+    "background mail on status change",
+    "Pytest tests"
+   ]
+  }
+ ],
+ "projects": {}
+}

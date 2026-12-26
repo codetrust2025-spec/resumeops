@@ -1,0 +1,58 @@
+{
+ "role": "Data Analyst",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Git",
+  "Python",
+  "SQL",
+  "Snowflake",
+  "Tableau",
+  "VBA",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Analytics Manager",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Python",
+    "Snowflake",
+    "dbt",
+    "Excel",
+    "Git"
+   ],
+   "lines": [
+    "store performance dashboards in Tableau",
+    "metric definitions with the finance team",
+    "price test analysis"
+   ],
+   "did": [
+    "owns the store performance dashboards of a grocery chain",
+    "metric definitions agreed with finance",
+    "Snowflake views",
+    "price test analysis",
+    "reviews work of three analysts"
+   ]
+  },
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Excel",
+    "VBA"
+   ],
+   "lines": [
+    "monthly claim ratio sheets"
+   ],
+   "did": [
+    "monthly claim ratio sheets in Excel with VBA macros",
+    "SQL extracts"
+   ]
+  }
+ ],
+ "projects": {}
+}

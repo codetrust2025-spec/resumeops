@@ -1,0 +1,49 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Express.js",
+  "Git",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Redux",
+  "Socket.IO"
+ ],
+ "jobs": [
+  {
+   "position": "Senior MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "Express.js",
+    "Redux",
+    "Socket.IO",
+    "Docker",
+    "Git",
+    "Jest",
+    "AWS"
+   ],
+   "lines": [
+    "live bids on the auction site",
+    "seller reports with MongoDB aggregation",
+    "storing machine photos in S3"
+   ],
+   "did": [
+    "auction site for used farm machines",
+    "live bids over Socket.IO",
+    "MongoDB aggregation for seller reports",
+    "Redux state for filters",
+    "JWT login with refresh",
+    "image uploads to S3"
+   ]
+  }
+ ],
+ "projects": {}
+}

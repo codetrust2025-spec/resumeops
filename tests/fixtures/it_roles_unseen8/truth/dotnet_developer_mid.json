@@ -1,0 +1,43 @@
+{
+ "role": ".NET Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  ".NET",
+  "ASP.NET Core",
+  "Azure",
+  "Azure DevOps",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "Redis",
+  "SQL Server"
+ ],
+ "jobs": [
+  {
+   "position": "Senior .NET Developer",
+   "tools": [
+    "C#",
+    ".NET",
+    "Azure",
+    "SQL Server",
+    "ASP.NET Core",
+    "Entity Framework Core",
+    "Redis",
+    "Git",
+    "Azure DevOps"
+   ],
+   "lines": [],
+   "did": [
+    "tariff engine APIs for a water board",
+    "Azure Functions for bill runs",
+    "Redis cache for slabs",
+    "background queue with retries",
+    "Azure DevOps pipelines with approvals",
+    "pairs with two juniors"
+   ]
+  }
+ ],
+ "projects": {}
+}

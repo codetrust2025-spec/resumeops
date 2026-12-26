@@ -1,0 +1,66 @@
+{
+ "role": "Frontend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Angular",
+  "CSS",
+  "Cypress",
+  "Figma",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "Next.js",
+  "React.js",
+  "Redux",
+  "TypeScript",
+  "Webpack"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Frontend Engineer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Next.js",
+    "Redux",
+    "Jest",
+    "Cypress",
+    "Webpack",
+    "Git",
+    "Figma"
+   ],
+   "lines": [
+    "design system for three booking apps",
+    "page speed work on the search page",
+    "guiding three developers"
+   ],
+   "did": [
+    "design system of a hotel booking group used by three apps",
+    "Next.js pages with server rendering",
+    "bundle split by route",
+    "accessibility reviews with keyboard tests",
+    "guides three developers"
+   ]
+  },
+  {
+   "position": "UI Developer",
+   "tools": [
+    "JavaScript",
+    "Angular",
+    "CSS",
+    "HTML"
+   ],
+   "lines": [
+    "print layouts for toll receipts"
+   ],
+   "did": [
+    "Angular screens for a toll operator",
+    "print layouts of receipts"
+   ]
+  }
+ ],
+ "projects": {}
+}

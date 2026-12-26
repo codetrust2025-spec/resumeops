@@ -1,0 +1,44 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Flask",
+  "Git",
+  "Jupyter",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Scientist",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "SQL",
+    "Pandas",
+    "XGBoost",
+    "Jupyter",
+    "Git",
+    "Flask"
+   ],
+   "lines": [
+    "missed appointment model in XGBoost",
+    "feature notes for the clinic team",
+    "score endpoint in Flask"
+   ],
+   "did": [
+    "model that predicts missed clinic appointments with XGBoost",
+    "features from visit history",
+    "compares models by precision and recall",
+    "Flask endpoint for scores",
+    "charts for doctors"
+   ]
+  }
+ ],
+ "projects": {}
+}

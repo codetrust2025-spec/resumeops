@@ -1,0 +1,37 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "Pytest",
+  "Python",
+  "Selenium"
+ ],
+ "jobs": [],
+ "projects": {
+  "Web Store Test Suite": {
+   "stack": "Selenium, Python, Pytest",
+   "tools": [
+    "Selenium",
+    "Python",
+    "Pytest",
+    "Git",
+    "HTML",
+    "GitHub Actions"
+   ],
+   "details": [
+    "Cart and login tests for a demo store"
+   ],
+   "did": [
+    "tests the cart and login of a public demo store with page classes",
+    "pytest fixtures open the browser",
+    "screenshots on failure",
+    "runs on each push in GitHub Actions"
+   ]
+  }
+ }
+}

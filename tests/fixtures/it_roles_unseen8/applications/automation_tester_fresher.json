@@ -1,0 +1,33 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 0,
+ "full_name": "Farida Unseen",
+ "email": "unseen8.1.0@example.com",
+ "phone": "+91 90000 80100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Web Store Test Suite",
+   "stack": "Selenium, Python, Pytest",
+   "description": "Cart and login tests for a demo store"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Selenium, Python, Pytest",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,43 @@
+{
+ "role": "Full Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "Jest",
+  "MySQL",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MySQL",
+    "Express.js",
+    "Git",
+    "Jest",
+    "Docker"
+   ],
+   "lines": [
+    "spare parts request portal",
+    "import of stock files from CSV",
+    "role checks on dealer APIs"
+   ],
+   "did": [
+    "spare parts request portal for tractor dealers",
+    "React forms with field checks",
+    "Express APIs with role checks",
+    "MySQL joins for stock",
+    "stock file import from CSV",
+    "Jest tests"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,42 @@
+{
+ "role": "Android Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Firebase",
+  "Git",
+  "Hilt",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Room",
+    "Retrofit",
+    "Hilt",
+    "Git",
+    "Firebase"
+   ],
+   "lines": [
+    "pickup list that works without network",
+    "crash fixes from Crashlytics"
+   ],
+   "did": [
+    "builds a school van tracking app",
+    "map screen with stops",
+    "pickup list kept in Room so it opens without network",
+    "Retrofit calls with error states",
+    "fixes crashes seen in Crashlytics",
+    "view models tested with JUnit"
+   ]
+  }
+ ],
+ "projects": {}
+}

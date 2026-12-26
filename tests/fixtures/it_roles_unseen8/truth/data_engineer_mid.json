@@ -1,0 +1,47 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Athena",
+  "Docker",
+  "Git",
+  "Glue",
+  "Python",
+  "S3",
+  "SQL",
+  "Spark"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "Airflow",
+    "AWS",
+    "S3",
+    "Glue",
+    "Athena",
+    "SQL",
+    "Git",
+    "Docker"
+   ],
+   "lines": [
+    "batch pipelines for pharmacy sales",
+    "load failure alerts in Airflow"
+   ],
+   "did": [
+    "batch pipelines for pharmacy sales in PySpark on Glue",
+    "Airflow DAGs with alerts",
+    "partitioned Parquet files on S3",
+    "duplicate checks",
+    "cuts reruns by loading only changed files"
+   ]
+  }
+ ],
+ "projects": {}
+}

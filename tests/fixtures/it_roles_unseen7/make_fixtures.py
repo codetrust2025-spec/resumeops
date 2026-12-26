@@ -3,7 +3,8 @@
 Written and committed before the first run on them (26 December 2026), because the first resumes of the sixth set were read and the
 wording of short notes was rebuilt after that. What changed between that commit and the first run came from the test suite. ``did`` is everything the person really did;
 what they type is what people type: notes, small letters, "&", a missing full stop. The simulated person ticks no line with a
-particular they never told (claim_judge.untold). All people, employers and contacts are invented. Do not tune the product on them.
+particular they never told (claim_judge.untold). Its resumes were read on 26 December 2026 and the reading of a note's first word was rebuilt after that, so this
+set is no longer unseen; the eighth is. All people, employers and contacts are invented.
 Run again after editing."""
 import importlib.util
 from pathlib import Path

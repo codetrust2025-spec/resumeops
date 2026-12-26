@@ -1,0 +1,41 @@
+{
+ "role": "Data Analyst",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "DAX",
+  "Excel",
+  "Jira",
+  "Pandas",
+  "Power BI",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Python",
+    "Excel",
+    "DAX",
+    "Pandas",
+    "Jira"
+   ],
+   "lines": [
+    "call centre wait time reports",
+    "query requests from operations heads",
+    "python script to join roster & call files"
+   ],
+   "did": [
+    "call centre wait time reports in Power BI with DAX measures",
+    "Python script that joins roster and call files",
+    "ad hoc SQL for operations heads",
+    "checks numbers against the phone system"
+   ]
+  }
+ ],
+ "projects": {}
+}

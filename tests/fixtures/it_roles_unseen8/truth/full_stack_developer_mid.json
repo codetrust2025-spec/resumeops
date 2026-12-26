@@ -1,0 +1,44 @@
+{
+ "role": "Full Stack Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Angular",
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "PostgreSQL",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Software Engineer",
+   "tools": [
+    "Angular",
+    "Spring Boot",
+    "PostgreSQL",
+    "Java",
+    "Docker",
+    "Git",
+    "Jenkins",
+    "JUnit"
+   ],
+   "lines": [
+    "tender filing portal with saved drafts",
+    "monthly demos to the department"
+   ],
+   "did": [
+    "tender filing portal of a road department",
+    "Angular forms in steps with saved drafts",
+    "Spring Boot APIs with file checks",
+    "PostgreSQL audit tables",
+    "Jenkins jobs",
+    "demos to the department every month"
+   ]
+  }
+ ],
+ "projects": {}
+}

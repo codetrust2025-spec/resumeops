@@ -1,0 +1,59 @@
+{
+ "role": "Data Scientist",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "MLflow",
+  "NLP",
+  "PyTorch",
+  "Python",
+  "R",
+  "SQL",
+  "Scikit-learn",
+  "Transformers"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Data Scientist",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "NLP",
+    "AWS",
+    "Transformers",
+    "Docker",
+    "MLflow",
+    "SQL",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "complaint routing model for a power utility with fine-tuned transformers",
+    "labelling guide with domain experts",
+    "MLflow tracking",
+    "error analysis by language",
+    "mentors two data scientists",
+    "drift checks each month"
+   ]
+  },
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "R",
+    "SQL"
+   ],
+   "lines": [],
+   "did": [
+    "demand forecasts for spare parts",
+    "customer segments with k-means"
+   ]
+  }
+ ],
+ "projects": {}
+}
