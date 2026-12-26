@@ -35,7 +35,9 @@ expert senior principal lead
 
 IRREGULAR = {'built': 'build', 'wrote': 'write', 'written': 'write', 'led': 'lead', 'ran': 'run',
              'made': 'make', 'drove': 'drive', 'driven': 'drive', 'grew': 'grow', 'grown': 'grow',
-             'taught': 'teach', 'began': 'begin', 'begun': 'begin', 'did': 'do', 'done': 'do'}
+             'taught': 'teach', 'began': 'begin', 'begun': 'begin', 'did': 'do', 'done': 'do', 'queried': 'query',
+             # Too short without "-ation": "migration" and "migrated" are one word, and one migration was printed twice.
+             **{word + end: word[:-3] for word in ('migration', 'rotation', 'creation', 'operation', 'iteration', 'location') for end in ('', 's')}}
 SUFFIXES = ('ations', 'ation', 'ments', 'ment', 'ings', 'ing', 'ions', 'ion', 'ies', 'ers', 'er',
             'ed', 'es', 'ly', 's')
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9+#]*(?:\.[A-Za-z0-9]+)*")

@@ -336,6 +336,10 @@ class NotesOfEveryKind(unittest.TestCase):
                 ('restore drills for RDS every quarter', 'Restored drills for RDS every quarter.', 'Carried out restore drills for RDS every quarter.'),
                 ('code walkthroughs for two new joiners', 'Coded walkthroughs for two new joiners.', 'Carried out code walkthroughs for two new joiners.'),
                 ('market data feed from the exchange', 'Marketed data feed from the exchange.', None),
+                # A resume of the eighth set printed this one: the dashboards were of a chain of stores.
+                ('store performance dashboards in Tableau', 'Stored performance dashboards in Tableau.', 'Created store performance dashboards in Tableau.'),
+                ('test drive booking form', 'Tested drive booking form.', 'Developed a test drive booking form.'),
+                ('follow up calls to patients', 'Followed up calls to patients.', None),
                 ('model registry in MLflow', 'Modeled registry in MLflow.', 'Set up a model registry in MLflow.'),
                 ('build and deployment pipeline for two apps', 'Built and deployment pipeline for two apps.', 'Developed a build and deployment pipeline for two apps.')):
             with self.subTest(note):
@@ -361,6 +365,26 @@ class NotesOfEveryKind(unittest.TestCase):
         for line in ('Training sessions for new staff.', 'Building maintenance portal in Django.', 'Booking screens in React.', 'Meeting notes in Confluence.', 'Engineering Lead',
                      'Tagging rules for AWS resources.'):
             self.assertIsNone(doing(line), line)
+
+
+    def test_what_can_be_read_both_ways_is_neither_reworded_nor_taken_from_a_model(self):
+        from resume_bot.factcheck import unconfirmed
+        from resume_bot.openings import unclear
+        for line in ('Match invoices to payments.', 'Scan documents into SharePoint.', 'Update calls with the vendor.', 'Test scores in a spreadsheet.', 'Design award site.',
+                     'Change orders for the building site.', 'Sync errors between two apps.'):
+            with self.subTest(line):
+                self.assertEqual(repair_line(line, tense='past'), line)
+        for line in ('Update stock prices daily.', 'Test payment flows on staging.', 'Name badges for events.', 'Fix the calls from branches.', 'Design login page.', 'Store photos in S3.'):
+            self.assertFalse(unclear(line), line)
+        self.assertTrue(unconfirmed('Matched invoices for payments.', ['Match invoices for the school championship.']))
+
+    def test_one_migration_is_not_told_twice(self):
+        # A resume of the eighth set carried both, the second put back for a word the first already said.
+        from resume_bot.ai_sections import keep_as_written, told_whole
+        own, told = 'Kotlin migration of the loan agent app', 'Migrated the loan agent app to Kotlin.'
+        self.assertTrue(told_whole(own, [told]))
+        self.assertEqual(keep_as_written([own], [told]), [told])
+        self.assertFalse(told_whole(own, ['Migrated the loan agent app to Java.']))
 
 
 if __name__ == '__main__':

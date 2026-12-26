@@ -9,7 +9,7 @@ the thing it names ("Created report charts in Matplotlib.") or with what the wor
 a token and the kitchen to mark it ready."). Every other word stays; a line it is not sure about is returned unchanged."""
 import re
 
-from .openings import PREPOSITIONS, STOPS, SURE, TRADES, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, was_done
+from .openings import PREPOSITIONS, STOPS, SURE, TRADES, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, unclear, was_done
 
 # The noun for an action and the past tense of that action ("Preparation of test cases" -> "Prepared test cases").
 ACTIONS = {
@@ -327,8 +327,9 @@ def _done_line(text):
     -> "Shipped logs to Elasticsearch."; else None."""
     from .language import is_past
     match = re.match(r'((?:' + WORD + r'\s+){1,4}?)([a-z]+)\s+(?=(?:' + PREPOSITIONS + r'|every|each|daily|nightly|weekly)\b)', text)
+    cut = match and match.group(2) == 'cut' and re.match(r'(?:from|by)\s+(?:about\s+)?\d', text[match.end():])  # "Build time cut from 25 to 9 minutes"
     if not match or not was_done(match.group(2)) or re.search(r'\bby\b|[.!?;]\s+\S|\b(?:is|are|was|were|has|have|that|which)\b', text) \
-            or match.group(2) in ('set', 'cut', 'split', 'cast', 'input', 'output', 'forecast', 'broadcast', 'based', 'done', 'located', 'made', 'trained', 'mentored', 'coached', 'guided', 'supervised', 'interested', 'involved', 'handled', 'used', 'needed', 'required', 'related', 'dedicated'):
+            or not cut and match.group(2) in ('set', 'cut', 'split', 'cast', 'input', 'output', 'forecast', 'broadcast', 'based', 'done', 'located', 'made', 'trained', 'mentored', 'coached', 'guided', 'supervised', 'interested', 'involved', 'handled', 'used', 'needed', 'required', 'related', 'dedicated'):
         return None
     thing = match.group(1).split()
     if any(is_past(w) or w.casefold() in PEOPLE | {'and', 'or', 'of', 'i', 'we', 'team'} | set(PREPOSITIONS.split('|')) for w in thing):
@@ -444,7 +445,7 @@ NOUNS_TOO = {'issue', 'claim', 'request', 'review', 'report', 'record', 'book', 
 
 # Things and tasks with one name and several meanings: which words before it settle what was done.
 WHICH = (
-    ('test', r'smoke|sanity|regression|load|scale|soak|stress|performance|manual|restore|acceptance|hypothesis|a/b|split|usability|penetration|failover|recovery', 'Ran'),
+    ('test', r'smoke|sanity|regression|load|scale|speed|soak|stress|performance|manual|restore|acceptance|hypothesis|a/b|split|usability|penetration|failover|recovery', 'Ran'),
     ('sync', r'daily|weekly|monthly|team|status', 'Attended'), ('set', r'icon|training|test|data|rule', 'Created'),
     ('check', r'regression|smoke|sanity|health|quality|daily|nightly|weekly|manual|security|compliance|accessibility|performance', 'Ran'),
     ('job', r'cron|scheduled|nightly|agent', 'Set up'), ('image', r'docker|container|base', 'Built'), ('record', r'dns|53', 'Set up'),
@@ -452,7 +453,7 @@ WHICH = (
     ('gateway', r'nat|internet|transit|vpn|api', 'Set up'), ('list', r'recyclerview|listview|scroll\w*|drop-?down|paged', 'Developed'), ('control', r'version|source', 'Carried out'),
     ('transfer', r'knowledge', 'Conducted'), ('training', r'model', 'Carried out'), ('dimension', r'changing', 'Implemented'))
 # These count only with such a word: "Code reviews", never "Customer reviews on the product page".
-ONLY_WITH = {
+ONLY_WITH = {'certificate': r'ssl|tls|https|wildcard|acm|x\.?509|server',
     'scan': r'images?|vulnerability|security|container|code|nightly|weekly|network|port|virus|dependency|sast|dast|daily|trivy', 'review': r'code|design|peer|security|access|architecture|sprint|pr', 'set': r'icon|training|test|data|rule', 'session': r'design|pairing|review|qa|planning|training|transfer|kt|feedback|mentoring|onboarding|demo|grooming',
     'call': r'client|vendor|customer|support|team|daily|weekly|apis?|http|rest|ajax|service|network|graphql|supplier|partner',
     'account': r'user|users|service|aws|admin|email|staff', 'role': r'iam|user|aws|access|service|database|admin',
@@ -528,6 +529,8 @@ def _thing_line(text):
     if single == 'cluster' and not re.search(r'\b(?:kubernetes|k8s|eks|aks|gke|kafka|spark|hadoop|redis|ecs|emr|database|elasticsearch|mongodb|docker|server|vm|openshift|rancher)\b',
                                            line, re.IGNORECASE):
         return None  # "Customer clusters by spend"
+    if single == 'demo' and re.match(r'\s+(?:in|with|using)\b', after) and CODE_TOOLS.match(after.strip()):
+        return f"Developed {'' if head != single else _article(before or head) + ' '}{_lower_first(line)}"  # "Merge sort demo in JavaScript"
     if head == 'sync' and re.search(r'\b(?:daily|weekly|monthly|team|status)\b', before, re.IGNORECASE):
         return 'Attended ' + _lower_first(line)
     if head in FEATURES | IMPLEMENTED - {'handling'} or single in MADE_ALONE or _feature(before, head):
@@ -549,6 +552,8 @@ def _thing_line(text):
     if not verb or whole and len(body) < (3 if single in ('deployment', 'release', 'migration') else 2) or single == 'session' and 'training' in before.casefold() or len(body) == 1 and single in RAN | CARRIED_OUT - {'release', 'deployment'} and not re.match(
             r'\s+(?:of|for|to|every|each)\b', after) or first[0].casefold() in ('support', 'help'):
         return None
+    if verb in ('Prepared', 'Created', 'Wrote') and re.match(r'\s+that\s+(?:also\s+)?(?:works?|opens?|loads?|updates?|syncs?|refreshes|saves?|scrolls?)\b', after):
+        verb = 'Developed'  # "Pickup list that works without network" is a screen
     told = _lower_first(line) if not article else line[:1].lower() + line[1:]
     if article or head != single or head in MASS_THINGS or len(first) < len(body):
         return f'{verb} {told}'
@@ -675,7 +680,9 @@ def _light_line(text):
     proof = re.match(r'(?:a\s+)?proof\s+of\s+concept\b', text, re.IGNORECASE)
     if proof:
         return 'Developed a proof of concept' + text[proof.end():]
-    if re.match(r'support\s+(?:to|for)\b', text, re.IGNORECASE):
+    if re.match(r'split\s+of\s+\S', text, re.IGNORECASE):  # "Split of the reservation system into services"
+        return 'Split ' + re.sub(r'^split\s+of\s+', '', text, flags=re.IGNORECASE)
+    if re.match(r'support\s+(?:to|for|on|during|at)\b', text, re.IGNORECASE):
         return 'Provided ' + text[:1].lower() + text[1:]
     if re.match(r'research\s+on\b', text, re.IGNORECASE):
         return 'Carried out ' + text[:1].lower() + text[1:]
@@ -734,7 +741,7 @@ FIXED_NAME = re.compile(r'^\W*(?:route\s+53|use\s+of|stored\s+procedures?|(?:loa
 WORK_NAME = re.compile(r'^\W*(?:model|release|log|version|code|test|process|record|load|schedule|report|change|query|index|access|design|query|map|plan)\s+'
                        r'(?:[a-z]{3,}(?:ing|tion|ment)|search|control|merge|clean-?up)(?=\s+(?:' + PREPOSITIONS + r'|and)\b|\.?$)', re.IGNORECASE)
 # "Backfill of two years of sales", "Interview of candidates": the verb it is made of tells it.
-OF_IT = re.compile(r'^\W*(?:import|export|load|launch|release|archive|purge|transfer|sync|design|backfill|interview|clean[- ]?up|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|replacement|test|check)\s+of\s+',
+OF_IT = re.compile(r'^\W*(?:import|export|load|launch|release|archive|purge|transfer|sync|design|backfill|interview|clean[- ]?up|split|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|replacement|test|check)\s+of\s+',
                    re.IGNORECASE)
 STATE = re.compile(r'^\W*(?:(?:runs|works|loads|opens|fits)\s+(?:offline|online|without|even|in\s+(?:any|all|both|the\s+browser)|on\s+(?:any|all|both|phones?|'
                    r'mobiles?|tablets?|desktops?|android|ios|iphones?|windows|chrome|small|slow|low|old|web)))\b', re.IGNORECASE)
@@ -752,8 +759,11 @@ def names_a_thing(text):
     """The line opens with a name whose first word could be read as its verb: "Report charts in Matplotlib" (but "Test login
     pages" and "Export the reports" are work told in the present tense), or says what the application is like."""
     text = str(text or '')
-    return opens_with_a_name(text) or plural_name(text) or any(
-        rule.match(text) for rule in (NAMED_THING, NAMED_FOR, PLURAL_NAME, NAME_DONE, FIXED_NAME, WORK_NAME, OF_IT, SUBJECT, STATE))
+    return opens_with_a_name(text) or plural_name(text) or unclear(text) or _known_name(text)
+
+
+def _known_name(text):
+    return any(rule.match(text) for rule in (NAMED_THING, NAMED_FOR, PLURAL_NAME, NAME_DONE, FIXED_NAME, WORK_NAME, OF_IT, SUBJECT, STATE))
 
 
 def _doing_line(text):
@@ -789,7 +799,7 @@ def as_work(line):
         return text
     if not (NOUN_OPENING.match(text) or names_a_thing(text)) and opening_form(text) is not None:
         return text
-    if STATE.match(text):
+    if STATE.match(text) or unclear(text) and not _known_name(text):
         return text
     for rule in (_people_line, _passive_line, _light_line, _tool_line, _system_line, _systems_line, _told_of_it, _done_line, _used_line,
                  _doing_line, _action_line, _thing_line, _activity_line):
