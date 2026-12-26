@@ -230,6 +230,12 @@ class JobDefects(unittest.TestCase):
     def test_e2_a_line_cut_by_a_pdf_wrap_is_joined(self):
         lines = ['Migrated the reporting jobs to Airflow, performing root-cause analysis, and',
                  'delivering fixes for the failed loads.', 'Wrote SQL checks for the finance tables.']
+        for typed in (['split of one big module into 9', 'staged rollouts on Play Store'], ['login page,', 'profile screen,', 'fees report'],
+                      ['moved builds to 3', 'fixes for release']):
+            self.assertEqual(join_wrapped(typed), typed)  # notes, each a line of its own
+        self.assertEqual(repair_lines(['login page,', 'spare part photos;', 'fees report']),
+                         ['Developed a login page.', 'Spare part photos', 'Created a fees report.'])
+        self.assertEqual(join_wrapped(['bill photos sent to', 'the accounts team']), ['bill photos sent to the accounts team'])
         self.assertEqual(join_wrapped(lines), [
             'Migrated the reporting jobs to Airflow, performing root-cause analysis, and delivering fixes for the '
             'failed loads.', 'Wrote SQL checks for the finance tables.'])

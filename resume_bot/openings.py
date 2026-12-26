@@ -360,10 +360,52 @@ def _goes_somewhere(base, rest):
         and not was_done((phrase_after(rest) or ['x'])[-1])
 
 
+# The verbs that are told without an object, and the words that then follow: "Work with vendors", "Deploy to AWS". Any other verb of
+# work with nothing it is done to is a name: "Help for developers", "Add to cart", "Report on sales".
+WITHOUT_OBJECT = {verb: set(words.split()) for verb, words in {
+    'work': 'with on across under within alongside', 'deploy': 'to on in with via through using across into', 'migrate': 'from to into',
+    'collaborate': 'with on across in', 'coordinate': 'with across between on', 'communicate': 'with across to via', 'liaise': 'with between',
+    'interact': 'with', 'partner': 'with', 'consult': 'with on for', 'contribute': 'to', 'participate': 'in', 'assist': 'with in on', 'help': 'with in',
+    'respond': 'to', 'report': 'to on', 'test': 'on across against', 'adhere': 'to', 'comply': 'with', 'focus': 'on', 'specialize': 'in', 'specialise': 'in', 'connect': 'to with',
+    'integrate': 'with', 'experiment': 'with', 'deal': 'with', 'meet': 'with', 'learn': 'about from', 'engage': 'with', 'publish': 'to on',
+    'subscribe': 'to', 'iterate': 'on', 'operate': 'in within under', 'present': 'to at', 'brainstorm': 'with',
+    'transition': 'from to', 'negotiate': 'with', 'troubleshoot': 'across on in', 'debug': 'across', 'volunteer': 'at for with', 'write': 'for',
+    'compete': 'in', 'speak': 'at', 'train': 'with under', 'study': 'under', 'pair': 'with', 'follow': 'through', 'look': 'after into', 'care': 'for', 'enter': 'into'}.items()}
+
+
+def _with_no_object(word, rest):
+    """Of a verb of work in its base form: a preposition follows at once, and it is no verb that is told so."""
+    follows = re.match(r'(' + PREPOSITIONS + r')\b', rest, re.IGNORECASE)
+    return bool(follows) and does(word) and follows.group(1).casefold() not in WITHOUT_OBJECT.get(word, ())
+
+
+def _joined(text):
+    """Several words a note opens with that can each be a noun, joined by "and" or commas, before something neither is known to be
+    done to: "Build and scan jobs in GitLab CI", "Test and deploy stages"; False for "Build and deploy services", "Build and maintain ..."."""
+    match = re.match(r'\W*([A-Za-z]+(?:\s*,\s*[a-z]+)*(?:\s*,)?\s*(?:\band\b|\bor\b|&|/)\s*[a-z]+)\s+(?=\S)', text)
+    verbs = match and [word.casefold() for word in re.findall(r'[A-Za-z]+', match.group(1)) if word not in ('and', 'or')]
+    if not verbs or PAIRS.match(text) or not all(does(verb) for verb in verbs) or not all(verb in DONE_TO or verb in USED_ON or verb in THINGS_OF or verb in AS_OFTEN_A_NAME for verb in verbs) \
+            or any(verb in ONLY_VERBS for verb in verbs):
+        return False
+    rest = text[match.end():]
+    if SURE.match(rest) or len(text.split()) > 8 and PURPOSE.search(rest):
+        return False
+    phrase = phrase_after(rest)
+    if not phrase or re.match(r'(?:' + PREPOSITIONS + r')\b', rest, re.IGNORECASE):
+        return True
+    thing = {singular(phrase[-1]), phrase[-1].casefold()}
+    if singular(phrase[-1]) == phrase[-1].casefold() and singular(phrase[-1]) not in MASS:
+        return True  # "Build and release pipeline"
+    return bool(any(thing & (NAMES_OF.get(verb, set()) | NAMED.get(verb, set())) for verb in verbs)
+                or not any(thing & (DONE_TO.get(verb, set()) | USED_ON.get(verb, set())) for verb in verbs))
+
+
 def unclear(text):
     """The first word of ``text`` may be its verb or the first word of a name, and nothing tells which: "Update tariff slabs"."""
     match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', str(text or ''))
     word = match and match.group(1).casefold()
+    if _joined(str(text or '')):
+        return True
     if match and _goes_somewhere(doing_base(word) or word, text[match.end():]):
         return False
     if match and word in DOING_ON:
@@ -405,6 +447,8 @@ def singular(word):
 
 def phrase_after(rest):
     """The words up to where the first thing ends: "drills for RDS every quarter" -> ["drills"]."""
+    if re.match(r'(?:' + PREPOSITIONS + r')\b', rest, re.IGNORECASE):
+        return []  # "Help for developers"
     cut = re.split(r'\s+(?=(?:' + PREPOSITIONS + r'|and|or|that|which|where|when|while|if|so|every|each|twice|once|daily|weekly|monthly|nightly|quarterly)\b)|'
                    + STOPS, rest, maxsplit=1)[0]
     return re.sub(r'[.!?]+$', '', cut).split()
@@ -415,7 +459,7 @@ def opens_with_a_name(text):
     text = str(text or '')
     match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', text)
     word = match and match.group(1).casefold()
-    if PAIRS.match(text):
+    if PAIRS.match(text) or match and _with_no_object(word, text[match.end():]):
         return True
     if not match or word not in DONE_TO and word not in NAMED and word not in ALONE_FOR:
         return False

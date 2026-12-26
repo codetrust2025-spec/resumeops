@@ -227,9 +227,23 @@ component components module modules element elements content information operati
 library libraries framework image images document documents report reports result results'''.split())
 
 
+# With a word of the line itself these add nothing: "retry settings" for a job "with retries".
+HOLDS_ANYTHING = set('''setting settings option options handling logic value values support parameter parameters mechanism mechanisms strategy strategies
+policy policies rule rules feature features level levels type types detail details item items task tasks work activity activities'''.split())
+
+
+def words_of(text):
+    from .ai_sections import _content
+    return [word for word in re.findall(r"[A-Za-z][\w+#.-]*", text) if _content(word.strip('.'))]
+
+
+def _plain(word):
+    from .ai_sections import stem
+    return re.sub(r'(?:ies|y|i)$', '', stem(word.strip('.')))[:5]
+
+
 def detail_problem(line, detail, allowed, names):
     """Why ``detail`` cannot be offered for ``line`` (None if it can)."""
-    from .ai_sections import _content
     from .generate import (DRAFT_ACHIEVEMENT, DRAFT_INFLATION, LEADING, VAGUE, named_tools, proposal_problems, tools_outside,
                            unverified_names)
     from .language import BASE_VERBS, NOT_VERBS_AT_START, is_past, new_defects, repair_line
@@ -259,9 +273,10 @@ def detail_problem(line, detail, allowed, names):
         return 'only technologies the candidate has stated'
     if any(re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', detail, re.IGNORECASE) for name in names if len(name) > 2):
         return 'no employer names'
-    said = {word[:5] for word in _content(line)}
-    if len([word for word in _content(detail) if word[:5] not in said]) < 1:
-        return 'repeats the line'
+    said = {_plain(word) for word in words_of(line)}
+    fresh = [word for word in words_of(detail) if _plain(word) not in said]
+    if not fresh or len(fresh) < len(words_of(detail)) and all(word.casefold() in SAYS_LITTLE | HOLDS_ANYTHING for word in fresh):
+        return 'repeats the line'  # "with retries, using retry settings"
     told = repair_line(line)  # as it will print
     if new_defects(with_details(told, [detail], lead(line)), told):
         return 'does not read well after the line'

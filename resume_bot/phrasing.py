@@ -9,7 +9,7 @@ the thing it names ("Created report charts in Matplotlib.") or with what the wor
 a token and the kitchen to mark it ready."). Every other word stays; a line it is not sure about is returned unchanged."""
 import re
 
-from .openings import PAIRS, PREPOSITIONS, STOPS, SURE, TRADES, done_to_it, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, surely_its_verb, unclear, was_done
+from .openings import PAIRS, PREPOSITIONS, STOPS, SURE, TRADES, does, done_to_it, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, surely_its_verb, unclear, was_done
 
 # The noun for an action and the past tense of that action ("Preparation of test cases" -> "Prepared test cases").
 ACTIONS = {
@@ -101,7 +101,7 @@ PRODUCTS = set('''windows laravel pytest django flask git github gitlab bitbucke
 puppet chef nagios zabbix splunk grafana prometheus kibana logstash elasticsearch rabbitmq celery nginx apache tomcat linux ubuntu python java
 kotlin swift flutter dart scala ruby rails php wordpress magento shopify salesforce tableau excel informatica talend pentaho qlik looker
 snowflake oracle mysql postgresql mongodb mongoose redis kafka spark hive hadoop airflow databricks terraform helm jenkins maven gradle
-hibernate angular react vue svelte bootstrap tailwind webpack redux cypress playwright selenium appium cucumber mockito junit testng jmeter
+hibernate quartz angular react vue svelte bootstrap tailwind webpack redux cypress playwright selenium appium cucumber mockito junit testng jmeter
 swagger axios formik blazor xamarin unity firebase retrofit hilt espresso stripe razorpay twilio sendgrid heroku netlify vercel crystal
 azure aws android ios postgres node slack nexus razor telegram alembic pydantic keras pytorch tensorflow numpy pandas dockerfile dockerfiles'''.split())
 
@@ -162,6 +162,8 @@ def _lower_first(text):
     if re.match(OWN_NAME, first) or re.match(r'Express\s+(?:routes?|apis?|servers?|middlewares?|handlers?|controllers?|endpoints?|'
                                              r'backend|services?|apps?)\b', text, re.IGNORECASE):  # "Databricks notebooks"
         return text
+    if re.match(r'Node\s+(?:pools?|groups?|drains?|scaling|failures?)\b', text):
+        return text[:1].lower() + text[1:]  # the nodes of a cluster, not Node.js
     products = {term.split()[0].casefold() for term in vocabulary() if term[:1].isupper()} - EVERYDAY_FIRST | PRODUCTS
     second = re.match(r'\S+\s+([A-Z][a-z]\S*)', text)
     if re.match(r'Dockerfiles?\b|Route\s+53\b|Room\s+(?:databases?|entit|daos?|migrations?|schemas?|tables?)', text):
@@ -191,6 +193,33 @@ def _named_after_people(text):
     return bool(named) and _singular(named[-1]) in THINGS \
         and (named[-1].casefold() == _singular(named[-1]) or match.group(2).casefold() in NOUNS_TOO) \
         and named[0].casefold() not in ('a', 'an', 'the', 'their', 'its', 'any', 'each', 'one')
+
+
+# What people do without naming a thing: "sign in with OTP", "search by city", "chat in the app".
+ALONE_DONE = {'sign': 'in up out', 'log': 'in out', 'chat': 'with in on', 'pay': 'by with via through in from for', 'search': 'by for across in with', 'browse': 'by',
+              'go': 'to', 'subscribe': 'to', 'register': 'for with', 'apply': 'for', 'talk': 'to with', 'write': 'to', 'vote': 'for on', 'reply': 'to',
+              'connect': 'with to', 'respond': 'to', 'filter': 'by', 'sort': 'by', 'join': 'by with from', 'check': 'in out', 'come': 'to', 'look': 'for at', 'ask': 'for',
+              'upload': 'from', 'collaborate': 'on with', 'work': 'on with in', 'learn': 'about from', 'play': 'with against in', 'compete': 'in with', 'switch': 'between to'}
+# One thing without an article that is not the last word of a name: "marks attendance", "approves leave".
+UNCOUNTED = set('''absence leave attendance location food tea coffee money income weight progress status water medicine blood time rent salary online cash help feedback homework
+milk rice fuel gas electricity stock work weather music news information data content grain wheat fish meat bread clothing furniture jewellery jewelry access'''.split())
+
+
+def _surely_done(verb, rest):
+    """What stands behind "Users <verb>" shows that it is a deed: "Users book slots", "Users list and search" and "Customers order history"
+    may be the names of things."""
+    rest = rest.strip()
+    follows = re.match(r'(' + PREPOSITIONS + r'|and|or)\b\s*([a-z]*)(\s+\S)?', rest, re.IGNORECASE)
+    if not follows:
+        phrase = phrase_after(rest)
+        last = phrase[-1].casefold() if phrase else ''
+        return bool(SURE.match(rest) or re.match(r'(?:who|what|which|how|when|where|whether|if|that|another|other|more|money|and)\b', rest)
+                    or phrase and (last != _singular(last) or last in MASS | UNCOUNTED or not re.fullmatch(r'[a-z]+', last) or last.endswith('ly')))
+    word, then = follows.group(1).casefold(), follows.group(2).casefold()
+    if word in ('and', 'or'):
+        from .language import BASE_VERBS
+        return then in DOING | BASE_VERBS or bool(_third_person(then, DOING | BASE_VERBS)) and bool(follows.group(3))
+    return word in ALONE_DONE.get(verb, '').split() and not (verb in ('log', 'check') and then in ('the', 'a', 'an', 'our', 'this'))
 
 
 def _one_person(text):
@@ -225,6 +254,8 @@ def _people_line(text):
     if who not in PEOPLE and (not LIKE_PEOPLE.match(who) or who in NOT_PEOPLE) or _named_after_people(text):
         return None
     rest = text[match.end():]
+    if not re.match(r'\S+(?:\s+\S+)?\s+(?:can|could|may)\s', text) and not _surely_done(match.group(3), rest):
+        return None  # "Friend requests and blocks", "Customers order history"
     broken = []
 
     def second(found):
@@ -495,6 +526,11 @@ def _verb_for(single, before='', after=''):
     return next((verb for things, verb in VERBS if single in things), None)
 
 
+def _asked(word):
+    """What users ask an application to do: "view", "pay", "sort"."""
+    return does(word) or word in ('view', 'download', 'browse', 'like', 'preview', 'pay', 'rate', 'return', 'buy', 'rent', 'cancel', 'reorder', 'bookmark')
+
+
 def _thing_line(text):
     """"Report charts in Matplotlib" -> "Created report charts in Matplotlib"; "Order management module in Angular" ->
     "Developed an order management module in Angular"; "Nightly suites in Jenkins" -> "Ran nightly suites in Jenkins"; "Alerts in
@@ -528,9 +564,16 @@ def _thing_line(text):
     first = body[:next((i for i, w in enumerate(body) if w.casefold() == 'and'), len(body))]  # "RDS backups and restore tests"
     if not first or body[-1].casefold() == 'and':
         return None
-    if len(first) == 1 and len(first) < len(body) - 2 and _singular(body[-1]) in THINGS \
-            and first[0].casefold() in FEATURES | IMPLEMENTED | {'build', 'test', 'release', 'deploy', 'order', 'student', 'teacher'}:
-        first = body  # "Login and profile screens": both are screens
+    asked = [word.casefold() for word in re.findall(r'[A-Za-z]+', re.split(r'\s+(?:' + PREPOSITIONS + r')\b', line)[0]) if word not in ('and', 'or')]
+    if re.match(r'[A-Za-z]+(?:,\s*[a-z]+)*,?\s+(?:and|or)\s+[a-z]+\s+[a-z]', line) and len(asked) > 2 and all(_asked(word) for word in asked[:-1]) \
+            and not PAIRS.match(line) and _singular(asked[-1]) not in THINGS | TASKS:
+        return None  # "View and pay bills", "Search, filter and sort hotels": what users do, no name
+    if len(first) == 1 and len(first) < len(body) - 2 and (
+            _singular(body[-1]) in THINGS and first[0].casefold() in FEATURES | IMPLEMENTED | {'student', 'teacher'} or does(first[0])):
+        first = body  # "Login and profile screens": both are screens; "Backup and restore scripts"
+    elif len(first) == 1 and len(first) < len(body) - 2 and _singular(first[0]) == first[0].casefold() and _singular(body[-1]) != body[-1].casefold() \
+            and _verb_for(_singular(first[0])) != _verb_for(_singular(body[-1]), ' '.join(body[2:-1])):
+        return None  # "Database and nightly backups": set up, or run?
     if PAIRS.match(' '.join(body)) and len(body) > 3 and _singular(body[-1]) in THINGS | {'board', 'builder', 'planner', 'list'} and _singular(body[-1]) == body[-1].casefold():
         return f"Developed {'' if article else 'a ' if body[0][:1].casefold() not in 'aeiou' else 'an '}{_lower_first(line)}"  # "Drag and drop rota board"
     head = first[-1].casefold()
@@ -561,6 +604,8 @@ def _thing_line(text):
             and (first[0].casefold(), single) != ('alert', 'rule') and len(first) > 1:
         return None
     verb = _verb_for(single, before, after)
+    if single == 'test' and verb == 'Wrote' and re.match(r'\s+on\s+(?:(?:\d+|two|three|four|five|six|real|many|several|old|low[- ]end|android|different)\s+)+(?:browsers?|devices?|phones?|tablets?)\b', after, re.IGNORECASE):
+        verb = 'Ran'  # "Login tests on 5 browsers"
     if single == 'data' and re.search(r'\b(?:test|sample|master|seed|training)$', before, re.IGNORECASE):
         verb = 'Prepared'
     elif single in KEPT and re.match(r'\s+(?:in|on)\s+' + STORES, after):
@@ -601,7 +646,7 @@ def _feature(before, head):
 
 
 # Nouns that end like an activity and are none: nothing was "carried out" there.
-NO_ACTIVITY = set('''improvement experience sharing knowledge understanding certification education responsibility position location station version session question
+NO_ACTIVITY = set('''ageing aging improvement experience sharing knowledge understanding certification education responsibility position location station version session question
 section solution information condition transaction connection subscription region competence audience science reference sentence evidence
 difference license conference preference environment department document comment payment government assignment equipment requirement element
 statement attachment apartment appointment investment training thing nothing building ceiling string king ring spring wing morning evening
@@ -814,8 +859,8 @@ def _doing_line(text):
 def as_work(line):
     """``line`` as a statement of the work done (see the module), or unchanged. Idempotent; a line that already opens with an
     action verb is never touched."""
-    from .language import NOUN_OPENING, opening_form, words
-    text = ' '.join(str(line or '').split())
+    from .language import NOUN_OPENING, listed_note, opening_form, words
+    text = listed_note(' '.join(str(line or '').split()))
     if len(words(text)) < 2:
         return text
     if not (NOUN_OPENING.match(text) or names_a_thing(text)) and opening_form(text) is not None:

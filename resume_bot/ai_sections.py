@@ -19,6 +19,7 @@ sources and the rewritten facts without AI, so a rewritten resume is never rende
 import copy
 import json
 import re
+from collections import Counter
 from functools import lru_cache
 
 from .claims import HELP_OPENING, HELPED, STILL_PARTIAL
@@ -124,6 +125,17 @@ def _added_action(source, rewrite):
                  if word and verb_form(word) == 'past' and stem(word)[:6] not in stated), '')
 
 
+# Verbs that say what was done with a thing that was there. A name of a thing says none of them; "Developed", "Added" and the like say it was made.
+ITS_OWN_ACT = set('processed completed maintained updated documented tested reviewed executed delivered applied monitored checked'.split())
+
+
+def has_verb(line):
+    """A typed line tells an act of its own, in any form: "moved builds", "guiding 2 juniors", "mails are sent at night"."""
+    from .language import base_of, is_past, opening_form
+    return opening_form(line) is not None or any(is_past(word) or word.casefold() in ('is', 'are', 'was', 'were') for word in words(line)) \
+        or bool(words(line)) and words(line)[0].casefold().endswith('ing') and base_of(words(line)[0]) is not None
+
+
 def _other_work(source, rewrite):
     """The opening of ``rewrite`` when it turns a noun of the source into another act: "Port traffic dashboards" (of a harbour) told
     as "Ported traffic dashboards", "Kubernetes deployments for the gates" (to Kubernetes) as "Deployed Kubernetes"; else ''."""
@@ -139,6 +151,24 @@ def _other_work(source, rewrite):
         same = stem(first)[:5] == near or past(first.casefold()) == verb.casefold()  # the stem of "document" is "docu"
         if same and first and not is_past(first) and names_a_thing(line) and not OF_IT.match(line):
             return f'{verb} {thing}'
+    if verb.casefold() in ITS_OWN_ACT and source.strip():
+        # "Fee receipts by mail" names what was made: "Processed fee receipts by mail" says the candidate did the receipts.
+        from .phrasing import as_work
+        mine = {key[:5] for key in _content(' '.join(rewrite.split()[1:]))}
+        told = max(source.splitlines(), key=lambda line: (len(mine & {key[:5] for key in _content(line)}), -len(line)))
+        if not any(stem(word)[:5] == near for text in (told, as_work(told)) for word in words(text)) and not any(
+                ACTIONS.get(word.casefold()) == verb.casefold() for word in words(told)) and not has_verb(told) and not DUTY_OPENING.match(told):
+            return f'{verb} {thing}'
+    # "Friend requests and blocks" are things: "Enabled friends to request ..." would be another feature.
+    enabled = re.match(r'\W*(?:(?:Enabled|Allowed|Helped)\s+(?:the\s+)?([a-z]+)\s+to|Let\s+(?:the\s+)?([a-z]+))\s+([a-z]+)', rewrite)
+    if enabled:
+        from .phrasing import _people_line
+        who, act = _singular(enabled.group(1) or enabled.group(2)), enabled.group(3)
+        lines = [line.strip() for line in re.split(r'\n|[:;|]\s|\.\s', source) if re.search(r'\b' + re.escape(who) + r's?\s+' + re.escape(act) + r'(?:e?s)?\b', line, re.IGNORECASE)]
+        if lines and not any(_people_line(line) for line in lines) and not re.search(
+                r'\b(?:lets?|helps?)\s+(?:the\s+)?' + re.escape(who) + r's?\s+' + re.escape(act) + r'\b|\b' + re.escape(who) + r's?\s+(?:can\s+|to\s+)' + re.escape(act) + r'\b',
+                source, re.IGNORECASE):
+            return f'{opening.group(1)} {enabled.group(1) or enabled.group(2)} to {act}'
     # "Payment API collection in Postman" is a thing: "Collected payment APIs" would be another act.
     for noun, objects in THINGS_TOO.items():
         if ACTIONS[noun] == verb.casefold() and not re.search(r'\b' + noun + r's?\s+(?:and\s+\w+\s+)?of\b|\b' + near[:5] + r'\w*(?:ed|ing)\b', source, re.IGNORECASE):
@@ -200,6 +230,35 @@ def additions(source, rewrite, context):
         if key not in allowed and (key not in neutral or word.lower() in NAMED_ACTS and place) and not (
                 not term and len(key) >= 5 and any(len(a) >= 5 and a[:5] == key[:5] for a in allowed)):
             return f'adds wording not supported by the source: "{word}"'
+    moved = _moved_time(source, rewrite)
+    if moved:
+        return f'tells "{moved}", which the source does not'
+    twice = _said_twice(source, rewrite)
+    return f'says "{twice}" twice' if twice else ''
+
+
+def _said_twice(source, rewrite):
+    """The word a rewrite says a second time in another form, which its source says once: "Designed price test for pricing" ('')"""
+    def counted(text):
+        return Counter(stem(word)[:5] for word, term in tokens(text) if not term and len(word) > 4)
+    most, rest = counted(source), ' '.join(rewrite.split()[1:])  # "Handled refund events, with retry handling" reads well
+    return next((word for key, count in counted(rest).items() if count > 1 and 0 < most[key] < count
+                 for word in words(rest) if stem(word)[:5] == key), '')
+
+
+_OFTEN = r'(?:hourly|daily|nightly|weekly|fortnightly|monthly|quarterly|yearly|annual|annually)'
+
+
+def _moved_time(source, rewrite):
+    """How often something was done, told of another thing: "weekly review of wrong grades" as "Reviewed weekly wrong grades"; else ''."""
+    from .openings import phrase_after
+    for found in re.finditer(r'\b(' + _OFTEN + r')\s+(?=[a-z])', rewrite, re.IGNORECASE):
+        named = {stem(word)[:5] for word in phrase_after(rewrite[found.end():])}
+        of = [stem(word)[:5] for word in re.findall(r'\b' + found.group(1) + r'\s+([a-z][\w-]*)', source, re.IGNORECASE)]
+        near = {stem(word)[:5] for one in re.finditer(r'\b' + found.group(1) + r'\s+(?=[a-z])', source, re.IGNORECASE)
+                for word in phrase_after(source[one.end():].split('\n')[0])}
+        if named and of and not named & near:
+            return f'{found.group(1)} {phrase_after(rewrite[found.end():])[0]}'
     return ''
 
 

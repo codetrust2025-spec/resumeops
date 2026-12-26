@@ -9,6 +9,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
+from resume_bot.language import repair_line
 from resume_bot import factcheck, pipeline
 from resume_bot.ai_sections import rewrite_problems, told_whole, write_sections
 from resume_bot.automation import CONSENT_VERSION, verified_automation
@@ -388,6 +389,11 @@ class TwoTrueLinesMakeNoThird(unittest.TestCase):
                      'Prepared daily attendance reports for 12 warehouses and merged files with VBA macros.'):
             self.assertEqual(unconfirmed(line, self.SAID), [], line)
 
+    def test_typed_lines_that_stand_beside_each_other_are_not_run_together(self):
+        typed = ['split of one big module into 9', 'staged rollouts on Play Store', 'pass top up over NFC']
+        self.assertTrue(unconfirmed('Split one big module into 9 staged rollouts on Play Store.', typed))
+        self.assertEqual(unconfirmed('Split one big module into 9.', typed), [])
+
     def test_the_final_step_puts_the_confirmed_line_back(self):
         sources = resume(self.SAID)
         written = resume(['Prepared daily attendance reports for 12 warehouses using VBA macros.', *self.SAID[1:]])
@@ -396,6 +402,37 @@ class TwoTrueLinesMakeNoThird(unittest.TestCase):
         self.assertCountEqual(settled['experience'][0]['bullets'], self.SAID)
         self.assertTrue(held, 'and it is told')
         self.assertTrue(factcheck.claims_left(written, sources, kept), 'the last check refuses it for every model')
+
+
+class AnotherActThanTheirs(unittest.TestCase):
+    """Wordings of the tenth unseen set and of 340 notes written to look like it (26 December 2026): each says another thing than the note."""
+    def test_two_joined_words_become_verbs_only_where_both_are_known_to_be_done_to_it(self):
+        for note, wrong in (('build and scan jobs in GitLab CI', 'Built and scan jobs in GitLab CI.'), ('build and scan jobs in GitLab CI', 'Built and scanned jobs in GitLab CI.'),
+                            ('access and audit logs', 'Accessed and audited logs.'), ('code and design reviews', 'Coded and designed reviews.'),
+                            ('query and index tuning', 'Queried and indexed tuning.'), ('friend requests and blocks', 'Enabled friends to request and blocks.')):
+            self.assertTrue(unconfirmed(wrong, [note]), wrong)
+            self.assertEqual(unconfirmed(repair_line(note, tense='past'), [note]), [], note)
+            self.assertNotEqual(repair_line(note, tense='past'), wrong)
+        for note, right in (('build and deploy services', 'Built and deployed services.'), ('process and store invoices', 'Processed and stored invoices.'),
+                            ('build and maintain jobs in GitLab CI', 'Built and maintained jobs in GitLab CI.'),
+                            ('friends vote for a movie and see the winner', 'Enabled friends to vote for a movie and see the winner.')):
+            self.assertEqual(repair_line(note, tense='past'), right)
+            self.assertEqual(unconfirmed(right, [note]), [], right)
+
+    def test_a_thing_that_was_only_named_gets_no_act_of_its_own(self):
+        typed = ['slot booking for a driving school', 'fee receipts by mail', 'code reviews for a team of 6', 'price list updates']
+        self.assertTrue(unconfirmed('Processed fee receipts by mail.', typed))
+        for line in ('Developed fee receipts by mail.', 'Reviewed code for a team of 6.', 'Updated the price list.'):
+            self.assertEqual(unconfirmed(line, typed), [], line)
+
+    def test_how_often_stays_with_what_it_was_said_of(self):
+        self.assertTrue(unconfirmed('Reviewed weekly wrong grades.', ['weekly review of wrong grades']))
+        self.assertEqual(unconfirmed('Reviewed wrong grades weekly.', ['weekly review of wrong grades']), [])
+        self.assertEqual(unconfirmed('Prepared daily sales reports.', ['daily reports of sales']), [])
+
+    def test_a_word_is_not_said_twice_in_two_forms(self):
+        self.assertTrue(unconfirmed('Designed price test for pricing.', ['price test design']))
+        self.assertEqual(unconfirmed('Designed a price test.', ['price test design']), [])
 
 
 if __name__ == '__main__':

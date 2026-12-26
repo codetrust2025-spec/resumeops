@@ -96,6 +96,9 @@ class ProposedDetails(unittest.TestCase):
                        'data visualization', 'mentoring juniors', 'lot details', 'API endpoints', 'UI interactions',
                        'background processing', 'in a healthcare setting', 'exported to files', 'across regions'):
             self.assertIsNotNone(detail_problem(CACHED, detail, ['Redis', 'Node.js'], []), detail)
+        for detail in ('retry settings', 'retry options'):  # printed as "with retries, using retry settings" (unseen people, 26 Dec 2026)
+            self.assertEqual(detail_problem('Airflow DAG with retries', detail, ['Airflow'], []), 'repeats the line', detail)
+        self.assertIsNone(detail_problem('Airflow DAG with retries', 'task dependencies', ['Airflow'], []))
         for detail in ('hash keys', 'connection retries', 'eviction settings', 'key prefixes'):
             self.assertIsNone(detail_problem(CACHED, detail, ['Redis', 'Node.js'], []), detail)
 

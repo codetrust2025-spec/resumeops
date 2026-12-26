@@ -531,8 +531,12 @@ def _told_of_an_application(text):
     return text
 
 
+SURE_OBJECT = re.compile(r'\s+(?!(?:and|or|in|with|using|on|for|from|to|via|through|of|at|by|is|are|was|were)\b)[A-Za-z]')
+
+
 def _opening_verbs(text):
     """Spans of the coordinated verbs a line opens with ("Design, develop, and maintain ...")."""
+    from .openings import SURE, does
     from .phrasing import names_a_thing
     spans = []
     if NOUN_OPENING.match(text) or names_a_thing(text):
@@ -544,8 +548,12 @@ def _opening_verbs(text):
         gap = text[spans[-1][1]:match.start()] if spans else text[:match.start()]
         if spans and not re.fullmatch(r'\s*(?:,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+|/)\s*', gap):
             break
-        if (spans or not gap.strip()) and (verb_form(word) or (spans and is_past(word))):
-            spans.append((match.start(), match.end()))
+        if (spans or not gap.strip()) and (verb_form(word) or (spans and is_past(word))
+                                           or spans and word.islower() and does(word) and SURE_OBJECT.match(text[match.end():])):
+            spans.append((match.start(), match.end()))  # "Process and store invoices": an everyday verb behind the first one is told too
+        elif spans and re.search(r'\b(?:and|or)\s*$', gap) and verb_form(text[slice(*spans[-1])]) == 'present' and word.islower() \
+                and not SURE.match(text[match.start():]) and SURE_OBJECT.match(text[match.end():]) and not word.endswith(('ing', 's')):
+            return []  # "Create, edit and archive orders" with a verb that is not known: half a list is never told in the past
         else:
             break
     return spans
@@ -570,7 +578,7 @@ def set_tense(line, tense):
     out, position = [], 0
     for start, end in spans:
         word = line[start:end]
-        base = base_of(word) if verb_form(word) == 'present' else word if word in LISTED_VERBS else None
+        base = base_of(word) if verb_form(word) == 'present' else word if word in LISTED_VERBS or not verb_form(word) and not is_past(word) else None
         if tense == 'past' and base:
             new = past(base)
             new = new[:1].upper() + new[1:] if word[:1].isupper() else new
@@ -635,6 +643,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     text = ' '.join(str(line or '').split())
     if not text:
         return text
+    text = listed_note(text)
     text = re.sub(r'\s+([,;:]|\.(?=\s|$))', r'\1', text)  # never "using .NET" -> "using.NET"
     text = re.sub(r'(?<=[a-z\)])([,;])(?=[A-Za-z])', r'\1 ', text)
     text = re.sub(r'\b([A-Za-z]{2,})\s+\1\b', r'\1', text, flags=re.IGNORECASE) \
@@ -643,7 +652,10 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
                                                 if m.group(0)[0].isupper() else WRONG_PAST[m.group(0).casefold()])
                   if m.group(0).casefold() in WRONG_PAST else m.group(0), text)
     text = re.sub(r'^(?:Completed|Performed|Did)\s+([a-z]+ing)\b', _gerund_to_past, text).replace('\0 of ', ' ')
-    text = as_work(plain_part(text))  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
+    part = plain_part(text)  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
+    if tense == 'past' and part != text and part.split()[0] in ('Support', 'Contribute', 'Collaborate'):
+        part = past(part.split()[0]) + part[len(part.split()[0]):]  # "Help with exam timetables"
+    text = as_work(part)
     text = canonical_case(text, vocabulary)
     text = proper_case(text)
     text = redundant_tail(text, tools)
@@ -691,15 +703,21 @@ def proper_case(text):
     return text
 
 
+def listed_note(text):
+    """A note typed as part of a list without its last comma: "login page," -> "login page". A cut sentence keeps it."""
+    return text.rstrip(' ,;') if text[:1].islower() and re.search(r'\w\s*[,;]$', text) and _bare(text.split()[-1].strip(',;')) not in DANGLING else text
+
+
 def join_wrapped(lines):
     """Lines cut where a PDF wrapped them, joined back: a line ending with a comma, "and", "or" or a preposition,
     followed by one that starts in lower case ("..., performing root-cause analysis, and" + "delivering fixes that
-    ...") is one line. Nothing is dropped or added."""
+    ...") is one line. Notes in small letters are lines of their own, also with a comma at the end, and a line that ends with a
+    number is complete ("split of one big module into 9" + "staged rollouts on Play Store"). Nothing is dropped or added."""
     out = []
     for line in lines:
         text = ' '.join(str(line).split())
-        if out and text[:1].islower() and (out[-1].rstrip()[-1:] in ',;-' or
-                                          _bare(words(out[-1])[-1] if words(out[-1]) else '') in DANGLING):
+        last = out[-1].rstrip().split()[-1] if out and out[-1].strip() else ''
+        if out and text[:1].islower() and (last[-1:] in tuple(',;-') and not out[-1].lstrip()[:1].islower() or _bare(last) in DANGLING):
             out[-1] = out[-1].rstrip() + ' ' + text
         else:
             out.append(text)
