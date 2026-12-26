@@ -867,6 +867,19 @@ def _doing_line(text):
 
 # A short note can state the object, method and purpose in a single line.
 # Only explicit connectors count. Never attach an adjacent skill or another line.
+def document_topic(line):
+    """A document can be read, edited, reviewed or authored. A title alone says none of these."""
+    text = line.strip(' .')
+    if not re.fullmatch(r"(?:[\w.+/#-]+\s+){0,6}(?:checklists?|notes?|guides?|manuals?|specifications?|"
+                        r"runbooks?|playbooks?|policies|templates?|agendas?|minutes|documents?)"
+                        r"(?:\s+(?:in|for|with|on|by)\s+[\w ./+#-]+)?", text, re.I):
+        return False
+    first = text.split()[0].casefold()
+    return not (first in {'i', 'we', 'wrote', 'built', 'made', 'kept', 'read', 'sent', 'help', 'reviewed',
+                          'write', 'create', 'update', 'edit', 'maintain', 'maintained', 'prepare', 'use'}
+                or first.endswith('ed') or first in {'creating', 'writing', 'editing', 'updating', 'reviewing'} or ' of ' in text.casefold())
+
+
 def structured_note(text):
     parts = re.split(r'\s*;\s*', text.rstrip('.'))
     if not 2 <= len(parts) <= 3:
@@ -894,6 +907,8 @@ def as_work(line):
     action verb is never touched."""
     from .language import NOUN_OPENING, listed_note, opening_form, words
     text = listed_note(' '.join(str(line or '').split()))
+    if document_topic(text):
+        return text
     text = structured_note(text)
     if len(words(text)) < 2:
         return text

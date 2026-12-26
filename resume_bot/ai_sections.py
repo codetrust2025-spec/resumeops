@@ -198,10 +198,14 @@ QUALIFIED = re.compile(r"\b(?:not|never|without|except|excluding|planned to|plan
 def _qualified_change(source, rewrite):
     def key(line):
         return ' '.join(line.casefold().strip(' .').split())
-    if not QUALIFIED.search(source) or any(key(line) == key(rewrite) for line in source.splitlines()):
+    from .phrasing import document_topic
+    lines = source.splitlines()
+    if any(key(line) == key(rewrite) for line in lines):
         return False
     # Multi-line checks may include independent, unqualified work. Require its own support.
-    clean = [line for line in source.splitlines() if not QUALIFIED.search(line)]
+    clean = [line for line in lines if not QUALIFIED.search(line) and not document_topic(line)]
+    if len(clean) == len(lines):
+        return False
     return not clean or not any(stated_in(rewrite, [line]) for line in clean)
 
 
@@ -1355,8 +1359,8 @@ def plainly(job, line):
     """``line`` as a complete sentence where the rules can tell it ("Nightly suites in Jenkins" -> "Ran nightly suites in Jenkins."),
     the same for every model; else as it is, for the model to word."""
     from .language import job_ended, repair_line
-    from .phrasing import structured_note
-    if QUALIFIED.search(line):
+    from .phrasing import document_topic, structured_note
+    if QUALIFIED.search(line) or document_topic(line):
         return line
     expanded = structured_note(line)
     if expanded != line and _sound(job, expanded) and not additions(line, expanded, line):
@@ -1371,7 +1375,8 @@ def needs_rewrite(job, project_text=()):
     """Whether a job has a line that is no complete resume line, or that tells what another line or a project tells. 25 of 32
     rewordings on an unseen set (26 Dec 2026) were of lines with nothing wrong: they added nothing, and some read worse ("with
     remote state and reviewed plans and reusable modules")."""
-    lines = [_clean(line) for line in job['bullets']]
+    from .phrasing import document_topic
+    lines = [_clean(line) for line in job['bullets'] if not document_topic(line) and not QUALIFIED.search(line)]
     return any(not _sound(job, line) or repeats(line, lines[:index]) or _same_task(line, lines[:index]) or stated_in(line, project_text)
                for index, line in enumerate(lines))
 

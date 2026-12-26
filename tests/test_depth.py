@@ -21,6 +21,16 @@ class DepthTests(unittest.TestCase):
         for ambiguous in ['Invoice notes by branch', 'Reviewed invoices; possibly: SQL', 'Checked payments; using: not known']:
             self.assertEqual(plainly(job, ambiguous), ambiguous)
 
+    def test_document_title_alone_is_not_authorship(self):
+        for source, claim in [('Release checklist', 'Created a release checklist.'),
+                              ('Meeting notes in Confluence', 'Wrote meeting notes in Confluence.'),
+                              ('Shift runbook', 'Prepared a shift runbook.')]:
+            self.assertEqual(as_work(source), source)
+            self.assertTrue(unconfirmed(claim, ['Updated billing forms.', source]), source)
+            self.assertTrue(unconfirmed(claim, [source]))
+            self.assertFalse(unconfirmed(source, [source]))
+        self.assertEqual(as_work('Reviewed the release checklist.'), 'Reviewed the release checklist.')
+
     def test_no_new_scope_or_completion(self):
         for before, after in [('Did not deploy the changes.', 'Deployed the changes.'),
                               ('Planned to test backups.', 'Tested backups.'),
