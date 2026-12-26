@@ -71,6 +71,8 @@ def bullets(lines):
     for line in lines:
         if line.startswith(BULLET):
             points.append(line.lstrip(BULLET).strip())
+        elif line.startswith('Work topic:'):  # a document's name the candidate typed, printed as such (resume_bot.latex, #183)
+            points.append(line.split(':', 1)[1].strip())
         elif points and not ('|' in line):
             points[-1] += ' ' + line
     return points

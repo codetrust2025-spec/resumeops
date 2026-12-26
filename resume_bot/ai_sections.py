@@ -393,12 +393,15 @@ USAGE_VERBS = set('utilize utilizes utilized utilizing utilise utilises utilised
 
 # An opening that says a duty existed, not what was done ("Was responsible for writing unit tests"): no detail to keep.
 DUTY_OPENING = re.compile(r'^\W*(?:was\s+|is\s+)?responsible for\s+', re.IGNORECASE)
+# Nor one that says only that the work was done, the opening the rules give a note without a verb ("Carried out argo cd
+# rollouts.", resume_bot.phrasing): "Implemented Argo CD rollouts." tells the same work, and printed beside it (26 Dec 2026).
+DONE_OPENING = re.compile(r'^\W*carr(?:y|ies|ied|ying)\s+out\s+', re.IGNORECASE)
 
 
 def _content(line):
     # "Helped set up X" and "Contributed to setting up X" say the same; that a part is never told as the whole is
     # claims.overstates' check.
-    line = HELP_OPENING.sub('', DUTY_OPENING.sub('', line))
+    line = HELP_OPENING.sub('', DONE_OPENING.sub('', DUTY_OPENING.sub('', line)))
     stop = {stem(w) for w in NEUTRAL}
     return {stem(w) for w in words(line) if len(w) > 2 and w.casefold() not in USAGE_VERBS} - stop
 
