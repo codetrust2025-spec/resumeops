@@ -277,6 +277,16 @@ def stated_in(line, others):
     return any(not unsaid(line, [other]) and not coverage([line], [other]) for other in others)
 
 
+def told_whole(line, lines):
+    """``lines`` say all of ``line`` as one statement: one of them does, or those that say nothing else do together (a long line
+    split in two). Its words scattered over other lines are not it: "Kubernetes deployments for ticket gate services, with
+    resource limits" is not told by a line on the deployments, one on the gate services and one on resource limits."""
+    if stated_in(line, lines):
+        return True
+    parts = [other for other in lines if not unsaid(other, [line])]
+    return bool(parts) and not unsaid(line, parts) and not coverage([line], parts)
+
+
 def _same_task(line, others):
     """The same kind of work with the same technology, in other words (generate._same_task)."""
     from .generate import _same_task as same
@@ -415,10 +425,10 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
                 continue
             lines.append(text)
             used.update(origin)
-        # Every source line's content must be said by the written lines (merged or split, whatever index the model
-        # listed): a confirmed line is never dropped, and a rewrite never loses a detail of it.
-        missing = {i: unsaid(source[i], lines) for i in range(len(source))}
-        missing = {i: gone for i, gone in missing.items() if gone}
+        # Every source line must be told whole by the written lines (merged or split, whatever index the model listed): a
+        # confirmed line is never dropped, and a rewrite never loses a detail of it or tells it of other work.
+        missing = {i: unsaid(source[i], lines) or ['what it was done for, in one line'] for i in range(len(source))
+                   if not told_whole(source[i], lines)}
         for i, gone in missing.items():
             problems.append(f'source line {i} ("{source[i][:60]}") lost: ' + ', '.join(gone)
                             + '; keep every detail of it in a line')
@@ -445,7 +455,7 @@ def keep_as_written(source, written, avoid=()):
     written = list(written)
     kept = set()
     for _ in range(len(source) + 1):
-        missing = [i for i, line in enumerate(source) if i not in kept and unsaid(line, written + [source[j] for j in kept])]
+        missing = [i for i, line in enumerate(source) if i not in kept and not told_whole(line, written + [source[j] for j in kept])]
         if not missing:
             break
         for i in missing:
@@ -1198,6 +1208,16 @@ def _sound(job, line):
     return not line_problems(line, tense='past' if job_ended(job) else None, kind='work')
 
 
+def plainly(job, line):
+    """``line`` as a complete sentence where the rules can tell it ("Nightly suites in Jenkins" -> "Ran nightly suites in Jenkins."),
+    the same for every model; else as it is, for the model to word."""
+    from .language import job_ended, repair_line
+    if _sound(job, line):
+        return line
+    told = repair_line(line, tense='past' if job_ended(job) else None)
+    return told if _sound(job, told) and not additions(line, told, '\n'.join([job['company'], job['position'], line])) else line
+
+
 def needs_rewrite(job, project_text=()):
     """Whether a job has a line that is no complete resume line, or that tells what another line or a project tells. 25 of 32
     rewordings on an unseen set (26 Dec 2026) were of lines with nothing wrong: they added nothing, and some read worse ("with
@@ -1240,7 +1260,8 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
         skip('experience', 'The verified profile has no work experience.')
     project_text = [p for project in out.get('projects') or [] for p in split_project(project)[2]]
     for index, job in enumerate(out['experience']):
-        before = [_clean(line) for line in job['bullets']]
+        before = [plainly(job, _clean(line)) for line in job['bullets']]
+        job['bullets'] = list(before)
         if before and not needs_rewrite(job, project_text):
             note(f'experience_{index}', ['every line is complete: printed as confirmed'])
             continue

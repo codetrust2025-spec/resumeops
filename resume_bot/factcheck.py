@@ -308,7 +308,7 @@ def _skills(profile, record):
 def settle(profile, sources, record, title=''):
     """(``profile`` with every line that says more than was confirmed told in the confirmed words of ``sources`` instead, the
     ``sources`` it now stands on, [what was put back or held back and why]). ``sources``: what ``confirmed_only`` returned."""
-    from .ai_sections import coverage, join_project, keep_as_written, split_project, stated_in, unsaid
+    from .ai_sections import join_project, keep_as_written, split_project, stated_in, told_whole
     out, sources, held, clock = copy.deepcopy(profile), copy.deepcopy(sources), [], _Clock()
     said_in = [*(list(job.get('bullets') or []) for job in sources.get('experience') or []),
                *(split_project(project)[2] for project in sources.get('projects') or [])]
@@ -320,15 +320,18 @@ def settle(profile, sources, record, title=''):
             judge = place()
             claims = {line: judge.printed(line, said) for line in lines}
             bad = [line for line in lines if claims[line]]
-            if bad:
+            need = [line for line in said if not stated_in(line, in_projects)]  # told by a project: not told twice
+            # A confirmed line whose words are only scattered over the others is lost, however true those are.
+            gone = [line for line in need if is_job and not told_whole(line, lines)]
+            if bad or gone:
                 good = [line for line in lines if not claims[line]]
-                need = [line for line in said if not stated_in(line, in_projects)]  # told by a project: not told twice
                 kept = keep_as_written(need, good) if is_job else list(said)
-                lost = is_job and any(unsaid(line, kept) or coverage([line], kept) for line in need)
-                if lost or any(judge.printed(line, said) for line in kept):
+                if is_job and not all(told_whole(line, kept) for line in need) or any(judge.printed(line, said) for line in kept):
                     kept = list(said)
                 back = [line for line in kept if line not in lines]
                 held += [_held(where, line, claims[line], back[:3]) for line in bad]
+                if not bad:
+                    held.append(_held(where, back[0] if back else gone[0], ['a rewording had left part of it out'], back[:3] or gone[:3]))
                 put(kept)
         except Exception:
             kept = _own_only(_bare(record, where, index), said)

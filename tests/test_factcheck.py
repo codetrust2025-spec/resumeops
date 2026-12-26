@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from resume_bot import factcheck, pipeline
-from resume_bot.ai_sections import rewrite_problems, write_sections
+from resume_bot.ai_sections import rewrite_problems, told_whole, write_sections
 from resume_bot.automation import CONSENT_VERSION, verified_automation
 from resume_bot.claims import LEADERSHIP, added_facts
 from resume_bot.compile import BuildError
@@ -130,6 +130,22 @@ class AfterEveryChange(unittest.TestCase):
         self.assertIn(OWN[1], told(held)[0])
         self.assertEqual(passed(seal(kept, kept, rec))['experience'][0]['bullets'], OWN)
 
+    def test_a_confirmed_line_whose_words_are_only_scattered_over_the_others_is_put_back_whole(self):
+        # Seen when the fifth unseen set was run again: "resource limits" was only in the line on the Helm charts, and "ticket
+        # gate services" only in the one on Terraform, so the line that tells them together was gone and nothing noticed.
+        own = ['Handled Kubernetes deployments for ticket gate services, with rolling updates and resource limits.',
+               'Wrote Helm charts for each environment, with resource limits.',
+               'Used Terraform to manage infrastructure for ticket gate services.']
+        tools = ('Kubernetes', 'Helm', 'Terraform')
+        scattered = ['Implemented rolling updates for Kubernetes deployments.', *own[1:]]
+        self.assertFalse(told_whole(own[0], scattered))
+        after, _, held = settle(resume(scattered, skills=tools), resume(own, skills=tools), record(own=own, skills=tools))
+        self.assertIn(own[0], after['experience'][0]['bullets'])
+        self.assertIn(own[0], told(held)[0])
+        # A long line told in two lines that say nothing else is told whole.
+        self.assertTrue(told_whole('Wrote Helm charts for each environment and tuned Redis for ticket gates.',
+                                   ['Wrote Helm charts for each environment.', 'Tuned Redis for ticket gates.']))
+
     def test_a_tool_typed_in_its_short_form_is_their_own_word(self):
         own = 'Express APIs for shift swaps.'
         self.assertEqual(added_facts(own[:-1] + ', with request validation, error handling and pagination.', own, [own]), [])
@@ -234,6 +250,13 @@ class LinesPrintAsTyped(unittest.TestCase):
             out, report = write_sections(given, {}, 'Data Analyst', None)
         self.assertEqual(out['experience'][0]['bullets'], given['experience'][0]['bullets'])
         self.assertIn('printed as confirmed', json.dumps(report['sections']['experience_0']))
+
+    def test_a_note_the_rules_can_word_needs_no_model(self):
+        given = resume(['Nightly suites in Jenkins.', 'Scheduled the jobs in Airflow.'], skills=('Jenkins', 'Airflow'))
+        with patch('resume_bot.ai_sections.write_experience', side_effect=AssertionError('nothing to rewrite')), \
+                patch('resume_bot.generate.generate', side_effect=RuntimeError('no model')):
+            out, _ = write_sections(given, {}, 'QA Engineer', None)
+        self.assertEqual(out['experience'][0]['bullets'], ['Ran nightly suites in Jenkins.', 'Scheduled the jobs in Airflow.'])
 
     def test_only_the_line_that_needs_it_is_reworded(self):
         given = resume(['Scheduled the jobs in Airflow.', 'Report generation in Excel for the sales offices.'], skills=('Airflow', 'Excel'))
