@@ -1,0 +1,44 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 6,
+ "full_name": "Tanvi Unseen",
+ "email": "unseen12.9.2@example.com",
+ "phone": "+91 90000 30902",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Full Stack Developer",
+   "start": "April 2023",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "bin suggestions for new stock\npick lists for packers\nangular screens for supervisors\nexcel export of slots"
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Junior Developer",
+   "start": "July 2019",
+   "end": "December 2021",
+   "location": "",
+   "responsibilities": "php admin pages"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2020",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, Angular, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

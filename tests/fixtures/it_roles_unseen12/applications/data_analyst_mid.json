@@ -1,0 +1,44 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 4,
+ "full_name": "Meera Unseen",
+ "email": "unseen12.3.1@example.com",
+ "phone": "+91 90000 30301",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Business Analyst",
+   "start": "May 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "lead to install time by region\nregional heads reports"
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "MIS Executive",
+   "start": "June 2019",
+   "end": "December 2020",
+   "location": "",
+   "responsibilities": "daily mis sheets\nvba to merge branch sheets"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Power BI, Excel",
+ "certifications": "",
+ "achievements": ""
+}

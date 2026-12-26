@@ -203,10 +203,19 @@ def _qualified_change(source, rewrite):
     if any(key(line) == key(rewrite) for line in lines):
         return False
     # Multi-line checks may include independent, unqualified work. Require its own support.
-    clean = [line for line in lines if not QUALIFIED.search(line) and not document_topic(line)]
-    if len(clean) == len(lines):
+    held = [line for line in lines if QUALIFIED.search(line) or document_topic(line)]
+    clean = [line for line in lines if line not in held]
+    if not held:
         return False
-    return not clean or not any(stated_in(rewrite, [line]) for line in clean)
+    if not clean:
+        return True
+    if any(stated_in(rewrite, [line]) for line in clean):
+        return False
+    # A rewrite of the job's other lines changes no qualified statement: only one that tells more than half of a held line
+    # does ("Wrote runbooks for on call" of "runbooks for on call"). Holding every line of a job with a document's name to its
+    # typed words printed "argo cd rollouts" beside "Runbooks for on call" (26 Dec 2026).
+    told = _content(rewrite)
+    return any(2 * len(_content(line) & told) > len(_content(line)) for line in held)
 
 
 def additions(source, rewrite, context):
@@ -384,12 +393,15 @@ USAGE_VERBS = set('utilize utilizes utilized utilizing utilise utilises utilised
 
 # An opening that says a duty existed, not what was done ("Was responsible for writing unit tests"): no detail to keep.
 DUTY_OPENING = re.compile(r'^\W*(?:was\s+|is\s+)?responsible for\s+', re.IGNORECASE)
+# Nor one that says only that the work was done, the opening the rules give a note without a verb ("Carried out argo cd
+# rollouts.", resume_bot.phrasing): "Implemented Argo CD rollouts." tells the same work, and printed beside it (26 Dec 2026).
+DONE_OPENING = re.compile(r'^\W*carr(?:y|ies|ied|ying)\s+out\s+', re.IGNORECASE)
 
 
 def _content(line):
     # "Helped set up X" and "Contributed to setting up X" say the same; that a part is never told as the whole is
     # claims.overstates' check.
-    line = HELP_OPENING.sub('', DUTY_OPENING.sub('', line))
+    line = HELP_OPENING.sub('', DONE_OPENING.sub('', DUTY_OPENING.sub('', line)))
     stop = {stem(w) for w in NEUTRAL}
     return {stem(w) for w in words(line) if len(w) > 2 and w.casefold() not in USAGE_VERBS} - stop
 

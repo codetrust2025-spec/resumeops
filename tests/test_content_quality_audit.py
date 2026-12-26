@@ -229,7 +229,8 @@ class CareerObjective(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / 'dashboard' / 'automation_jobs.py').read_text(encoding='utf-8')
         self.assertIn("label, model, objective=None,", source)
-        self.assertIn("'automation': {'v': 10,", source)
+        # Approval 11 (26 Dec 2026): the objective is written for the person by resume_bot.objective, in tailor_role.
+        self.assertIn("'automation': {'v': 11,", source)
 
 
 class Ats(unittest.TestCase):

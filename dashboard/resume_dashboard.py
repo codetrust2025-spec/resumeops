@@ -1219,7 +1219,8 @@ def handler(workspace, origin, token, phone_origin=None, phone_user=None, *,
                                       request.get('certifications'),
                                       skills_confirmed=request.get('skills_confirmed') is True,
                                       facts_confirmed=request.get('facts_confirmed'),
-                                      details_confirmed=request.get('details_confirmed'))
+                                      details_confirmed=request.get('details_confirmed'),
+                                      readings_chosen=request.get('readings_chosen'))
                 elif action == 'projects':
                     automation.decide_projects(owner, identifier, request.get('decisions'), request.get('certifications'))
                 else:

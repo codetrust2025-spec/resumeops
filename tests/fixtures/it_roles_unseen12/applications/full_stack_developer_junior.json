@@ -1,0 +1,36 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 1,
+ "full_name": "Meera Unseen",
+ "email": "unseen12.9.1@example.com",
+ "phone": "+91 90000 30901",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Software Engineer",
+   "start": "November 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "qr check in at gate\ncheckout page"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Django, React.js, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

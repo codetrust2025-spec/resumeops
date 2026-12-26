@@ -1,0 +1,45 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "API Gateway",
+  "AWS",
+  "CloudWatch",
+  "DynamoDB",
+  "Git",
+  "Lambda",
+  "Linux",
+  "Python",
+  "S3"
+ ],
+ "jobs": [],
+ "projects": {
+  "Photo Contest Site": {
+   "stack": "AWS, Python, Lambda",
+   "tools": [
+    "AWS",
+    "Python",
+    "Lambda",
+    "S3",
+    "API Gateway",
+    "DynamoDB",
+    "CloudWatch",
+    "Git"
+   ],
+   "details": [
+    "uploads to s3 with presigned urls",
+    "votes in dynamodb",
+    "one vote per email"
+   ],
+   "did": [
+    "college photo contest: uploads to S3 with presigned URLs",
+    "votes stored in DynamoDB",
+    "Lambda in Python behind API Gateway",
+    "CloudWatch logs",
+    "one vote per email"
+   ]
+  }
+ }
+}

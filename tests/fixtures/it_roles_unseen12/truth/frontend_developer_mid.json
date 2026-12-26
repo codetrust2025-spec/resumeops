@@ -1,0 +1,36 @@
+{
+ "role": "Frontend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Angular",
+  "Git",
+  "Jasmine",
+  "RxJS",
+  "SCSS",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "RxJS",
+    "SCSS",
+    "Jasmine",
+    "Git"
+   ],
+   "lines": [
+    "room status grid",
+    "shift handover notes"
+   ],
+   "did": [
+    "housekeeping board for a hotel chain: room status grid, shift handover notes, RxJS polling",
+    "unit tests in Jasmine"
+   ]
+  }
+ ],
+ "projects": {}
+}

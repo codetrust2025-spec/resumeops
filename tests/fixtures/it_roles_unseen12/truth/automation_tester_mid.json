@@ -1,0 +1,44 @@
+{
+ "role": "Automation Tester",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Maven",
+  "Postman",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "QA Automation Engineer",
+   "tools": [
+    "Java",
+    "Selenium",
+    "TestNG",
+    "Jenkins",
+    "Maven",
+    "Git",
+    "Jira",
+    "Postman"
+   ],
+   "lines": [
+    "regression pack in testng",
+    "nightly jenkins runs",
+    "api checks in postman"
+   ],
+   "did": [
+    "tests of an insurance claim portal",
+    "regression pack in TestNG",
+    "nightly Jenkins runs",
+    "API checks in Postman",
+    "defect triage with developers"
+   ]
+  }
+ ],
+ "projects": {}
+}

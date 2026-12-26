@@ -1,0 +1,38 @@
+{
+ "role": "Android Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Coroutines",
+  "Firebase Crashlytics",
+  "Git",
+  "Kotlin",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Retrofit",
+    "Room",
+    "Coroutines",
+    "Git",
+    "Firebase Crashlytics"
+   ],
+   "lines": [
+    "milk collection entries per farmer",
+    "offline save & sync",
+    "crash fixes"
+   ],
+   "did": [
+    "field app of a dairy cooperative: milk collection entries per farmer with fat and SNF readings",
+    "offline save in Room and sync with Retrofit when online",
+    "crash fixes from Crashlytics reports"
+   ]
+  }
+ ],
+ "projects": {}
+}
