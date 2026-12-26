@@ -310,6 +310,13 @@ class NotesOfEveryKind(unittest.TestCase):
 
     def test_a_note_that_could_mean_several_things_stays_as_typed(self):
         notes = json.loads((Path(__file__).parent / 'fixtures' / 'short_notes.json').read_text(encoding='utf-8'))
+        from resume_bot.factcheck import unconfirmed
+        self.assertGreaterEqual(len(notes['unconfirmed_authorship']), 25)
+        for line, assumption in notes['unconfirmed_authorship'].items():
+            with self.subTest(line):
+                self.assertEqual(repair_line(line, tense='past'), line)
+                self.assertFalse(unconfirmed(line, [line]))
+                self.assertTrue(unconfirmed(assumption, [line]), 'a title cannot establish authorship')
         for line in notes['as_typed']:
             with self.subTest(line):
                 self.assertEqual(repair_line(line, tense='past'), line)

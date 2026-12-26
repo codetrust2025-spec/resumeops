@@ -191,7 +191,7 @@ def _other_work(source, rewrite):
 
 # A retained keyword elsewhere in the job does not preserve a qualification.
 # Match the exact qualified statement so "did not deploy" never becomes "deployed".
-QUALIFIED = re.compile(r"\b(?:not|never|without|except|excluding|planned to|planning to|proposed to|"
+QUALIFIED = re.compile(r"\b(?:not|never|except|excluding|planned to|planning to|proposed to|"
                        r"intended to|scheduled to|would|might|could|didn['’]t|wasn['’]t|weren['’]t|couldn['’]t)\b", re.I)
 
 

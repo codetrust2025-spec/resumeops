@@ -865,21 +865,22 @@ def _doing_line(text):
     return told + ' ' + after
 
 
-# A short note can state the object, method and purpose in a single line.
-# Only explicit connectors count. Never attach an adjacent skill or another line.
 def document_topic(line):
     """A document can be read, edited, reviewed or authored. A title alone says none of these."""
     text = line.strip(' .')
+    head = re.split(r'\s+(?:in|for|on|with|by|about|to|from|of|that|every)\s+', text, maxsplit=1, flags=re.I)[0]
     if not re.fullmatch(r"(?:[\w.+/#-]+\s+){0,6}(?:checklists?|notes?|guides?|manuals?|specifications?|"
-                        r"runbooks?|playbooks?|policies|templates?|agendas?|minutes|documents?)"
-                        r"(?:\s+(?:in|for|with|on|by)\s+[\w ./+#-]+)?", text, re.I):
+                        r"runbooks?|playbooks?|templates?|agendas?|documents?)", head, re.I):
         return False
-    first = text.split()[0].casefold()
+    first = head.split()[0].casefold()
     return not (first in {'i', 'we', 'wrote', 'built', 'made', 'kept', 'read', 'sent', 'help', 'reviewed',
-                          'write', 'create', 'update', 'edit', 'maintain', 'maintained', 'prepare', 'use'}
-                or first.endswith('ed') or first in {'creating', 'writing', 'editing', 'updating', 'reviewing'} or ' of ' in text.casefold())
+                          'write', 'create', 'update', 'edit', 'maintain', 'maintained', 'prepare', 'use',
+                          'creating', 'writing', 'editing', 'updating', 'reviewing', 'indexing'}
+                or first.endswith('ed'))
 
 
+# A short note can state the object, method and purpose in a single line.
+# Only explicit connectors count. Never attach an adjacent skill or another line.
 def structured_note(text):
     parts = re.split(r'\s*;\s*', text.rstrip('.'))
     if not 2 <= len(parts) <= 3:
