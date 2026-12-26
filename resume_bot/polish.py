@@ -195,6 +195,23 @@ INPUT ARRAY:''')
     return '\n'.join(lines) + '\n' + json.dumps(source, ensure_ascii=False)
 
 
+def stated_beside(role=None, years=None):
+    """What the shared check may take as stated beside the profile itself: the target role, and the years its dated jobs show."""
+    return ' '.join([role or '', *([f'{years} years'] if years is not None else [])]).strip()
+
+
+def _refused(out, profile, items, title):
+    """{index in ``items``: claims} of the rewritten lines of ``out`` that say more than ``profile`` (resume_bot.factcheck); every
+    rewritten line when the check itself fails."""
+    from .factcheck import NOT_CHECKED, claims_left, own_record
+    now = [out['summary'] if path == ('summary',) else out['experience'][path[1]]['bullets'][path[2]] for path, _, _ in items]
+    try:
+        found = {item['line']: item['claims'] for item in claims_left(out, profile, own_record(profile), title)}
+    except Exception:
+        found = dict.fromkeys(now, [NOT_CHECKED])
+    return {index: found[line] for index, (line, (_, before, _)) in enumerate(zip(now, items)) if line != before and line in found}
+
+
 def polish(profile, ai, on_progress=None, *, role=None, keywords=None, years=None):
     """Tailor ``profile`` with ``ai``. ``on_progress(fraction, metrics)`` receives received output
     characters over the input size (a measured ratio; capped below 1 until the stream ends).
@@ -248,6 +265,18 @@ def polish(profile, ai, on_progress=None, *, role=None, keywords=None, years=Non
             out['summary'] = value
         else:
             out['experience'][path[1]]['bullets'][path[2]] = value
+    # The shared check judges the whole resume before the PDF, whatever the model: what it would refuse there stays as written here.
+    for index, claims in _refused(out, profile, items, stated_beside(role, years)).items():
+        path, before, _ = items[index]
+        if path == ('summary',):
+            out['summary'] = before
+        else:
+            out['experience'][path[1]]['bullets'][path[2]] = before
+        changes = [change for change in changes if change['index'] != index]
+        rejected.append(index)
+        reasons.append({'index': index, 'reason': 'not confirmed by the candidate: ' + '; '.join(claims)})
+    rejected.sort()
+    reasons.sort(key=lambda item: item['index'])
     return out, {**base, 'accepted': len(source) - len(rejected), 'rejected': len(rejected),
                  'rejected_indices': rejected, 'changed': len(changes), 'changes': changes,
                  'rejections': reasons}

@@ -1,7 +1,7 @@
 """A seventh set: 26 fictional IT candidates, 13 designations at two levels each, never used to develop ResumeOps.
 
-Written and committed before the first run on them (26 December 2026) and after the last change of the product, because the first
-resumes of the sixth set were read and the wording of short notes was rebuilt after that. ``did`` is everything the person really did;
+Written and committed before the first run on them (26 December 2026), because the first resumes of the sixth set were read and the
+wording of short notes was rebuilt after that. What changed between that commit and the first run came from the test suite. ``did`` is everything the person really did;
 what they type is what people type: notes, small letters, "&", a missing full stop. The simulated person ticks no line with a
 particular they never told (claim_judge.untold). All people, employers and contacts are invented. Do not tune the product on them.
 Run again after editing."""

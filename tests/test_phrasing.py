@@ -300,6 +300,7 @@ class NotesOfEveryKind(unittest.TestCase):
     def test_a_sentence_about_a_thing_does_not_open_with_a_verb(self):
         for line, told in (('Reports are reviewed by the lead.', 'Reports are reviewed by the lead.'),  # was "Reported are reviewed"
                            ('Builds and tests run in Jenkins.', 'Builds and tests run in Jenkins.'),  # was "Built and tested run"
+                           ('Python scripts extract and transform data.', 'Python scripts extract and transform data.'),
                            ('Shared components are documented in Storybook.', 'Documented shared components in Storybook.'),
                            ('Unit tests are written in JUnit.', 'Wrote unit tests in JUnit.'),
                            ('Ensured backups were running every night.', 'Ensured backups were running every night.'),

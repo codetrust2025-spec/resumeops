@@ -12,7 +12,7 @@ from .model_settings import ModelSettings
 from .ollama import OllamaError, OllamaUnavailableError
 from .ingest import ExtractionError, extract_profile, read_resume_text
 from .latex import FIT_LEVELS, render
-from .polish import polish, safe_edit, verify_tailored
+from .polish import polish, safe_edit, stated_beside, verify_tailored
 from .claim_audit import claim_violations, matches_pdf_text, records_for
 from .compile import BuildError, compile_latex, page_lines, verify_pdf, verify_remote_pdf
 from .overleaf import OVERLEAF_STEP_COUNT, OverleafAuthError, OverleafError, import_zip, sign_in_time
@@ -308,7 +308,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
     t.enter('checks', 'Checking generated content against the candidate input')
     _verify_cached_profile(original, profile, years)
     # The last step before the PDF, for every model and for no model: from here on only the checked resume is used.
-    checked = _final_check(original, profile, target, approval)
+    checked = _final_check(original, profile, target, approval, years)
     profile = factcheck.passed(checked)
     t.units_done(1, 2, 'Every tailored line is grounded in the candidate input')
     if target:
@@ -406,7 +406,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
     return _finish(report, folder, overleaf, t)
 
 
-def _final_check(original, profile, target, approval):
+def _final_check(original, profile, target, approval, years=None):
     """The ``CheckedResume`` a PDF may be made of (resume_bot.factcheck): refused when it claims anything the candidate has
     neither stated nor confirmed, or when the record of what they confirmed is missing."""
     title = role_name(target) if target else ''
@@ -417,7 +417,7 @@ def _final_check(original, profile, target, approval):
         if proof.get('sources'):  # approved before the record was kept: judged by the lines approved then
             return factcheck.seal(profile, proof['sources'], factcheck.own_record(proof['sources']), title)
         # A document or a form resume approved word by word: ``original`` is what the candidate gave or approved.
-        return factcheck.seal(profile, original, factcheck.own_record(original), title)
+        return factcheck.seal(profile, original, factcheck.own_record(original), stated_beside(title, years))
     except factcheck.Unconfirmed as error:
         raise BuildError(str(error)) from error
 

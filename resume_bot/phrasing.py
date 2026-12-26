@@ -474,6 +474,9 @@ def _thing_line(text):
         return None
     if phrase[-1].casefold() == 'run' and len(phrase) > 1 and phrase[-2].endswith('s'):
         return None  # "Builds and tests run in Jenkins"
+    from .language import LATER_VERBS
+    if any(one[-1:] == 's' and two in LATER_VERBS and _singular(one) in THINGS for one, two in zip(phrase, phrase[1:])):
+        return None  # "Python scripts extract and transform data": a sentence, no name
     after, whole = line[len(' '.join(phrase)):], len(phrase) == len(line.split())
     article = phrase[0].casefold() in ('a', 'an', 'the')
     body = phrase[1:] if article else phrase
