@@ -256,6 +256,11 @@ class OnThePrintedLines(unittest.TestCase):
                          'grouping the test suites with regression groups')
         self.assertIsNone(without_tools('creating Helm charts for booking services', tools))
         self.assertEqual(without_tools('running spark jobs in databricks', tools), 'running spark jobs')
+        # A tool that only says what a general noun was made with goes; one that names what was made keeps the line out.
+        self.assertEqual(without_tools('implementing a MongoDB database schema to store maintenance records', ['MongoDB']),
+                         'implementing a database schema to store maintenance records')
+        self.assertEqual(without_tools('building an Angular page for refunds', ['Angular']), 'building a page for refunds')
+        self.assertIsNone(without_tools('building Kafka consumers for orders', ['Kafka']))
         notes = validate_profile({**ANALYST, 'skills': ['Excel', 'Room'], 'experience': [{**ANALYST['experience'][0], 'bullets': [
             'Built a feature for offline save and sync using Room for collection entries.',
             'Prepared and checked daily delivery sheets for branch managers.']}]})

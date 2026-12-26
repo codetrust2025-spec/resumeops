@@ -117,6 +117,29 @@ def brief(profile, role_title, years, emphasis=None):
 PART = re.compile(r',?\s+(?=(?:in|with|using|on|via|through|into|from|for|to|across|under|by)\s)', re.IGNORECASE)
 
 
+# Nouns that say what was made whatever it was made with: "a MongoDB database schema" is a database schema. A tool before
+# any other noun is what the work is ("Helm charts", "Kafka consumers"), and the phrase is left out.
+GENERAL_NOUNS = set("""schema schemas architecture application applications app apps backend frontend service services api apis
+database databases pipeline pipelines dashboard dashboards report reports page pages screen screens module modules component
+components endpoint endpoints test tests suite suites script scripts workflow workflows integration integrations""".split())
+
+
+def _without_modifier(part, tools):
+    """``part`` without a tool that only says what a general noun was made with ("implementing a MongoDB database schema"
+    -> "implementing a database schema", "designing the Flask application architecture" -> "designing the application
+    architecture"), its article mended ("an Angular page" -> "a page")."""
+    from .generate import article, matched_terms
+    from .workflow import term_pattern
+    for tool in matched_terms(tools, part):
+        for match in list(term_pattern(tool).finditer(part)):
+            after = re.match(r'\s+([A-Za-z]+)', part[match.end():])
+            if after and after.group(1).casefold() in GENERAL_NOUNS:
+                part = part[:match.start()] + part[match.end():].lstrip()
+                break
+    part = re.sub(r'\s+', ' ', part)
+    return re.sub(r'\b(an?) (\w+)', lambda m: f'{article(m.group(2))} {m.group(2)}', part)
+
+
 def without_tools(phrase, tools):
     """``phrase`` without the parts that name a tool, each part with the word that attaches it ("building a feature for
     offline save and sync using Room for milk collection entries" -> "building a feature for offline save and sync for milk
@@ -126,6 +149,8 @@ def without_tools(phrase, tools):
         return None
     starts = [0, *(match.start() for match in PART.finditer(phrase)), len(phrase)]
     parts = [phrase[a:b] for a, b in zip(starts, starts[1:]) if phrase[a:b].strip(' ,')]
+    if parts:
+        parts[0] = _without_modifier(parts[0], tools)
     if not parts or matched_terms(tools, parts[0]):
         return None
     kept = [parts[0], *(part for part in parts[1:] if not matched_terms(tools, part))]
