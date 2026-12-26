@@ -9,7 +9,7 @@ the thing it names ("Created report charts in Matplotlib.") or with what the wor
 a token and the kitchen to mark it ready."). Every other word stays; a line it is not sure about is returned unchanged."""
 import re
 
-from .openings import PREPOSITIONS, STOPS, SURE, TRADES, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, unclear, was_done
+from .openings import PREPOSITIONS, STOPS, SURE, TRADES, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, surely_its_verb, unclear, was_done
 
 # The noun for an action and the past tense of that action ("Preparation of test cases" -> "Prepared test cases").
 ACTIONS = {
@@ -799,7 +799,7 @@ def as_work(line):
         return text
     if not (NOUN_OPENING.match(text) or names_a_thing(text)) and opening_form(text) is not None:
         return text
-    if STATE.match(text) or unclear(text) and not _known_name(text):
+    if STATE.match(text) or (unclear(text) or surely_its_verb(text)) and not _known_name(text):
         return text
     for rule in (_people_line, _passive_line, _light_line, _tool_line, _system_line, _systems_line, _told_of_it, _done_line, _used_line,
                  _doing_line, _action_line, _thing_line, _activity_line):
