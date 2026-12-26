@@ -33,7 +33,7 @@ IRREGULAR = {
     'send': 'sent', 'deal': 'dealt', 'win': 'won', 'bring': 'brought', 'think': 'thought', 'seek': 'sought',
     'grow': 'grew', 'draw': 'drew', 'show': 'showed', 'speak': 'spoke', 'stand': 'stood', 'do': 'did',
     'see': 'saw', 'go': 'went', 'know': 'knew', 'learn': 'learned', 'sped': 'sped', 'speed': 'sped',
-    'outline': 'outlined', 'broadcast': 'broadcast', 'forecast': 'forecast', 'input': 'input', 'output': 'output',
+    'outline': 'outlined', 'setup': 'set up', 'broadcast': 'broadcast', 'forecast': 'forecast', 'input': 'input', 'output': 'output',
     'upset': 'upset', 'withdraw': 'withdrew', 'redo': 'redid', 'overwrite': 'overwrote', 'override': 'overrode',
 }
 PAST_IRREGULAR = set(IRREGULAR.values())
@@ -51,7 +51,7 @@ WRONG_PAST = {
 DOUBLE = {'plan', 'map', 'ship', 'debug', 'log', 'scrap', 'drop', 'stop', 'step', 'tag', 'chat', 'scan', 'prep',
           'flag', 'wrap', 'zip', 'commit', 'submit', 'permit', 'refer', 'transfer', 'control', 'patrol', 'prefer',
           'equip', 'admit', 'omit', 'emit', 'compel', 'propel', 'regret', 'occur', 'recur', 'swap', 'skim', 'trim',
-          'pin', 'grab', 'snap', 'strip', 'dim', 'audit'} - {'audit'}
+          'plot', 'format', 'embed', 'bootstrap', 'program', 'crop', 'pop', 'tap', 'cap', 'pin', 'grab', 'snap', 'strip', 'dim', 'audit'} - {'audit'}
 # Action verbs a resume line opens with, in their base form. A line opening with one of these (or its third person)
 # is in the present tense; with its past form, in the past tense.
 BASE_VERBS = set('''
@@ -270,7 +270,7 @@ def _later_verbs(text, form):
         if second and first in BASE_VERBS and second in BASE_VERBS and {first, second} & LATER_VERBS:
             spans += [match.span(1), match.span(2)]
         elif first in LATER_VERBS or (first in BASE_VERBS and re.match(
-                r'\s+(?:the|a|an|its|their|this|these|those|all|each|every|any)\s', text[match.end(1):])) or (
+                r'\s+(?:the|a|an|its|their|this|these|those|all|each|every|any|who|what|which|how|where|when)\s', text[match.end(1):])) or (
                 first == 'present' and re.match(r'\s+(?:findings|results|insights|reports)\b', text[match.end(1):])):
             spans.append(match.span(1))
     if form == 'present':
@@ -501,8 +501,10 @@ def section_problems(lines, *, kind='work', tense=None):
 
 # "Adds and issues units by blood group", "Creates, edits and deletes notes" / "Adds units and issues them": what an application does.
 IT_DOES = re.compile(r'^\W*([A-Za-z]+s(?:,\s+[a-z]+s)*,?\s+and\s+[a-z]+s)\s+(?!(?:in|on|for|with|to|from|by|of|at|using|and|or)\b)\w')
-IT_ALSO_DOES = re.compile(r'^\W*([A-Za-z]+s)\s+(?!(?:in|on|for|with|to|from|by|of|at|and|or)\b)[^,.;]*?\band\s+([a-z]+s)(?=\s+(?:them|it|the|an?|their|its|each|every|'
-                          r'all)\b)')
+IT_ALSO_DOES = re.compile(r'^\W*([A-Za-z]+s)\s+(?!(?:in|on|for|with|to|from|by|of|at|and|or)\b)[^,.;]*?\band\s+'
+                          r'((?:shows|displays|sends|lets|gives|tells|finds|keeps|saves|calculates|creates|generates|suggests|sorts|adds|removes|deletes|updates|converts)'
+                          r'(?=\s+(?!(?:in|on|for|with|to|from|by|of|at|and|or)\b)[\w.])|'
+                          r'[a-z]+s(?=\s+(?:them|it|the|an?|their|its|each|every|all|who|what|which|how|where|when)\b))')
 
 
 def _does(word):

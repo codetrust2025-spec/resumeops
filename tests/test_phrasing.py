@@ -329,6 +329,39 @@ class NotesOfEveryKind(unittest.TestCase):
         self.assertTrue(unconfirmed('Developed payment APIs.', ['Working on payment APIs.']))
         self.assertTrue(unconfirmed('Interviewed candidates.', ['Interview preparation site in React.']))
 
+    def test_no_model_may_read_the_name_of_a_thing_as_what_was_done_either(self):
+        # Two of these reached a finished resume of the seventh set from the rules themselves; no writer may say them.
+        from resume_bot.factcheck import unconfirmed
+        for note, wrong, right in (
+                ('restore drills for RDS every quarter', 'Restored drills for RDS every quarter.', 'Carried out restore drills for RDS every quarter.'),
+                ('code walkthroughs for two new joiners', 'Coded walkthroughs for two new joiners.', 'Carried out code walkthroughs for two new joiners.'),
+                ('market data feed from the exchange', 'Marketed data feed from the exchange.', None),
+                ('model registry in MLflow', 'Modeled registry in MLflow.', 'Set up a model registry in MLflow.'),
+                ('build and deployment pipeline for two apps', 'Built and deployment pipeline for two apps.', 'Developed a build and deployment pipeline for two apps.')):
+            with self.subTest(note):
+                self.assertTrue(unconfirmed(wrong, [note]))
+                told = repair_line(note, tense='past')
+                self.assertEqual(told.rstrip('.').casefold(), (right or note).rstrip('.').casefold())
+                if right:
+                    self.assertEqual(unconfirmed(right, [note]), [])
+
+    def test_the_first_word_is_a_verb_only_where_something_is_done_to_what_follows(self):
+        from resume_bot.openings import doing, opens_with_a_name, plural_name
+        for line in ('Restore databases from S3.', 'Restore the login page.', 'Patch servers every month.', 'Test five modules by hand.', 'Lead developers on the portal.',
+                     'Build and deploy services.', 'Design, build and test the portal.', 'Set up network access control lists.', 'Clean data for reports.',
+                     'Design data modeling structures in Snowflake using SQL to support reporting requirements.', 'Update website content.', 'Check logs daily.'):
+            self.assertFalse(opens_with_a_name(line), line)
+        for line in ('Restore drills for RDS.', 'Patch rounds on servers.', 'Lead developer for the portal.', 'Build and deployment pipeline.', 'Secure and reliable payments.',
+                     'Clean architecture in the notes app.', 'Interview scheduler for HR.', 'Routes planned with Google Maps.', 'Index on the phone column.'):
+            self.assertTrue(opens_with_a_name(line) or plural_name(line), line)
+        self.assertTrue(plural_name('Changes to the pricing engine.'))
+        self.assertFalse(plural_name('Deploys to AWS.'))
+        self.assertFalse(plural_name('Tests login pages.'))
+        self.assertEqual(doing('Retesting bug fixes before each release.'), ('retest', 'bug fixes before each release.'))
+        for line in ('Training sessions for new staff.', 'Building maintenance portal in Django.', 'Booking screens in React.', 'Meeting notes in Confluence.', 'Engineering Lead',
+                     'Tagging rules for AWS resources.'):
+            self.assertIsNone(doing(line), line)
+
 
 if __name__ == '__main__':
     unittest.main()

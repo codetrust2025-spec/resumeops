@@ -9,6 +9,8 @@ the thing it names ("Created report charts in Matplotlib.") or with what the wor
 a token and the kitchen to mark it ready."). Every other word stays; a line it is not sure about is returned unchanged."""
 import re
 
+from .openings import PREPOSITIONS, STOPS, SURE, TRADES, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, was_done
+
 # The noun for an action and the past tense of that action ("Preparation of test cases" -> "Prepared test cases").
 ACTIONS = {
     'administration': 'administered', 'analysis': 'analyzed', 'automation': 'automated', 'collection': 'collected',
@@ -57,11 +59,12 @@ CREATED |= {'task', 'view', 'forecast', 'roster'}
 RAN = set('suite build load import export backup job batch scan survey experiment'.split())
 SET_UP = set('''alert cache bucket topic cluster environment namespace repository subnet trigger monitor alarm webhook server instance vpc vm
 certificate firewall vpn network balancer registry proxy database account role group host monitoring logging alerting tracing'''.split())
-CARRIED_OUT = set('deployment release rollout run review audit migration upgrade drill triage cleanup research merge ocr study'.split())
+CARRIED_OUT = set('''deployment release rollout run review audit migration upgrade drill triage cleanup research merge ocr study round walkthrough
+rehearsal rewrite rebuild inspection retest redesign'''.split())
 ATTENDED = set('meeting call'.split())
 CONDUCTED = set('session workshop demo demonstration interview'.split())
 # What an application does, told without an article: "State management in NgRx" -> "Implemented state management in NgRx".
-IMPLEMENTED = set('''event chat search loading routing scaling access integration navigation throttling encryption hashing paging
+IMPLEMENTED = set('''limiting event chat search loading routing scaling access integration navigation throttling encryption hashing paging
 sorting filtering binding injection localisation localization theme aggregation streaming checkout sync cdc sso mfa oauth rbac ssl cors csrf pwa ssr crud'''.split())
 # Parts of a larger thing: "Search filters for nearby donors" -> "Added search filters for nearby donors".
 ADDED = set('''filter option bar alert rule check button menu notification reminder badge counter limit field message toggle tooltip
@@ -95,7 +98,7 @@ kotlin swift flutter dart scala ruby rails php wordpress magento shopify salesfo
 snowflake oracle mysql postgresql mongodb mongoose redis kafka spark hive hadoop airflow databricks terraform helm jenkins maven gradle
 hibernate angular react vue svelte bootstrap tailwind webpack redux cypress playwright selenium appium cucumber mockito junit testng jmeter
 swagger axios formik blazor xamarin unity firebase retrofit hilt espresso stripe razorpay twilio sendgrid heroku netlify vercel crystal
-azure aws android ios postgres nexus razor telegram alembic pydantic keras pytorch tensorflow numpy pandas dockerfile dockerfiles'''.split())
+azure aws android ios postgres node slack nexus razor telegram alembic pydantic keras pytorch tensorflow numpy pandas dockerfile dockerfiles'''.split())
 
 PEOPLE = set('''users students patients customers sellers buyers admins administrators teachers doctors drivers members visitors
 guests owners parents farmers players readers employees managers residents tenants volunteers donors shoppers passengers tutors
@@ -132,9 +135,6 @@ TOLD_OF_IT = {'shows': 'displayed', 'displays': 'displayed', 'lets': 'enabled', 
               'notifies': 'notified', 'calculates': 'calculated', 'detects': 'detected', 'stores': 'stored', 'keeps': 'kept',
               'finds': 'found', 'classifies': 'classified', 'identifies': 'identified', 'converts': 'converted',
               'translates': 'translated', 'summarises': 'summarised', 'summarizes': 'summarized', 'fetches': 'fetched', 'saves': 'saved'}
-PREPOSITIONS = ('in|with|using|on|for|from|to|via|through|across|between|by|of|at|into|under|over|during|per|before|after|behind|about|against|'
-                'without|within|inside|until')
-STOPS = r'(?=[,;:(]|\.(?:\s|$))'  # where a phrase ends; the dot of "Socket.IO" and "Node.js" is none
 WORD = r"[A-Za-z0-9][\w/+#.&'-]*"
 
 
@@ -144,15 +144,6 @@ EVERYDAY_FIRST = {'unit', 'mobile', 'web', 'test', 'data', 'event', 'live', 'clo
                   'change', 'compute', 'context', 'core', 'fetch', 'lightning', 'parcel', 'provider', 'render', 'vector', 'combine', 'route',
                   'rest', 'cursor', 'room', 'stream', 'auto', 'content', 'shared', 'user', 'power', 'security'} - {
                       'power'}
-
-
-def _singular(word):
-    word = word.casefold()
-    if word.endswith('ies') and len(word) > 4:
-        return word[:-3] + 'y'
-    if word.endswith(('ches', 'shes', 'xes', 'sses')):
-        return word[:-2]
-    return word[:-1] if word.endswith('s') and not word.endswith('ss') else word
 
 
 def _plural(word):
@@ -168,7 +159,7 @@ def _lower_first(text):
         return text
     products = {term.split()[0].casefold() for term in vocabulary() if term[:1].isupper()} - EVERYDAY_FIRST | PRODUCTS
     second = re.match(r'\S+\s+([A-Z][a-z]\S*)', text)
-    if re.match(r'Route\s+53\b|Room\s+(?:databases?|entit|daos?|migrations?|schemas?|tables?)', text):
+    if re.match(r'Dockerfiles?\b|Route\s+53\b|Room\s+(?:databases?|entit|daos?|migrations?|schemas?|tables?)', text):
         return text
     if second and second.group(1).casefold() not in products and first.casefold() not in EVERYDAY_FIRST:
         return text  # "Play Store releases"
@@ -204,9 +195,12 @@ def _one_person(text):
     verbs = DOING | {'see', 'get', 'add', 'go', 'fill', 'choose'}
     if not match or who.casefold() not in PEOPLE or match.group(1).casefold() in PEOPLE:
         return text
+    if re.match(r'(?:[a-z]+ed|sent|kept|built|shown|written|taken)\s+(?:' + PREPOSITIONS + r'|every|each|daily|weekly)\b', text[match.end():]):
+        return text  # "Patient records moved from paper to the system"
     verb = match.group(3) if match.group(2) else _third_person(match.group(3), verbs)
-    if verb not in verbs or not match.group(2) and re.match(r'(?:' + PREPOSITIONS + r')\b', text[match.end():]) and verb not in ('log', 'sign', 'go'):
-        return text  # "Vendor calls about API changes"
+    if verb not in verbs or not match.group(2) and re.match(r'(?:' + PREPOSITIONS + r'|every|each|twice|once|daily|weekly|monthly)\b', text[match.end():]) \
+            and verb not in ('log', 'sign', 'go'):
+        return text  # "Vendor calls about API changes", "Client calls every Friday"
     rest = re.sub(r'((?:,|\band)\s+)([a-z]+s)\b(?=\s+\S)', lambda m: m.group(1) + (_third_person(m.group(2), verbs) or m.group(2)),
                   text[match.end():]) if not match.group(2) else text[match.end():]
     return f'{who} {verb} {rest}'
@@ -258,8 +252,9 @@ def _system_line(text):
     match = re.match(r'(?:(?:the|a|an|this|our|my)\s+)?((?:' + WORD + r'\s+){0,3}?)([a-z]+)\s+(?:also\s+|then\s+)?([a-z]+s)\s+(?=\S)',
                      text, re.IGNORECASE)
     if not match or match.group(2).casefold() not in SYSTEMS \
-            or not _third_person(match.group(3), DOING | SYSTEM_DOING | BASE_VERBS):
-        return None
+            or not _third_person(match.group(3), DOING | SYSTEM_DOING | BASE_VERBS) \
+            or re.match(r'(?:[a-z]+ed|sent|kept|built|shown|written)\s+(?:' + PREPOSITIONS + r'|every|each|daily|weekly)\b', text[match.end():]):
+        return None  # "Model scores shared with the credit team": the scores were shared
     before = match.group(1)
     articled = re.match(r'(?:the|a|an|this|our|my)\s', text, re.IGNORECASE)
     if not articled and (before or re.match(r'(?:' + PREPOSITIONS + r')\b', text[match.end():])
@@ -313,7 +308,7 @@ def _passive_line(text):
                      + r'|every|each|daily|nightly|weekly)\b)', text, re.IGNORECASE)
     did = match and PARTICIPLES.get(match.group(2).casefold(), match.group(2))
     if not match or not is_past(did) or re.search(r'\bby\b|[.!?;]\s+\S|\b(?:and|but|which|that|when)\b', text) \
-            or match.group(2).casefold() in ('based', 'done', 'located', 'made', 'interested', 'involved'):
+            or match.group(2).casefold() in ('based', 'done', 'located', 'made', 'trained', 'mentored', 'coached', 'guided', 'supervised', 'interested', 'involved'):
         return None
     return _did_to(did, match.group(1).strip(), text[match.end():])
 
@@ -332,8 +327,8 @@ def _done_line(text):
     -> "Shipped logs to Elasticsearch."; else None."""
     from .language import is_past
     match = re.match(r'((?:' + WORD + r'\s+){1,4}?)([a-z]+)\s+(?=(?:' + PREPOSITIONS + r'|every|each|daily|nightly|weekly)\b)', text)
-    if not match or not is_past(match.group(2)) or re.search(r'\bby\b|[.!?;]\s+\S|\b(?:is|are|was|were|has|have|that|which)\b', text) \
-            or match.group(2) in ('based', 'done', 'located', 'made', 'interested', 'involved', 'handled', 'used', 'needed', 'required', 'related', 'dedicated'):
+    if not match or not was_done(match.group(2)) or re.search(r'\bby\b|[.!?;]\s+\S|\b(?:is|are|was|were|has|have|that|which)\b', text) \
+            or match.group(2) in ('set', 'cut', 'split', 'cast', 'input', 'output', 'forecast', 'broadcast', 'based', 'done', 'located', 'made', 'trained', 'mentored', 'coached', 'guided', 'supervised', 'interested', 'involved', 'handled', 'used', 'needed', 'required', 'related', 'dedicated'):
         return None
     thing = match.group(1).split()
     if any(is_past(w) or w.casefold() in PEOPLE | {'and', 'or', 'of', 'i', 'we', 'team'} | set(PREPOSITIONS.split('|')) for w in thing):
@@ -361,6 +356,8 @@ def _tool_line(text):
 
 def _article(thing):
     first = thing.split()[0]
+    if re.match(r'(?:SOAP|REST\w*|SAML|SCIM|SOC|SIEM|SLAM|LAMP|LAN|MEAN|MERN|NAT|RAG|RAM|ROM|SAP|FAQ|LIFO|FIFO|LEAP|SARIMA|LDAP|SMOTE)\b', first):
+        return 'a'  # said as a word
     if re.match(r'[A-Z]{2,}', first):
         return 'an' if first[0] in 'AEFHILMNORSX' else 'a'
     return 'an' if re.match(r'[aeiou]', first, re.IGNORECASE) and not re.match(r'(?:uni|use|user|eu|one)', first, re.IGNORECASE) \
@@ -406,18 +403,37 @@ def _action_line(text):
 def _nouns(phrase):
     """No word of ``phrase`` is surely a verb: "Automated report", "Create login" and "Building the" are not names."""
     from .language import BASE_VERBS, LATER_VERBS, NOT_VERBS_AT_START, base_of, is_past
+    named = opens_with_a_name(' '.join(phrase)) or plural_name(' '.join(phrase))
+    if len(phrase) > 1 and re.fullmatch(r'[a-z]{3,}ing', phrase[0], re.IGNORECASE) and phrase[0].casefold() not in TRADES | NO_ACTIVITY | QUALITIES \
+            and phrase[-1].casefold() != _singular(phrase[-1]) and not doing_named(phrase):
+        return False  # "Caching menus": done to them; "Booking screens" and "Missing values" are names
+    if len(phrase) > 1 and phrase[-1].casefold() != _singular(phrase[-1]) and phrase[0].endswith('s') and _third_person(phrase[0], DOING | SYSTEM_DOING):
+        return False  # "Plays quiz rounds with a timer"; but "Orders page"
     for index, word in enumerate(phrase):
         w = word.casefold()
-        if '-' in w or w == 'based' or w == 'stored' and phrase[1:2] and _singular(phrase[1]) == 'procedure' or w == 'route' and '53' in phrase:
+        if index == 0 and named or '-' in w or w == 'based' or w == 'stored' and phrase[1:2] and _singular(phrase[1]) == 'procedure' or w == 'route' and '53' in phrase:
             continue  # "Role-based access", "Stored procedures", "Route 53 records"
         if is_past(w) or (index == 0 and w in BASE_VERBS and w not in NOT_VERBS_AT_START and w not in NOUNS_TOO):
             return False
         if index == 0 and w in LIGHT and w not in ('share', 'store', 'host', 'push', 'pull', 'work'):
             return False
-        if index == 0 and w.endswith('ing') and len(phrase) > 1 and base_of(w) in LATER_VERBS and w not in ('billing', 'booking', 'landing', 'pricing', 'shipping', 'onboarding', 'reporting',
-                                                          'marketing', 'training', 'parking', 'ticketing', 'accounting', 'banking'):
+        if index == 0 and (doing(' '.join(phrase)) or w.endswith('ing') and len(phrase) > 1 and base_of(w) in LATER_VERBS and w not in ('billing', 'booking', 'landing', 'pricing', 'shipping', 'onboarding', 'reporting',
+                                                          'marketing', 'training', 'parking', 'ticketing', 'accounting', 'banking')):
             return False
     return True
+
+
+# "-ing" words that say which: "Missing values", "Floating buttons", "Recurring payments".
+QUALITIES = set('''missing floating sliding rolling moving scrolling incoming upcoming outgoing remaining existing recurring running trending pending outstanding
+matching tuning swiping blinking engaging following supporting nesting cascading slowly self-serving rotating nursing cooking gardening reading writing drawing
+painting swimming walking hiking cycling singing dancing sewing knitting fishing hunting camping boarding polling caching testing naming coding branching
+versioning'''.split())
+
+
+def doing_named(phrase):
+    """An "-ing" word before what is planned or written about the doing: "Tagging rules", "Naming conventions"."""
+    from .openings import _PLANNED
+    return _singular(phrase[-1]) in _PLANNED
 
 
 # Base forms that are at least as often the first noun of a name: "Order management", "Query optimization", "Load testing".
@@ -428,7 +444,8 @@ NOUNS_TOO = {'issue', 'claim', 'request', 'review', 'report', 'record', 'book', 
 
 # Things and tasks with one name and several meanings: which words before it settle what was done.
 WHICH = (
-    ('test', r'smoke|sanity|regression|load|stress|performance|manual|restore|acceptance', 'Ran'),
+    ('test', r'smoke|sanity|regression|load|scale|soak|stress|performance|manual|restore|acceptance|hypothesis|a/b|split|usability|penetration|failover|recovery', 'Ran'),
+    ('sync', r'daily|weekly|monthly|team|status', 'Attended'), ('set', r'icon|training|test|data|rule', 'Created'),
     ('check', r'regression|smoke|sanity|health|quality|daily|nightly|weekly|manual|security|compliance|accessibility|performance', 'Ran'),
     ('job', r'cron|scheduled|nightly|agent', 'Set up'), ('image', r'docker|container|base', 'Built'), ('record', r'dns|53', 'Set up'),
     ('call', r'apis?|http|rest|ajax|service|network|graphql', 'Implemented'), ('store', r'redux|vuex|ngrx|pinia|state', 'Set up'),
@@ -436,7 +453,7 @@ WHICH = (
     ('transfer', r'knowledge', 'Conducted'), ('training', r'model', 'Carried out'), ('dimension', r'changing', 'Implemented'))
 # These count only with such a word: "Code reviews", never "Customer reviews on the product page".
 ONLY_WITH = {
-    'review': r'code|design|peer|security|access|architecture|sprint|pr', 'session': r'training|transfer|kt|feedback|mentoring|onboarding|demo|grooming',
+    'scan': r'images?|vulnerability|security|container|code|nightly|weekly|network|port|virus|dependency|sast|dast|daily|trivy', 'review': r'code|design|peer|security|access|architecture|sprint|pr', 'set': r'icon|training|test|data|rule', 'session': r'design|pairing|review|qa|planning|training|transfer|kt|feedback|mentoring|onboarding|demo|grooming',
     'call': r'client|vendor|customer|support|team|daily|weekly|apis?|http|rest|ajax|service|network|graphql|supplier|partner',
     'account': r'user|users|service|aws|admin|email|staff', 'role': r'iam|user|aws|access|service|database|admin',
     'group': r'security|iam|ad|target|resource|user|scaling', 'image': r'docker|container|base', 'record': r'dns|53',
@@ -472,6 +489,8 @@ def _thing_line(text):
     phrase = re.split(r'\s+(?=(?:' + PREPOSITIONS + r'|that|which|where|every|each|twice|once)\b)|' + STOPS, line, maxsplit=1)[0].split()
     if not 1 <= len(phrase) <= 7 or not all(re.fullmatch(WORD, word) for word in phrase) or re.search(r'\b(?:is|are|was|were|has|have|can)\b', line):
         return None
+    if re.search(r'\b(?:[a-z]+ed|built|kept|sent|done|run)\s+(?:every|each|daily|weekly|monthly|nightly|within|before|after)\b', line[len(' '.join(phrase)):]):
+        return None  # "Crash reports from Crashlytics fixed weekly": the reports were fixed, not made
     if phrase[-1].casefold() == 'run' and len(phrase) > 1 and phrase[-2].endswith('s'):
         return None  # "Builds and tests run in Jenkins"
     from .language import LATER_VERBS
@@ -493,11 +512,24 @@ def _thing_line(text):
     first = body[:next((i for i, w in enumerate(body) if w.casefold() == 'and'), len(body))]  # "RDS backups and restore tests"
     if not first or body[-1].casefold() == 'and':
         return None
-    if len(first) == 1 and len(first) < len(body) - 2 and _singular(body[-1]) in THINGS and first[0].casefold() in FEATURES | IMPLEMENTED:
+    if len(first) == 1 and len(first) < len(body) - 2 and _singular(body[-1]) in THINGS \
+            and first[0].casefold() in FEATURES | IMPLEMENTED | {'build', 'test', 'release', 'deploy', 'order', 'student', 'teacher'}:
         first = body  # "Login and profile screens": both are screens
     head = first[-1].casefold()
     single = _singular(head)
     before = ' '.join(first[:-1])
+    if len(first) > 1 and first[-2].casefold() in ('clean', 'mock', 'follow') and head in ('up', 'ups'):
+        single = first[-2].casefold() + 'up'  # "Code clean ups"
+    if single in ('export', 'import') and len(body) == 1 and re.match(r'\s+(?:to|from)\b', after):
+        return 'Implemented ' + _lower_first(line)  # "Export to Excel for managers"
+    if single == 'check' and re.match(r'\s+(?:at|during|every|each|twice|once|before|after)\b(?!.*\b(?:load|save|submit|submission|checkout|upload|import)\b)', after) \
+            and not re.search(r'\b(?:regression|smoke|sanity|health|quality|security)\b', before, re.IGNORECASE):
+        return 'Carried out ' + _lower_first(line)  # "Balance sheet checks at month end"
+    if single == 'cluster' and not re.search(r'\b(?:kubernetes|k8s|eks|aks|gke|kafka|spark|hadoop|redis|ecs|emr|database|elasticsearch|mongodb|docker|server|vm|openshift|rancher)\b',
+                                           line, re.IGNORECASE):
+        return None  # "Customer clusters by spend"
+    if head == 'sync' and re.search(r'\b(?:daily|weekly|monthly|team|status)\b', before, re.IGNORECASE):
+        return 'Attended ' + _lower_first(line)
     if head in FEATURES | IMPLEMENTED - {'handling'} or single in MADE_ALONE or _feature(before, head):
         if len(body) == 1 and (whole or head in ('event', 'events', 'access', 'mode', 'integration', 'handling')):
             return None  # "Events in Kafka" says too little to tell what was done with them
@@ -515,7 +547,7 @@ def _thing_line(text):
             single in ONLY_WITH or single in TASKS | NO_ACTIVITY | NOT_MADE or head.endswith(('ing', 'tion', 'ment', 'sis', 'ance')))):
         verb = 'Wrote' if head == 'code' else 'Developed'
     if not verb or whole and len(body) < (3 if single in ('deployment', 'release', 'migration') else 2) or single == 'session' and 'training' in before.casefold() or len(body) == 1 and single in RAN | CARRIED_OUT - {'release', 'deployment'} and not re.match(
-            r'\s+(?:of|for|to|every|each)\b', after) or first[0].casefold() == 'support':
+            r'\s+(?:of|for|to|every|each)\b', after) or first[0].casefold() in ('support', 'help'):
         return None
     told = _lower_first(line) if not article else line[:1].lower() + line[1:]
     if article or head != single or head in MASS_THINGS or len(first) < len(body):
@@ -545,7 +577,7 @@ def _feature(before, head):
 
 
 # Nouns that end like an activity and are none: nothing was "carried out" there.
-NO_ACTIVITY = set('''improvement experience knowledge understanding certification education responsibility position location station version session question
+NO_ACTIVITY = set('''improvement experience sharing knowledge understanding certification education responsibility position location station version session question
 section solution information condition transaction connection subscription region competence audience science reference sentence evidence
 difference license conference preference environment department document comment payment government assignment equipment requirement element
 statement attachment apartment appointment investment training thing nothing building ceiling string king ring spring wing morning evening
@@ -594,7 +626,7 @@ def _used_line(text):
     names = re.split(r'\s+and\s+', match.group(1))
     if not all(name.casefold() in known or re.fullmatch(OWN_NAME, name) or METHODS.fullmatch(name) for name in names) \
             or _singular(names[0].split()[-1]) in SET_UP | IMPLEMENTED | FEATURES | {'api', 'function', 'report', 'service', 'dockerfile'} \
-            and names[0].casefold() not in PRODUCTS \
+            and (names[0].casefold() not in PRODUCTS or names[0].casefold().startswith('dockerfile')) \
             or names[0].casefold() in ('rest', 'agile', 'scrum', 'ci/cd', 'oop', 'mvc', 'microservices', 'authentication', 'monitoring'):
         return None
     return 'Used ' + (_lower_first(text) if METHODS.fullmatch(names[0]) else text)
@@ -631,10 +663,15 @@ def _light_line(text):
     Python for scripting" -> "Used Python for scripting": everyday verbs the action list does not know; else None."""
     from .claims import plain_part
     from .language import BASE_VERBS, NOT_VERBS_AT_START, past
-    used = re.match(r'(use|backfill|interview|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|test|check)\s+of\s+'
-                    r'(?=\S)', text, re.IGNORECASE)
+    used = re.match(r'(use|backfill|interview|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|test|check|import|export|'
+                    r'load|launch|release|install|archive|purge|transfer|sync)\s+of\s+(?!(?:the\s+)?(?:month|year|week|day)\b)(?=\S)', text, re.IGNORECASE)
     if used:
         return past(used.group(1)).capitalize() + ' ' + re.sub(r'^the\s+(?=[A-Z])', '', text[used.end():])
+    if re.match(r'clean[- ]?up\s+of\s+\S', text, re.IGNORECASE):
+        return 'Cleaned up ' + re.sub(r'^clean[- ]?up\s+of\s+', '', text, flags=re.IGNORECASE)
+    done = re.match(r'(written|taken|given|drawn|chosen)\s+(?!(?:' + PREPOSITIONS + r'|and)\b)(?=[a-z])', text, re.IGNORECASE)
+    if done:  # "Written tests for the parser"
+        return PARTICIPLES[done.group(1).casefold()].capitalize() + ' ' + text[done.end():]
     proof = re.match(r'(?:a\s+)?proof\s+of\s+concept\b', text, re.IGNORECASE)
     if proof:
         return 'Developed a proof of concept' + text[proof.end():]
@@ -646,9 +683,15 @@ def _light_line(text):
     word = match and match.group(1).casefold()
     base = word and next((b for b in LIGHT if word in (b, b.removesuffix('e') + 'ing')
                           or word == b + 's' and b not in ('make', 'keep', 'send', 'store')), None)
-    if not base or STATE.match(text):
-        return None
+    if not base or STATE.match(text) or word == base and opens_with_a_name(text):
+        return None  # "Store managers trained on the new till"
     rest = text[match.end():]
+    if word == 'meeting' and phrase_after(rest) and not SURE.match(rest) and phrase_after(rest)[-1].casefold() not in PEOPLE:
+        return None  # "Meeting notes in Confluence", "Meeting room booking app"
+    if word.endswith('ing') and re.match(r'of\b', rest):
+        rest = rest[3:]  # "Hosting of the alumni portal on EC2" -> "Hosted the alumni portal on EC2"
+    elif re.match(r'(?:of|for)\b', rest) and base not in ('look', 'work', 'follow'):
+        return f'Provided {text[:1].lower()}{text[1:]}' if word == 'hosting' else None
     phrase = re.split(r'\s+(?=(?:' + PREPOSITIONS + r')\b)|' + STOPS, rest, maxsplit=1)[0].split()
     single = _singular(phrase[-1]) if phrase else ''
     if base == 'work' and re.search(r'\bto\s+[a-z]+\s[^,]*,', rest):
@@ -691,7 +734,7 @@ FIXED_NAME = re.compile(r'^\W*(?:route\s+53|use\s+of|stored\s+procedures?|(?:loa
 WORK_NAME = re.compile(r'^\W*(?:model|release|log|version|code|test|process|record|load|schedule|report|change|query|index|access|design|query|map|plan)\s+'
                        r'(?:[a-z]{3,}(?:ing|tion|ment)|search|control|merge|clean-?up)(?=\s+(?:' + PREPOSITIONS + r'|and)\b|\.?$)', re.IGNORECASE)
 # "Backfill of two years of sales", "Interview of candidates": the verb it is made of tells it.
-OF_IT = re.compile(r'^\W*(?:backfill|interview|clean-?up|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|replacement|test|check)\s+of\s+',
+OF_IT = re.compile(r'^\W*(?:import|export|load|launch|release|archive|purge|transfer|sync|design|backfill|interview|clean[- ]?up|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|replacement|test|check)\s+of\s+',
                    re.IGNORECASE)
 STATE = re.compile(r'^\W*(?:(?:runs|works|loads|opens|fits)\s+(?:offline|online|without|even|in\s+(?:any|all|both|the\s+browser)|on\s+(?:any|all|both|phones?|'
                    r'mobiles?|tablets?|desktops?|android|ios|iphones?|windows|chrome|small|slow|low|old|web)))\b', re.IGNORECASE)
@@ -709,7 +752,8 @@ def names_a_thing(text):
     """The line opens with a name whose first word could be read as its verb: "Report charts in Matplotlib" (but "Test login
     pages" and "Export the reports" are work told in the present tense), or says what the application is like."""
     text = str(text or '')
-    return any(rule.match(text) for rule in (NAMED_THING, NAMED_FOR, PLURAL_NAME, NAME_DONE, FIXED_NAME, WORK_NAME, OF_IT, SUBJECT, STATE))
+    return opens_with_a_name(text) or plural_name(text) or any(
+        rule.match(text) for rule in (NAMED_THING, NAMED_FOR, PLURAL_NAME, NAME_DONE, FIXED_NAME, WORK_NAME, OF_IT, SUBJECT, STATE))
 
 
 def _doing_line(text):
@@ -718,6 +762,9 @@ def _doing_line(text):
     from .language import LATER_VERBS, base_of, past
     duty = re.match(r'(?:(?:was\s+|am\s+|is\s+)?responsible\s+for|duties\s+included?|in\s+charge\s+of)\s+(?:the\s+)?', text, re.IGNORECASE)
     rest = text[duty.end():] if duty else text
+    single = None if duty else doing(rest)
+    if single and not re.search(r'(?:,|\band)\s+[a-z]+ing\s+\w', single[1]):
+        return past(single[0]).capitalize() + ' ' + single[1]
     match = re.match(r'([A-Za-z]+ing)(?:(\s+and\s+|,\s*(?:and\s+)?)([a-z]+ing))?\s+(?!(?:' + PREPOSITIONS + r')\b)(?=[\w(])', rest)
     if not match:
         told = _action_line(rest) if duty else None

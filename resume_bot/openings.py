@@ -1,0 +1,334 @@
+"""Whether the word a note opens with is its verb, or the first word of a name.
+
+"Restore databases", "patch servers" and "code pages" tell what was done. "Restore drills", "patch rounds" and "code walkthroughs"
+name something, and reading them as verbs says another thing than the candidate did ("Restored drills for RDS", unseen people,
+26 Dec 2026). English does not mark the difference, so it is settled by what follows: such a word is a verb only before
+something that is really done to it (``DONE_TO``), before an article, a number or the like, or, for words that are verbs far
+more often, unless what follows makes a name of it (``NAMED``). What is unknown counts as a name, and a name the wording rules
+have no plain verb for prints as typed: never a wrong verb, whoever wrote it."""
+import re
+
+PREPOSITIONS = ('in|with|using|on|for|from|to|via|through|across|between|by|of|at|into|under|over|during|per|before|after|behind|about|against|'
+                'without|within|inside|until')
+STOPS = r'(?=[,;:(]|\.(?:\s|$))'  # where a phrase ends; the dot of "Socket.IO" and "Node.js" is none
+# After one of these the word before is surely a verb: "Test the login page", "Training five manual testers".
+SURE = re.compile(r'(?:the|an?|its|their|our|his|her|my|this|these|those|all|each|every|any|both|some|several|many|new|\d[\d,.]*\+?|one|two|three|four|five|six|'
+                  r'seven|eight|nine|ten|eleven|twelve|about|over|up\s+to|more\s+than)\s+(?=\S)', re.IGNORECASE)
+
+_SOFTWARE = '''app application website site portal system tool page screen form module component api endpoint service microservice widget chatbot bot
+game extension plugin library feature function dashboard database schema table architecture solution infrastructure network environment cluster
+algorithm product prototype interface ui ux flow software integration layout view program platform workflow frontend backend server gateway'''
+_TEXTS = 'data record file table csv row document transaction event feed list order product contact statement invoice result dataset catalogue catalog user report'
+
+# The verb: what is done to, all in the singular.
+DONE_TO = {verb: set(things.split()) for verb, things in {
+    'design': _SOFTWARE + ''' structure contract rule test mapping solution data logo banner poster template icon button wireframe query experiment class diagram strategy process brochure flyer survey
+              circuit index pipeline model mockup report chart curriculum leaflet newsletter creative''',
+    'build': _SOFTWARE + ' logic tooling automation report chart graph package image container binary apk installer dataset cube warehouse lake mart model team trust relationship',
+    'test': _SOFTWARE + ' release link button device change fix upload login payment hardware hypothesis model pipeline functionality requirement',
+    'deploy': _SOFTWARE + ' build container image change release update stack code fix patch model pipeline',
+    'code': 'page screen module component feature function class form template algorithm website app',
+    'load': _TEXTS, 'import': _TEXTS, 'export': _TEXTS,
+    'lead': '''teams developers engineers testers analysts juniors trainees people members colleagues interns designers scientists project meeting review
+             standup making initiative workstream integration migration design development sprint effort delivery group implementation workshop session initiative redesign release testing call
+             training squad discussion planning rollout planning module demo hiring transition adoption interview''',
+    'clean': 'data dataset file record address list table log text image column csv sheet database input feed entry folder disk room email transcript',
+    'secure': '''endpoint api route server network access application app website site system data page panel account bucket database port cluster secret
+               environment infrastructure service connection password communication login pod image''',
+    'setup': '''server environment pipeline network lab account alert monitoring repository database cluster laptop machine vpn dashboard backup job project tool
+              system domain email printer router tracking''',
+    'own': 'module feature service roadmap backlog release delivery pipeline system process platform product deployment api quality documentation',
+    'complete': '''task ticket project course training certification module assignment story milestone migration work sprint internship audit form order survey
+                 documentation testing''',
+    'direct': 'team project developer work traffic colleague request', 'bootstrap': 'project cluster environment node instance account repository',
+    'present': 'finding result insight report idea demo dashboard paper progress data update design recommendation prototype work',
+    'free': '', 'double': '', 'open': 'ticket issue account port store pull', 'separate': 'concern data service environment',
+    'patch': '''server system host machine vm node device library bug vulnerability software os instance laptop desktop pc kernel firmware application
+             database container image dependency''',
+    'index': 'table column document data field file content record page', 'query': 'database table data api record warehouse',
+    'restore': 'database backup data file service system server record table snapshot environment site website access',
+    'model': 'data table entity process domain dimension', 'crash': '',
+    'audit': 'account access user permission role server system bill invoice data process configuration vendor code website policy book expense inventory',
+    'release': 'build version feature update app application hotfix fix patch software product module package library artifact',
+    'log': 'defect bug issue ticket error call time hour request complaint incident event result exception activity message data',
+    'report': 'bug defect issue incident error finding problem progress status result metric vulnerability outage kpi number figure revenue risk',
+    'process': '''invoice order claim payment file data image record request application transaction refund form payroll event message ticket return batch log
+               salary bill video text document''',
+    'track': '''expense order defect bug issue metric kpi inventory progress shipment attendance time delivery asset cost budget stock package parcel ticket
+             change status project usage task risk lead hour vehicle location sale experiment spend spending''',
+    'document': '''lineage logic migration query metric dataset pipeline mapping api requirement process procedure step endpoint issue finding workflow change code design solution test result defect bug architecture system
+                standard configuration decision meeting incident outage data setup installation schema feature policy lesson practice case''',
+    'review': '''implementation backlog test pipeline configuration migration code request design document requirement log report script case plan contract application change resume query pr data test content article
+              policy work model spec specification story invoice''',
+    'schedule': 'job meeting interview report backup task appointment post call shift class dag query pipeline maintenance delivery visit refresh workflow session demo',
+    'plan': 'sprint project release migration capacity event test trip route campaign lesson work budget rollout workshop',
+    'map': 'requirement process field data column entity journey network value table dependency',
+    'record': 'data transaction expense attendance result video sale demo minute reading payment entry measurement sample issue',
+    'score': 'lead customer application model risk record candidate loan transaction', 'claim': '', 'stock': '', 'order': 'part item supply equipment material',
+    'tag': 'image resource data photo post ticket record document release build customer',
+    'issue': 'invoice ticket refund certificate card pass receipt token'}.items()}
+
+# ... but before these the noun is the usual reading: "Test environment for QA", "Design system for the web team", "Build server".
+for _verb, _things in (('test', 'architecture environment server database cluster infrastructure solution tool table schema network'), ('design', 'system'),
+                       ('build', 'server tool workflow environment infrastructure cluster plugin platform network')):
+    DONE_TO[_verb] -= set(_things.split())
+
+# Verbs far more often: what makes a name of them.
+NAMED = {verb: set(things.split()) for verb, things in {
+    'check': 'box list digit in out point sum', 'monitor': 'stand setup screen mount', 'fix': 'list window', 'install': 'script guide step rate base kit',
+    'train': 'ticket fare schedule time timing booking station seat route timetable status delay set',
+    'support': '''ticket rota desk call hour request page queue chat email shift line agent bot portal case number contact centre center message group
+     engineer analyst executive specialist representative role system tool plan contract form screen section''',
+    'store': 'manager owner keeper locator location staff hour page visit front listing layout room credit policy', 'host': 'family name header machine list city',
+    'drive': 'folder link space test sheet', 'correct': 'answer option parsing output result', 'produce': 'order stock supplier buyer price seller', 'champion': 'list role program',
+    'engineer': 'rota team roster', 'architect': 'review team', 'meet': 'link', 'follow': 'up ups', 'explore': 'page tab screen view button section',
+    'compare': 'page tab screen view button section', 'discover': 'page tab screen view button section', 'visualize': 'page tab screen view button',
+    'apply': 'page button form link', 'learn': 'page tab section',
+    'share': 'price button holder market value link count icon screen sheet capital register', 'trade': 'report book data show date log history ledger screen', 'launch': 'page plan checklist date screen event',
+    'merge': 'statement request conflict rule queue script', 'commit': 'message hook rule history', 'debug': 'log build tool screen mode session',
+    'edit': 'screen page form history button mode option', 'control': 'panel room system plan chart unit flow logic board',
+    'access': 'control log right review card point key policy token request management level list role', 'sort': 'order option button filter key',
+    'source': 'record code control file data system map table', 'author': 'bio page portal profile list name', 'backfill': 'job script run process task pipeline', 'brainstorm': 'session meeting board',
+    'compute': 'cluster instance node cost engine resource service capacity environment', 'coordinate': 'system data mapping transformation',
+    'instrument': 'panel cluster data reading calibration list page control log', 'join': 'query table condition request screen link flow key page',
+    'mentor': 'portal app dashboard matching booking program programme profile meeting session feedback network list',
+    'outline': 'view map button', 'partition': 'key table scheme strategy count column pruning plan maintenance job rule layout map setup',
+    'plot': 'screen page function style title', 'refactor': 'work plan ticket project task', 'render': '''time engine farm function loop test speed block props service
+     job queue script''', 'run': 'time book sheet rate tracker history list plan screen stat chart summary data map', 'select': '''box query menu list option component
+     screen field input''', 'set': 'top design list operation menu theory score code builder', 'size': '''chart guide filter selector option table limit check estimate
+     picker report field''', 'structure': 'diagram change chart tree plan design', 'submit': 'button form handler action event',
+    'write': 'access api performance path up throughput load lock speed latency',
+    'style': 'guide sheet change fix rule library', 'split': 'screen test view key',
+    'sync': 'retry job script error issue call meeting service status button logic engine tool', 'route': '''map planner optimisation optimization planning guard table change
+     finder screen page list handler sheet data file module test''',
+    'update': 'script job notice statement button reminder log note manager trigger cycle', 'upgrade': 'path plan step script project guide note window',
+    'aggregate': 'storage table function', 'upload': 'period bar screen page form button feature api service module limit size progress widget component endpoint flow error speed',
+    'package': 'manager update delivery tracking version upgrade file list name booking tour', 'partner': '''portal api team onboarding meeting integration program page
+     dashboard site login''', 'pilot': 'project run study test phase launch site rollout program release', 'port': 'forwarding scan rule setting authority',
+    'profile': 'page screen photo picture view form module card section setting setup header editing report', 'program': '''manager management committee page office plan
+     budget schedule guide fee note''', 'market': 'analysis research data report analysis study trend price basket segment survey share watch visit',
+    'label': 'definition printer design template maker sheet text change quality error studio printing encoder', 'interview': '''panel question schedule note scheduling coordination
+     process app slot feedback round screen booking''', 'guide': 'book page line app', 'help': '''desk page center centre section text article file screen menu document line
+     video content ticket portal topic''', 'rank': 'tracker tracking list page report', 'scale': 'model factor reading test set',
+    'scope': 'document change creep note statement discussion call review meeting', 'script': '''change file library error fix review writing maintenance run update migration
+     kit execution''', 'segment': 'report analysis page size list performance data', 'transform': 'job script step rule logic layer function stage view',
+    'triage': 'call meeting board queue note duty session rota tool', 'version': '''control history upgrade update number check change bump note tag management
+     migration''', 'wire': 'frame transfer diagram harness', 'benchmark': 'test suite report run result study script data score comparison tool price',
+    'balance': 'sheet check report transfer inquiry enquiry screen page update reconciliation alert', 'capture': 'screen page form module tool device rate',
+    'catalog': 'page module service app update screen import api management data search site', 'catalogue': '''page module service app update screen import api management data
+     search site''', 'change': 'request log set order management window control note ticket history list tracker report approval board event plan',
+    'address': 'book form field validation lookup verification screen page change search data proof list label', 'compile': 'error time script step job flag issue',
+    'draft': 'version mode status save list copy', 'estimate': 'sheet page report module template screen form tool review request approval',
+    'experiment': 'tracking log result report design setup note run dashboard data platform', 'extract': 'job script file report layer step process logic table query program',
+    'forecast': 'accuracy report model sheet accuracy dashboard screen page data review error tool job file horizon template', 'mock': '''api test data interview server exam service
+     drill up screen object response class audit design''', 'prototype': 'app screen board model testing demo review build version page circuit design',
+    'rebuild': 'script job step plan project', 'redesign': 'project work plan', 'rewrite': 'rule project plan work', 'repair': '''ticket order request tracker service shop
+     booking job history status app module estimate log cost''', 'register': 'page screen form module api entry service office',
+    'research': 'paper project report work assistant study data article group internship note publication finding topic thesis lab survey', 'use': 'case',
+    'transfer': 'screen module limit page api job script learning order request form service certificate feature history fee desk'}.items()}
+# As often things as deeds: before one thing without an article they are the first word of its name, whatever it is, for a verb is
+# not followed by one: "Market data feed", "Interview scheduler", "Change data capture"; "Market products" is a verb.
+AS_OFTEN_A_NAME = set('''train share trade interview market change capture scale rank research source style partner pilot port profile program label guide
+route script segment version wire benchmark balance catalog catalogue address experiment forecast mock prototype package control access scope author mentor
+partition plot size structure rework compute instrument store host produce drive'''.split())
+PAIRS = re.compile(r'(?:track and trace|drag and drop|pick and pack|import and export|search and filter|like and share|read and write|copy and paste|'
+                   r'test and trace|load and performance|design and code)\s+(?!(?:the|an?|all|its|their)\b)(?=[a-z])', re.IGNORECASE)
+IN_OR_OUT = re.compile(r'(?:check\s+(?:in|out)|(?:sign|log)\s+(?:in|up|out)|(?:pick|follow|clean)\s+up|drop\s+off)\s+(?=[a-z])', re.IGNORECASE)  # "Check in screen"
+# "Routes planned with Google Maps", "Labels checked by a second person": the first word is what it was done to.
+DONE_BEHIND = re.compile(r'(?:[a-z]+ed|sent|kept|built|shown|written|taken|drawn|made|given)\s+(?:' + PREPOSITIONS + r'|every|each|daily|weekly|monthly|twice|once)\b')
+PURPOSE = re.compile(r'\b(?:using|ensuring|to\s+(?:manage|support|maintain|ensure|enforce|improve|reduce|enable|provide|meet|handle|allow|keep|help|standardi[sz]e|'
+                     r'automate|simplify|verify|validate|track|monitor|prevent|identify|store|process|streamline))\s+\w', re.IGNORECASE)
+# With no object at all these are things: "Export to Excel for managers", "Index on the phone column", "Support for 200 users".
+ALONE = set('''sort filter search group plot partition label process cache access audit balance benchmark change control draft edit estimate export forecast guide import index install interview label launch load map
+measure model patch pilot plan profile prototype query rebuild record redesign repair research restore review rewrite route schedule score
+script segment setup support sync triage update upgrade upload version'''.split())
+ALONE_FOR = ALONE | set('design test build release log report document fix lead'.split())  # before "for" and "of" only
+# Happenings and results, which nobody "patches", "codes" or "designs": after any of the words above they make a name of it.
+HAPPENING = set('''round drill walkthrough rehearsal retro retrospective session meeting workshop demo standup handover trial inspection failure trail
+clean-up cleanup ups retest retesting retraining rework rotation backlog freeze window note review audit rebuild rewrite'''.split())
+# Verbs in "-ing" that are the first word of a name before a thing of an application: "Booking screens", "Onboarding pages".
+TRADES = set('''billing booking landing pricing shipping onboarding reporting marketing training parking ticketing accounting banking scoring matching
+messaging trading gaming tracking ordering staging loading hosting staffing learning monitoring lending rating polling routing logging
+shopping voting dating bidding tutoring coaching streaming catering farming cleaning recruiting recruitment dining mapping scheduling planning'''.split())
+# Of these, the ones that are just as well done to jobs, data and orders: "Loading data", "Scheduling jobs", "Tracking orders".
+DONE_TOO = set('tracking ordering loading hosting monitoring routing logging cleaning mapping scheduling planning streaming scoring matching'.split())
+
+
+_ENDS_IN_S = set('status campus bus virus corpus radius bonus nexus consensus focus census chorus'.split())
+
+
+def singular(word):
+    word = word.casefold()
+    if word in _ENDS_IN_S or word.endswith('sis'):
+        return word  # "Market analysis", "Update status"
+    if word.endswith('ies') and len(word) > 4:
+        return word[:-3] + 'y'
+    if word.endswith(('ches', 'shes', 'xes', 'sses')):
+        return word[:-2]
+    return word[:-1] if word.endswith('s') and not word.endswith('ss') else word
+
+
+def phrase_after(rest):
+    """The words up to where the first thing ends: "drills for RDS every quarter" -> ["drills"]."""
+    cut = re.split(r'\s+(?=(?:' + PREPOSITIONS + r'|and|or|that|which|where|when|while|if|so|every|each|twice|once|daily|weekly|monthly|nightly|quarterly)\b)|'
+                   + STOPS, rest, maxsplit=1)[0]
+    return re.sub(r'[.!?]+$', '', cut).split()
+
+
+def opens_with_a_name(text):
+    """The first word of ``text`` could be its verb and is the first word of a name instead (see the module)."""
+    text = str(text or '')
+    match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', text)
+    word = match and match.group(1).casefold()
+    if PAIRS.match(text):
+        return True
+    if not match or word not in DONE_TO and word not in NAMED and word not in ALONE_FOR:
+        return False
+    rest = text[match.end():]
+    if word == 'set' and re.match(r'up\b(?!\s+of\b)', rest, re.IGNORECASE):
+        return False
+    if DONE_BEHIND.match(rest):
+        return True
+    way = IN_OR_OUT.match(text)
+    if way:
+        phrase = phrase_after(text[way.end():])
+        return text[way.end():].startswith('of ') or bool(phrase) and singular(phrase[-1]) in _OF_A_TRADE
+    follows = re.match(r'(?:' + PREPOSITIONS + r')\b', rest, re.IGNORECASE)
+    if follows:
+        return word in ALONE or word in ALONE_FOR and follows.group(0).casefold() in ('for', 'of')
+    if SURE.match(rest):
+        return False
+    beside = re.match(r'(?:,\s*[a-z-]+)*,?\s*(?:and|or|&)\s+([a-z-]+)(?:\s+(?=\S)|$)', ' ' + rest if rest[:1].isalpha() else rest)
+    if beside:  # "Build and deployment pipeline", "Secure and reliable payments"; but "Build and deploy services"
+        after = rest[beside.end() - (1 if rest[:1].isalpha() else 0):]
+        many = not SURE.match(after) and phrase_after(after)
+        return not does(beside.group(1)) or bool(many) and singular(many[-1]) in ('process', 'pipeline', 'workflow', 'stage', 'step', 'cycle', 'phase', 'operation')
+    if re.match(r'[,/]', rest):
+        return False
+    phrase = phrase_after(rest)
+    if len(phrase) > 1 and was_done(phrase[-1]):
+        phrase = phrase[:-1]  # "Build failures fixed within the day"
+    if not phrase:
+        return False
+    head = singular(phrase[-1])
+    if word in DONE_TO and word != 'lead' and head not in HAPPENING and (head != phrase[-1].casefold() or head in MASS) and len(text.split()) > 8 \
+            and PURPOSE.search(rest):
+        return False  # "Design data modelling structures in Snowflake using SQL to support reporting": a whole sentence
+    if head in HAPPENING and head not in DONE_TO.get(word, ()):
+        return word not in ('schedule', 'plan', 'support', 'record', 'document', 'run', 'lead', 'present', 'submit', 'write', 'set', 'complete', 'own')
+    if word in ('secure', 'clean') and (head == phrase[-1].casefold() and (word == 'secure' or head not in MASS)):
+        return True  # "Secure login for members", "Clean architecture"; but "Secure endpoints", "Clean data"
+    if word in DONE_TO:  # "Lead developers on the portal", but "Lead developer for the portal" is a title
+        return head not in DONE_TO[word] and phrase[-1].casefold() not in DONE_TO[word]
+    if len(phrase) > 1 and singular(phrase[0]) in NAMED.get(word, ()) or word in AS_OFTEN_A_NAME and phrase[-1].casefold() == head and head not in MASS:
+        return True  # "Upload progress bar"
+    return head in NAMED.get(word, ())
+
+
+def plural_name(text):
+    """"Changes to the pricing engine", "Plots of error by week", "Reports module in React": the first word is a plural noun; None
+    of "Tests login pages" and "Deploys to AWS"."""
+    match = re.match(r'\W*([A-Za-z]+s)\s+(?=\S)', str(text or ''))
+    word = match and singular(match.group(1))
+    if not match or word not in DONE_TO and word not in NAMED and word not in ALONE_FOR or word in ('clean', 'secure', 'own', 'direct', 'present'):
+        return False
+    rest = text[match.end():]
+    if DONE_BEHIND.match(rest):
+        return True
+    follows = re.match(r'(?:' + PREPOSITIONS + r')\b', rest, re.IGNORECASE)
+    if follows:
+        return word != 'deploy' and not (word in ('report', 'lead') and follows.group(0).casefold() == 'to')
+    if SURE.match(rest) or re.match(r'(?:and|or|&)\s|[,/]', rest) or word == 'lead':
+        return False
+    phrase = phrase_after(rest)
+    if len(phrase) > 1 and was_done(phrase[-1]):
+        phrase = phrase[:-1]  # "Reports database tuned for month end"
+    return bool(phrase) and phrase[-1].casefold() == singular(phrase[-1]) and singular(phrase[-1]) in _OF_A_TRADE - MASS
+
+
+_DOES = set()
+
+
+def does(word):
+    """The word is the base form of a verb of work: "deploy", not "deployment"."""
+    from .language import BASE_VERBS, LATER_VERBS
+    if not _DOES:
+        _DOES.update(BASE_VERBS, LATER_VERBS, EVERYDAY, DONE_TO, NAMED, ('send', 'show', 'work', 'help', 'run', 'write', 'set'))
+    return word.casefold() in _DOES
+
+
+def was_done(word):
+    """The word is the past tense of a verb of work: "tested", "fetched"."""
+    from .language import is_past
+    w = str(word or '').casefold()
+    return is_past(w) or w.endswith('ed') and any(w in (b + 'ed', b + 'd', b + b[-1] + 'ed') for b in EVERYDAY)
+
+
+def doing_base(word):
+    """The base form of an "-ing" word that is a verb people use for their work: "retesting" -> "retest"; else None."""
+    from .language import base_of
+    w = str(word or '').casefold()
+    if not w.endswith('ing') or len(w) < 6:
+        return None
+    base = base_of(w)
+    if base:
+        return base
+    if w.startswith('re') and len(w) > 7 and base_of(w[2:]):
+        return 're' + base_of(w[2:])
+    return next((b for b in EVERYDAY if w in (b + 'ing', b.removesuffix('e') + 'ing', b + b[-1] + 'ing')), None)
+
+
+# Everyday verbs the action list has no reason to know.
+EVERYDAY = set('''answer pair watch call follow print sell scan file count enter book fill raise close solve send reply attend take make keep give hold meet
+draw sketch shadow coach host store fetch cache group crop trim filter search limit format recognise recognize trace agree clear play match approve refresh switch cluster transfer balance sign sample rotate decode encode zip print paint wash photograph convert compare tutor translate label collect chase order pack ship clean mark grade crop merge
+rename resize sort copy move add remove delete replace open handle look care share'''.split())
+WITH_PEOPLE = set('pair work collaborate coordinate communicate experiment interact partner consult sync meet liaise deal'.split())
+
+
+def doing(text):
+    """(base form, the rest) of a note that opens with work in "-ing" and what it was done to: "retesting bug fixes before each
+    release" -> ("retest", "bug fixes ..."); None for a name ("Training sessions", "Scoring model for loans") and where it could
+    be either ("Building maintenance portal")."""
+    match = re.match(r'([A-Za-z]+ing)\s+(?=\S)', str(text or ''))
+    base = match and doing_base(match.group(1))
+    if not base or base == 'learn' or all(word[:1].isupper() for word in text.split()):
+        return None  # "Engineering Lead" is a title
+    word, rest = match.group(1).casefold(), text[match.end():]
+    if re.match(r'with\b', rest) and base in WITH_PEOPLE:
+        return base, rest
+    if re.match(r'(?:' + PREPOSITIONS + r'|and|or)\b|[,/&]', rest, re.IGNORECASE):
+        return None
+    if SURE.match(rest):
+        return base, rest
+    phrase = phrase_after(rest)
+    if not phrase or word == 'meeting':
+        return None  # "Meeting notes in Confluence"
+    last, head = phrase[-1].casefold(), singular(phrase[-1])
+    many = last != head or head in MASS or not re.fullmatch(r'[a-z]+', phrase[-1])
+    if not many:
+        return None  # "Building maintenance portal", "scoring model": one thing without an article is a name
+    if word == 'building' and len(phrase) > 1 and phrase[0].casefold() in ('maintenance', 'management', 'control', 'security', 'access', 'permit'):
+        return None
+    if word == 'testing' and head in _PLANNED:
+        return None  # "Testing notes for each build"
+    if word == 'training' and head in ('model', 'classifier', 'network', 'staff', 'team', 'user', 'colleague'):
+        return base, rest
+    if word in TRADES and (head in HAPPENING or head in (_OF_A_TRADE - {'job', 'data', 'list', 'event', 'order', 'request', 'ticket', 'record', 'server', 'email', 'log',
+                                                                        'file', 'product', 'material', 'environment', 'cluster', 'network', 'metric', 'cost', 'error'}
+                                                         if word in DONE_TOO else _OF_A_TRADE)):
+        return None  # "Booking screens", "Training sessions", "Loading states"
+    if head in _PLANNED and base not in TAKES_ALL:
+        return None  # "Tagging rules for AWS resources", "Naming conventions"
+    return base, rest
+
+
+_PLANNED = set('''rule convention logic strategy layer option policy method approach technique setting guideline standard practice note tool guide checklist
+sheet phase cycle status slip kit desk queue'''.split())
+TAKES_ALL = set('''write rewrite create define update add build develop design review fix test maintain manage configure implement document prepare check
+change make set revise improve enforce establish apply follow share explain publish simplify propose refine'''.split())
+_OF_A_TRADE = set((_SOFTWARE + ''' state report chart rule video material document plan email message notification reminder history status detail option step check
+strategy model engine list job event data metric material module certificate software programme program course feedback session platform ticket
+request question need record sheet manual guide slot price fee chart costs log alert error environment staff team area centre'''.replace('\n', ' ')).split())
+MASS = set('''status language footfall speech handwriting demand spend cash stock staff text music video data code content software hardware infrastructure payroll inventory information traffic feedback metadata documentation storage attendance
+stock access equipment sql python java css html javascript javascripts git excel email mail csv json xml research homework maths english science
+queries progress quality performance accuracy security compliance onboarding'''.split())
