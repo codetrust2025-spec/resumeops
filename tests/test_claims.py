@@ -295,6 +295,20 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(plain_part(self.HELPED), printed)
         self.assertEqual(unsaid(self.HELPED, [printed]), [])
         self.assertEqual(keep_as_written([self.HELPED], [printed]), [printed])
+
+    def test_a_rewrite_that_changes_one_word_does_not_print_beside_its_source(self):
+        # Fifth unseen set: "Analyzed sign-up drop-off ..." beside "Studied sign-up drop-off ...", and no resume was built.
+        from resume_bot.ai_sections import keep_as_written
+        from resume_bot.generate import _near_duplicate
+        source = ['Studied sign-up drop-off for a language course app.', 'Created Looker dashboards for course managers.']
+        lines = keep_as_written(source, ['Analyzed sign-up drop-off for a language course app.', 'Developed Looker dashboards for course managers.'])
+        self.assertEqual(sorted(lines), ['Developed Looker dashboards for course managers.', source[0]])
+        self.assertFalse(any(_near_duplicate(line, lines[:index]) for index, line in enumerate(lines)))
+        # What else the dropped line told is kept.
+        joined = 'Analyzed sign-up drop-off for a language course app and course dashboards.'
+        kept = keep_as_written([source[0], 'Reviewed course dashboards.'], [joined])
+        self.assertIn(source[0], kept)
+        self.assertTrue(any('dashboards' in line for line in kept))
         self.assertTrue(overstates([self.HELPED], 'Set up EC2 instances and S3 buckets for a training environment.'))
 
     def test_helping_a_team_is_worded_as_working_with_it(self):
@@ -684,6 +698,11 @@ class TheIndependentJudge(unittest.TestCase):
                          ['work they did not do: monitoring', 'work they did not do: releases'])
         self.assertEqual(claim_judge.other_work('Created APIs with location services.', 'Kotlin\nlist of donors with search'),
                          ['work they did not do: requests between systems', 'work they did not do: places on a map'])
+        # What only this person's work could have been about is no more theirs than another tool is (fifth unseen set).
+        for line, told_by in (('Managed user sessions on the refund pages in Django.', 'sessions'),
+                              ('Mentored junior engineers on the Django pages.', 'mentored'),
+                              ('Built a sentiment model for social media posts in Django.', 'social')):
+            self.assertIn('a detail they never told: ' + told_by, claim_judge.other_work(line, told), line)
         # Every word of the lists is a word: a pattern that is no raw string turns its word ends into backspaces.
         self.assertFalse([name for name, pattern in claim_judge.KINDS.items() if '\x08' in pattern.pattern])
         self.assertEqual(claim_judge.other_work('Wrote tests and nightly backups.', 'Kotlin'),

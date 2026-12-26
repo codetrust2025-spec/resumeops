@@ -120,7 +120,9 @@ def confirmations(questions, ticked, facts_confirmed, details_confirmed):
         details = [detail for place in (by_place.values() if isinstance(by_place, dict) else ()) if isinstance(place, list)
                    for detail in place if isinstance(detail, str)]
         for line in lines:
-            facts = [fact for fact in line_facts(question, line) or [] if fact.casefold() in confirmed]
+            # Also a suggestion they edited ("using JUnit and Mockito" without Mockito): what they confirmed by name for this
+            # job or project, and the line still says.
+            facts = [fact for fact in [*(line_facts(question, line) or []), *added_facts(line, '')] if fact.casefold() in confirmed]
             facts += [fact for detail in details if detail in line for fact in added_facts(detail, '')
                       if fact not in (LEADERSHIP, WHOLE)]
             named[line] = list(dict.fromkeys(facts))
@@ -264,8 +266,10 @@ def confirmed_only(profile, record):
         try:
             judge = place()
             claims = [judge.source(line) for line in lines]
-            kept = [line for line, found in zip(lines, claims) if not found]
-            held += [_held(where, line, found) for line, found in zip(lines, claims) if found]
+            # Their own line, completed with ticked details, stands as they wrote it when the completed line does not pass.
+            own = [judge.detailed.get(_same(line)) if found else None for line, found in zip(lines, claims)]
+            kept = [mine or line for line, found, mine in zip(lines, claims, own) if mine or not found]
+            held += [_held(where, line, found, [mine] if mine else None) for line, found, mine in zip(lines, claims, own) if found]
         except Exception:  # fail closed: nothing of the AI's prints where its claims could not be judged
             kept = _own_only(_bare(record, where, index), lines)
             held += [_held(where, line, [NOT_CHECKED]) for line in lines if line not in kept]

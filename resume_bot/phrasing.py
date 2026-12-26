@@ -40,13 +40,20 @@ WRITTEN = set('script query test case runbook macro procedure playbook'.split())
 DEVELOPED = set('''app application website site portal system tool page screen form module component api endpoint service widget
 chatbot bot game extension plugin library feature pipeline dag function microservice website'''.split())
 DELIVERED = {'fix'}
-DEVELOPED |= {'queue', 'consumer', 'producer', 'gateway', 'classifier', 'loader', 'importer'}
-CREATED |= {'task', 'view'}
+DEVELOPED |= set('''queue consumer producer gateway classifier loader importer model calendar tracker planner route handler middleware
+controller hook resolver parser grid layout workflow'''.split())
+CREATED |= {'task', 'view', 'forecast', 'roster'}
+# Work that is run, put in place or dealt with, not made: "Nightly suites in Jenkins", "Alerts in Grafana", "Refund events in
+# Kafka". "Kubernetes deployments" were deployments to Kubernetes, never "Deployed Kubernetes".
+RAN = set('suite build load import export backup job batch'.split())
+SET_UP = set('alert cache bucket topic cluster environment namespace repository subnet trigger monitor alarm webhook'.split())
+HANDLED = set('event error exception refund return complaint deployment release rollout request ticket'.split())
 # Parts of a larger thing: "Search filters for nearby donors" -> "Added search filters for nearby donors".
-ADDED = set('filter option bar mode alert rule check button menu notification reminder badge counter limit field'.split())
+ADDED = set('filter option bar mode alert rule check button menu notification reminder badge counter limit field message'.split())
 # Features told without an article: "Login with cookies" -> "Implemented login with cookies".
 FEATURES = set('login signup sign-in sign-up authentication authorization registration pagination upload uploads caching'.split())
 THINGS = CREATED | WRITTEN | DEVELOPED | DELIVERED | ADDED
+TASKS = RAN | SET_UP | HANDLED
 # After "Search", "Filter" or "Check", only these make a name of it: "Filter options on the map", but "Filter noisy alerts in Grafana".
 ON_SCREEN = set('filter option bar button menu mode field page form screen module feature api endpoint service component widget tool'.split())
 
@@ -54,13 +61,24 @@ PEOPLE = set('''users students patients customers sellers buyers admins administ
 guests owners parents farmers players readers employees managers residents tenants volunteers donors shoppers passengers tutors
 learners candidates recruiters applicants agents clients people librarians nurses vendors shopkeepers travellers travelers
 riders hosts organisers organizers citizens voters authors viewers friends subscribers staff receptionists cashiers waiters
-trainers mentors landlords pharmacists editors operators technicians supervisors teams'''.split())
+trainers mentors landlords pharmacists editors operators technicians supervisors teams
+families shelters schools shops restaurants clinics hospitals companies colleges stores groups'''.split())
+# Any other plural that ends the way people do ("commuters", "cyclists", "trainees"), except what systems are made of.
+LIKE_PEOPLE = re.compile(r'[a-z]{2,}(?:ers|ors|ists|ants|ees)$', re.IGNORECASE)
+NOT_PEOPLE = set('''adapters answers assistants banners barriers brokers buffers builders calculators carriers centers chapters characters
+checkers checklists classifiers clusters collectors colors committees computers connectors constants consumers containers controllers
+counters editors errors exporters factors fees filters flyers folders footers generators grants guarantees handlers headers helpers
+importers indicators integers layers letters listeners lists loaders markers masters mirrors monitors numbers observers offers orders
+papers parameters parsers planners plants pointers posters printers processors producers providers publishers quarters reducers
+registers reminders renderers reporters resolvers restaurants rivers routers runners scanners schedulers selectors sensors servers
+simulators sliders spinners stickers testers tiers timers trackers transfers transformers trees triggers validators variants vectors
+vouchers workers wrappers'''.split())
 # What people do in an application, beside the action verbs of resume_bot.language.
 DOING = set('''accept add answer apply approve ask assign attend book borrow browse buy call cancel chat check choose click close comment
 compare complete confirm create delete donate download draw edit enter exchange explore fill filter find follow get give join
 keep learn like list listen log look make manage mark match message move open order pay pick plan play post prepare print publish
 rate reject read receive record register remove rent reply report request reserve return review save scan schedule search see select
-sell send set share show sign solve sort start stop submit swap switch take tag tap tell test track transfer type update
+bid claim collect donate invite issue lend raise redeem renew split sponsor unlock sell send set share show sign solve sort start stop submit swap switch take tag tap tell test track transfer type update
 upload use view visit vote watch withdraw write'''.split())
 SYSTEMS = set('''app application website site system bot chatbot script service tool dashboard page api function model pipeline
 platform portal module program game extension plugin component screen form job workflow classifier'''.split())
@@ -68,6 +86,12 @@ platform portal module program game extension plugin component screen form job w
 SYSTEM_DOING = set('''alert calculate classify clean collect convert copy count detect display estimate fetch forecast generate
 group handle highlight identify load monitor notify parse poll predict process rank recommend refresh remind resize rotate route
 run serve store suggest summarise summarize sync translate turn validate verify warn'''.split())
+# A line that opens with one of these tells what the application does: "Shows watering dates for each plant".
+TOLD_OF_IT = {'shows': 'displayed', 'displays': 'displayed', 'lets': 'enabled', 'allows': 'enabled', 'makes': 'made', 'sends': 'sent',
+              'predicts': 'predicted', 'suggests': 'suggested', 'recommends': 'recommended', 'warns': 'warned', 'reminds': 'reminded',
+              'notifies': 'notified', 'calculates': 'calculated', 'detects': 'detected', 'stores': 'stored', 'keeps': 'kept',
+              'finds': 'found', 'classifies': 'classified', 'identifies': 'identified', 'converts': 'converted',
+              'translates': 'translated', 'summarises': 'summarised', 'summarizes': 'summarized', 'fetches': 'fetched', 'saves': 'saved'}
 PREPOSITIONS = 'in|with|using|on|for|from|to|via|through|across|between|by|of|at|into|under|over|during|per|before|after'
 WORD = r"[A-Za-z0-9][\w/+#.&'-]*"
 
@@ -93,8 +117,11 @@ def _plural(word):
 
 def _lower_first(text):
     """``text`` inside a sentence: a name or an acronym keeps its capitals ("SQL", "Power BI", "Jenkins")."""
-    from .claims import vocabulary
+    from .claims import OWN_NAME, vocabulary
     first = re.split(r'[\s,]', text, maxsplit=1)[0]
+    if re.match(OWN_NAME, first) or re.match(r'Express\s+(?:routes?|apis?|servers?|middlewares?|handlers?|controllers?|endpoints?|'
+                                             r'backend|services?|apps?)\b', text, re.IGNORECASE):  # "Databricks notebooks"
+        return text
     products = {term.split()[0].casefold() for term in vocabulary() if term[:1].isupper()} - EVERYDAY_FIRST
     if re.search(r'[A-Z0-9]', first[1:]) or _singular(first) not in THINGS | COUNTABLE | MASS and first.casefold() in products:
         return text
@@ -110,6 +137,17 @@ def _third_person(word, verbs):
     return None
 
 
+def _named_after_people(text):
+    """"Customers order history page", "Staff leave request pages": a thing named after them, not something they do."""
+    match = re.match(r'(?:the\s+)?([a-z]+)\s+([a-z]+)\s+(?=\S)', text, re.IGNORECASE)
+    if not match or match.group(1).casefold() not in PEOPLE:
+        return False
+    named = re.split(r'\b(?:' + PREPOSITIONS + r'|and|that|which|when|where)\b|[,.]', text[match.end():])[0].split()
+    return bool(named) and _singular(named[-1]) in THINGS \
+        and (named[-1].casefold() == _singular(named[-1]) or match.group(2).casefold() in NOUNS_TOO) \
+        and named[0].casefold() not in ('a', 'an', 'the', 'their', 'its', 'any', 'each', 'one')
+
+
 def _people_line(text):
     """"Students order a token and the kitchen marks it ready." -> "Enabled students to order a token and the kitchen to
     mark it ready."; None when the line is not surely about what people do."""
@@ -117,20 +155,24 @@ def _people_line(text):
     verbs = DOING | BASE_VERBS
     match = re.match(r'(?:the\s+)?((?:registered|new|logged-in|signed-in|local|busy)\s+)?([a-z]+)\s+'
                      r'(?:(?:can|could|may)\s+)?(?:also\s+)?([a-z]+)\s+(?=\S)', text, re.IGNORECASE)
-    if not match or match.group(2).casefold() not in PEOPLE or match.group(3) not in verbs:
+    if not match or match.group(3) not in verbs:
+        return None
+    who = match.group(2).casefold()
+    if who not in PEOPLE and (not LIKE_PEOPLE.match(who) or who in NOT_PEOPLE) or _named_after_people(text):
         return None
     rest = text[match.end():]
-    # "Customers order history page": a thing named after them, not something they do.
-    named = re.split(r'\b(?:' + PREPOSITIONS + r'|and|that|which|when|where)\b|[,.]', rest)[0].split()
-    if named and _singular(named[-1]) in THINGS and named[-1].casefold() == _singular(named[-1]) \
-            and named[0].casefold() not in ('a', 'an', 'the', 'their', 'its', 'any', 'each', 'one'):
-        return None
     broken = []
 
     def second(found):
         subject, verb = found.group(2), found.group(3)
         many = subject.split()[-1].casefold() in PEOPLE
         base = verb if many and verb in verbs else None if many else _third_person(verb, verbs)
+        after = found.string[found.end():]
+        if many and re.match(r'\s+(?:' + PREPOSITIONS + r')\b', after) and verb in ('list', 'order', 'plan', 'record', 'report', 'review', 'request'):
+            return found.group(0)  # "view classes and teachers list in the app"
+        if base is None and subject.endswith('s') and not subject.startswith(('a ', 'an ')) and (
+                verb in verbs or re.match(r'\s+(?:the|an?|their|its?|them)\b', after)):
+            broken.append(found.group(0))  # "and buses reach the depot": others act here too, and we cannot say who
         if base is None:
             # "and the waiting time": a second thing they see; "and the kitchen cooks": an action we cannot place.
             return found.group(0)
@@ -159,6 +201,49 @@ def _system_line(text):
         return None  # "Login page loads ..." without an article reads as a list of names
     thing = _lower_first(before + match.group(2).lower())
     return f'Developed {_article(thing)} {thing} that {match.group(3)} {text[match.end():]}'
+
+
+def _told_of_it(text):
+    """"Shows watering dates for each plant." -> "Displayed watering dates for each plant."; "Lets users book a slot" ->
+    "Enabled users to book a slot"; else None."""
+    match = re.match(r'([a-z]+)\s+(?!(?:' + PREPOSITIONS + r'|and|or|that|which)\b)(?=\S)', text, re.IGNORECASE)
+    told = match and TOLD_OF_IT.get(match.group(1).casefold())
+    if not told or re.search(r'[.!?;]\s+\S', text):
+        return None
+    rest = text[match.end():]
+    if told == 'enabled':
+        who = re.match(r'((?:(?:the|a|an|registered|new|other)\s+)?[a-z]+)\s+(?:to\s+)?([a-z]+)\s+(?=\S)', rest)
+        return f'Enabled {who.group(1)} to {who.group(2)} {rest[who.end():]}' if who and who.group(1).split()[-1] in PEOPLE else None
+    return told[:1].upper() + told[1:] + ' ' + rest
+
+
+def _passive_line(text):
+    """"Ticket photos are stored in S3." -> "Stored ticket photos in S3."; None when it says by whom, or is no such sentence."""
+    from .language import is_past
+    match = re.match(r'((?:(?:the|all|our)\s+)?(?:' + WORD + r'\s+){1,4}?)(?:is|are|was|were)\s+(?:also\s+)?([a-z]+)\s+(?=(?:' + PREPOSITIONS
+                     + r'|every|each|daily|nightly|weekly)\b)', text, re.IGNORECASE)
+    if not match or not is_past(match.group(2)) or re.search(r'\bby\b|[.!?;]\s+\S|\b(?:and|but|which|that|when)\b', text) \
+            or match.group(2).casefold() in ('based', 'done', 'located', 'made', 'interested', 'involved'):
+        return None
+    return match.group(2)[:1].upper() + match.group(2)[1:] + ' ' + _lower_first(match.group(1).strip()) + ' ' + text[match.end():]
+
+
+def _tool_line(text):
+    """"Lambda makes thumbnails when a photo reaches S3." -> "Used Lambda to make thumbnails when a photo reaches S3."; None
+    when the line does not open with a tool that does something ("Jenkins builds for the API" names builds)."""
+    from .claims import OWN_NAME, vocabulary
+    match = re.match(r'(' + WORD + r'(?:\s+' + WORD + r'){0,2}?)\s+([a-z]+s)\s+(?!(?:' + PREPOSITIONS + r'|or|that|which|is|are)\b)'
+                     r'(?!and\s+(?![a-z]+s\s+(?:the|an?|them|it)\b))'
+                     r'(?![a-z]+(?:ing|ed)\b)(?=\S)', text)
+    if not match:
+        return None
+    tool, verbs = match.group(1), SYSTEM_DOING | set('build cache check create deploy make move read send test trigger update write'.split())
+    verb = _third_person(match.group(2), verbs)
+    if not verb or not (re.fullmatch(OWN_NAME, tool) or tool in vocabulary()) or re.search(r'[.!?;]\s+\S', text):
+        return None
+    rest = re.sub(r'((?:^|\b)and\s+)([a-z]+s)\b(?=\s+(?:the\s+|a\s+|an\s+|them\b|it\b))',
+                  lambda m: m.group(1) + (_third_person(m.group(2), verbs | DOING) or m.group(2)), text[match.end():])
+    return f'Used {tool} to {verb} {rest}'
 
 
 def _article(thing):
@@ -213,7 +298,8 @@ def _nouns(phrase):
 
 
 # Base forms that are at least as often the first noun of a name: "Order management", "Query optimization", "Load testing".
-NOUNS_TOO = {'load', 'order', 'schedule', 'code', 'access', 'control', 'cost', 'data', 'document', 'market', 'package', 'script',
+NOUNS_TOO = {'issue', 'claim', 'request', 'review', 'report', 'record', 'book', 'shift', 'port', 'stock', 'seat', 'plant', 'permit',
+             'leave', 'trade', 'express', 'load', 'order', 'schedule', 'code', 'access', 'control', 'cost', 'data', 'document', 'market', 'package', 'script',
              'source', 'track', 'version', 'edit', 'store', 'filter', 'form', 'structure', 'upgrade', 'balance'}
 
 
@@ -227,13 +313,16 @@ def _thing_line(text):
             and not any(w.casefold() in PEOPLE | {'a', 'an', 'the', 'of', 'and', 'or'} for w in phrase) \
             and not re.search(r'\b(?:is|are|was|were|has|have|can)\b', text):
         return f'Implemented {_lower_first(text.strip())}'
-    if len(phrase) < 2:
-        return None
     article = phrase[0].casefold() in ('a', 'an', 'the')
     body = phrase[1:] if article else phrase
     head = body[-1].casefold() if body else ''
     single = _singular(head)
-    if single not in THINGS or len(body) < 2 or not _nouns(body) or any(w.casefold() in PEOPLE for w in body[:1]):
+    if any(word.casefold() in ('a', 'an', 'the') for word in body):
+        return None
+    if single in TASKS and (single not in THINGS or len(body) == 1) and len(phrase) < len(text.split()):
+        return _task_line(text, body, head, single, article)
+    if single not in THINGS or len(body) < 2 or not _nouns(body) or body[0].casefold() in PEOPLE and not (
+            body[0].casefold() == 'staff' and _named_after_people(text)):
         return None
     if body[0].casefold() in ('filter', 'search', 'check', 'limit', 'alert', 'monitor') and (len(body) > 2 or single not in ON_SCREEN) \
             and (body[0].casefold(), single) != ('alert', 'rule'):
@@ -252,9 +341,28 @@ def _thing_line(text):
     return f'{verb} {line}' if head != single else f'{verb} {_article(line)} {line}'
 
 
+def _task_line(text, body, head, single, article):
+    """"Nightly suites in Jenkins" -> "Ran nightly suites in Jenkins"; "Alerts in Grafana for failed logins" -> "Set up alerts in
+    Grafana for failed logins"; "Kubernetes deployments for the gate services" -> "Handled Kubernetes deployments for ..."."""
+    if head == single and (len(body) < 2 or single in HANDLED) or not _nouns(body) or any(
+            w.casefold() in PEOPLE | {'of', 'and', 'or', 'no', 'all', 'zero'} for w in body) or re.search(
+            r'\b(?:is|are|was|were|has|have|can)\b', text) or body[0].casefold() in ('filter', 'search', 'check', 'limit', 'monitor', 'support'):
+        return None
+    if len(body) == 1 and single not in SET_UP and not (single in TASKS - {'event', 'request', 'ticket', 'return', 'job', 'load', 'refund'}
+                                                        and re.match(r'\S+\s+(?:of|for|to)\b', text)):
+        return None  # "Events in Kafka" says too little to tell what was done with them
+    verb = 'Ran' if single in RAN else 'Set up' if single in SET_UP else 'Handled'
+    line = text.strip()[:1].lower() + text.strip()[1:] if article else _lower_first(text.strip())
+    return f'{verb} {line}' if article or head != single else f'{verb} {_article(line)} {line}'
+
+
 # "Report charts", "Test reports": the noun reading of a word that can also open a line as its verb.
 THING_AFTER = (r'(?:charts?|graphs?|dashboards?|pages?|screens?|templates?|layouts?|scripts?|forms?|modules?|components?|apis?|endpoints?|'
                r'portals?|tools?|apps?|widgets?|services?|documents?|diagrams?|notebooks?|features?)')
+# Words that are verbs too but name a business far more often: "Port traffic dashboards in Power BI" is about a harbour.
+NAMED_FOR = re.compile(r'^\W*(?:port|shift|stock|seat|plant|permit|leave|trade|book|ticket|order|claim|crew|park|water|fee|issue|request)\s+'
+                       r'(?!(?:the|a|an|our|all|new|old|legacy|existing|these|those|this|its|their)\b)(?:[a-z-]+\s+){1,2}'
+                       + THING_AFTER + r'(?=\s*(?:(?:' + PREPOSITIONS + r'|that|which)\b|[.,;]|$))(?!\s+(?:to|from|into|onto)\b)', re.IGNORECASE)
 NAMED_THING = re.compile(r'^\W*(?:report|process|log|map|record|index|tag|plan|score|support|release|profile|query|export|import)\s+'
                          + THING_AFTER + r'\s*(?:(?:' + PREPOSITIONS + r'|that|which)\b|[.,;]|$)', re.IGNORECASE)
 
@@ -262,7 +370,7 @@ NAMED_THING = re.compile(r'^\W*(?:report|process|log|map|record|index|tag|plan|s
 def names_a_thing(text):
     """The line opens with a name whose first word could be read as its verb: "Report charts in Matplotlib" (but "Test login
     pages" and "Export the reports" are work told in the present tense)."""
-    return bool(NAMED_THING.match(str(text or '')))
+    return bool(NAMED_THING.match(str(text or '')) or NAMED_FOR.match(str(text or '')))
 
 
 def _doing_line(text):
@@ -295,7 +403,7 @@ def as_work(line):
         return text
     if not (NOUN_OPENING.match(text) or names_a_thing(text)) and opening_form(text) is not None:
         return text
-    for rule in (_people_line, _system_line, _doing_line, _action_line, _thing_line):
+    for rule in (_people_line, _passive_line, _tool_line, _system_line, _told_of_it, _doing_line, _action_line, _thing_line):
         told = rule(text)
         if told:
             return told if told[-1] in '.!?' else told + '.'

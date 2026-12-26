@@ -163,6 +163,14 @@ def _names(line):
     return list(dict.fromkeys(found))
 
 
+def _typed_alike(name, line, stated):
+    """Whether ``stated`` holds the very words that name ``name`` in ``line``, with the word beside them: "Express APIs for shift
+    swaps" is their own wording, also where the longer line makes it plain that Express.js is meant."""
+    spelled = {name, re.sub(r'\.js$', '', name), *(text for term, text in _known(line) if term == name)}
+    return any(re.search(r'(?<!\w)' + re.escape(match.group(0)) + r'(?!\w)', stated) for word in spelled if word
+               for match in re.finditer(r'(?<![\w.])' + re.escape(word) + r'\s+[\w+#-]+', line))
+
+
 def added_facts(line, stated, work=None):
     """The facts ``line`` claims that the text ``stated`` never says: technologies and products by name, numbers,
     leading or mentoring other people, and doing the whole of a task the candidate only helped with. A name is stated only
@@ -171,7 +179,7 @@ def added_facts(line, stated, work=None):
     from .generate import LEADING
     text = str(stated)
     names = _names(line)
-    out = [name for name in names if not _stated(name, text)]
+    out = [name for name in names if not _stated(name, text) and not _typed_alike(name, line, text)]
     bare = line  # a digit inside a name (Route 53, S3) is not a number the line claims
     for name in names:
         bare = _pattern(name).sub(' ', re.sub(re.escape(name), ' ', bare, flags=re.IGNORECASE))
@@ -197,6 +205,7 @@ def without_tools(line, names):
     from .language import line_problems
     full = line
     if 'Microservices' in names:
+        line = re.sub(r'\bmicro-?services(?=\s+architecture)', 'service', line)
         line = re.sub(r'\bmicro-?(service)', r'\1', line)  # "deployment of microservices": of services, in any case
     from .workflow import ALIASES
     spelled = lambda all_names: {s for name in all_names for s in (name, *ALIASES.get(name, ()))}  # noqa: E731

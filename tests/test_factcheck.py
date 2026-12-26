@@ -12,7 +12,7 @@ from unittest.mock import patch
 from resume_bot import factcheck, pipeline
 from resume_bot.ai_sections import rewrite_problems, write_sections
 from resume_bot.automation import CONSENT_VERSION, verified_automation
-from resume_bot.claims import LEADERSHIP
+from resume_bot.claims import LEADERSHIP, added_facts
 from resume_bot.compile import BuildError
 from resume_bot.factcheck import CheckedResume, Unconfirmed, confirmed_only, passed, seal, settle, told, unconfirmed
 
@@ -119,6 +119,31 @@ class AfterEveryChange(unittest.TestCase):
         self.assertEqual(passed(seal(kept, kept, rec))['experience'][0]['bullets'][1], full)
         after, _, _ = settle(resume(OWN), resume(OWN), record(unticked=['query plans']))
         self.assertEqual(after['experience'][0]['bullets'], OWN)
+
+    def test_a_completed_line_that_does_not_pass_leaves_the_line_as_typed(self):
+        # Seen in the fifth unseen set: the completed line was held back, and what the person had typed was lost with it.
+        full = OWN[1][:-1] + ', with Redis caching.'
+        rec = record(detailed={full: OWN[1]}, ticked={full: []})
+        kept, held = confirmed_only(resume([OWN[0], full]), rec)
+        self.assertEqual(kept['experience'][0]['bullets'], OWN)
+        self.assertEqual((held[0]['line'], held[0]['instead']), (full, [OWN[1]]))
+        self.assertIn(OWN[1], told(held)[0])
+        self.assertEqual(passed(seal(kept, kept, rec))['experience'][0]['bullets'], OWN)
+
+    def test_a_tool_typed_in_its_short_form_is_their_own_word(self):
+        own = 'Express APIs for shift swaps.'
+        self.assertEqual(added_facts(own[:-1] + ', with request validation, error handling and pagination.', own, [own]), [])
+        self.assertEqual(added_facts('Developed ' + own, own, [own]), [])
+
+    def test_what_was_confirmed_by_name_holds_for_the_line_they_edited(self):
+        offered = 'Automated unit tests for claim validation logic using JUnit and Mockito.'
+        edited = 'Automated unit tests for claim validation logic using JUnit.'
+        question = {'id': 'experience.0.bullets', 'field': 'bullets', 'value': '', 'suggestions': [offered],
+                    'suggestion_facts': [['JUnit', 'Mockito']]}
+        named, _ = factcheck.confirmations([question], {question['id']: [edited]}, {question['id']: ['JUnit']}, {})
+        self.assertEqual(named, {edited: ['JUnit']})
+        named, _ = factcheck.confirmations([question], {question['id']: [edited]}, {}, {})
+        self.assertEqual(named, {edited: []}, 'never without their tick')
 
     def test_projects_and_skills_are_checked_too(self):
         project = 'Clinic Queue - ASP.NET Core - Built the token screen for a clinic queue.'
@@ -273,6 +298,17 @@ class TheWholeJob(unittest.TestCase):
         self.assertEqual(sorted(profile['experience'][0]['bullets']), ['Built refund APIs in Django.', 'Cached price lists in Redis.'])
         self.assertTrue(any('Memcached' in note and 'Cached price lists in Redis.' in note for note in notice), notice)
         self.assertEqual(approval['automation']['writing']['held_back'][0]['line'], bad)
+
+    def test_a_repeated_ai_line_costs_the_ai_wording_not_the_resume(self):
+        # Seen in the fifth unseen set: the reworded line printed beside the line it was made from, and no resume was built.
+        def rewritten(profile, *_, **__):
+            out = copy.deepcopy(profile)
+            out['experience'][0]['bullets'] = ['Built refund APIs in Django.', 'Cached price lists in Redis.', 'Cached the price lists using Redis.']
+            return out, {'sections': {}}
+
+        profile, _, notice = self.printed(patch('resume_bot.ai_sections.write_sections', rewritten))
+        self.assertEqual(profile['experience'][0]['bullets'], ['Built refund APIs in Django.', 'Cached price lists in Redis.'])
+        self.assertTrue(any('repeated work lines' in note for note in notice), notice)
 
     def test_an_error_in_the_check_leaves_the_candidates_own_resume(self):
         details = {self.work['id']: {'1': ['expiry times']}}

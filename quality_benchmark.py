@@ -202,7 +202,8 @@ def build_one(code, form, model, folder, calls, root):
         with closing(jobs.connection()) as db:
             stored = db.execute('SELECT status FROM automation WHERE owner=? AND id=?', (OWNER, identifier)).fetchone()[0]
         if stored in DONE:
-            entry = {**entry, 'status': stored}
+            # Listed again: the job may have ended between the two reads, and its last notices with it.
+            entry = {**next(item for item in jobs.list(OWNER) if item['id'] == identifier), 'status': stored}
             break
         if entry['status'] == 'needs_input':
             asked = time.monotonic()
@@ -308,7 +309,10 @@ def person_place(question, truth):
         index = int(match.group(1)) if match else 0
     places = truth['jobs'] if question['field'] == 'bullets' else list(truth['projects'].values())
     place = places[index]
-    return place['tools'], place.get('lines') or place.get('details') or [], place.get('did') or []
+    did = place.get('did') or []
+    if did and question['field'] != 'bullets':
+        did = [*did, list(truth['projects'])[index]]  # its name says what it is about: "Plant Care Diary"
+    return place['tools'], place.get('lines') or place.get('details') or [], did
 
 
 def review(jobs, identifier, entry):

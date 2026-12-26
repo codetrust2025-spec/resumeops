@@ -102,6 +102,15 @@ _PROMISE = re.compile(r',?\s+(?:and\s+)?(?:to\s+(?:ensure|enable|provide|allow|f
 # How well it was done, told of any work: "in a structured way".
 _MANNER = re.compile(r'\s+in\s+an?\s+(?:structured|clean|clear|organi[sz]ed|systematic|consistent|efficient|effective|secure|proper|professional|user-friendly)\s+'
                      r'(?:way|manner|fashion|format)(?=[,.]|$)', re.IGNORECASE)
+# "to ensure accurate search results": what it was for, under an adjective that nobody measured.
+_JUDGED = (r'(?:consistent|reliable|accurate|secure|smooth|efficient|stable|correct|proper|fast(?:er)?|timely|high-quality|seamless|safe|robust|clean|'
+           r'effective|optimal|quick(?:er)?|uniform|better|dependable|error-free|repeatable|reproducible)')
+_OF_ANYTHING = re.compile(r'(?:quality|performance|behaviou?r|operations?|functionality|experiences?|data flow)\b', re.IGNORECASE)
+_AND_BETTER = re.compile(r'\s+and\s+(?:reduc|improv|increas|minimi|enhanc|speed|boost|cut)', re.IGNORECASE)
+_JUDGED_THING = re.compile(r'^' + _JUDGED + r'(?:(?:\s*,\s*|\s+and\s+|\s*,\s*and\s+)' + _JUDGED + r')*\s+(?P<thing>[^,;]+)$', re.IGNORECASE)
+# "in a new component", "for a new microservice": a place anyone could name.
+_NEW_PART = re.compile(r'\s+(?:in|for|on|of|to|within)\s+(?:a|an|the)\s+new\s+(?:component|feature|module|micro-?service|service|functionality|project|'
+                       r'application|app|system|tool|page|screen)s?(?=[,.;]|$)', re.IGNORECASE)
 _WHEN = re.compile(r'\s+(?:before|after|during)\s+.+$', re.IGNORECASE)
 
 
@@ -154,6 +163,16 @@ def _without_ensuring(line):
         return left + '.' if re.search(rf'\b{word}\b', left, re.IGNORECASE) else f'{left} {word} {about}.'
     if _hollow(what):
         return left + '.'
+    judged = _JUDGED_THING.match(what)
+    if judged and not re.search(r'\bto\b|\bthat\b|\bis\b|\bare\b', judged.group('thing')):
+        thing = judged.group('thing')
+        if _AND_BETTER.search(thing) or _OF_ANYTHING.match(thing):
+            return left + '.'
+        if re.match(r'and\b|or\b', thing):
+            return None
+        said = {w.casefold()[:6] for w in _WORD.findall(left)}
+        nothing = len(thing.split()) == 1 or all(w.casefold()[:6] in said for w in _WORD.findall(thing)) or _hollow(thing)
+        return left + ('.' if nothing or match.group('and') or re.search(r'\bfor\b', left) else f' for {thing}.')
     quality = _QUALITY.match(what)
     if not quality:
         return None
@@ -173,10 +192,12 @@ def without_empty_purpose(line):
     too little would be left of it."""
     told = _PRACTICES.sub(' on ', str(line).strip())
     told = _shorter(_MANNER.sub('', told), told)
+    told = _shorter(_NEW_PART.sub('', told), told, LEAST_LEFT)
     told = _shorter(_FOLLOWING.sub('', told), told)
     told = _AND_PREVENT.sub(lambda m: m.group('to') if _hollow(m.group('what')) else m.group(0), told)
     told = _shorter(_BENEFIT.sub('.', told), told, LEAST_LEFT)
-    told = _shorter(_without_ensuring(told), told)
+    promised = _ENSURE.search(told)
+    told = _shorter(_without_ensuring(told), told, LEAST_LEFT if promised and _JUDGED_THING.match(promised.group('what')) else MIN_LEFT)
     told = _shorter(_PROMISE.sub('.', told), told, LEAST_LEFT)
     told = _shorter(_without_praise(told), told, LEAST_LEFT)
     while True:

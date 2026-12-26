@@ -1006,8 +1006,13 @@ class AutomationJobs:
             # One piece of work is asked about once: usual work comes with details to tick, a model's line about it does not.
             more = [item for item in more if not told_again(item['line'], own)]
             usual = [item['line'] for item in more]
-            if any(told_again(line, usual) for line in question.get('suggestions') or []):
-                question['suggestions'] = [line for line in question['suggestions'] if not told_again(line, usual)]
+            keep = [index for index, line in enumerate(question.get('suggestions') or []) if not told_again(line, usual)]
+            for key in ('suggestions', 'suggestion_facts'):  # one list of added facts per suggestion: they go together
+                if len(keep) < len(question.get(key) or []):
+                    question[key] = [question[key][index] for index in keep]
+            if question.get('confirm_facts'):  # nor is a fact asked about that no line left on the card adds
+                question['confirm_facts'] = [fact for fact in question['confirm_facts']
+                                             if any(fact in facts_ for facts_ in question.get('suggestion_facts') or [])]
             if more:
                 question['line_details'] = [*question.get('line_details', []), *({**item, 'suggested': True} for item in more)]
                 told += [item['line'] for item in more]
@@ -2005,11 +2010,19 @@ class AutomationJobs:
             record['skills'] = list(confirmed_skills)
             profile, sources, reworded = factcheck.settle(profile, sources, record, label)
             held_back += reworded
+            failed = ''
             try:
                 factcheck.seal(profile, sources, record, label)
-            except factcheck.Unconfirmed as error:  # nothing of the AI's prints: the candidate's own words do
-                profile, sources = factcheck.own_words(profile, sources, record)
-                held_back.append({'where': 'Resume', 'line': 'the AI wording', 'claims': [str(error)]})
+            except factcheck.Unconfirmed as error:
+                failed = str(error)
+            # Nothing of the AI's prints then: the candidate's own words do. So too when the AI wording is what would stop the
+            # resume below, such as a line told twice.
+            repeated = '' if failed else '; '.join(content_problems(profile, label))
+            if failed or repeated:
+                plain = factcheck.own_words(profile, sources, record)
+                if failed or not content_problems(plain[0], label):
+                    profile, sources = plain
+                    held_back.append({'where': 'Resume', 'line': 'the AI wording', 'claims': [failed or repeated]})
             writing['held_back'] = held_back
             shown_facts = {**sources, 'skills': list(profile.get('skills') or []),
                            'experience': [dict(job) for job in profile['experience']],

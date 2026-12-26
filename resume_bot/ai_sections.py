@@ -119,6 +119,29 @@ def _added_action(source, rewrite):
                  if word and verb_form(word) == 'past' and stem(word)[:6] not in stated), '')
 
 
+def _other_work(source, rewrite):
+    """The opening of ``rewrite`` when it turns a noun of the source into another act: "Port traffic dashboards" (of a harbour) told
+    as "Ported traffic dashboards", "Kubernetes deployments for the gates" (to Kubernetes) as "Deployed Kubernetes"; else ''."""
+    from .language import base_of, is_past
+    from .phrasing import names_a_thing
+    opening = re.match(r'\W*([A-Za-z]+)\s+([\w.+#/-]+)', rewrite)
+    if not opening or not is_past(opening.group(1)):
+        return ''
+    verb, thing = opening.groups()
+    near = stem(verb)[:5]
+    for line in source.splitlines():
+        first = (words(line) or [''])[0]
+        if stem(first)[:5] == near and not is_past(first) and names_a_thing(line):
+            return f'{verb} {thing}'
+    # Only a product: "Report generation" is "Generated reports", but a tool's deployments are deployments made with it.
+    if near in ('deplo', 'relea', 'autom', 'test', 'sched', 'monit', 'build', 'ran') and tokens(f'Used {thing}')[-1][1]:
+        made = re.search(r'(?<![\w.])' + re.escape(thing) + r'\s+(?:[\w-]+\s+)?(' + near[:4] + r'\w*)', source, re.IGNORECASE)
+        if made and not is_past(made.group(1)) and not re.search(
+                r'\b' + near[:4] + r'\w*\s+(?:the\s+|a\s+|an\s+)?' + re.escape(thing), source, re.IGNORECASE):
+            return f'{verb} {thing}'
+    return ''
+
+
 def additions(source, rewrite, context):
     """'' when ``rewrite`` adds nothing to ``source`` (the lines it replaces), drawing other words only from
     ``context`` (the same job or project) and neutral wording; else why it fails."""
@@ -135,10 +158,16 @@ def additions(source, rewrite, context):
     action = _added_action(source, rewrite)
     if action:
         return f'adds an action the source does not state: "{action}"'
+    other = _other_work(source, rewrite)
+    if other:
+        return f'tells another act than the source: "{other}"'
     # "Sellers upload book photos" says what the app does: "Supported sellers in uploading" would make it help desk work.
     # Nor does "Worked with the security team" say they supported it.
     if HELP_OPENING.match(rewrite) and not (STILL_PARTIAL if re.match(r'\W*contribut', rewrite, re.IGNORECASE) else HELPED).search(source):
         return 'says the candidate only helped, which the source does not'
+    # "Nightly suites in Jenkins" told as work ("Ran nightly suites in Jenkins"): the verb is that rule's, not a model's.
+    from .phrasing import as_work
+    source = '\n'.join([source, *(told for line in source.splitlines() if (told := as_work(line)) != line)])
     own = {stem(w) for w in words(source)}
     allowed = own | {stem(w) for w in words(context)}
     allowed |= {_singular(key) for key in allowed}
@@ -412,6 +441,7 @@ def keep_as_written(source, written, avoid=()):
     """Ollama's checked lines, plus every source line they do not fully say, exactly as confirmed. A written line
     that only restates part of a source line kept as written is dropped, so nothing appears twice. One line Ollama
     could not rewrite faithfully never costs the job all its rewritten lines, and no confirmed detail is lost."""
+    from .generate import _near_duplicate
     written = list(written)
     kept = set()
     for _ in range(len(source) + 1):
@@ -420,7 +450,9 @@ def keep_as_written(source, written, avoid=()):
             break
         for i in missing:
             kept.add(i)
-            written = [line for line in written if unsaid(line, [source[i]])]
+            # Nor a written line that says the same with another word ("Analyzed sign-up drop-off" beside "Studied ..."): the
+            # next round keeps whatever else it told.
+            written = [line for line in written if unsaid(line, [source[i]]) and not _near_duplicate(line, [source[i]])]
     result = [*written, *(source[i] for i in sorted(kept))]
     out = []
     for line in result:

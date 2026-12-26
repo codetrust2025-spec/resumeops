@@ -700,9 +700,52 @@ def detail_true(detail, told):
     return bool(said) and all(same_word(word, true) for word in said)
 
 
+# Words any line of such work uses, which claim nothing of their own beside the words around them.
+GENERAL = VAGUE | set('''user users store stored storing data database databases information detail details content text input inputs
+output display displayed show showing view views page pages screen screens form forms record records entry entries list lists table tables
+api apis rest restful endpoint endpoints request requests response responses service services microservice microservices backend frontend
+server client side web website site application applications app apps system systems platform module modules component components function
+functions functionality feature features function method methods class classes object objects interface interfaces model models logic
+business code codebase script scripts scripting query queries schema schemas orm crud operation operations process processes processing
+processed task tasks job jobs workflow workflows pipeline pipelines architecture structure design layout layouts styling styles environment
+environments setting setup configuration configurations across between into during before after within multiple various different specific
+manage managed managing management handle handled handling ensure ensuring maintain maintained maintaining enable enabling allow allowing
+support supporting supported provide providing create created creating build built building develop developed developing implement
+implemented implementing integrate integrated integrating integration write wrote writing add added adding use used using set run ran
+running configure configured configuring fetch fetching retrieve retrieval send sending load loading update updates updated updating
+extract extracted transform automate automated automating automation track tracking organize organise prepare prepared combine perform
+performed execute executed apply applied include included efficient efficiently effective effectively consistent consistency consistently
+reliable reliability secure securely smooth correct correctly correctness accurate accuracy integrity proper properly dynamic
+dynamically interactive clean clear complex key core main critical important relevant existing available best practices practice standard
+standards unit library libraries framework engine node core state asynchronous programming apache amazon azure aws google microsoft
+infrastructure resource resources project projects team overall purpose purposes thereby while when where which that via its their them
+through based end results result deployment deployments dependency injection suite suites case cases cover coverage browser trigger triggers
+invoke automatically storage policy policies cluster clusters container containers provision provisioning health issue issues check checks
+validation inserting image images preprocess preprocessing engineering etl source sources host access offers type safety worker workers
+periodic release releases daily changes change version control submission submissions status listing listings entity entities middleware
+ingest ingestion raw fresh log logs logging monitor monitoring labeling labelling focusing focus streamline facilitate exchange
+manipulation order replace prevent incorrect entered being user-friendly friendly rapid repeatable event events role roles server-side modular
+interactions'''.split())
+
+
+def untold(line, told):
+    """The words of ``line`` that say something particular which ``told``, everything the person did there, never says: "user
+    sessions", "social media posts", "Mentored junior engineers" of someone who led a team. A real person would tick some of
+    them for work they forgot to list; this one never does, so what they confirm is true of them."""
+    true = re.findall(r'[A-Za-z][\w+#.-]*\b', told.replace('-', ' '))
+    line = re.sub(r'\.js\b', '', line)
+    for _, _, pattern in _PATTERNS:  # tools are judged by name, in claims()
+        line = pattern.sub(' ', line)
+    said = re.findall(r'[A-Za-z][\w+#]*\b', line.replace('-', ' '))
+    return [word for word in dict.fromkeys(w.casefold() for w in said[1:] + [w for w in said[:1] if LEADING.match(w)])
+            if len(word) > 2 and word not in GENERAL and not same_word(word, true)]
+
+
 def other_work(line, told):
-    """The kinds of work and the business subjects ``line`` tells that ``told``, everything the person did there, does not."""
+    """The kinds of work, the business subjects and the particulars ``line`` tells that ``told``, everything the person did
+    there, does not."""
     out = ['work they did not do: ' + name for name, pattern in KINDS.items() if pattern.search(line) and not pattern.search(told)]
     true = re.findall(r'[A-Za-z][\w-]*', told)
-    return out + ['a subject they never named: ' + word for word in dict.fromkeys(m.group(0).casefold() for m in SUBJECTS.finditer(line))
-                  if not same_word(word, true)]
+    out += ['a subject they never named: ' + word for word in dict.fromkeys(m.group(0).casefold() for m in SUBJECTS.finditer(line))
+            if not same_word(word, true)]
+    return out or ['a detail they never told: ' + word for word in untold(line, told)]

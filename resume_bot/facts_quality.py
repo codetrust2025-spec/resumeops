@@ -192,7 +192,7 @@ def canonical_case(text, vocabulary=None):
         typed = text[start:end]
         out.append(text[position:start])
         position = end
-        if typed in ORDINARY_WORDS and not re.search(r'\b(?:using|with)\s+$', text[:start]):
+        if (typed in ORDINARY_WORDS or typed.endswith('s') and typed[:-1] in ORDINARY_WORDS) and not re.search(r'\b(?:using|with)\s+$', text[:start]):
             out.append(typed)
             continue
         same = typed.casefold().rstrip('s') == term.casefold().rstrip('s') or typed.casefold() == term.casefold()

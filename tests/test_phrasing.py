@@ -187,8 +187,62 @@ class PartsNamedAlone(unittest.TestCase):
     def test_work_told_in_the_present_tense_is_not_taken_for_a_name(self):
         from resume_bot.phrasing import as_work
         for line in ('Filter noisy alerts in Grafana.', 'Filter alerts in Grafana.', 'Search documents by title.', 'Check limits before release.',
-                     'Limit requests per user.', 'Users login with OTP.', 'Nightly suites in Jenkins.'):
+                     'Limit requests per user.', 'Users login with OTP.', 'Port the old reports to Power BI.', 'Port legacy dashboards to Power BI.', 'Book the rooms for training.',
+                     'Containers run on ECS.', 'Kubernetes deployments.', 'Track traffic dashboards daily.'):
             self.assertEqual(as_work(line), line)
+
+
+class PlainNotes(unittest.TestCase):
+    """Lines people typed in the fifth unseen set that printed as fragments, or with another meaning (26 Dec 2026)."""
+
+    def test_a_note_becomes_a_sentence_with_its_own_meaning(self):
+        from resume_bot.factcheck import unconfirmed
+        from resume_bot.phrasing import as_work
+        for line, told in (
+                ('Port traffic dashboards in Power BI.', 'Created port traffic dashboards in Power BI.'),
+                ('Kubernetes deployments for ticket gate services.', 'Handled Kubernetes deployments for ticket gate services.'),
+                ('Nightly suites in Jenkins.', 'Ran nightly suites in Jenkins.'),
+                ('Refund events in Kafka.', 'Handled refund events in Kafka.'),
+                ('Alerts in Grafana for failed logins.', 'Set up alerts in Grafana for failed logins.'),
+                ('Redis cache for menu prices.', 'Set up a Redis cache for menu prices.'),
+                ('Express routes for class bookings.', 'Developed Express routes for class bookings.'),
+                ('Databricks notebooks in PySpark.', 'Created Databricks notebooks in PySpark.'),
+                ('Choir event calendar in Vue.js.', 'Developed a choir event calendar in Vue.js.'),
+                ('Staff issue tracker in React.', 'Developed a staff issue tracker in React.'),
+                ('Staff issue meal tokens and count them at closing.', 'Enabled staff to issue meal tokens and count them at closing.'),
+                ('Commuters post rides and ask for seats.', 'Enabled commuters to post rides and ask for seats.'),
+                ('Shelters post pets and families send adoption requests.',
+                 'Enabled shelters to post pets and families to send adoption requests.'),
+                ('Shows watering dates for each plant.', 'Displayed watering dates for each plant.'),
+                ('Lambda makes thumbnails when a photo reaches S3.', 'Used Lambda to make thumbnails when a photo reaches S3.'),
+                ('Jenkins builds and tests the API on every push.', 'Used Jenkins to build and test the API on every push.'),
+                ('Ticket photos are stored in S3.', 'Stored ticket photos in S3.')):
+            self.assertEqual(as_work(line), told)
+            self.assertEqual(as_work(told), told, 'told once')
+            self.assertEqual(unconfirmed(told, [line]), [], line)
+
+    def test_a_line_that_is_not_understood_stays_as_typed(self):
+        from resume_bot.phrasing import as_work
+        for line in ('Drivers log trips and buses reach the depot.', 'Reports are reviewed by the lead.', 'Jenkins builds for the API.',
+                     'Tableau views showing sales by region.', 'Servers send logs to Splunk.', 'Orders are placed online and tracked on a map.'):
+            self.assertNotIn('Enabled', as_work(line))
+            self.assertNotIn('Used', as_work(line))
+            self.assertNotIn('Reviewed', as_work(line))
+
+    def test_the_shared_check_refuses_another_act_made_from_a_noun(self):
+        from resume_bot.factcheck import unconfirmed
+        for line, told in (('Port traffic dashboards in Power BI.', 'Ported traffic dashboards in Power BI.'),
+                           ('Kubernetes deployments for ticket gate services.', 'Deployed Kubernetes for ticket gate services.')):
+            self.assertTrue(unconfirmed(told, [line]), told)
+        for line, told in (('Port legacy dashboards to Power BI.', 'Ported legacy dashboards to Power BI.'),
+                           ('Report generation in Excel.', 'Generated reports in Excel.'),
+                           ('Docker deployment for the app.', 'Deployed the app with Docker.')):
+            self.assertEqual(unconfirmed(told, [line]), [], told)
+
+    def test_the_tense_repair_leaves_a_noun_alone(self):
+        from resume_bot.language import repair_line
+        self.assertEqual(repair_line('Port traffic dashboards in Power BI.', tense='past'), 'Created port traffic dashboards in Power BI.')
+        self.assertEqual(repair_line('Users book rooms for training.', tense='past'), 'Enabled users to book rooms for training.')
 
 
 class ListsOfThings(unittest.TestCase):

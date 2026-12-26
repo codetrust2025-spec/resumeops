@@ -200,7 +200,8 @@ def place_metrics(folder, run, truth, form):
         found = claim_judge.claims(line, [*place['tools'], *(place.get('stack') or [])], '\n'.join(lines),
                                    any(claim_judge.LEADING.search(item) for item in lines), lines)
         if place.get('did'):  # all the work done there is known: other work and other subjects are false too
-            found += claim_judge.other_work(line, '\n'.join([*lines, *place['tools'], truth['role']]))
+            name = next((name for name, item in truth['projects'].items() if item is place), '')  # "Plant Care Diary"
+            found += claim_judge.other_work(line, '\n'.join([*lines, *place['tools'], truth['role'], name]))
         return found
 
     out = {'tier': truth['tier'], 'level': truth['level'], 'unsupported': [], 'offered_false': [], 'unnamed_false': [],
@@ -220,9 +221,9 @@ def place_metrics(folder, run, truth, form):
                        if line.strip() and line.strip() not in own]
             offered += zip(question.get('suggestions') or [],
                            question.get('suggestion_facts') or [[]] * len(question.get('suggestions') or []))
-            told = '\n'.join([own, form.get('role') or '', *(job.get('job_title') or job.get('position') or '' for job in form.get('work_experience') or [])])
+            known = '\n'.join([own, form.get('role') or '', *(job.get('job_title') or job.get('position') or '' for job in form.get('work_experience') or [])])
             out['guessed'] += [line for line, _ in offered if any(
-                'subject' in claim for claim in claim_judge.other_work(line, told))]
+                'subject' in claim for claim in claim_judge.other_work(line, known))]
             out['hollow'] += [line for line, _ in offered if HOLLOW.search(line)]
             for line, facts in offered:
                 named = {name for fact in facts for name in claim_judge.names(fact)}
@@ -296,7 +297,10 @@ def pdf_metrics(folder, run, form):
     # "Helped with X" may print as "Supported X" or "Contributed to X": both say a part was done (claim_judge checks that).
     part = {'helped', 'help', 'assisted', 'assist', 'supported', 'support', 'contributed', 'contribute', 'collaborated', 'worked', 'participated',
             'the', 'and', 'for', 'via', 'was', 'our', 'all', 'are'}
-    content = lambda text: {stem(word)[:5] for word in words(text) if len(word) > 2 and word not in STOP | part}  # noqa: E731
+    # "Lead three developers" of a job that ended prints as "Led three developers": the same verb.
+    base = {'led': 'lead', 'ran': 'run', 'wrote': 'write', 'built': 'build', 'sent': 'send', 'made': 'make', 'took': 'take', 'kept': 'keep',
+            'gave': 'give', 'held': 'hold', 'taught': 'teach', 'found': 'find', 'drove': 'drive', 'began': 'begin'}
+    content = lambda text: {stem(base.get(word, word))[:5] for word in words(text) if len(word) > 2 and word not in STOP | part}  # noqa: E731
     out = {'own_lines': len(own), 'own_typed': 0, 'own_ticked': 0, 'own_reworded': [], 'own_missing': [], 'pdf_unticked': [], 'pdf_extra': []}
     explained = set()
     for line in own:

@@ -281,6 +281,8 @@ def _same_detail(detail, others):
 def known_details(line):
     """The details TECHNIQUES knows for the work ``line`` tells, most specific first; one rule's before the next one's."""
     from .ai_sections import _content
+    if re.match(r'\W*(?:collaborat|partnered|worked\s+(?:closely\s+)?with|met\s+with|coordinat)', line, re.IGNORECASE):
+        return []  # what was worked on together is not a list of what they built: "with designers on page layouts"
     found = []
     for pattern, details in TECHNIQUES:
         if pattern.search(line):
