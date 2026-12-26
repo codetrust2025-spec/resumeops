@@ -371,7 +371,7 @@ class NotesOfEveryKind(unittest.TestCase):
         from resume_bot.factcheck import unconfirmed
         from resume_bot.openings import unclear
         for line in ('Match invoices to payments.', 'Scan documents into SharePoint.', 'Update calls with the vendor.', 'Test scores in a spreadsheet.', 'Design award site.',
-                     'Change orders for the building site.', 'Sync errors between two apps.'):
+                     'Shift old servers to a new rack.', 'Turn paper forms into web forms.', 'Page through results with cursors.', 'Refresh dashboards every hour.', 'Change orders for the building site.', 'Sync errors between two apps.'):
             with self.subTest(line):
                 self.assertEqual(repair_line(line, tense='past'), line)
         for line in ('Update stock prices daily.', 'Test payment flows on staging.', 'Name badges for events.', 'Fix the calls from branches.', 'Design login page.', 'Store photos in S3.'):

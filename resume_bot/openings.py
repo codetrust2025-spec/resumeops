@@ -116,7 +116,7 @@ NAMED = {verb: set(things.split()) for verb, things in {
     'access': 'control log right review card point key policy token request management level list role', 'sort': 'order option button filter key',
     'source': 'record code control file data system map table', 'author': 'bio page portal profile list name', 'backfill': 'job script run process task pipeline', 'brainstorm': 'session meeting board',
     'compute': 'cluster instance node cost engine resource service capacity environment', 'coordinate': 'system data mapping transformation',
-    'instrument': 'panel cluster data reading calibration list page control log', 'join': 'query table condition request screen link flow key page',
+    'instrument': 'panel cluster data reading calibration list page control log', 'join': 'query condition request screen link flow key page',
     'mentor': 'portal app dashboard matching booking program programme profile meeting session feedback network list',
     'outline': 'view map button', 'partition': 'key table scheme strategy count column pruning plan maintenance job rule layout map setup',
     'plot': 'screen page function style title', 'refactor': 'work plan ticket project task', 'render': '''time engine farm function loop test speed block props service
@@ -154,7 +154,7 @@ NAMED = {verb: set(things.split()) for verb, things in {
     'transfer': 'screen module limit page api job script learning order request form service certificate feature history fee desk'}.items()}
 # As often things as deeds: before one thing without an article they are the first word of its name, whatever it is, for a verb is
 # not followed by one: "Market data feed", "Interview scheduler", "Change data capture"; "Market products" is a verb.
-AS_OFTEN_A_NAME = set('''train share trade interview market change capture scale rank research source style partner pilot port profile program label guide
+AS_OFTEN_A_NAME = set('''train join share trade interview market change capture scale rank research source style partner pilot port profile program label guide
 route script segment version wire benchmark balance catalog catalogue address experiment forecast mock prototype package control access scope author mentor
 partition plot size structure rework compute instrument store host produce drive'''.split())
 PAIRS = re.compile(r'(?:track and trace|drag and drop|pick and pack|import and export|search and filter|like and share|read and write|copy and paste|'
@@ -219,7 +219,7 @@ THINGS_OF = {thing: set(heads.split()) for thing, heads in {
     'copy': '', 'cost': 'report sheet dashboard alert center centre', 'date': 'filter picker', 'deposit': 'slip form', 'discount': 'code rule', 'dispute': 'form ticket', 'email': '''template reminder alert notification
      message campaign report queue job digest receipt list newsletter header signature''', 'face': 'attendance', 'field': 'visit form report', 'file': 'upload check format export import', 'fit': '', 'flag': '', 'flow': 'chart diagram',
     'form': 'validation field check screen page component', 'format': 'check', 'function': 'test key', 'grade': 'sheet report', 'grid': 'layout', 'group': 'policy', 'head': '', 'hire': '', 'image': 'tag scan gallery upload',
-    'input': 'check form', 'invoice': 'template pdf report reminder screen', 'join': '', 'key': '', 'layer': '', 'leave': 'form report module screen', 'level': '', 'limit': '', 'link': 'check', 'list': 'page screen view',
+    'input': 'check form', 'invoice': 'template pdf report reminder screen', 'key': '', 'layer': '', 'leave': 'form report module screen', 'limit': '', 'link': 'check', 'list': 'page screen view',
     'loan': 'form rule check report', 'lock': '', 'mail': 'template alert merge', 'mark': 'sheet card', 'match': 'report result score', 'message': 'template queue', 'name': 'badge tag plate', 'note': '',
     'offer': 'letter banner', 'open': '', 'page': 'test template layout component', 'parse': '', 'pay': 'slip sheet', 'phone': 'number script', 'place': '', 'play': 'release', 'point': '', 'poll': '', 'post': 'check',
     'power': 'dashboard report', 'price': 'list alert report chart tag feed', 'print': 'layout', 'push': 'notification', 'question': 'paper bank', 'queue': 'token alert worker',
@@ -227,7 +227,9 @@ THINGS_OF = {thing: set(heads.split()) for thing, heads in {
     'scope': 'document note', 'screen': 'recording design', 'seat': 'check map', 'service': 'message worker test', 'shape': '', 'shift': 'report plan roster', 'ship': '', 'sign': 'sheet', 'site': 'report visit map', 'sketch': '', 'slot': 'check', 'smoke': 'test',
     'spot': 'check', 'staff': 'token list roster report', 'stage': '', 'state': 'chart diagram', 'step': '', 'stock': 'report alert sheet', 'stream': '', 'survey': 'answer form report result chart', 'switch': '', 'table': 'test',
     'target': '', 'task': 'list board template reminder', 'team': 'report calendar', 'ticket': 'priority report template dashboard', 'time': 'sheet slot report zone', 'title': '', 'token': 'refresh', 'total': '',
-    'touch': '', 'tour': '', 'translate': '', 'trend': 'chart report line', 'trial': '', 'trigger': '', 'unit': 'test', 'value': '', 'view': 'model', 'visit': 'note report', 'warehouse': 'alert report', 'watch': 'list', 'work': 'order',
+    'touch': '', 'tour': '', 'translate': '', 'trend': 'chart report line', 'trial': '', 'trigger': '', 'unit': 'test', 'value': '', 'view': 'model', 'visit': 'note report', 'cover': 'letter page', 'refresh': 'token rate', 'save': '', 'toggle': 'switch button', 'turn': '', 'trim': '', 'wrap': '',
+    'seed': 'data script file', 'trace': 'log', 'mask': '', 'mirror': '', 'move': '', 'pack': 'list slip', 'pick': 'list', 'pull': 'request', 'rotate': '', 'keep': '', 'swap': 'request', 'drop': 'box zone',
+    'count': 'report sheet', 'close': 'report', 'crop': 'form report', 'fund': 'report', 'gather': '', 'hold': '', 'pass': '', 'spend': 'report', 'start': '', 'stop': '', 'stamp': '', 'weigh': '', 'warehouse': 'alert report', 'watch': 'list', 'work': 'order',
     'zip': ''}.items()}
 
 
@@ -235,6 +237,18 @@ def _of_two_things(word, phrase):
     """``word`` and the several things after it make no name we know, and it may be the verb."""
     head, last = singular(phrase[-1]), phrase[-1].casefold()
     return (last != head or head in MASS) and not {head, last, singular(phrase[0])} & THINGS_OF[word] and not any(w[:1].isupper() for w in phrase)
+
+
+def surely_its_verb(text):
+    """The first word is one of ``THINGS_OF`` and here a deed: "Shift old servers to a new rack", "Turn paper forms into web forms",
+    "Page through results". No name of a thing is made of it."""
+    match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', str(text or ''))
+    if not match or match.group(1).casefold() not in THINGS_OF:
+        return False
+    rest = text[match.end():]
+    phrase = phrase_after(rest)
+    return bool(SURE.match(rest) or re.match(r'through\b', rest, re.IGNORECASE)
+                or re.search(r'\binto\b', rest) and not (phrase and was_done(phrase[-1])) and not DONE_BEHIND.match(rest))
 
 
 # These are hardly ever the first word of a name beyond what ``NAMED`` lists.
