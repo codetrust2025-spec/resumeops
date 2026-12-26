@@ -31,6 +31,18 @@ class DepthTests(unittest.TestCase):
             self.assertFalse(unconfirmed(source, [source]))
         self.assertEqual(as_work('Reviewed the release checklist.'), 'Reviewed the release checklist.')
 
+    def test_document_topics_are_not_incomplete_action_bullets(self):
+        from resume_bot.latex import render, expected_text
+        profile = dict(full_name='Fictional River', skills=[], education=[], projects=[], experience=[
+            dict(position='Engineer', company='Example', start='2020', end='Present',
+                 bullets=['Helped test the payment flow.', 'Support guide', 'Monthly review notes'])])
+        tex = render(profile)
+        self.assertIn('Work topics:', tex)
+        self.assertIn('Support guide; Monthly review notes', tex)
+        self.assertIn(r'\item Helped test the payment flow.', tex)
+        self.assertNotIn(r'\item Support guide', tex)
+        self.assertIn('Monthly review notes', ' '.join(expected_text(profile)))
+
     def test_no_new_scope_or_completion(self):
         for before, after in [('Did not deploy the changes.', 'Deployed the changes.'),
                               ('Planned to test backups.', 'Tested backups.'),
