@@ -418,7 +418,7 @@ def _action_line(text):
     if match:
         verb = ACTIONS[match.group(1).casefold()]
         return verb[:1].upper() + verb[1:] + ' ' + text[match.end():]
-    match = re.match(r'([a-z]+ing)\s+of\s+(?:the\s+)?(?=\S)', text, re.IGNORECASE)
+    match = re.match(r'([a-z]+ing)\s+of\s+(?=\S)', text, re.IGNORECASE)
     if match and base_of(match.group(1)):  # "Fixing of crashes", "Mentoring of two interns"
         return past(base_of(match.group(1))).capitalize() + ' ' + text[match.end():]
     match = re.match(r'(' + names + r')\s+and\s+(' + names + r')\s+of\s+(?=\S)', text, re.IGNORECASE)

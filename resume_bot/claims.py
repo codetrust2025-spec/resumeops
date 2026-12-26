@@ -171,6 +171,14 @@ def _typed_alike(name, line, stated):
                for match in re.finditer(r'(?<![\w.])' + re.escape(word) + r'\s+[\w+#-]+', line))
 
 
+def _without_their_teaching(line, own):
+    """``line`` without the people the candidate wrote they taught: "training of new testers" says "Trained new testers", and no more than that."""
+    for noun, verb in (('training', 'Trained'), ('onboarding', 'Onboarded'), ('guidance', 'Guided')):
+        for taught in re.findall(r'\b' + noun + r'\s+(?:of|to)\s+([^,.;\n]+)', own, re.IGNORECASE):
+            line = re.sub(r'^\W*' + verb + r'\s+(?:the\s+)?' + re.escape(taught.strip()) + r'(?=\W*$|\s)', '', line, flags=re.IGNORECASE)
+    return line
+
+
 def added_facts(line, stated, work=None):
     """The facts ``line`` claims that the text ``stated`` never says: technologies and products by name, numbers,
     leading or mentoring other people, and doing the whole of a task the candidate only helped with. A name is stated only
@@ -188,7 +196,7 @@ def added_facts(line, stated, work=None):
     given = {n.replace(' ', '') for n in number.findall(text)}
     out += [n for n in number.findall(bare) if n.replace(' ', '') not in given]
     own = text if work is None else '\n'.join(work)
-    if LEADING.search(line) and not LEADING.search(own):
+    if LEADING.search(_without_their_teaching(line, own)) and not LEADING.search(own):
         out.append(LEADERSHIP)
     if overstates(own.splitlines(), line, strict=True):
         out.append(WHOLE)

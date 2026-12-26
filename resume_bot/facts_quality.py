@@ -132,6 +132,16 @@ def smart_title(text):
     return ' '.join(out)
 
 
+# Short names people type in small letters and nobody prints so: "old xml screens", "api docs".
+_SMALL_TYPED = re.compile(r'(?<![\w./@#`-])(?:(xml|sql|json|csv|pdf|html|css|http|https|url|sdk|aws|iam|vpc|vpn|dns|sms|otp|qr|jwt|sso|mfa|ssl|tls|etl|crm|erp|kpi|sla|php|uat|'
+                          r'gst|upi|api|ui|ux|cdn|gps|rfid|ocr|nfc|orm|jpa|jdbc|ec2|s3|rds)(s?)|(ios)|(selenium))(?![\w@/-]|\.\w)')
+
+
+def typed_small(text):
+    """``text`` with such names as they are written: "old XML screens", "API docs". A file name ("load.sql") stays."""
+    return _SMALL_TYPED.sub(lambda m: 'iOS' if m.group(3) else 'Selenium' if m.group(4) else m.group(1).upper() + m.group(2), str(text or ''))
+
+
 def acronym_case(text):
     """``text`` with every institution, board or subject acronym in capitals, however it was typed or recased
     ("Santhiram Engineering College, Jntu Anantapur" -> "..., JNTU Anantapur"). Nothing else changes."""

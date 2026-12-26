@@ -125,8 +125,11 @@ def _added_action(source, rewrite):
                  if word and verb_form(word) == 'past' and stem(word)[:6] not in stated), '')
 
 
-# Verbs that say what was done with a thing that was there. A name of a thing says none of them; "Developed", "Added" and the like say it was made.
-ITS_OWN_ACT = set('processed completed maintained updated documented tested reviewed executed delivered applied monitored checked'.split())
+# The verbs a line may open with when the typed line only names the thing: that it was made, set up, run or worked on. Any other says what was
+# done with it ("Processed", "Automated", "Migrated"), and must stand in that very line, not in the one beside it.
+JUST_MADE = set('''developed built created implemented wrote prepared added designed produced made set configured ran carried performed conducted provided used utilized
+utilised handled worked supported assisted helped contributed collaborated partnered coordinated organised organized arranged held attended enabled integrated stored kept
+generated established introduced included drafted planned engineered crafted constructed coded delivered displayed formed compiled'''.split())
 
 
 def has_verb(line):
@@ -140,7 +143,7 @@ def _other_work(source, rewrite):
     """The opening of ``rewrite`` when it turns a noun of the source into another act: "Port traffic dashboards" (of a harbour) told
     as "Ported traffic dashboards", "Kubernetes deployments for the gates" (to Kubernetes) as "Deployed Kubernetes"; else ''."""
     from .language import base_of, is_past, past
-    from .phrasing import ACTIONS, OF_IT, THINGS_TOO, names_a_thing
+    from .phrasing import ACTIONS, OF_IT, THINGS_TOO, as_work, names_a_thing
     opening = re.match(r'\W*([A-Za-z]+)\s+([\w.+#/-]+)', rewrite)
     if not opening or not is_past(opening.group(1)):
         return ''
@@ -149,15 +152,17 @@ def _other_work(source, rewrite):
     for line in source.splitlines():
         first = (words(line) or [''])[0]
         same = stem(first)[:5] == near or past(first.casefold()) == verb.casefold()  # the stem of "document" is "docu"
-        if same and first and not is_past(first) and names_a_thing(line) and not OF_IT.match(line):
+        if same and first and not is_past(first) and names_a_thing(line) and not OF_IT.match(line) and as_work(line).split()[0] != verb:
             return f'{verb} {thing}'
-    if verb.casefold() in ITS_OWN_ACT and source.strip():
+    if verb.casefold() not in JUST_MADE and source.strip():
         # "Fee receipts by mail" names what was made: "Processed fee receipts by mail" says the candidate did the receipts.
-        from .phrasing import as_work
         mine = {key[:5] for key in _content(' '.join(rewrite.split()[1:]))}
-        told = max(source.splitlines(), key=lambda line: (len(mine & {key[:5] for key in _content(line)}), -len(line)))
-        if not any(stem(word)[:5] == near for text in (told, as_work(told)) for word in words(text)) and not any(
-                ACTIONS.get(word.casefold()) == verb.casefold() for word in words(told)) and not has_verb(told) and not DUTY_OPENING.match(told):
+        shared = {line: len(mine & {key[:5] for key in _content(line)}) for line in source.splitlines() if line.strip()}
+
+        def says(told):
+            return any(stem(word)[:5] == near for text in (told, as_work(told)) for word in words(text)) or has_verb(told) or DUTY_OPENING.match(told) \
+                or any(ACTIONS.get(word.casefold()) == verb.casefold() for word in words(told))
+        if not any(says(line) for line, count in shared.items() if count == max(shared.values())):
             return f'{verb} {thing}'
     # "Friend requests and blocks" are things: "Enabled friends to request ..." would be another feature.
     enabled = re.match(r'\W*(?:(?:Enabled|Allowed|Helped)\s+(?:the\s+)?([a-z]+)\s+to|Let\s+(?:the\s+)?([a-z]+))\s+([a-z]+)', rewrite)
@@ -1477,7 +1482,7 @@ def polish_language(source, out, ai, on_progress=None):
     problems than it found. Every change must also pass the watcher's own check (``rewrite_problems``) against the
     verified ``source``; a change that would not is not made. Returns (profile, report): what was repaired, what the
     model corrected, and the problems left, which the standards report shows."""
-    from .language import FILLER, GENERIC_TAIL, WEAK_OPENER, job_ended, line_problems, repair_lines
+    from .language import FILLER, GENERIC_TAIL, WEAK_OPENER, job_ended, line_problems, opened, repair_lines
     out, refused = restored(source, out)
     report = {'repaired': 0, 'corrected': 0, 'remaining': [], **({'restored': refused} if refused else {})}
     baseline = set(rewrite_problems(source, out, preserve_project_details=True))
@@ -1533,6 +1538,10 @@ def polish_language(source, out, ai, on_progress=None):
                         kept[position] = line
                         report['repaired'] += 1
                         out = trial
+                    elif opened(kept[position]) != kept[position]:  # as typed, with a capital
+                        kept[position] = opened(kept[position])
+                        out = copy.deepcopy(out)
+                        put(out, kind, index, list(kept))
 
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['line'],
               'properties': {'line': _text(MAX_LINE)}}

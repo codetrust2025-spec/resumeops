@@ -638,7 +638,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     X", never "Built X"), a line that names the work or says what users do told as the work (resume_bot.phrasing), a capital
     first letter and a final period."""
     from .claims import plain_part
-    from .facts_quality import canonical_case
+    from .facts_quality import canonical_case, typed_small
     from .phrasing import as_work
     text = ' '.join(str(line or '').split())
     if not text:
@@ -656,7 +656,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     if tense == 'past' and part != text and part.split()[0] in ('Support', 'Contribute', 'Collaborate'):
         part = past(part.split()[0]) + part[len(part.split()[0]):]  # "Help with exam timetables"
     text = as_work(part)
-    text = re.sub(r'\b(bug) Bash(es)?\b', r'\1 bash\2', canonical_case(text, vocabulary), flags=re.IGNORECASE)  # an hour of finding bugs, not the shell
+    text = re.sub(r'\b(bug) Bash(es)?\b', r'\1 bash\2', typed_small(canonical_case(text, vocabulary)), flags=re.IGNORECASE)  # an hour of finding bugs, not the shell
     text = proper_case(text)
     text = redundant_tail(text, tools)
     if tense:
@@ -701,6 +701,11 @@ def proper_case(text):
         text = pattern.sub(lambda m: term if (m.group(0) != term and m.group(0)[:1].isupper()
                                               and not m.group(0).isupper()) else m.group(0), text)
     return text
+
+
+def opened(line):
+    """Their own line as a line of a resume: "training of new testers" opens with a capital, "npm scripts" and "iOS builds" stay."""
+    return line[:1].upper() + line[1:] if re.match(r'(?!(?:npm|pytest|kubectl|git|jq|pip)\b)[a-z]+\s', line) else line
 
 
 def listed_note(text):

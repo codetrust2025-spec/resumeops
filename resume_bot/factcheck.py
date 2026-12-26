@@ -313,6 +313,7 @@ def settle(profile, sources, record, title=''):
     """(``profile`` with every line that says more than was confirmed told in the confirmed words of ``sources`` instead, the
     ``sources`` it now stands on, [what was put back or held back and why]). ``sources``: what ``confirmed_only`` returned."""
     from .ai_sections import join_project, keep_as_written, split_project, stated_in, told_whole
+    from .language import opened
     out, sources, held, clock = copy.deepcopy(profile), copy.deepcopy(sources), [], _Clock()
     said_in = [*(list(job.get('bullets') or []) for job in sources.get('experience') or []),
                *(split_project(project)[2] for project in sources.get('projects') or [])]
@@ -332,6 +333,7 @@ def settle(profile, sources, record, title=''):
                 kept = keep_as_written(need, good) if is_job else list(said)
                 if is_job and not all(told_whole(line, kept) for line in need) or any(judge.printed(line, said) for line in kept):
                     kept = list(said)
+                kept = [opened(line) for line in kept]
                 back = [line for line in kept if line not in lines]
                 held += [_held(where, line, claims[line], back[:3]) for line in bad]
                 if not bad:

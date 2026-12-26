@@ -235,6 +235,9 @@ class JobDefects(unittest.TestCase):
             self.assertEqual(join_wrapped(typed), typed)  # notes, each a line of its own
         self.assertEqual(repair_lines(['login page,', 'spare part photos;', 'fees report']),
                          ['Developed a login page.', 'Spare part photos', 'Created a fees report.'])
+        for typed, printed in (('moved old xml screens to Compose', 'Moved old XML screens to Compose.'), ('api docs', 'Wrote API docs.'),
+                               ('selenium grid on Kubernetes', 'Used Selenium grid on Kubernetes.'), ('moved load.sql to Git', 'Moved load.sql to Git.')):
+            self.assertEqual(repair_line(typed, tense='past'), printed)
         self.assertEqual(join_wrapped(['bill photos sent to', 'the accounts team']), ['bill photos sent to the accounts team'])
         self.assertEqual(join_wrapped(lines), [
             'Migrated the reporting jobs to Airflow, performing root-cause analysis, and delivering fixes for the '

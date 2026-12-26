@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from resume_bot.language import repair_line
 from resume_bot import factcheck, pipeline
-from resume_bot.ai_sections import rewrite_problems, told_whole, write_sections
+from resume_bot.ai_sections import polish_language, rewrite_problems, split_project, told_whole, write_sections
 from resume_bot.automation import CONSENT_VERSION, verified_automation
 from resume_bot.claims import LEADERSHIP, added_facts
 from resume_bot.compile import BuildError
@@ -422,8 +422,30 @@ class AnotherActThanTheirs(unittest.TestCase):
     def test_a_thing_that_was_only_named_gets_no_act_of_its_own(self):
         typed = ['slot booking for a driving school', 'fee receipts by mail', 'code reviews for a team of 6', 'price list updates']
         self.assertTrue(unconfirmed('Processed fee receipts by mail.', typed))
+        beside = ['release steps in Azure DevOps', 'Set up release pipelines for automated deployments.', 'guiding 3 developers']
+        self.assertTrue(unconfirmed('Automated release steps in Azure DevOps.', beside), 'the act of the line beside it')
+        self.assertEqual(unconfirmed('Guided 3 developers.', beside), [])
         for line in ('Developed fee receipts by mail.', 'Reviewed code for a team of 6.', 'Updated the price list.'):
             self.assertEqual(unconfirmed(line, typed), [], line)
+
+    def test_training_people_in_their_own_words_is_no_new_claim(self):
+        self.assertEqual(unconfirmed('Trained new testers.', ['training of new testers']), [])
+        self.assertTrue(unconfirmed('Trained new testers.', ['training material for new branches']))
+        for line in ('Led the test team.', 'Trained new testers and mentored developers.', 'Mentored new testers.', 'Trained two developers.'):
+            self.assertIn(LEADERSHIP, added_facts(line, 'training of new testers'), line + ': still asked about by name')
+        typed = ['training of new testers', 'flaky test board in Grafana']
+        settled, _, held = factcheck.settle(resume(['Trained new testers on Kubernetes.', typed[1]]), resume(typed), factcheck.own_record(resume(typed)))
+        self.assertIn('Training of new testers', settled['experience'][0]['bullets'], 'their line, with a capital')
+        self.assertTrue(held)
+
+    def test_a_typed_line_whose_repair_is_refused_still_opens_with_a_capital(self):
+        project = 'Home Lab Status - Tech stack: Docker, GitHub Actions, Linux | images built by GitHub Actions | disk and heat graphs in Grafana | backup restore test'
+        source = resume([], projects=[project])
+        silent = type('Silent', (), {'model': 'silent', 'generate': lambda self, prompt, schema=None: {}})()
+        out, _ = polish_language(source, copy.deepcopy(source), silent)
+        points = split_project(out['projects'][0])[2]
+        self.assertEqual(len(points), 3)
+        self.assertTrue(all(point[:1].isupper() for point in points), points)
 
     def test_how_often_stays_with_what_it_was_said_of(self):
         self.assertTrue(unconfirmed('Reviewed weekly wrong grades.', ['weekly review of wrong grades']))
