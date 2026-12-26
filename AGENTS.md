@@ -69,7 +69,7 @@ after a Windows reset.
 
 - Never delete or rewrite candidate data, restore a backup, start processing an application, or change Cloudflare
   Access or Turnstile settings without the operator's explicit approval.
-- AI drafts name only the candidate's own technologies and claim no results; the Career Objective follows the
-  approved role-wide template (`broad_objective_problems`).
+- AI drafts name only the candidate's own technologies and claim no results; the Career Objective may use
+  verified first-person goals based on candidate evidence or the approved role-wide fallback. Keep the 40-55 word limit, no tool lists, and independent validation (`broad_objective_problems`).
 - Write scripts that contain regular expressions to a file and run the file: passing them through a shell heredoc can
   turn `\b` into a backspace character.

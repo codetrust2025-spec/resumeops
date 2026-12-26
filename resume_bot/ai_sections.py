@@ -189,6 +189,22 @@ def _other_work(source, rewrite):
     return ''
 
 
+# A retained keyword elsewhere in the job does not preserve a qualification.
+# Match the exact qualified statement so "did not deploy" never becomes "deployed".
+QUALIFIED = re.compile(r"\b(?:not|never|without|except|excluding|planned to|planning to|proposed to|"
+                       r"intended to|scheduled to|would|might|could|didn['’]t|wasn['’]t|weren['’]t|couldn['’]t)\b", re.I)
+
+
+def _qualified_change(source, rewrite):
+    def key(line):
+        return ' '.join(line.casefold().strip(' .').split())
+    if not QUALIFIED.search(source) or any(key(line) == key(rewrite) for line in source.splitlines()):
+        return False
+    # Multi-line checks may include independent, unqualified work. Require its own support.
+    clean = [line for line in source.splitlines() if not QUALIFIED.search(line)]
+    return not clean or not any(stated_in(rewrite, [line]) for line in clean)
+
+
 def additions(source, rewrite, context):
     """'' when ``rewrite`` adds nothing to ``source`` (the lines it replaces), drawing other words only from
     ``context`` (the same job or project) and neutral wording; else why it fails."""
@@ -199,6 +215,8 @@ def additions(source, rewrite, context):
         return f'line longer than {MAX_LINE} characters'
     if re.search(r'[{}\\<>|]', rewrite):  # the renderer escapes % # $ _ (C#, 20%); these never belong in a line
         return 'markup characters in the line'
+    if _qualified_change(source, rewrite):
+        return 'keep the exact wording of a qualified statement'
     new_numbers = numbers(rewrite) - numbers(source)
     if new_numbers:
         return 'adds numbers not in the source: ' + ', '.join(sorted(new_numbers))
@@ -456,6 +474,9 @@ def _ask(ai, prompt, schema, on_progress, check, attempts=2):
 
 
 LINE_RULES = (
+    'Keep the action, object, method, constraint and purpose together when the SAME source states them. '
+    'Keep support work as support. Never infer a tool from the skills list, a result from a purpose, '
+    'or an action from an ambiguous topic. Preserve uncertainty, negation, and who did what. '
     'Writing rules: start each line with a strong past-tense action verb that matches what was done (Built, '
     'Developed, Configured, Automated, Implemented, Integrated, Migrated, Monitored, Tested, Documented, '
     'Reviewed, Collaborated); name the technology the source names; state a purpose only when the source states '
@@ -484,7 +505,7 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
     from .phrasing import as_work
     # A line that only names the work ("Report generation in Excel") is given its own verb before the model sees it: asked
     # to find one, models changed what was done ("Reported sales performance").
-    source = [as_work(line) for line in source]
+    source = [line if QUALIFIED.search(line) else as_work(line) for line in source]
     tense = 'past' if job_ended(job) else None
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['lines'],
               'properties': {'lines': {'type': 'array', 'minItems': 1, 'maxItems': max(1, len(source) + 2),
@@ -1334,6 +1355,12 @@ def plainly(job, line):
     """``line`` as a complete sentence where the rules can tell it ("Nightly suites in Jenkins" -> "Ran nightly suites in Jenkins."),
     the same for every model; else as it is, for the model to word."""
     from .language import job_ended, repair_line
+    from .phrasing import structured_note
+    if QUALIFIED.search(line):
+        return line
+    expanded = structured_note(line)
+    if expanded != line and _sound(job, expanded) and not additions(line, expanded, line):
+        return expanded
     if _sound(job, line):
         return line
     told = repair_line(line, tense='past' if job_ended(job) else None)
