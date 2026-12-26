@@ -1,0 +1,47 @@
+{
+ "role": "Python Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "Redis",
+    "PostgreSQL",
+    "Celery",
+    "Docker",
+    "Pytest",
+    "Git",
+    "AWS"
+   ],
+   "lines": [
+    "permit renewals with reminders",
+    "address checks against the town list",
+    "locks against double payments"
+   ],
+   "did": [
+    "parking permit system of a town",
+    "permit renewals with reminders by Celery",
+    "address checks against the town list",
+    "Redis locks on double payments",
+    "PostgreSQL reports",
+    "Pytest"
+   ]
+  }
+ ],
+ "projects": {}
+}

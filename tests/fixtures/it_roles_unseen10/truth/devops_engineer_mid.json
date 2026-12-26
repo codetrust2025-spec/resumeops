@@ -1,0 +1,47 @@
+{
+ "role": "DevOps Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AKS",
+  "Azure",
+  "Azure DevOps",
+  "Git",
+  "Helm",
+  "Key Vault",
+  "Prometheus",
+  "Python",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud DevOps Engineer",
+   "tools": [
+    "Azure",
+    "Terraform",
+    "AKS",
+    "Python",
+    "Azure DevOps",
+    "Key Vault",
+    "Prometheus",
+    "Git",
+    "Helm"
+   ],
+   "lines": [
+    "load drills before the filing season",
+    "secrets in Key Vault",
+    "clean up of old images"
+   ],
+   "did": [
+    "AKS clusters for a tax filing service",
+    "Terraform state per team",
+    "Key Vault secrets",
+    "load drills before filing season",
+    "Python clean up of old images",
+    "on call"
+   ]
+  }
+ ],
+ "projects": {}
+}

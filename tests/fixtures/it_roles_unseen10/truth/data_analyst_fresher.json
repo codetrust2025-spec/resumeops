@@ -1,0 +1,38 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Git",
+  "Jupyter",
+  "Matplotlib",
+  "Pandas",
+  "Python"
+ ],
+ "jobs": [],
+ "projects": {
+  "City Bus Delay Study": {
+   "stack": "Python, Pandas, Excel",
+   "tools": [
+    "Python",
+    "Pandas",
+    "Excel",
+    "Matplotlib",
+    "Git",
+    "Jupyter"
+   ],
+   "details": [
+    "delay by hour and stop"
+   ],
+   "did": [
+    "delay records of 40 bus stops written down by hand over a month",
+    "Pandas cleaning",
+    "average delay by hour and stop",
+    "Matplotlib charts",
+    "one page for the bus office"
+   ]
+  }
+ }
+}

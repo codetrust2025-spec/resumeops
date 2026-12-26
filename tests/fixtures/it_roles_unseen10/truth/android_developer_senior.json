@@ -1,0 +1,68 @@
+{
+ "role": "Android Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "CI/CD",
+  "Compose",
+  "Coroutines",
+  "Git",
+  "GitHub Actions",
+  "Hilt",
+  "JUnit",
+  "Java",
+  "Jetpack Compose",
+  "Kotlin",
+  "Room",
+  "SQLite",
+  "Volley"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Jetpack Compose",
+    "Hilt",
+    "Coroutines",
+    "GitHub Actions",
+    "JUnit",
+    "Git",
+    "Room"
+   ],
+   "lines": [
+    "split of one big module into 9",
+    "staged rollouts on Play Store",
+    "pass top up over NFC"
+   ],
+   "did": [
+    "ferry and metro pass app",
+    "split of one big module into feature modules",
+    "release checklist and staged rollout",
+    "code reviews",
+    "helps two juniors",
+    "card reading over NFC"
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Volley",
+    "Git"
+   ],
+   "lines": [
+    "stock count app for a shoe chain"
+   ],
+   "did": [
+    "stock count app for a shoe chain in Java",
+    "barcode scans kept in SQLite",
+    "upload at night"
+   ]
+  }
+ ],
+ "projects": {}
+}

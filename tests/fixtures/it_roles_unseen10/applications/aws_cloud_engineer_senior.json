@@ -1,0 +1,44 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 11,
+ "full_name": "Harish Unseen",
+ "email": "unseen10.2.1@example.com",
+ "phone": "+91 90000 10201",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Cloud Architect",
+   "start": "October 2018",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "moved 70 apps to AWS in waves\nhub network with Transit Gateway\nguardrails for new accounts\nmonthly design board\ncoached five engineers"
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Network Engineer",
+   "start": "June 2014",
+   "end": "September 2018",
+   "location": "",
+   "responsibilities": "branch links & firewalls for a bank"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Kubernetes, Terraform, Networking",
+ "certifications": "",
+ "achievements": ""
+}

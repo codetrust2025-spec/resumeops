@@ -1,0 +1,38 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "React.js",
+  "Vite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Neighbourhood Garage Sale": {
+   "stack": "React.js, CSS, JavaScript",
+   "tools": [
+    "React.js",
+    "CSS",
+    "JavaScript",
+    "Vite",
+    "Git",
+    "HTML"
+   ],
+   "details": [
+    "favourites stay after closing the browser"
+   ],
+   "did": [
+    "list of garage sales with filter by street",
+    "favourites kept in the browser",
+    "map link",
+    "mobile layout",
+    "form with checks"
+   ]
+  }
+ }
+}

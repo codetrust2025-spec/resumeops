@@ -1,0 +1,41 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "River Level Feed": {
+   "stack": "Python, SQL, Airflow",
+   "tools": [
+    "Python",
+    "SQL",
+    "Airflow",
+    "PostgreSQL",
+    "Docker",
+    "Git"
+   ],
+   "details": [
+    "hourly pull of river levels",
+    "missing hours are flagged",
+    "Airflow DAG with retries"
+   ],
+   "did": [
+    "pulls river levels from a public site every hour",
+    "Airflow DAG with retries",
+    "checks for missing hours",
+    "PostgreSQL table per river",
+    "Docker Compose",
+    "simple page of highest levels"
+   ]
+  }
+ }
+}

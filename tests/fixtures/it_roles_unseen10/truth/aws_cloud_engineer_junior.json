@@ -1,0 +1,43 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Python",
+  "S3",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Python",
+    "Lambda",
+    "S3",
+    "CloudWatch",
+    "IAM",
+    "Git"
+   ],
+   "lines": [
+    "stopping test servers at night with Lambda",
+    "resource tags across accounts"
+   ],
+   "did": [
+    "tags for all resources of a media firm",
+    "Lambda that stops test servers at night",
+    "Terraform changes under review",
+    "S3 access logs",
+    "alarms on full disks"
+   ]
+  }
+ ],
+ "projects": {}
+}

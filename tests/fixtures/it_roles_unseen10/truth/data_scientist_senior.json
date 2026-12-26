@@ -1,0 +1,66 @@
+{
+ "role": "Data Scientist",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Excel",
+  "Git",
+  "LightGBM",
+  "Pandas",
+  "Python",
+  "R",
+  "SHAP",
+  "SQL",
+  "SageMaker",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Scientist",
+   "tools": [
+    "Python",
+    "LightGBM",
+    "SQL",
+    "AWS",
+    "SageMaker",
+    "Airflow",
+    "SHAP",
+    "Git",
+    "Pandas"
+   ],
+   "lines": [
+    "milk demand forecast by route",
+    "price test design",
+    "SHAP notes for sales heads",
+    "weekly retrain in Airflow"
+   ],
+   "did": [
+    "demand forecast for a dairy by route and day",
+    "price test design",
+    "SHAP notes for sales heads",
+    "weekly retrain in Airflow",
+    "reviews models of two colleagues"
+   ]
+  },
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "R",
+    "Excel",
+    "Tableau"
+   ],
+   "lines": [
+    "survey analysis in R"
+   ],
+   "did": [
+    "survey analysis for a tourism board in R",
+    "Tableau maps"
+   ]
+  }
+ ],
+ "projects": {}
+}

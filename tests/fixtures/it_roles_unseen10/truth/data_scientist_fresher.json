@@ -1,0 +1,37 @@
+{
+ "role": "Data Scientist",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Flask",
+  "Git",
+  "NLTK",
+  "Pandas",
+  "Python",
+  "Scikit-learn"
+ ],
+ "jobs": [],
+ "projects": {
+  "Complaint Sorter": {
+   "stack": "Python, Scikit-learn, NLTK",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "NLTK",
+    "Pandas",
+    "Flask",
+    "Git"
+   ],
+   "details": [
+    "sorts society complaints into four types"
+   ],
+   "did": [
+    "sorts complaints to a housing society into plumbing, power, lifts and noise",
+    "labels by hand for 900 complaints",
+    "TF-IDF and logistic regression",
+    "Flask page to try it"
+   ]
+  }
+ }
+}

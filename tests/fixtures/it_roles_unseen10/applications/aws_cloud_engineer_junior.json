@@ -1,0 +1,36 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 2,
+ "full_name": "Zoya Unseen",
+ "email": "unseen10.2.0@example.com",
+ "phone": "+91 90000 10200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Junior Cloud Engineer",
+   "start": "May 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "stopping test servers at night with Lambda\nresource tags across accounts"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Terraform, Python",
+ "certifications": "",
+ "achievements": ""
+}

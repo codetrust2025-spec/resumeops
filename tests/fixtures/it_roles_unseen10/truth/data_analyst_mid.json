@@ -1,0 +1,36 @@
+{
+ "role": "Data Analyst",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "BigQuery",
+  "Git",
+  "Google Sheets",
+  "Python",
+  "SQL",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Business Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Python",
+    "BigQuery",
+    "Google Sheets",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "tracks repeat orders of a pet food seller",
+    "Tableau pages for buyers and stock",
+    "BigQuery scheduled queries",
+    "coupon test readouts",
+    "Python script for cohort tables"
+   ]
+  }
+ ],
+ "projects": {}
+}

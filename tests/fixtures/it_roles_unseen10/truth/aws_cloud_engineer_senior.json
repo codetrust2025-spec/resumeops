@@ -1,0 +1,73 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Cisco",
+  "CloudTrail",
+  "Direct Connect",
+  "EKS",
+  "Firewalls",
+  "Git",
+  "IAM",
+  "Kubernetes",
+  "Linux",
+  "Networking",
+  "Python",
+  "Terraform",
+  "Transit Gateway",
+  "VPN"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Architect",
+   "tools": [
+    "AWS",
+    "Kubernetes",
+    "Terraform",
+    "EKS",
+    "Transit Gateway",
+    "Direct Connect",
+    "CloudTrail",
+    "IAM",
+    "Git",
+    "Python"
+   ],
+   "lines": [
+    "moved 70 apps to AWS in waves",
+    "hub network with Transit Gateway",
+    "guardrails for new accounts",
+    "monthly design board",
+    "coached five engineers"
+   ],
+   "did": [
+    "moved 70 apps of a steel maker to AWS in waves",
+    "hub network with Transit Gateway",
+    "landing zone rules",
+    "EKS platform",
+    "monthly design board",
+    "coached five engineers"
+   ]
+  },
+  {
+   "position": "Network Engineer",
+   "tools": [
+    "Cisco",
+    "Linux",
+    "VPN",
+    "Firewalls"
+   ],
+   "lines": [
+    "branch links & firewalls for a bank"
+   ],
+   "did": [
+    "branch links and firewalls of a bank",
+    "VPN for ATMs",
+    "night change windows"
+   ]
+  }
+ ],
+ "projects": {}
+}

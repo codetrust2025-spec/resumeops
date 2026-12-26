@@ -1,0 +1,42 @@
+{
+ "role": "Android Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Firebase",
+  "Git",
+  "Glide",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "App Developer",
+   "tools": [
+    "Kotlin",
+    "Firebase",
+    "Retrofit",
+    "Room",
+    "Glide",
+    "Git",
+    "Jetpack Compose"
+   ],
+   "lines": [
+    "attendance by photo for tea garden workers",
+    "wage slip screen",
+    "offline entries that sync later",
+    "fixes after field visits"
+   ],
+   "did": [
+    "tea garden worker app: attendance by photo, weight of leaves per picker, wage slip view",
+    "works in fields without network and sends later",
+    "fixes from field visits",
+    "Firebase test releases for supervisors"
+   ]
+  }
+ ],
+ "projects": {}
+}

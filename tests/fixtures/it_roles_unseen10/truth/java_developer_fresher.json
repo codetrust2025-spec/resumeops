@@ -1,0 +1,36 @@
+{
+ "role": "Java Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "JUnit",
+  "Java",
+  "Maven",
+  "PostgreSQL",
+  "Spring Boot"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blood Bank Finder": {
+   "stack": "Java, Spring Boot, PostgreSQL",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "Maven",
+    "Git",
+    "JUnit"
+   ],
+   "details": [],
+   "did": [
+    "finds blood banks with a group in stock near a pin code",
+    "Spring Boot REST",
+    "PostgreSQL tables",
+    "stock change log",
+    "JUnit tests"
+   ]
+  }
+ }
+}

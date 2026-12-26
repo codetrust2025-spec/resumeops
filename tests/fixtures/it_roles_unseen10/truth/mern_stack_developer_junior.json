@@ -1,0 +1,40 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JWT",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Socket.IO"
+ ],
+ "jobs": [
+  {
+   "position": "Web Developer",
+   "tools": [
+    "React.js",
+    "Express.js",
+    "MongoDB",
+    "Node.js",
+    "JWT",
+    "Git",
+    "Socket.IO"
+   ],
+   "lines": [
+    "menu builder for caterers",
+    "order board with live status",
+    "monthly bills per office"
+   ],
+   "did": [
+    "catering order site: menu builder, order board with live status over Socket.IO, monthly bill per office",
+    "JWT roles",
+    "Mongo indexes"
+   ]
+  }
+ ],
+ "projects": {}
+}
