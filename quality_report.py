@@ -114,8 +114,11 @@ def never_used(line, truth_tools, vocabulary, stated=''):
     as written, capitalised ("Render", not "render the page")."""
     from resume_bot.generate import tools_outside
     from resume_bot.workflow import matched_terms
-    out = []
+    import claim_judge
+    known, out = {t.casefold() for t in truth_tools}, []
     for tool in tools_outside(line, truth_tools, vocabulary):
+        if any(tool.casefold() in names and names & known for names in ({n.casefold() for n in row} for row in claim_judge.LEXICON)):
+            continue  # one tool with two names: "Jupyter Notebook" of who uses Jupyter
         if stated and matched_terms([tool, re.sub(r'^(?:Amazon|AWS|Apache|Microsoft|Google)\s+', '', tool)], stated):  # they typed "S3"
             continue
         if len(tool.split()) == 1 and not re.search(r'(?<![\w.])' + re.escape(tool) + r'(?![\w])', line):

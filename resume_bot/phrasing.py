@@ -9,7 +9,7 @@ the thing it names ("Created report charts in Matplotlib.") or with what the wor
 a token and the kitchen to mark it ready."). Every other word stays; a line it is not sure about is returned unchanged."""
 import re
 
-from .openings import PREPOSITIONS, STOPS, SURE, TRADES, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, surely_its_verb, unclear, was_done
+from .openings import PAIRS, PREPOSITIONS, STOPS, SURE, TRADES, done_to_it, doing, opens_with_a_name, phrase_after, plural_name, singular as _singular, surely_its_verb, unclear, was_done
 
 # The noun for an action and the past tense of that action ("Preparation of test cases" -> "Prepared test cases").
 ACTIONS = {
@@ -28,6 +28,11 @@ ACTIONS = {
     'reconciliation': 'reconciled', 'replication': 'replicated', 'investigation': 'investigated', 'resolution': 'resolved',
     'calculation': 'calculated', 'submission': 'submitted', 'allocation': 'allocated', 'normalization': 'normalized',
     'normalisation': 'normalised', 'clustering': 'clustered', 'archival': 'archived'}
+# Of these, what is as often a thing as the act of making it: a "payment API collection in Postman" is no collecting of APIs, once printed
+# as "Collected payment APIs in Postman". Told as the act only of these.
+THINGS_TOO = {'collection': {'data', 'feedback', 'requirement', 'metric', 'log'}, 'selection': {'feature', 'model'}, 'submission': set(), 'allocation': set(), 'calculation': set(), 'resolution': set(),
+              'segmentation': {'customer'}, 'clustering': {'customer'}, 'publication': set(), 'installation': {'software', 'server', 'printer', 'hardware'}, 'management': {'state', 'server', 'release', 'backup', 'infrastructure', 'api', 'incident'},
+              'administration': {'server', 'database'}, 'estimation': set(), 'coordination': {'release'}, 'review': {'code', 'test', 'script', 'query', 'design'}, 'implementation': {'api', 'feature', 'dashboard', 'pipeline'}}
 # Work named as a practice: "Performed database tuning" is right where "Tuned databases" would guess.
 PRACTICES = {'analysis', 'cleaning', 'debugging', 'maintenance', 'monitoring', 'testing', 'troubleshooting', 'tuning', 'validation',
              'verification'}
@@ -322,6 +327,11 @@ def _did_to(verb, thing, rest):
     return f"{verb[:1].upper()}{verb[1:]} {'the ' if one and not known else ''}{thing} {rest}".strip()
 
 
+# What was done to a thing by others, or befell it: "Tickets closed per agent", "Items damaged in transit". Never told as the person's deed.
+BEFELL = set('''damaged lost sold missed spent paid earned saved passed failed worked owed borrowed ordered booked watched visited expired eaten played taken returned
+cancelled canceled rejected requested skipped purchased bought broken stolen wasted consumed enrolled gained burnt burned scored won left born died grown raised registered admitted'''.split())
+
+
 def _done_line(text):
     """The same without "is": "Model served with FastAPI." -> "Served the model with FastAPI."; "Logs shipped to Elasticsearch."
     -> "Shipped logs to Elasticsearch."; else None."""
@@ -330,6 +340,9 @@ def _done_line(text):
     cut = match and match.group(2) == 'cut' and re.match(r'(?:from|by)\s+(?:about\s+)?\d', text[match.end():])  # "Build time cut from 25 to 9 minutes"
     if not match or not was_done(match.group(2)) or re.search(r'\bby\b|[.!?;]\s+\S|\b(?:is|are|was|were|has|have|that|which)\b', text) \
             or not cut and match.group(2) in ('set', 'cut', 'split', 'cast', 'input', 'output', 'forecast', 'broadcast', 'based', 'done', 'located', 'made', 'trained', 'mentored', 'coached', 'guided', 'supervised', 'interested', 'involved', 'handled', 'used', 'needed', 'required', 'related', 'dedicated'):
+        return None
+    after = text[match.end():]
+    if re.match(r'per\b', after) or match.group(2) in BEFELL and not re.match(r'(?:to|into)\b|in\s+(?:a\s+|the\s+)?[A-Z]|(?:from|by)\s+(?:about\s+)?\d', after):
         return None
     thing = match.group(1).split()
     if any(is_past(w) or w.casefold() in PEOPLE | {'and', 'or', 'of', 'i', 'we', 'team'} | set(PREPOSITIONS.split('|')) for w in thing):
@@ -361,7 +374,7 @@ def _article(thing):
         return 'a'  # said as a word
     if re.match(r'[A-Z]{2,}', first):
         return 'an' if first[0] in 'AEFHILMNORSX' else 'a'
-    return 'an' if re.match(r'[aeiou]', first, re.IGNORECASE) and not re.match(r'(?:uni|use|user|eu|one)', first, re.IGNORECASE) \
+    return 'an' if re.match(r'[aeiou]|hour|honest', first, re.IGNORECASE) and not re.match(r'(?:uni|use|user|eu|one)', first, re.IGNORECASE) \
         else 'a'
 
 
@@ -397,6 +410,8 @@ def _action_line(text):
         if noun not in PRACTICES and not joined:
             return None
         return 'Performed ' + _lower_first(text)
+    if noun in THINGS_TOO and head not in THINGS_TOO[noun]:
+        return None
     verb = ACTIONS[noun]
     return verb[:1].upper() + verb[1:] + ' ' + _lower_first(' '.join(thing)) + rest
 
@@ -516,6 +531,8 @@ def _thing_line(text):
     if len(first) == 1 and len(first) < len(body) - 2 and _singular(body[-1]) in THINGS \
             and first[0].casefold() in FEATURES | IMPLEMENTED | {'build', 'test', 'release', 'deploy', 'order', 'student', 'teacher'}:
         first = body  # "Login and profile screens": both are screens
+    if PAIRS.match(' '.join(body)) and len(body) > 3 and _singular(body[-1]) in THINGS | {'board', 'builder', 'planner', 'list'} and _singular(body[-1]) == body[-1].casefold():
+        return f"Developed {'' if article else 'a ' if body[0][:1].casefold() not in 'aeiou' else 'an '}{_lower_first(line)}"  # "Drag and drop rota board"
     head = first[-1].casefold()
     single = _singular(head)
     before = ' '.join(first[:-1])
@@ -529,6 +546,8 @@ def _thing_line(text):
     if single == 'cluster' and not re.search(r'\b(?:kubernetes|k8s|eks|aks|gke|kafka|spark|hadoop|redis|ecs|emr|database|elasticsearch|mongodb|docker|server|vm|openshift|rancher)\b',
                                            line, re.IGNORECASE):
         return None  # "Customer clusters by spend"
+    if head == 'builds' and re.match(r'\s+(?:for|to)\s+(?:the\s+)?(?:\w+\s+)?(?:testers?|clients?|customers?|stores?|team|qa|users|review|reviewers)\b', after, re.IGNORECASE):
+        return 'Prepared ' + _lower_first(line)  # "Debug builds for testers"
     if single == 'demo' and re.match(r'\s+(?:in|with|using)\b', after) and CODE_TOOLS.match(after.strip()):
         return f"Developed {'' if head != single else _article(before or head) + ' '}{_lower_first(line)}"  # "Merge sort demo in JavaScript"
     if head == 'sync' and re.search(r'\b(?:daily|weekly|monthly|team|status)\b', before, re.IGNORECASE):
@@ -605,6 +624,8 @@ def _activity_line(text):
         return None
     head = phrase[-1].casefold()
     together = re.match(r'(coordinat|collaborat|communicat|interact)ion$', head)
+    if re.fullmatch(r'submission|calculation|allocation|selection|resolution|publication|collection', head) and len(phrase) > 1 and _singular(phrase[-2].casefold()) not in THINGS_TOO.get(head, ()) and not re.match(r'\s+(?:with\s+the\s+\S+\s+team|for\s+(?:the|\d+|new))\b', after):
+        return None  # what an application does as often: "Tax calculation in the billing module"
     if together and len(phrase) == 1 and re.match(r'\s+with\b', after):
         return together.group(1).capitalize() + 'ed' + after
     if head == 'documentation':
@@ -741,7 +762,7 @@ FIXED_NAME = re.compile(r'^\W*(?:route\s+53|use\s+of|stored\s+procedures?|(?:loa
 WORK_NAME = re.compile(r'^\W*(?:model|release|log|version|code|test|process|record|load|schedule|report|change|query|index|access|design|query|map|plan)\s+'
                        r'(?:[a-z]{3,}(?:ing|tion|ment)|search|control|merge|clean-?up)(?=\s+(?:' + PREPOSITIONS + r'|and)\b|\.?$)', re.IGNORECASE)
 # "Backfill of two years of sales", "Interview of candidates": the verb it is made of tells it.
-OF_IT = re.compile(r'^\W*(?:import|export|load|launch|release|archive|purge|transfer|sync|design|backfill|interview|clean[- ]?up|split|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|replacement|test|check)\s+of\s+',
+OF_IT = re.compile(r'^\W*(?:use|import|export|load|launch|release|archive|purge|transfer|sync|design|backfill|interview|clean[- ]?up|split|review|audit|repair|rewrite|redesign|refactor|upgrade|update|rebuild|restore|replacement|test|check)\s+of\s+',
                    re.IGNORECASE)
 STATE = re.compile(r'^\W*(?:(?:runs|works|loads|opens|fits)\s+(?:offline|online|without|even|in\s+(?:any|all|both|the\s+browser)|on\s+(?:any|all|both|phones?|'
                    r'mobiles?|tablets?|desktops?|android|ios|iphones?|windows|chrome|small|slow|low|old|web)))\b', re.IGNORECASE)
@@ -799,6 +820,10 @@ def as_work(line):
         return text
     if not (NOUN_OPENING.match(text) or names_a_thing(text)) and opening_form(text) is not None:
         return text
+    told = done_to_it(text)
+    if told and not STATE.match(text) and not _known_name(text):
+        from .language import past
+        return past(told).capitalize() + text[len(told):] + ('' if text[-1] in '.!?' else '.')
     if STATE.match(text) or (unclear(text) or surely_its_verb(text)) and not _known_name(text):
         return text
     for rule in (_people_line, _passive_line, _light_line, _tool_line, _system_line, _systems_line, _told_of_it, _done_line, _used_line,

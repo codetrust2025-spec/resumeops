@@ -127,8 +127,8 @@ def _added_action(source, rewrite):
 def _other_work(source, rewrite):
     """The opening of ``rewrite`` when it turns a noun of the source into another act: "Port traffic dashboards" (of a harbour) told
     as "Ported traffic dashboards", "Kubernetes deployments for the gates" (to Kubernetes) as "Deployed Kubernetes"; else ''."""
-    from .language import base_of, is_past
-    from .phrasing import OF_IT, names_a_thing
+    from .language import base_of, is_past, past
+    from .phrasing import ACTIONS, OF_IT, THINGS_TOO, names_a_thing
     opening = re.match(r'\W*([A-Za-z]+)\s+([\w.+#/-]+)', rewrite)
     if not opening or not is_past(opening.group(1)):
         return ''
@@ -136,8 +136,15 @@ def _other_work(source, rewrite):
     near = stem(verb)[:5]
     for line in source.splitlines():
         first = (words(line) or [''])[0]
-        if stem(first)[:5] == near and not is_past(first) and names_a_thing(line) and not OF_IT.match(line):
+        same = stem(first)[:5] == near or past(first.casefold()) == verb.casefold()  # the stem of "document" is "docu"
+        if same and first and not is_past(first) and names_a_thing(line) and not OF_IT.match(line):
             return f'{verb} {thing}'
+    # "Payment API collection in Postman" is a thing: "Collected payment APIs" would be another act.
+    for noun, objects in THINGS_TOO.items():
+        if ACTIONS[noun] == verb.casefold() and not re.search(r'\b' + noun + r's?\s+(?:and\s+\w+\s+)?of\b|\b' + near[:5] + r'\w*(?:ed|ing)\b', source, re.IGNORECASE):
+            before = re.search(r'([\w-]+)\s+' + noun + r's?\b', source, re.IGNORECASE)
+            if before and _singular(before.group(1).casefold()) not in objects:
+                return f'{verb} {thing}'
     # Only a product: "Report generation" is "Generated reports", but a tool's deployments are deployments made with it.
     if near in ('deplo', 'relea', 'autom', 'test', 'sched', 'monit', 'build', 'ran') and tokens(f'Used {thing}')[-1][1]:
         made = re.search(r'(?<![\w.])' + re.escape(thing) + r'\s+(?:[\w-]+\s+)?(' + near[:4] + r'\w*)', source, re.IGNORECASE)
@@ -235,17 +242,34 @@ def lead_joined(sources, line):
 def tied(sources, line):
     """The word ``line`` takes from another confirmed line than the one it tells, or ''. Two true lines make a third claim here too:
     "Prepared daily attendance reports for 12 warehouses." and "Merged files with VBA macros." do not say the reports were prepared with
-    VBA macros. A line that says everything of both is a merge, and passes."""
+    VBA macros. A line that says everything of both is a merge, and passes when it tells them one after the other ("Wrote Helm charts and
+    tuned Redis"); joined in one clause ("Automated the rent score features for the monthly score file") they are a new claim."""
     near = {source: {key[:5] for key in _content(source)} for source in dict.fromkeys(sources)}
     mine = {key[:5] for key in _content(' '.join(line.split()[1:]))}  # the opening verb is judged as the act it tells
     if not mine or len(near) < 2:
         return ''
+    told = [source for source in near if told_whole(source, [line])]
+    if told:  # what it tells is these: "Replayed lost events with Kafka and Spark" tells the replay, and takes the tools of another line
+        said = set().union(*(near[source] for source in told))
+        taken = (mine - said) & set().union(*(near[source] for source in near if source not in told), set())
+        first = told[0]
+        apart = next((source for source in told[1:] if len(near[source] - near[first]) > 1 and len(near[first] - near[source]) > 1), None)
+        if apart and not taken and not _one_after_the_other(line):
+            taken = near[apart] - near[first]
+        return next((word for word in words(line) if stem(word)[:5] in taken), '')
     best = max(near, key=lambda source: (len(mine & near[source]), -len(near[source])))
     rest = mine - near[best]
     others = [source for source in near if source != best and rest & near[source]]
     merged = set().union(*(near[source] for source in others if told_whole(source, [line])), set())
     taken = (rest - merged) & set().union(*(near[source] for source in others), set())
     return next((word for word in words(line) if stem(word)[:5] in taken), '')
+
+
+def _one_after_the_other(line):
+    """Two deeds in one line, each with its verb: "Wrote unit tests and fixed login bugs"."""
+    from .language import is_past
+    from .openings import does
+    return any(is_past(word) or does(word) for word in re.findall(r'(?:\band|,|;|\bthen)\s+([a-z]+)', line))
 
 
 def _hard_facts(text):
@@ -481,7 +505,7 @@ def keep_as_written(source, written, avoid=()):
     """Ollama's checked lines, plus every source line they do not fully say, exactly as confirmed. A written line
     that only restates part of a source line kept as written is dropped, so nothing appears twice. One line Ollama
     could not rewrite faithfully never costs the job all its rewritten lines, and no confirmed detail is lost."""
-    from .generate import _near_duplicate
+    from .generate import _near_duplicate, told_again
     written = list(written)
     kept = set()
     for _ in range(len(source) + 1):
@@ -492,7 +516,8 @@ def keep_as_written(source, written, avoid=()):
             kept.add(i)
             # Nor a written line that says the same with another word ("Analyzed sign-up drop-off" beside "Studied ..."): the
             # next round keeps whatever else it told.
-            written = [line for line in written if unsaid(line, [source[i]]) and not _near_duplicate(line, [source[i]])]
+            # A "feature" for the "screen" they typed is still the one piece of work.
+            written = [line for line in written if unsaid(line, [source[i]]) and not _near_duplicate(line, [source[i]]) and not told_again(line, [source[i]])]
     result = [*written, *(source[i] for i in sorted(kept))]
     out = []
     for line in result:

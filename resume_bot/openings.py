@@ -22,7 +22,7 @@ _TEXTS = 'data record file table csv row document transaction event feed list or
 
 # The verb: what is done to, all in the singular.
 DONE_TO = {verb: set(things.split()) for verb, things in {
-    'design': _SOFTWARE + ''' structure contract rule test mapping solution data logo banner poster template icon button wireframe query experiment class diagram strategy process brochure flyer survey
+    'design': _SOFTWARE + ''' structure hierarchy contract rule test mapping solution data logo banner poster template icon button wireframe query experiment class diagram strategy process brochure flyer survey
               circuit index pipeline model mockup report chart curriculum leaflet newsletter creative''',
     'build': _SOFTWARE + ' logic tooling automation report chart graph package image container binary apk installer dataset cube warehouse lake mart model team trust relationship',
     'test': _SOFTWARE + ' release link button device change fix upload login payment hardware hypothesis model pipeline functionality requirement',
@@ -42,7 +42,7 @@ DONE_TO = {verb: set(things.split()) for verb, things in {
                  documentation testing''',
     'direct': 'team project developer work traffic colleague request', 'bootstrap': 'project cluster environment node instance account repository',
     'present': 'finding result insight report idea demo dashboard paper progress data update design recommendation prototype work',
-    'free': '', 'double': '', 'open': 'ticket issue account port store pull', 'separate': 'concern data service environment',
+    'free': '', 'double': '', 'open': 'pull', 'separate': 'concern data service environment',
     'patch': '''server system host machine vm node device library bug vulnerability software os instance laptop desktop pc kernel firmware application
              database container image dependency''',
     'index': 'table column document data field file content record page', 'query': 'database table data api record warehouse',
@@ -64,7 +64,7 @@ DONE_TO = {verb: set(things.split()) for verb, things in {
     'plan': 'sprint project release migration capacity event test trip route campaign lesson work budget rollout workshop',
     'map': 'requirement process field data column entity journey network value table dependency',
     'record': 'data transaction expense attendance result video sale demo minute reading payment entry measurement sample issue',
-    'score': 'lead customer application model risk record candidate loan transaction', 'claim': '', 'stock': '', 'order': 'part item supply equipment material',
+    'score': 'offer lead customer application model risk record candidate loan transaction', 'claim': '', 'stock': '', 'order': 'part item supply equipment material',
     'tag': 'image resource data photo post ticket record document release build customer',
     'issue': 'invoice ticket refund certificate card pass receipt token'}.items()}
 
@@ -161,7 +161,8 @@ PAIRS = re.compile(r'(?:track and trace|drag and drop|pick and pack|import and e
                    r'test and trace|load and performance|design and code)\s+(?!(?:the|an?|all|its|their)\b)(?=[a-z])', re.IGNORECASE)
 IN_OR_OUT = re.compile(r'(?:check\s+(?:in|out)|(?:sign|log)\s+(?:in|up|out)|(?:pick|follow|clean)\s+up|drop\s+off)\s+(?=[a-z])', re.IGNORECASE)  # "Check in screen"
 # "Routes planned with Google Maps", "Labels checked by a second person": the first word is what it was done to.
-DONE_BEHIND = re.compile(r'(?:[a-z]+ed|sent|kept|built|shown|written|taken|drawn|made|given)\s+(?:' + PREPOSITIONS + r'|every|each|daily|weekly|monthly|twice|once)\b')
+DONE_BEHIND = re.compile(r'(?:[a-z]+ed|sent|kept|built|shown|written|taken|drawn|made|given|lost|sold|won|spent|paid|found|held|met|bought|brought|caught|left|done|seen|told|begun|led|'
+                         r'fed|taught|grown|driven|chosen|broken|stolen|frozen|eaten|hidden|read)\s+(?:' + PREPOSITIONS + r'|every|each|daily|weekly|monthly|twice|once)\b')
 PURPOSE = re.compile(r'\b(?:using|ensuring|to\s+(?:manage|support|maintain|ensure|enforce|improve|reduce|enable|provide|meet|handle|allow|keep|help|standardi[sz]e|'
                      r'automate|simplify|verify|validate|track|monitor|prevent|identify|store|process|streamline))\s+\w', re.IGNORECASE)
 # With no object at all these are things: "Export to Excel for managers", "Index on the phone column", "Support for 200 users".
@@ -193,7 +194,7 @@ USED_ON = {verb: set(things.split()) for verb, things in {
     'aggregate': 'data metric log result event record', 'author': 'script runbook document', 'backfill': 'data table partition record', 'balance': 'load account ledger book',
     'benchmark': 'model algorithm framework database', 'cache': 'response query result data page image session list detail product menu',
     'capture': 'requirement data image photo signature event screenshot payment metric', 'catalog': 'product asset item book', 'catalogue': 'product asset item book',
-    'check': _SYSTEMS + ' log report bug backup data result code file link invoice bill stock alert account output entry figure total number order design dashboard ticket',
+    'check': _SYSTEMS + ' fix log report bug backup data result code file link invoice bill stock alert account output entry figure total number order design dashboard ticket',
     'commit': 'change code', 'control': '', 'draft': 'email letter document policy contract proposal reply', 'drive': 'adoption', 'estimate': 'effort cost task story timeline',
     'fix': '''bug issue defect error crash vulnerability problem failure test layout glitch typo fault warning leak flaw regression''',
     'forecast': 'demand sale footfall spend', 'guide': _PEOPLE, 'host': 'site website app application platform api portal', 'interview': 'candidate user applicant',
@@ -211,6 +212,37 @@ USED_ON = {verb: set(things.split()) for verb, things in {
     'triage': 'ticket bug issue defect incident alert', 'update': '''status record page content website data profile document stock price library package dependency script ticket report
      site system software list spreadsheet sheet configuration documentation inventory schema plugin module test case dashboard''', 'upgrade': _SYSTEMS + ' version library framework package os plugin',
     'upload': 'file photo document image data report product', 'version': 'api data model schema', 'use': 'python java sql git'}.items()}
+# The rest of the verbs that are nouns too, with what they are done to. "Access rules per depot" was once printed as "Accessed rules".
+USED_ON.update({verb: set(things.split()) for verb, things in {
+    'access': '', 'architect': _SOFTWARE + ' pipeline structure', 'break': 'monolith', 'champion': '', 'change': 'currency setting configuration password colour color layout', 'cluster': 'customer document shop text user',
+    'coach': _PEOPLE, 'compose': 'email letter screen', 'compute': 'metric feature statistic', 'debug': 'issue error code api script application app service test problem crash query pipeline job program', 'delegate': 'task work',
+    'draw': 'diagram chart plan map wireframe', 'edit': 'video photo image content article text page', 'embed': 'dashboard report chart video', 'engineer': 'feature prompt solution pipeline system', 'experiment': '',
+    'extract': 'data row feature text record value information metric insight field table', 'fetch': 'data record price detail result news weather', 'fill': 'form gap', 'filter': 'data result list log alert record row comment lead spam',
+    'grant': 'access permission', 'hand': '', 'handle': '''return ticket request error incident refund escalation call issue query payment exception customer data deployment release complaint event
+     backup failure webhook state order client support''', 'help': _PEOPLE + ' client student', 'install': 'printer software package server window update patch driver tool antivirus os laptop router camera',
+    'instrument': 'service app application code api', 'join': 'table data file stream dataset', 'pair': '', 'pilot': '', 'partner': '', 'paint': '', 'photograph': '', 'produce': 'report document chart', 'raise': '''bug defect ticket invoice
+     issue request pr''', 'register': 'user vendor customer member student farmer asset device patient', 'research': '', 'run': 'test suite script query cluster job server report campaign migration workshop training sprint standup experiment container',
+    'script': 'test dump deployment backup', 'select': 'feature model vendor', 'shadow': _PEOPLE, 'size': '', 'slim': 'image', 'split': 'data dataset system file monolith bill traffic',
+    'structure': 'code project data', 'study': 'data requirement', 'text': '', 'trade': '', 'tutor': _PEOPLE, 'wash': '', 'wire': 'api component', 'correct': 'data record error entry bug', 'direct': '', 'follow': ''}.items()})
+# Before one thing without an article these are its name whatever it is: "Study planner with reminders".
+_FIRST_OF_ONE = set('study hand coach break shadow help run pair paint champion cluster access research size text trade photograph pilot partner wash change'.split())
+# "-ing" words that name a thing as often as they tell a deed ("Opening balances", "Building blocks"): a deed only with one of these,
+# or with what their verb is done to.
+DOING_ON = {word: set(things.split()) for word, things in {
+    'opening': 'ticket account', 'closing': 'ticket defect issue bug', 'working': '', 'leading': 'team standup meeting call developer engineer tester junior', 'guiding': _PEOPLE, 'running': 'test script query job report server suite',
+    'serving': 'model page image', 'selling': '', 'buying': '', 'reading': 'log', 'spending': '', 'cutting': '', 'rating': 'product driver', 'ranking': 'result candidate product shop', 'setting': 'alert laptop alarm', 'matching': '''name
+     statement invoice payment order post record''', 'mapping': '', 'loading': '', 'trading': '', 'sorting': 'email order result data', 'counting': 'bed stock vehicle people item', 'billing': '', 'building': '''api rest reusable page service
+     report chart screen app website dashboard component pipeline model form module application tool etl ui''', 'operating': '', 'planning': 'route shift sprint release', 'scoring': 'vendor lead customer', 'logging': 'defect error bug call issue login',
+    'tracking': 'cost expense status order bug', 'testing': 'api screen page form app website module release payment', 'training': _PEOPLE + ' manager model', 'monitoring': 'job log server alert pipeline database', 'cleaning': 'data name record file',
+    'packing': '', 'printing': 'label bill invoice', 'posting': 'update', 'listing': '', 'mailing': 'report invoice receipt', 'messaging': '', 'marking': 'attendance', 'pricing': '', 'coding': 'page screen reply', 'drawing': 'diagram', 'filing': '', 'filling': 'form gap',
+    'holding': '', 'lending': '', 'moving': 'file stock data server', 'offering': '', 'paying': 'vendor', 'picking': '', 'playing': '', 'polling': '', 'processing': 'refund order claim invoice payment data image', 'recording': 'video sale attendance',
+    'reporting': 'bug issue defect error', 'returning': '', 'saving': 'draft data file', 'scanning': 'barcode image document', 'shopping': '', 'signing': 'pdf document', 'staffing': '', 'starting': '', 'streaming': 'data video event log',
+    'teaching': 'basic student junior', 'timing': '', 'turning': '', 'viewing': '', 'visiting': 'client customer site', 'voting': '', 'waiting': '', 'walking': '', 'warning': '', 'watching': 'log', 'writing': '''case note sql test script query code
+     document report article api function python java selenium macro policy runbook blog content''', 'hosting': 'portal site website app model api', 'sharing': 'file result report', 'switching': '', 'sampling': '', 'learning': '', 'grading': '', 'marketing': '',
+    'caching': 'menu result response page query data', 'clustering': 'customer shop', 'routing': 'ticket request call', 'scaling': 'server service', 'styling': 'page component', 'tagging': 'resource image', 'tuning': 'query index model job parameter',
+    'versioning': 'api data', 'wiring': '', 'joining': 'feed table data file', 'comparing': 'model price', 'supporting': _PEOPLE, 'handling': '''escalation failure refund webhook error ticket request complaint call incident exception
+     return payment customer query''', 'generating': 'caption report invoice data', 'packaging': 'app model'}.items()}
+
 # Things first and deeds second. Before several things they are told as the first word of a name only where the two make one:
 # "Name badges", "Email templates"; "Match invoices to payments" and "Scan documents into SharePoint" stay as typed.
 THINGS_OF = {thing: set(heads.split()) for thing, heads in {
@@ -222,7 +254,7 @@ THINGS_OF = {thing: set(heads.split()) for thing, heads in {
     'input': 'check form', 'invoice': 'template pdf report reminder screen', 'key': '', 'layer': '', 'leave': 'form report module screen', 'limit': '', 'link': 'check', 'list': 'page screen view',
     'loan': 'form rule check report', 'lock': '', 'mail': 'template alert merge', 'mark': 'sheet card', 'match': 'report result score', 'message': 'template queue', 'name': 'badge tag plate', 'note': '',
     'offer': 'letter banner', 'open': '', 'page': 'test template layout component', 'parse': '', 'pay': 'slip sheet', 'phone': 'number script', 'place': '', 'play': 'release', 'point': '', 'poll': '', 'post': 'check',
-    'power': 'dashboard report', 'price': 'list alert report chart tag feed', 'print': 'layout', 'push': 'notification', 'question': 'paper bank', 'queue': 'token alert worker',
+    'power': 'dashboard report', 'price': 'list alert report chart tag feed', 'print': 'layout', 'push': 'notification alert message', 'question': 'paper bank', 'queue': 'token alert worker',
     'quote': '', 'rate': 'limit alert', 'reference': '', 'refund': 'form event screen report rule', 'reply': 'template', 'result': 'sheet page', 'row': 'count check', 'sample': 'report app', 'scan': 'report result log',
     'scope': 'document note', 'screen': 'recording design', 'seat': 'check map', 'service': 'message worker test', 'shape': '', 'shift': 'report plan roster', 'ship': '', 'sign': 'sheet', 'site': 'report visit map', 'sketch': '', 'slot': 'check', 'smoke': 'test',
     'spot': 'check', 'staff': 'token list roster report', 'stage': '', 'state': 'chart diagram', 'step': '', 'stock': 'report alert sheet', 'stream': '', 'survey': 'answer form report result chart', 'switch': '', 'table': 'test',
@@ -239,21 +271,68 @@ def _of_two_things(word, phrase):
     return (last != head or head in MASS) and not {head, last, singular(phrase[0])} & THINGS_OF[word] and not any(w[:1].isupper() for w in phrase)
 
 
+def _doing_or_name(text):
+    """Of a word in ``DOING_ON`` before several things: neither known as its deed nor as the first word of a name."""
+    match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', text)
+    word, rest = match.group(1).casefold(), text[match.end():]
+    if SURE.match(rest) or re.match(r'(?:' + PREPOSITIONS + r'|and|or)\b|[,/&]', rest, re.IGNORECASE) or DONE_BEHIND.match(rest) or doing(text):
+        return False
+    phrase = phrase_after(rest)
+    if len(phrase) > 1 and was_done(phrase[-1]):
+        phrase = phrase[:-1]
+    head = phrase and singular(phrase[-1])
+    if not phrase or head == phrase[-1].casefold() and head not in MASS:
+        return False
+    return not (head in HAPPENING or head in _PLANNED or word in TRADES and head in _OF_A_TRADE)
+
+
+def _does_or_names(word, rest):
+    """Of a word in "-s" before several things: "Tracks orders by phone" tells what is done, "Claims reports by region" may be a name."""
+    if word not in DONE_TO and word not in USED_ON and not (word in THINGS_OF and does(word)) or word in ONLY_VERBS or SURE.match(rest) \
+            or re.match(r'(?:' + PREPOSITIONS + r'|and|or|&)\b|[,/&]', rest, re.IGNORECASE) or DONE_BEHIND.match(rest):
+        return False
+    phrase = phrase_after(rest)
+    if len(phrase) > 1 and was_done(phrase[-1]):
+        phrase = phrase[:-1]
+    head = phrase and singular(phrase[-1])
+    if not phrase or head == phrase[-1].casefold() and head not in MASS:
+        return False
+    if word == 'use' or re.search(r'\binto\b', rest) or len(rest.split()) > 7 and PURPOSE.search(rest):
+        return False  # "Loads river levels into PostgreSQL": it tells where to
+    return head not in DONE_TO.get(word, set()) | USED_ON.get(word, set())
+
+
 def surely_its_verb(text):
     """The first word is one of ``THINGS_OF`` and here a deed: "Shift old servers to a new rack", "Turn paper forms into web forms",
     "Page through results". No name of a thing is made of it."""
     match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', str(text or ''))
-    if not match or match.group(1).casefold() not in THINGS_OF:
+    word = match and match.group(1).casefold()
+    if not match or word not in THINGS_OF and word not in EVERYDAY:
         return False
     rest = text[match.end():]
     phrase = phrase_after(rest)
+    if done_to_it(text):
+        return True  # "Draw maps for bus routes"
+    if word not in THINGS_OF:
+        return False
     return bool(SURE.match(rest) or re.match(r'through\b', rest, re.IGNORECASE)
                 or re.search(r'\binto\b', rest) and not (phrase and was_done(phrase[-1])) and not DONE_BEHIND.match(rest))
 
 
+def done_to_it(text):
+    """The base verb ``text`` opens with, when what follows is known as what it is done to: "Draw maps", "Raise invoices"; else ''."""
+    match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', str(text or ''))
+    word = match and match.group(1).casefold()
+    phrase = phrase_after(text[match.end():]) if match else []
+    if match and _goes_somewhere(word, text[match.end():]):
+        return word
+    if not phrase or phrase[-1].casefold() == singular(phrase[-1]) and singular(phrase[-1]) not in MASS or opens_with_a_name(text):
+        return ''
+    return word if {singular(phrase[-1]), phrase[-1].casefold()} & (USED_ON.get(word, set()) | DONE_TO.get(word, set())) else ''
+
+
 # These are hardly ever the first word of a name beyond what ``NAMED`` lists.
-ONLY_VERBS = set('''install debug edit submit render write select compile visualize compare apply learn discover explore refactor coordinate correct join follow extract filter
-set split run help engineer architect produce champion meet brainstorm outline structure'''.split())
+ONLY_VERBS = set('''submit render write compile visualize compare apply learn discover explore refactor coordinate set meet brainstorm outline'''.split())
 
 
 def _reads_both_ways(word, phrase):
@@ -270,10 +349,27 @@ def _reads_both_ways(word, phrase):
     return not {head, last, singular(phrase[0])} & (NAMES_OF[word] | HAPPENING)
 
 
+NAMED['cluster'] = set('upgrade setup migration autoscaling node cost size monitoring alert backup maintenance resource access quota health report template config configuration'.split())
+_MOVES = set('move migrate convert switch transfer copy turn split merge load sync push pull rewrite relocate upload download'.split())
+
+
+def _goes_somewhere(base, rest):
+    """What is moved is named with where it goes: "Move code from SVN to Git", "Split the file into parts". Surely a deed."""
+    return base in _MOVES and not re.match(r'(?:' + PREPOSITIONS + r')\b', rest, re.IGNORECASE) and not DONE_BEHIND.match(rest) \
+        and bool(re.match(r'(?:(?!to\b)[\w-]+\s+){1,4}(?:into\s+\S|from\s+(?:[\w.+#-]+\s+){1,4}?to\s+\S)', rest)) \
+        and not was_done((phrase_after(rest) or ['x'])[-1])
+
+
 def unclear(text):
     """The first word of ``text`` may be its verb or the first word of a name, and nothing tells which: "Update tariff slabs"."""
     match = re.match(r'\W*([A-Za-z]+)\s+(?=\S)', str(text or ''))
     word = match and match.group(1).casefold()
+    if match and _goes_somewhere(doing_base(word) or word, text[match.end():]):
+        return False
+    if match and word in DOING_ON:
+        return _doing_or_name(text)
+    if match and word not in USED_ON and word not in DONE_TO and word not in THINGS_OF and word.endswith('s'):
+        return _does_or_names(singular(word), text[match.end():])
     if not match or word not in USED_ON and word not in DONE_TO and word not in THINGS_OF or word in ONLY_VERBS:
         return False
     rest = text[match.end():]
@@ -289,7 +385,7 @@ def unclear(text):
         return _reads_both_ways(word, phrase)
     if phrase and word in THINGS_OF:
         return _of_two_things(word, phrase)
-    if not phrase or opens_with_a_name(text):
+    if not phrase or opens_with_a_name(text) or word in _FIRST_OF_ONE and head == phrase[-1].casefold() and head not in MASS:
         return False
     if (head != phrase[-1].casefold() or head in MASS) and len(text.split()) > 8 and PURPOSE.search(rest):
         return False
@@ -360,6 +456,8 @@ def opens_with_a_name(text):
     if word in DONE_TO and word != 'lead' and head not in HAPPENING and (head != phrase[-1].casefold() or head in MASS) and len(text.split()) > 8 \
             and PURPOSE.search(rest):
         return False  # "Design data modelling structures in Snowflake using SQL to support reporting": a whole sentence
+    if head in HAPPENING and head == phrase[-1].casefold() and head not in MASS and word != 'lead':
+        return True  # "Document review with the legal team"
     if head in HAPPENING and head not in DONE_TO.get(word, ()):
         return word not in ('schedule', 'plan', 'support', 'record', 'document', 'run', 'lead', 'present', 'submit', 'write', 'set', 'complete', 'own')
     if word in ('secure', 'clean') and (head == phrase[-1].casefold() and (word == 'secure' or head not in MASS)):
@@ -444,7 +542,7 @@ def doing(text):
         return base, rest
     if re.match(r'(?:' + PREPOSITIONS + r'|and|or)\b|[,/&]', rest, re.IGNORECASE):
         return None
-    if SURE.match(rest):
+    if SURE.match(rest) or _goes_somewhere(base, rest):
         return base, rest
     phrase = phrase_after(rest)
     if not phrase or word == 'meeting':
@@ -453,6 +551,8 @@ def doing(text):
     many = last != head or head in MASS or not re.fullmatch(r'[a-z]+', phrase[-1])
     if not many:
         return None  # "Building maintenance portal", "scoring model": one thing without an article is a name
+    if word in DOING_ON and not {head, last, *(w.casefold() for w in phrase[:1])} & (DOING_ON[word] | DONE_TO.get(base, set()) | USED_ON.get(base, set())):
+        return None  # "Opening balances for each branch", "Building blocks"
     if word == 'building' and len(phrase) > 1 and phrase[0].casefold() in ('maintenance', 'management', 'control', 'security', 'access', 'permit'):
         return None
     if word == 'testing' and head in _PLANNED or word in ('logging', 'staffing') and head == 'level':

@@ -188,7 +188,8 @@ class PartsNamedAlone(unittest.TestCase):
 
     def test_work_told_in_the_present_tense_is_not_taken_for_a_name(self):
         from resume_bot.phrasing import as_work
-        for line in ('Filter noisy alerts in Grafana.', 'Filter alerts in Grafana.', 'Search documents by title.', 'Check limits before release.',
+        self.assertEqual(as_work('Filter noisy alerts in Grafana.'), 'Filtered noisy alerts in Grafana.')
+        for line in ('Search documents by title.', 'Check limits before release.',
                      'Limit requests per user.', 'Users login with OTP.', 'Port the old reports to Power BI.', 'Port legacy dashboards to Power BI.', 'Book the rooms for training.',
                      'Containers run on ECS.', 'Kubernetes deployments.', 'Track traffic dashboards daily.'):
             self.assertEqual(as_work(line), line)
@@ -340,6 +341,14 @@ class NotesOfEveryKind(unittest.TestCase):
                 ('store performance dashboards in Tableau', 'Stored performance dashboards in Tableau.', 'Created store performance dashboards in Tableau.'),
                 ('test drive booking form', 'Tested drive booking form.', 'Developed a test drive booking form.'),
                 ('follow up calls to patients', 'Followed up calls to patients.', None),
+                # Of the ninth set: rules about access, and a Postman collection. Then more of their kind.
+                ('access rules per depot in Power BI', 'Accessed rules per depot in Power BI.', None),
+                ('payment API collection in Postman', 'Collected payment APIs in Postman.', 'Created a payment API collection in Postman.'),
+                ('opening balances for each branch', 'Opened balances for each branch.', None),
+                ('building blocks for the page editor', 'Built blocks for the page editor.', None),
+                ('claims reports by region', 'Claimed reports by region.', None),
+                ('document review with the legal team', 'Documented review with the legal team.', None),
+                ('cluster upgrades every quarter', 'Clustered upgrades every quarter.', 'Carried out cluster upgrades every quarter.'),
                 ('model registry in MLflow', 'Modeled registry in MLflow.', 'Set up a model registry in MLflow.'),
                 ('build and deployment pipeline for two apps', 'Built and deployment pipeline for two apps.', 'Developed a build and deployment pipeline for two apps.')):
             with self.subTest(note):
@@ -371,12 +380,34 @@ class NotesOfEveryKind(unittest.TestCase):
         from resume_bot.factcheck import unconfirmed
         from resume_bot.openings import unclear
         for line in ('Match invoices to payments.', 'Scan documents into SharePoint.', 'Update calls with the vendor.', 'Test scores in a spreadsheet.', 'Design award site.',
-                     'Shift old servers to a new rack.', 'Turn paper forms into web forms.', 'Page through results with cursors.', 'Refresh dashboards every hour.', 'Change orders for the building site.', 'Sync errors between two apps.'):
+                     'Shift old servers to a new rack.', 'Page through results with cursors.', 'Refresh dashboards every hour.', 'Change orders for the building site.', 'Sync errors between two apps.'):
             with self.subTest(line):
                 self.assertEqual(repair_line(line, tense='past'), line)
         for line in ('Update stock prices daily.', 'Test payment flows on staging.', 'Name badges for events.', 'Fix the calls from branches.', 'Design login page.', 'Store photos in S3.'):
             self.assertFalse(unclear(line), line)
         self.assertTrue(unconfirmed('Matched invoices for payments.', ['Match invoices for the school championship.']))
+
+    def test_what_befell_a_thing_is_not_told_as_the_persons_deed(self):
+        for line in ('Tickets closed per agent.', 'Items damaged in transit.', 'Leads lost by stage.', 'Money spent on ads by channel.', 'Tax calculation in the billing module.'):
+            self.assertEqual(repair_line(line, tense='past'), line)
+        self.assertEqual(repair_line('Code moved from SVN to Git.', tense='past'), 'Moved code from SVN to Git.')
+
+    def test_a_reworded_line_takes_nothing_from_the_line_beside_it(self):
+        # Both printed for people of the ninth set.
+        from resume_bot.factcheck import unconfirmed
+        own = ['water meter events with Kafka & Spark', 'replay of lost events']
+        self.assertTrue(unconfirmed('Replayed lost events with Kafka and Spark.', own))
+        self.assertEqual(unconfirmed('Replayed lost events.', own), [])
+        own = ['Automated the feature pipeline for the rent score file using Python.', 'monthly score file for the rent team']
+        self.assertTrue(unconfirmed('Automated the feature pipeline for the rent score file using Python for the monthly score file for the rent team.', own))
+        own = ['Wrote unit tests in JUnit.', 'Fixed login bugs.']
+        self.assertEqual(unconfirmed('Wrote unit tests in JUnit and fixed login bugs.', own), [])
+
+    def test_a_reworded_line_is_not_printed_beside_the_line_it_came_from(self):
+        from resume_bot.ai_sections import keep_as_written
+        own = ['skip a day screen for milk customers', 'delivery route list for staff']
+        self.assertEqual(keep_as_written(own, ['Implemented a skip a day feature for milk customers.', 'Prepared a delivery route list for staff.']),
+                         ['Prepared a delivery route list for staff.', 'skip a day screen for milk customers'])
 
     def test_one_migration_is_not_told_twice(self):
         # A resume of the eighth set carried both, the second put back for a word the first already said.

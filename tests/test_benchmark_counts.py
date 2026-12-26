@@ -87,6 +87,8 @@ class TheSimulatedPersonAndTheCounters(unittest.TestCase):
         vocabulary = quality_report.catalog_tools()
         self.assertEqual(quality_report.never_used('Created nightly Celery tasks for exports to S3.', ['Celery'], vocabulary, 'nightly celery tasks for exports to S3'), [])
         self.assertIn('Amazon S3', quality_report.never_used('Created nightly Celery tasks for exports to S3.', ['Celery'], vocabulary, 'nightly celery tasks for exports'))
+        self.assertEqual(quality_report.never_used('Jupyter Notebook, Git', ['Jupyter', 'Git'], vocabulary), [])
+        self.assertIn('Jupyter Notebook', quality_report.never_used('Jupyter Notebook, Git', ['Git'], vocabulary))
         self.assertEqual(claim_judge.untold('Carried out code reviews for a team of 8.', 'reviews code of a team of 8'), [])
 
 

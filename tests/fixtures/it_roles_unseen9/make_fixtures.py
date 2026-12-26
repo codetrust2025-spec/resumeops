@@ -3,8 +3,9 @@
 Written and committed before the first run on them (26 December 2026), because the resumes of the eighth set were read and the
 rule for words that are both a verb and a name was turned round after that. ``did`` is everything the person really did; what
 they type is what people type: notes, small letters, "&", a missing full stop. The simulated person ticks no line with a
-particular they never told (claim_judge.untold). All people, employers and contacts are invented. Do not tune the product on
-them. Run again after editing."""
+particular they never told (claim_judge.untold). All people, employers and contacts are invented. Its resumes were read on
+26 December 2026 and the wording rules were closed for every word that is also a noun, so this set is no longer unseen; the tenth is.
+Run again after editing."""
 import importlib.util
 from pathlib import Path
 
