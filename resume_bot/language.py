@@ -656,7 +656,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     if tense == 'past' and part != text and part.split()[0] in ('Support', 'Contribute', 'Collaborate'):
         part = past(part.split()[0]) + part[len(part.split()[0]):]  # "Help with exam timetables"
     text = as_work(part)
-    text = canonical_case(text, vocabulary)
+    text = re.sub(r'\b(bug) Bash(es)?\b', r'\1 bash\2', canonical_case(text, vocabulary), flags=re.IGNORECASE)  # an hour of finding bugs, not the shell
     text = proper_case(text)
     text = redundant_tail(text, tools)
     if tense:

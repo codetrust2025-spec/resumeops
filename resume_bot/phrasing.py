@@ -655,6 +655,14 @@ landing shipping parking holding clothing housing advertising function applicati
 exception option action section portion fraction caption mention attention ambition tradition addition instruction'''.split())
 
 
+# What software does once it is made so, not work of the hand: "Implemented load balancing with Nginx", never "Carried out" it.
+BY_SOFTWARE = set('''balancing versioning partitioning rotation splitting masking detection recognition validation printing sharing pooling batching queuing queueing
+compression autoscaling geofencing geocoding tokenisation tokenization deduplication vending chunking sharding replication lifecycle'''.split())
+
+
+BY_PEOPLE = re.compile(r'\b(?:every|each|twice|once|by hand|manual(?:ly)?|at (?:events|the)|on[- ]call|job|shift|duty|staff|team)\b', re.IGNORECASE)
+
+
 def _activity_line(text):
     """Work named as an activity, whatever it is: "Photo labelling with written rules" -> "Carried out photo labelling with written
     rules"; "On-call support for production" -> "Provided on-call support for production"; else None."""
@@ -681,7 +689,8 @@ def _activity_line(text):
         return 'Provided ' + _lower_first(line)
     if head in ('response', 'design', 'engineering') and phrase[0].casefold() in ('incident', 'database', 'schema', 'feature', 'api', 'ui', 'network') \
             or head not in NO_ACTIVITY and re.search(r'(?:[a-z]{3}ing|[a-z]{2}(?:tion|sion)|[a-z]{3}ment|[a-z]lysis|setup|[a-z]{3}ance)$', head):
-        coded = CODE_TOOLS.match(after.strip()) and head not in ('testing', 'debugging', 'troubleshooting', 'reporting', 'scripting', 'analysis')
+        coded = CODE_TOOLS.match(after.strip()) and head not in ('testing', 'debugging', 'troubleshooting', 'reporting', 'scripting', 'analysis') \
+            or head in BY_SOFTWARE and not BY_PEOPLE.search(line) and not (head == 'validation' and phrase[0].casefold() in ('data', 'model', 'cross', 'manual', 'migration', 'report'))
         return ('Implemented ' if coded else 'Carried out ') + _lower_first(line)
     return None
 
