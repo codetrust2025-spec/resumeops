@@ -150,7 +150,8 @@ class TheWriting(unittest.TestCase):
             text, how = write(ANALYST, 'Data Analyst', 5, object())
         self.assertIn('together your sentences are 32 words', prompts[1])
         self.assertEqual((how, len(prompts)), ('ai', 2))
-        self.assertTrue(text.endswith('I compare failed deliveries by route each week before the sheets go out.'))
+        self.assertIn('I compare failed deliveries by route each week before the sheets go out.', text)
+        self.assertTrue(text.endswith('I seek a Data Analyst role in route analysis for delivery teams.'), 'the role sought closes it')
         self.assertEqual(problems(text, ANALYST, 'Data Analyst', 5), [])
 
     def test_the_degree_is_told_only_where_the_paragraph_needs_it(self):
@@ -260,6 +261,20 @@ class OnThePrintedLines(unittest.TestCase):
             'Prepared and checked daily delivery sheets for branch managers.']}]})
         self.assertEqual(work_phrases(notes), ['building a feature for offline save and sync for collection entries',
                                                'preparing and checking daily delivery sheets for branch managers'])
+
+    def test_a_product_their_lines_name_is_a_tool_in_any_case_and_the_role_sought_comes_last(self):
+        tester = validate_profile({**ANALYST, 'skills': ['Java'], 'experience': [{**ANALYST['experience'][0], 'bullets': [
+            'Moved qtp scripts to Selenium.', 'Prepared daily delivery sheets for branch managers.']}]})
+        text = ('I am an MIS Executive with five years of experience. My work includes moving qtp scripts to selenium and '
+                'preparing daily delivery sheets for branch managers. I am seeking a Data Analyst role where I can build on '
+                'this work.')
+        self.assertTrue(any(p.startswith('name no tools') and 'Selenium' in p for p in problems(text, tester, 'Data Analyst', 5)))
+        self.assertNotIn('moving qtp scripts to', ' '.join(work_phrases(tester)))
+        answer = {'who_i_am': 'I am an MIS Executive with five years of experience.',
+                  'what_i_seek': 'I am seeking a Data Analyst role where I can build on this work.',
+                  'how_i_work': 'My work includes preparing daily delivery sheets for branch managers and comparing failed deliveries by route each week.'}
+        told, _ = choose(answer, ANALYST, 'Data Analyst', 5)
+        self.assertTrue(told and told.endswith('where I can build on this work.'), told)
 
     def test_the_years_they_gave_are_stated_and_their_own_level_is_not_leading(self):
         from resume_bot import factcheck

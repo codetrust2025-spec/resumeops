@@ -132,13 +132,23 @@ def without_tools(phrase, tools):
     return re.sub(r'\s+', ' ', ' '.join(part.strip(' ,') for part in kept)).strip()
 
 
+def line_names(profile):
+    """The product names the person's work lines and project points name ("Selenium", "VBA"), as the fact check reads
+    them (resume_bot.claims): technologies an objective does not name, in whatever case it writes them ("selenium")."""
+    from .ai_sections import split_project
+    from .claims import _names
+    lines = [line for job in profile.get('experience') or [] for line in job.get('bullets') or []]
+    lines += [point for project in profile.get('projects') or [] for point in split_project(project)[2]]
+    return sorted({name for line in lines for name in _names(line)})
+
+
 def work_phrases(profile, limit=4):
     """Their own work lines as "-ing" phrases with no tool name or number ("preparing daily delivery sheets for branch
     managers"): what an objective may tell of their work, in their own words. A tool is cut with the words that attach it
     ("developing product pages in Next.js" -> "developing product pages"), and so is a technology of their Technical Skills
     ("running jobs in databricks"); a line that needs its tool is left out."""
     from .generate import _gerund
-    tools = [*TOOLS(), *(profile.get('skills') or [])]
+    tools = [*TOOLS(), *(profile.get('skills') or []), *line_names(profile)]
     out = []
     for line in [line for line in own_work(profile) if line not in {job.get('position') for job in profile.get('experience') or []}]:
         phrase = without_tools(_gerund(line), tools)
@@ -198,6 +208,8 @@ def problems(text, profile, role_title, years):
     held = [job['position'] for job in profile.get('experience') or [] if job.get('position') and _title_fits(job['position'], role_title)]
     titles = re.sub('|'.join(re.escape(title) for title in held) or '(?!)', ' ', scan, flags=re.IGNORECASE)
     tools = matched_terms(TOOLS(), titles)
+    tools += [name for name in line_names(profile) if name not in tools
+              and re.search(r'(?<![\w.])' + re.escape(name) + r'(?![\w])', titles, re.IGNORECASE)]
     if tools:
         out.append('name no tools or technologies (they are in Technical Skills): ' + ', '.join(tools[:4]))
     other = next((job['position'] for job in profile.get('experience') or [] if job.get('position')
@@ -349,7 +361,8 @@ def choose(answer, profile, role_title, years, short=None):
         return (model['objective'], 2) if not problems(model['objective'], profile, role_title, years) else (None, 0)
     facts = from_facts(profile, role_title, years)
     options = []
-    for key in (PARTS[0], 'degree', *PARTS[1:]):
+    # The role sought closes the paragraph, after the work: "where I can build on this work" follows the work it means.
+    for key in (PARTS[0], 'degree', 'my_work', 'how_i_work', 'what_i_seek'):
         choices = [(model[key], 1)] if key in model else []
         choices += [(facts[key], 0)] if key in facts else []
         if key not in REQUIRED or not choices:

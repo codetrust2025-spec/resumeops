@@ -456,8 +456,11 @@ pages data user users system systems service services support daily weekly code 
         try:
             from resume_bot.objective import problems as objective_problems
             truth = json.loads(truth_file.read_text(encoding='utf-8')) if truth_file.is_file() else {}
-            title = form['role']
-            result['objective_personal'] = objective_problems(objective, profile, title, truth.get('years', 0)) or True
+            years = form.get('years_of_experience', truth.get('years', 0))
+            # The role as the job names it (the resume's headline: "QA Automation Engineer" for "Automation Tester"), or as typed.
+            found = [objective_problems(objective, profile, title, years)
+                     for title in (form['role'], headline) if title]
+            result['objective_personal'] = True if [] in found else found[0]
         except ImportError:
             result['objective_personal'] = 'unchecked: no resume_bot.objective'
         except Exception as error:  # noqa: BLE001
