@@ -67,6 +67,27 @@ class TheCheck(unittest.TestCase):
                    'decisions with care.')
         self.assertTrue(any('words of their own work' in problem for problem in problems(generic, ANALYST, 'Data Analyst', 5)))
 
+    def test_a_note_that_says_no_action_is_never_told_with_one(self):
+        # A model's objective for an unseen person (26 Dec 2026) told "Milk collection entries per farmer" as "I milked collection
+        # entries per farmer"; another told "Staged rollouts." as "I guide teams through staged rollouts".
+        person = validate_profile({
+            'full_name': 'Ravi Example (fictional)', 'phone': '+91 90000 00013', 'email': 'ravi@example.test', 'skills': ['Kotlin'],
+            'experience': [{'position': 'Android Developer', 'company': 'Example Dairy Co (fictional)', 'start': 'Aug 2024',
+                            'end': 'Present', 'bullets': ['Milk collection entries per farmer',
+                                                          'Built an attendance screen for field staff.']}],
+            'education': [{'degree': 'BCA', 'institution': 'Example College (fictional)', 'end': '2024'}], 'projects': []})
+        guess = ('I am a junior Android Developer with 2 years of experience. I milked collection entries per farmer and built an '
+                 'attendance screen for field staff. I am seeking an Android Developer role where I can build on this work.')
+        self.assertTrue(any('"Milk collection entries per farmer" says no action' in problem
+                            for problem in problems(guess, person, 'Android Developer', 2)))
+        told = guess.replace('I milked collection entries per farmer and built', 'I built')
+        self.assertFalse(any('says no action' in problem for problem in problems(told, person, 'Android Developer', 2)))
+        answer = {'who_i_am': 'I am a junior Android Developer with 2 years of experience',
+                  'my_work': 'I milked collection entries per farmer and built an attendance screen for field staff',
+                  'what_i_seek': 'I am seeking an Android Developer role where I can build on this work', 'how_i_work': ''}
+        text, _ = choose(answer, person, 'Android Developer', 2)
+        self.assertNotIn('milk', (text or '').casefold())
+
 
 def sentences(text):
     """An answer of the model: the paragraph's sentences, the last one without its full stop as models often give it."""

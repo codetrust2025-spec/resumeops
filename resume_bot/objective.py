@@ -167,6 +167,30 @@ def line_names(profile):
     return sorted({name for line in lines for name in _names(line)})
 
 
+def unread_notes(profile):
+    """The person's notes that say no action as their resume prints them ("Milk collection entries per farmer", "Scan events
+    from hubs"): the rules read no verb in them and no reading was chosen."""
+    from .ai_sections import fragment_problem, split_project
+    from .phrasing import as_work
+    lines = [line for job in profile.get('experience') or [] for line in job.get('bullets') or []]
+    lines += [point for project in profile.get('projects') or [] for point in split_project(project)[2]]
+    return [line for line in dict.fromkeys(lines) if line and fragment_problem(as_work(line))]
+
+
+def guessed_notes(text, profile, role_title):
+    """The notes ``unread_notes`` that ``text`` tells with words no other line of theirs says: told with a verb ("I milked
+    collection entries per farmer", "... by scanning events from hubs"), such a note is a guess at what was done, and an
+    ambiguous note is asked about, never guessed (an unseen person's objective, 26 Dec 2026)."""
+    from .ai_sections import _content as said_by
+    unread = unread_notes(profile)
+    if not unread:
+        return []
+    keys = lambda line: {word[:5] for word in said_by(line)}  # noqa: E731
+    other = keys('\n'.join(line for line in own_work(profile) if line not in set(unread))) | keys(role_title)
+    told = keys(text)
+    return [note for note in unread if len(told & (keys(note) - other)) >= 2]
+
+
 def work_phrases(profile, limit=4):
     """Their own work lines as "-ing" phrases with no tool name or number ("preparing daily delivery sheets for branch
     managers"): what an objective may tell of their work, in their own words. A tool is cut with the words that attach it
@@ -227,6 +251,9 @@ def problems(text, profile, role_title, years):
     qualities = [m.group(0) for m in QUALITIES.finditer(text) if _stem(m.group(0)) not in stated]
     if qualities:
         out.append('claim no quality your work lines do not state: ' + ', '.join(f'"{w}"' for w in qualities[:3]))
+    guessed = guessed_notes(text, profile, role_title)
+    if guessed:
+        out.append(f'tell only lines that say what you did: "{guessed[0]}" says no action, so leave it out')
     scan = re.sub(re.escape(role_title), ' ', text, flags=re.IGNORECASE)
     # Their own job titles are facts, tools and all ("Senior Python Developer"), where the role sought names the same tools: a
     # "GCP Data Engineer" title would put another field's tool on a Java Backend Developer resume.
