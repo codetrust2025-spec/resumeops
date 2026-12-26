@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import claim_judge  # noqa: E402
 from quality_report import pdf_metrics  # noqa: E402
 
 PDF = '''Example Person
@@ -54,6 +55,32 @@ class WhatThePdfShows(unittest.TestCase):
         held = [{'line': 'Led six engineers.', 'claims': ['leading others'], 'instead': []}]
         self.assertEqual(self.count(held=held)['held_untold'], ['Led six engineers.'])
         self.assertEqual(self.count(held=held, notice=['Not printed (leading others): Led six engineers.'])['held_untold'], [])
+
+
+class TheSimulatedPersonAndTheCounters(unittest.TestCase):
+    """Found while reading the sixth set, 26 Dec 2026."""
+    DID = ('Wrote Pytest cases for the hostel fee pages with boundary values and invalid input cases. '
+           'Checked fee APIs in Postman with status code checks.')
+
+    def test_a_detail_whose_words_stand_in_different_places_is_not_ticked(self):
+        self.assertFalse(claim_judge.detail_true('input checks', self.DID))
+        self.assertTrue(claim_judge.detail_true('boundary values', self.DID))
+        self.assertTrue(claim_judge.detail_true('status code checks', self.DID))
+
+    def test_one_sentence_must_say_the_detail(self):
+        did = ['Built the registry with Django REST endpoints and request validation.', 'React forms with error messages.']
+        self.assertFalse(claim_judge.detail_done('form validation', did))
+        self.assertTrue(claim_judge.detail_done('request validation', did))
+        self.assertTrue(claim_judge.detail_done('error messages', did))
+
+    def test_a_typed_verb_in_the_past_tense_is_no_new_claim(self):
+        for typed, printed in (('Lead a team of 4 testers.', 'Led a team of 4 testers.'), ('Leads 6 developers.', 'Led 6 developers.')):
+            self.assertEqual(claim_judge.other_work(printed, typed), [])
+        self.assertTrue(claim_judge.other_work('Led the release team.', 'Tested the releases.'), 'still a claim when nothing says it')
+
+    def test_logged_is_log(self):
+        self.assertEqual(claim_judge.stem('Logged'), claim_judge.stem('Log'))
+        self.assertNotEqual(claim_judge.stem('Logged'), claim_judge.stem('Login'))
 
 
 if __name__ == '__main__':

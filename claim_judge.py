@@ -587,7 +587,8 @@ HEDGED = re.compile(r'^\W*(?:helped|assisted|supported|contributed|participated|
 
 
 def stem(word):
-    return re.sub(r'(?:ations?|ing|ed|es|s|e)$', '', word.casefold())[:6]
+    root = re.sub(r'(?:ations?|ing|ed|es|s|e)$', '', word.casefold())
+    return re.sub(r'([bdgmnprt])\1$', r'\1', root)[:6]  # "logged" is "log", "shipped" is "ship"
 
 
 def inflated(line, own_lines):
@@ -686,18 +687,27 @@ group values value times time files file data options option reusable saved auto
 
 def same_word(word, true):
     """Whether ``word`` is one of the words of the true text, in any form ("expiry" and "expires", "retry" and "retries")."""
-    root = lambda text: re.sub(r'(?:ations?|ings?|ied|ies|ers?|ed|es|y|s|e)$', '', text.casefold())  # noqa: E731
+    # "Lead a team of 4 testers" printed as "Led a team of 4 testers" is the same verb.
+    root = lambda text: re.sub(r'(?:ations?|ings?|ied|ies|ers?|ed|es|y|s|e)$', '',  # noqa: E731
+                               'lead' if text.casefold() == 'led' else text.casefold())
     mine = root(word)
     return any(mine == other or min(len(mine), len(other)) >= 4 and (mine.startswith(other) or other.startswith(mine))
                for other in map(root, true))
 
 
+def detail_done(detail, lines, used=()):
+    """``detail_true`` of one sentence of what the person did: "form validation" is not said by "request validation" in one
+    sentence and "React forms" in another."""
+    return any(detail_true(detail, '\n'.join([line, *used])) for line in lines)
+
+
 def detail_true(detail, told):
     """Whether what the person did (``told``) says the short ``detail``: every word that says something about the work
-    must be there. Stricter than a person, who would also tick what they simply forgot to list."""
+    must be there, and the kind of work itself, not only its words in different places ("input checks" of someone who tried
+    "invalid input cases" and did "status code checks"). Stricter than a person, who would also tick what they forgot to list."""
     true = re.findall(r'[A-Za-z][\w+#.-]*\b', told.replace('-', ' '))
     said = [word for word in re.findall(r'[A-Za-z][\w+#.]*\b', detail.replace('-', ' ')) if word.casefold() not in VAGUE]
-    return bool(said) and all(same_word(word, true) for word in said)
+    return bool(said) and all(same_word(word, true) for word in said) and not other_work(detail, told)
 
 
 # Words any line of such work uses, which claim nothing of their own beside the words around them.

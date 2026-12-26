@@ -372,7 +372,7 @@ def review(jobs, identifier, entry):
                 if not why:
                     kept.append(line)
             for position, item in enumerate(question.get('line_details') or []):
-                ticked = [detail for detail in item['details'] if did and claim_judge.detail_true(detail, told)
+                ticked = [detail for detail in item['details'] if did and claim_judge.detail_done(detail, lines, used)
                           and not (item.get('suggested') and (claim_judge.unsupported_names(item['line'], used, told)
                                                               or claim_judge.other_work(item['line'], told)))][:3]
                 verdicts.append({'question': question['id'], 'completes': item['line'], 'usual': bool(item.get('suggested')),
