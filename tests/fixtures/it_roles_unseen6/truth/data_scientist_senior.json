@@ -1,0 +1,67 @@
+{
+ "role": "Data Scientist",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Excel",
+  "Git",
+  "MLflow",
+  "PyTorch",
+  "Python",
+  "R",
+  "SAS",
+  "SHAP",
+  "SQL",
+  "Spark",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Data Scientist",
+   "tools": [
+    "Python",
+    "SQL",
+    "PyTorch",
+    "Spark",
+    "Airflow",
+    "MLflow",
+    "Docker",
+    "Git",
+    "SHAP",
+    "XGBoost"
+   ],
+   "lines": [
+    "Forecast passenger numbers for 12 ferry routes.",
+    "Mentor three data scientists."
+   ],
+   "did": [
+    "forecast ferry passenger numbers for 12 routes with lag features and seasonality checks",
+    "explained models with SHAP plots",
+    "Airflow retraining runs",
+    "mentors three data scientists",
+    "drift checks"
+   ]
+  },
+  {
+   "position": "Statistician",
+   "tools": [
+    "R",
+    "SQL",
+    "Excel",
+    "SAS"
+   ],
+   "lines": [
+    "Analysis of crop insurance claims in R."
+   ],
+   "did": [
+    "analysed crop insurance claims in R with summary statistics and outlier checks",
+    "survey sampling",
+    "reports with written notes"
+   ]
+  }
+ ],
+ "projects": {}
+}

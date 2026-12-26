@@ -1,0 +1,46 @@
+{
+ "role": "Data Scientist",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "MLflow",
+  "OpenCV",
+  "Python",
+  "S3",
+  "TensorFlow"
+ ],
+ "jobs": [
+  {
+   "position": "Machine Learning Engineer",
+   "tools": [
+    "Python",
+    "TensorFlow",
+    "OpenCV",
+    "Docker",
+    "FastAPI",
+    "MLflow",
+    "Git",
+    "AWS",
+    "S3"
+   ],
+   "lines": [
+    "Trained road crack detection models in TensorFlow.",
+    "Model served with FastAPI.",
+    "Photo labelling with written rules."
+   ],
+   "did": [
+    "trained road crack detection models in TensorFlow with image augmentation and a held-out test set",
+    "served them with FastAPI and input checks",
+    "Docker images with multi-stage builds",
+    "labelled photos with label definitions and sample checks",
+    "versioned models in MLflow"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,35 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Airflow",
+  "Git",
+  "Pandas",
+  "Python",
+  "SQL",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Library Loans Pipeline": {
+   "stack": "Python, SQL",
+   "tools": [
+    "Python",
+    "SQL",
+    "Pandas",
+    "SQLite",
+    "Git",
+    "Airflow"
+   ],
+   "details": [],
+   "did": [
+    "daily load of library loan files into SQLite with Pandas",
+    "duplicate removal",
+    "row count checks",
+    "one Airflow DAG with retry settings"
+   ]
+  }
+ }
+}

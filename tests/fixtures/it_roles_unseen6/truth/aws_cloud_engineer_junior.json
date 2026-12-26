@@ -1,0 +1,40 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EC2",
+  "IAM",
+  "Linux",
+  "RDS",
+  "S3"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Support Engineer",
+   "tools": [
+    "AWS",
+    "EC2",
+    "IAM",
+    "CloudWatch",
+    "S3",
+    "Linux",
+    "Bash",
+    "RDS"
+   ],
+   "lines": [],
+   "did": [
+    "handled server access requests with least-privilege IAM policies",
+    "EC2 start and stop schedules in Bash",
+    "CloudWatch alarms for disk space and CPU usage",
+    "RDS snapshots and restore tests",
+    "wrote restart steps in runbooks"
+   ]
+  }
+ ],
+ "projects": {}
+}

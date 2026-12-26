@@ -1,0 +1,48 @@
+{
+ "role": "DevOps Engineer",
+ "years": 4,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Argo CD",
+  "EKS",
+  "Git",
+  "GitHub Actions",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Prometheus",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Kubernetes",
+    "Helm",
+    "Argo CD",
+    "AWS",
+    "EKS",
+    "Terraform",
+    "GitHub Actions",
+    "Grafana",
+    "Git",
+    "Prometheus"
+   ],
+   "lines": [
+    "Helm charts for the veterinary booking services.",
+    "Releases with Argo CD.",
+    "Set readiness probes."
+   ],
+   "did": [
+    "Helm charts for the veterinary booking services with values files for each environment and resource limits",
+    "Argo CD with Git-based sync and rollback to earlier revisions",
+    "readiness probes",
+    "Grafana alerts for error rates",
+    "on-call for the cluster"
+   ]
+  }
+ ],
+ "projects": {}
+}

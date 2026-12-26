@@ -1,0 +1,48 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "Docker",
+  "ECR",
+  "ECS",
+  "GitHub Actions",
+  "IAM",
+  "RDS",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "ECS",
+    "Docker",
+    "ECR",
+    "CloudWatch",
+    "IAM",
+    "GitHub Actions",
+    "RDS",
+    "VPC"
+   ],
+   "lines": [
+    "Moved lab apps to ECS.",
+    "Terraform for VPC and RDS.",
+    "ECS deployments through GitHub Actions."
+   ],
+   "did": [
+    "moved the seed testing lab apps to ECS with a trial run and a rollback plan",
+    "Terraform modules with remote state for VPC and RDS",
+    "image scans in ECR",
+    "GitHub Actions deployments with environment approvals",
+    "CloudWatch dashboards"
+   ]
+  }
+ ],
+ "projects": {}
+}

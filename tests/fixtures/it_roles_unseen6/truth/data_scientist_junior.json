@@ -1,0 +1,37 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "MLflow",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Data Scientist",
+   "tools": [
+    "Python",
+    "SQL",
+    "XGBoost",
+    "Pandas",
+    "Scikit-learn",
+    "Git",
+    "MLflow"
+   ],
+   "lines": [],
+   "did": [
+    "built a lift breakdown model in XGBoost with feature selection and class weighting",
+    "SQL queries for sensor history",
+    "tracked runs in MLflow",
+    "charts of the findings for the service team"
+   ]
+  }
+ ],
+ "projects": {}
+}

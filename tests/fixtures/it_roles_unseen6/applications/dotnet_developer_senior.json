@@ -1,0 +1,44 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 12,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.7.3@example.com",
+ "phone": "+91 90000 60703",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Technical Lead",
+   "start": "September 2018",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Split the inspection system into services.\nLeads 6 developers.\nRedis cache for inspection codes."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": ".NET Developer",
+   "start": "August 2013",
+   "end": "August 2018",
+   "location": "",
+   "responsibilities": "WCF services for railway passes."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, .NET, Azure, Microservices",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,36 @@
+{
+ "role": "Java Developer",
+ "years_of_experience": 1,
+ "full_name": "Wasim Unseen",
+ "email": "unseen6.10.1@example.com",
+ "phone": "+91 90000 61001",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Trainee Software Engineer",
+   "start": "August 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Added two endpoints to the tax form service.\nHelped write JUnit tests."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, Hibernate",
+ "certifications": "",
+ "achievements": ""
+}

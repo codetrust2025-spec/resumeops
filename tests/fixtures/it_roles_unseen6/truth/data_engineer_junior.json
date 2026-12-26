@@ -1,0 +1,42 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Git",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "S3",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Airflow",
+    "PostgreSQL",
+    "Pandas",
+    "Docker",
+    "Git",
+    "S3"
+   ],
+   "lines": [
+    "Airflow DAGs for ambulance call records.",
+    "Helped with backfills."
+   ],
+   "did": [
+    "built Airflow DAGs for ambulance call records with retry settings and failure alerts",
+    "Python loaders from S3 into PostgreSQL with schema checks",
+    "helped with backfills",
+    "row count checks"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,46 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Airflow",
+  "Git",
+  "HDFS",
+  "Hive",
+  "Jenkins",
+  "Kafka",
+  "SQL",
+  "Scala",
+  "Spark"
+ ],
+ "jobs": [
+  {
+   "position": "Big Data Engineer",
+   "tools": [
+    "Spark",
+    "Kafka",
+    "Scala",
+    "Hive",
+    "HDFS",
+    "Airflow",
+    "Git",
+    "SQL",
+    "Jenkins"
+   ],
+   "lines": [
+    "Spark jobs in Scala for smart meter readings.",
+    "Meter events are read from Kafka.",
+    "Tuned 2 slow jobs."
+   ],
+   "did": [
+    "built Spark jobs in Scala for smart meter readings with date-based partitions and broadcast joins",
+    "Kafka consumers with message schemas and retry handling",
+    "Hive tables with columnar file formats",
+    "Airflow scheduled runs",
+    "tuned two slow jobs"
+   ]
+  }
+ ],
+ "projects": {}
+}

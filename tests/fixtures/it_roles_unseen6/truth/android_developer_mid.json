@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Espresso",
+  "Firebase",
+  "Git",
+  "Gradle",
+  "Hilt",
+  "Kotlin",
+  "MVVM",
+  "Retrofit",
+  "Room",
+  "WorkManager"
+ ],
+ "jobs": [
+  {
+   "position": "Mobile Developer",
+   "tools": [
+    "Kotlin",
+    "MVVM",
+    "Room",
+    "Firebase",
+    "Retrofit",
+    "WorkManager",
+    "Git",
+    "Gradle",
+    "Hilt",
+    "Espresso"
+   ],
+   "lines": [],
+   "did": [
+    "developed the water meter reading app with view models, input validation and photo capture",
+    "offline readings in Room",
+    "periodic sync with WorkManager and retry with backoff",
+    "Firebase Crashlytics log reviews",
+    "Gradle build variants for two cities"
+   ]
+  }
+ ],
+ "projects": {}
+}

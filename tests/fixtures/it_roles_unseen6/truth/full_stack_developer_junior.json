@@ -1,0 +1,39 @@
+{
+ "role": "Full Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "React.js"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Software Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "React.js",
+    "PostgreSQL",
+    "Django REST Framework",
+    "Git",
+    "Docker",
+    "Pytest"
+   ],
+   "lines": [],
+   "did": [
+    "built the bee keeper registry with Django REST endpoints, request validation and pagination",
+    "React forms with error messages",
+    "PostgreSQL migrations",
+    "Pytest tests for the endpoints"
+   ]
+  }
+ ],
+ "projects": {}
+}

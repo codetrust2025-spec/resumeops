@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 9,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.12.3@example.com",
+ "phone": "+91 90000 61203",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Python Engineer",
+   "start": "February 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Software Developer",
+   "start": "July 2016",
+   "end": "January 2020",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Django, AWS, Kafka",
+ "certifications": "",
+ "achievements": ""
+}

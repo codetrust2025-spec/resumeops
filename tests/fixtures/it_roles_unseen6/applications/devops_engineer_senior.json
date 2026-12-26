@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 10,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.6.3@example.com",
+ "phone": "+91 90000 60603",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "DevOps Lead",
+   "start": "April 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "AKS clusters for the port authority.\nLed five engineers.\nPipelines in Azure DevOps."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Systems Administrator",
+   "start": "July 2015",
+   "end": "March 2019",
+   "location": "",
+   "responsibilities": "User account scripts in PowerShell."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Terraform, Azure, Kubernetes, Azure DevOps",
+ "certifications": "",
+ "achievements": ""
+}

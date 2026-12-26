@@ -1,0 +1,74 @@
+{
+ "role": "Java Developer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "Kubernetes",
+  "Microservices",
+  "Oracle",
+  "PostgreSQL",
+  "SVN",
+  "Spring Boot",
+  "Spring MVC",
+  "Tomcat"
+ ],
+ "jobs": [
+  {
+   "position": "Engineering Lead",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Microservices",
+    "AWS",
+    "Kafka",
+    "Docker",
+    "Kubernetes",
+    "PostgreSQL",
+    "Jenkins",
+    "JUnit",
+    "Git"
+   ],
+   "lines": [
+    "Designed the freight quote services.",
+    "Manages a team of 7.",
+    "Kafka events between quote services."
+   ],
+   "did": [
+    "designed the freight quote services with Kafka events and idempotent consumers",
+    "manages a team of 7",
+    "Kubernetes rolling updates and readiness probes",
+    "Jenkins pipelines with automated test stages",
+    "design reviews"
+   ]
+  },
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring MVC",
+    "Oracle",
+    "Hibernate",
+    "SVN",
+    "Tomcat"
+   ],
+   "lines": [
+    "Leave approval modules in Spring MVC."
+   ],
+   "did": [
+    "developed leave approval modules in Spring MVC with form validation",
+    "Oracle queries with indexed columns",
+    "Tomcat releases"
+   ]
+  }
+ ],
+ "projects": {}
+}

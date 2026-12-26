@@ -1,0 +1,38 @@
+{
+ "role": "Data Analyst",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Airflow",
+  "Excel",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Python",
+    "Pandas",
+    "PostgreSQL",
+    "Excel",
+    "Airflow"
+   ],
+   "lines": [],
+   "did": [
+    "built noise complaint dashboards in Tableau with calculated fields and filter actions",
+    "PostgreSQL queries with window functions",
+    "Pandas scripts for duplicate removal and date format fixes",
+    "scheduled extracts",
+    "weekly findings for the ward offices"
+   ]
+  }
+ ],
+ "projects": {}
+}

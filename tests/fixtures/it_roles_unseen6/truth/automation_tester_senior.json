@@ -1,0 +1,68 @@
+{
+ "role": "Automation Tester",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Cucumber",
+  "Docker",
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Maven",
+  "Rest Assured",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "QA Lead",
+   "tools": [
+    "Selenium",
+    "Java",
+    "Rest Assured",
+    "Cucumber",
+    "Jenkins",
+    "Maven",
+    "Git",
+    "Docker",
+    "TestNG",
+    "SQL",
+    "Jira"
+   ],
+   "lines": [
+    "Lead a team of 4 testers.",
+    "Built the Selenium framework for the pension portal.",
+    "API tests in Rest Assured."
+   ],
+   "did": [
+    "leads four testers on the pension portal",
+    "built the Selenium framework with page object classes and data providers",
+    "Rest Assured API tests with response schema validation",
+    "Cucumber scenarios with reusable step definitions",
+    "parallel Jenkins runs in Docker"
+   ]
+  },
+  {
+   "position": "Test Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "TestNG",
+    "SQL",
+    "Jira"
+   ],
+   "lines": [
+    "Regression checks before releases."
+   ],
+   "did": [
+    "automated library card pages in Selenium with explicit waits",
+    "regression checks before releases",
+    "SQL checks of stored records"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,38 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Flask",
+  "Git",
+  "Postman",
+  "Pytest",
+  "Python",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Seed Library API": {
+   "stack": "Python, Flask",
+   "tools": [
+    "Python",
+    "Flask",
+    "SQLite",
+    "Git",
+    "Pytest",
+    "Postman"
+   ],
+   "details": [
+    "Borrow limits for members.",
+    "Flask routes for packets and returns."
+   ],
+   "did": [
+    "members borrow a seed packet and return seeds after harvest",
+    "Flask routes with input checks and clear status codes",
+    "SQLite tables with foreign keys",
+    "Pytest cases for borrow limits"
+   ]
+  }
+ }
+}

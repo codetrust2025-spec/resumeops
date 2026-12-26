@@ -1,0 +1,72 @@
+{
+ "role": "Full Stack Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "ECS",
+  "Git",
+  "GitHub Actions",
+  "Jest",
+  "Laravel",
+  "MySQL",
+  "Node.js",
+  "PHP",
+  "PostgreSQL",
+  "React.js",
+  "Redis",
+  "TypeScript",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Software Engineer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "PostgreSQL",
+    "AWS",
+    "TypeScript",
+    "Docker",
+    "ECS",
+    "GitHub Actions",
+    "Jest",
+    "Redis"
+   ],
+   "lines": [
+    "Designed the crop damage claims desk.",
+    "Cut page load from 6 to 2 seconds.",
+    "Onboarded two new joiners."
+   ],
+   "did": [
+    "designed the claims desk for crop damage in Node.js and React",
+    "PostgreSQL schema with foreign keys and audit records",
+    "ECS deployments",
+    "onboarded two new joiners",
+    "GitHub Actions with automated test stages",
+    "cut page load from 6 to 2 seconds with paginated queries"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "MySQL",
+    "Vue.js",
+    "Git"
+   ],
+   "lines": [
+    "Laravel modules for school bus passes."
+   ],
+   "did": [
+    "developed Laravel modules for school bus passes with form request validation and route middleware",
+    "Vue pages",
+    "MySQL queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

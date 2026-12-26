@@ -1,0 +1,44 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 9,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.9.3@example.com",
+ "phone": "+91 90000 60903",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Senior Software Engineer",
+   "start": "January 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the crop damage claims desk.\nCut page load from 6 to 2 seconds.\nOnboarded two new joiners."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Web Developer",
+   "start": "July 2016",
+   "end": "December 2020",
+   "location": "",
+   "responsibilities": "Laravel modules for school bus passes."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Node.js, React.js, PostgreSQL, AWS",
+ "certifications": "",
+ "achievements": ""
+}

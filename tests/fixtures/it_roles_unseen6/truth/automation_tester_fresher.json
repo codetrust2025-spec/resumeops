@@ -1,0 +1,35 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Java",
+  "Maven",
+  "Page Object Model",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [],
+ "projects": {
+  "Quiz Portal Checks": {
+   "stack": "Java, Selenium",
+   "tools": [
+    "Java",
+    "Selenium",
+    "TestNG",
+    "Maven",
+    "Git",
+    "Page Object Model"
+   ],
+   "details": [],
+   "did": [
+    "automated login, quiz start and score page checks of a demo quiz portal",
+    "page object classes",
+    "wrong password cases",
+    "grouped test runs in TestNG"
+   ]
+  }
+ }
+}

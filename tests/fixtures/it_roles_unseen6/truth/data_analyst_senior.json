@@ -1,0 +1,66 @@
+{
+ "role": "Data Analyst",
+ "years": 8,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "DAX",
+  "Excel",
+  "Git",
+  "Pandas",
+  "Power BI",
+  "Python",
+  "SQL",
+  "SQL Server",
+  "SSRS",
+  "Snowflake",
+  "VBA",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Analyst",
+   "tools": [
+    "SQL",
+    "Python",
+    "Power BI",
+    "Snowflake",
+    "dbt",
+    "DAX",
+    "Pandas",
+    "Git",
+    "Excel"
+   ],
+   "lines": [
+    "Reporting model for ferry ticket sales in Snowflake.",
+    "Trained 3 analysts on SQL.",
+    "Agree metric definitions with the finance team."
+   ],
+   "did": [
+    "owns the reporting model for ferry ticket sales in Snowflake with fact and dimension tables",
+    "dbt staging models and schema tests",
+    "Power BI dashboards with scheduled refresh",
+    "trained 3 analysts on SQL",
+    "metric definitions agreed with the finance team"
+   ]
+  },
+  {
+   "position": "MIS Executive",
+   "tools": [
+    "Excel",
+    "VBA",
+    "SQL Server",
+    "SSRS"
+   ],
+   "lines": [
+    "Prepared daily stock sheets in Excel."
+   ],
+   "did": [
+    "prepared daily stock sheets in Excel with lookup formulas and pivot tables",
+    "VBA macros",
+    "SSRS reports with date filters"
+   ]
+  }
+ ],
+ "projects": {}
+}

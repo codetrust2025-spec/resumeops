@@ -1,0 +1,41 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JWT",
+  "MongoDB",
+  "Mongoose",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Lost Pet Finder": {
+   "stack": "React.js, Node.js, MongoDB",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "Express.js",
+    "Git",
+    "Mongoose",
+    "JWT"
+   ],
+   "details": [
+    "Owners post lost pets and finders message them.",
+    "Photo upload with file size limits."
+   ],
+   "did": [
+    "owners post a lost pet with photo and last seen place",
+    "finders send a message to the owner",
+    "Express routes with request validation",
+    "login with JWT",
+    "Mongoose schema validation"
+   ]
+  }
+ }
+}

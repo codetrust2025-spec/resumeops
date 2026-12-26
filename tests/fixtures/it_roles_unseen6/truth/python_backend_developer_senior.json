@@ -1,0 +1,65 @@
+{
+ "role": "Python Backend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "Flask",
+  "Git",
+  "Kafka",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Python Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "AWS",
+    "Kafka",
+    "PostgreSQL",
+    "Docker",
+    "Kubernetes",
+    "Redis",
+    "Celery",
+    "Pytest",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "designed the bulk milk payment system in Django with idempotent payments and transaction logging",
+    "Kafka consumers with message schemas",
+    "Celery tasks with retry limits",
+    "mentored two developers in code reviews",
+    "Kubernetes resource limits"
+   ]
+  },
+  {
+   "position": "Software Developer",
+   "tools": [
+    "Python",
+    "Flask",
+    "MySQL",
+    "Linux",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "developed Flask services for lottery results with input checks",
+    "MySQL queries with indexed columns",
+    "Linux log rotation"
+   ]
+  }
+ ],
+ "projects": {}
+}

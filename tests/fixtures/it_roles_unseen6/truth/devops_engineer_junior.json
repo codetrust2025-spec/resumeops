@@ -1,0 +1,37 @@
+{
+ "role": "DevOps Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Ansible",
+  "Bash",
+  "Docker",
+  "Git",
+  "GitLab CI/CD",
+  "Linux",
+  "Prometheus"
+ ],
+ "jobs": [
+  {
+   "position": "Junior DevOps Engineer",
+   "tools": [
+    "Docker",
+    "GitLab CI/CD",
+    "Ansible",
+    "Linux",
+    "Git",
+    "Prometheus",
+    "Bash"
+   ],
+   "lines": [],
+   "did": [
+    "maintained GitLab pipelines with automated test stages and stored build artifacts",
+    "Ansible roles for web servers with templated configuration files",
+    "Prometheus alert thresholds",
+    "Docker images with version tags"
+   ]
+  }
+ ],
+ "projects": {}
+}

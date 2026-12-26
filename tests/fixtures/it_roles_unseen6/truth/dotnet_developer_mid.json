@@ -1,0 +1,44 @@
+{
+ "role": ".NET Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  ".NET Core",
+  "Azure",
+  "Azure DevOps",
+  "Azure Functions",
+  "Azure Service Bus",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [
+  {
+   "position": ".NET Developer",
+   "tools": [
+    ".NET Core",
+    "C#",
+    "Azure",
+    "SQL Server",
+    "Azure Functions",
+    "Azure Service Bus",
+    "Entity Framework Core",
+    "Git",
+    "Azure DevOps"
+   ],
+   "lines": [
+    "Crane rental APIs in .NET Core.",
+    "Azure Functions read messages from Service Bus."
+   ],
+   "did": [
+    "developed crane rental APIs with request validation, error handling and pagination",
+    "Azure Functions with retry settings that read Service Bus messages",
+    "dead-letter queue checks",
+    "indexed lookups for two slow queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

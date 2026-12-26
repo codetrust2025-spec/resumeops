@@ -1,0 +1,40 @@
+{
+ "role": "Python Backend Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "PostgreSQL",
+    "Django REST Framework",
+    "Git",
+    "Docker",
+    "Pytest"
+   ],
+   "lines": [
+    "Kennel booking endpoints in Django.",
+    "Assisted with Docker setup."
+   ],
+   "did": [
+    "built kennel booking endpoints in Django REST Framework with slot availability checks",
+    "PostgreSQL migrations",
+    "assisted with Docker setup",
+    "Pytest tests with shared test data"
+   ]
+  }
+ ],
+ "projects": {}
+}

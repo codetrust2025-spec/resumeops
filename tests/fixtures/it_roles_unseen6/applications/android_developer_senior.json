@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 8,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.0.3@example.com",
+ "phone": "+91 90000 60003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Android Engineer",
+   "start": "August 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the module structure of the ambulance driver app.\nGuided 2 juniors.\nMoved callbacks to Coroutines."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Android Developer",
+   "start": "May 2017",
+   "end": "July 2020",
+   "location": "",
+   "responsibilities": "Built laundry pickup screens in Java."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Coroutines, Jetpack Compose",
+ "certifications": "",
+ "achievements": ""
+}

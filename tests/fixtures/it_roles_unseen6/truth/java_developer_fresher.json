@@ -1,0 +1,41 @@
+{
+ "role": "Java Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "JPA",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Postman",
+  "Spring Boot"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blood Bank Stock API": {
+   "stack": "Java, Spring Boot",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "JPA",
+    "Maven",
+    "Git",
+    "Postman"
+   ],
+   "details": [
+    "Adds and issues units by blood group.",
+    "Low stock is flagged."
+   ],
+   "did": [
+    "endpoints to add and issue units by blood group",
+    "low stock flag",
+    "JPA model relationships",
+    "request validation",
+    "tried in Postman"
+   ]
+  }
+ }
+}

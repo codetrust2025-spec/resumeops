@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 5,
+ "full_name": "Xavier Unseen",
+ "email": "unseen6.7.2@example.com",
+ "phone": "+91 90000 60702",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": ".NET Developer",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Crane rental APIs in .NET Core.\nAzure Functions read messages from Service Bus."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": ".NET Core, C#, Azure, SQL Server",
+ "certifications": "",
+ "achievements": ""
+}

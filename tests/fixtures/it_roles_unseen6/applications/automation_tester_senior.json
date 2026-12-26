@@ -1,0 +1,44 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 9,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.1.3@example.com",
+ "phone": "+91 90000 60103",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "QA Lead",
+   "start": "June 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Lead a team of 4 testers.\nBuilt the Selenium framework for the pension portal.\nAPI tests in Rest Assured."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Test Engineer",
+   "start": "April 2016",
+   "end": "May 2019",
+   "location": "",
+   "responsibilities": "Regression checks before releases."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Selenium, Java, Rest Assured, Cucumber, Jenkins",
+ "certifications": "",
+ "achievements": ""
+}

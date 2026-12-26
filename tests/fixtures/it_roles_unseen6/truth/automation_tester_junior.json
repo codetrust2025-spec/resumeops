@@ -1,0 +1,39 @@
+{
+ "role": "Automation Tester",
+ "years": 1,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Jira",
+  "Postman",
+  "Pytest",
+  "Python",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "Junior QA Engineer",
+   "tools": [
+    "Python",
+    "Selenium",
+    "Pytest",
+    "Postman",
+    "Git",
+    "Jira"
+   ],
+   "lines": [
+    "Pytest cases for the hostel fee pages.",
+    "Helped with smoke checks after each release.",
+    "Log defects in Jira."
+   ],
+   "did": [
+    "wrote Pytest cases for the hostel fee pages with boundary values and invalid input cases",
+    "checked fee APIs in Postman with status code checks",
+    "helped with smoke checks after each release",
+    "logged defects in Jira with screenshots"
+   ]
+  }
+ ],
+ "projects": {}
+}

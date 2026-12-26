@@ -1,0 +1,36 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 5,
+ "full_name": "Xavier Unseen",
+ "email": "unseen6.12.2@example.com",
+ "phone": "+91 90000 61202",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Backend Developer",
+   "start": "March 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Elevator inspection APIs in FastAPI.\nRabbitMQ consumers for inspection reminders.\nWrite Pytest tests for the APIs."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, FastAPI, RabbitMQ, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

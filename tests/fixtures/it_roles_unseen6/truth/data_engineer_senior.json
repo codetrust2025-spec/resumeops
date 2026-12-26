@@ -1,0 +1,62 @@
+{
+ "role": "Data Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Azure Data Factory",
+  "Azure DevOps",
+  "Azure Key Vault",
+  "Databricks",
+  "Delta Lake",
+  "Git",
+  "Informatica",
+  "Oracle",
+  "PL/SQL",
+  "Python",
+  "SQL",
+  "Spark",
+  "Unix"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "Databricks",
+    "Azure Data Factory",
+    "Delta Lake",
+    "SQL",
+    "Azure DevOps",
+    "Git",
+    "Azure Key Vault"
+   ],
+   "lines": [],
+   "did": [
+    "designed the hospital bed usage lake on Databricks with Delta Lake tables, incremental loads and schema checks",
+    "Data Factory pipelines with failure alerts",
+    "leads a team of five engineers",
+    "reviewed notebooks for error handling",
+    "secrets in Azure Key Vault"
+   ]
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "Informatica",
+    "Oracle",
+    "SQL",
+    "Unix",
+    "PL/SQL"
+   ],
+   "lines": [],
+   "did": [
+    "developed Informatica mappings for tax receipts with column mappings and row count checks",
+    "PL/SQL procedures with error handling",
+    "Unix scripts for file transfers"
+   ]
+  }
+ ],
+ "projects": {}
+}
