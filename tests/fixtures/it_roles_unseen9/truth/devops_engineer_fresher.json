@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Bash",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blog on a Home Server": {
+   "stack": "Docker, GitHub Actions, Linux",
+   "tools": [
+    "Docker",
+    "GitHub Actions",
+    "Linux",
+    "Nginx",
+    "Git",
+    "Bash"
+   ],
+   "details": [],
+   "did": [
+    "own blog on an old laptop with Linux",
+    "Docker Compose",
+    "GitHub Actions builds the image and deploys over SSH",
+    "Nginx with HTTPS",
+    "Bash backup script"
+   ]
+  }
+ }
+}

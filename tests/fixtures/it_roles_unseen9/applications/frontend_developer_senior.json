@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 10,
+ "full_name": "Gopal Unseen",
+ "email": "unseen9.8.1@example.com",
+ "phone": "+91 90000 90801",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Lead Frontend Engineer",
+   "start": "August 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "trade desk screens in React\ncomponent library in Storybook\nbundle size cut by route splitting\naccessibility fixes after an audit"
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "UI Developer",
+   "start": "June 2015",
+   "end": "July 2019",
+   "location": "",
+   "responsibilities": "search and profile pages for a matrimony site"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, TypeScript, GraphQL, Webpack",
+ "certifications": "",
+ "achievements": ""
+}

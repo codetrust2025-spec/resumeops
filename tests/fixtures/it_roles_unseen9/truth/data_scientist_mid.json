@@ -1,0 +1,45 @@
+{
+ "role": "Data Scientist",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "FastAPI",
+  "Git",
+  "MLflow",
+  "OpenCV",
+  "Pandas",
+  "Python",
+  "TensorFlow"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "TensorFlow",
+    "OpenCV",
+    "Docker",
+    "FastAPI",
+    "Pandas",
+    "MLflow",
+    "Git"
+   ],
+   "lines": [
+    "mango grading from photos",
+    "labelling guide for farm staff",
+    "model API in Docker",
+    "weekly review of wrong grades"
+   ],
+   "did": [
+    "grading of mango photos by size and spots",
+    "labelling guide for farm staff",
+    "model served with FastAPI in Docker",
+    "false grade review every week",
+    "MLflow runs"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,33 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 0,
+ "full_name": "Nafisa Unseen",
+ "email": "unseen9.0.0@example.com",
+ "phone": "+91 90000 90000",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Plant Watering Diary",
+   "stack": "Kotlin, Room, XML",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Kotlin, Room, XML",
+ "certifications": "",
+ "achievements": ""
+}

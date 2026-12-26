@@ -1,0 +1,42 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET Core",
+  "Bootstrap",
+  "C#",
+  "Entity Framework",
+  "Git",
+  "HTML",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Library Seat Finder": {
+   "stack": "C#, ASP.NET Core, Entity Framework",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "Entity Framework",
+    "SQL Server",
+    "HTML",
+    "Git",
+    "Bootstrap"
+   ],
+   "details": [
+    "Students can hold a seat for one hour",
+    "admin page for floors & seats",
+    "login with roles"
+   ],
+   "did": [
+    "students see free seats and hold one for an hour",
+    "admin adds floors and seats",
+    "Entity Framework tables",
+    "login with roles",
+    "hold ends by itself"
+   ]
+  }
+ }
+}

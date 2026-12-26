@@ -1,0 +1,42 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "EC2",
+  "Git",
+  "IAM",
+  "Python",
+  "S3"
+ ],
+ "jobs": [],
+ "projects": {
+  "College Notice Board": {
+   "stack": "AWS, Python, Docker",
+   "tools": [
+    "AWS",
+    "Python",
+    "Docker",
+    "EC2",
+    "S3",
+    "IAM",
+    "Git"
+   ],
+   "details": [
+    "Runs in Docker on EC2",
+    "notices kept in S3",
+    "billing alarm at a set limit"
+   ],
+   "did": [
+    "notice board of a college on one EC2 server in Docker",
+    "PDFs of notices in S3",
+    "IAM role instead of keys",
+    "Python upload script",
+    "billing alarm"
+   ]
+  }
+ }
+}

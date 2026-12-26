@@ -1,0 +1,34 @@
+{
+ "role": "Data Analyst",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Google Sheets",
+  "Looker Studio",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "MIS Executive",
+   "tools": [
+    "Excel",
+    "SQL",
+    "Looker Studio",
+    "Google Sheets"
+   ],
+   "lines": [
+    "daily sales sheet for branch heads",
+    "part code clean up"
+   ],
+   "did": [
+    "daily sheet of spare part sales for a tractor dealer",
+    "SQL pulls from the billing system",
+    "Looker Studio page for branch heads",
+    "cleans part codes"
+   ]
+  }
+ ],
+ "projects": {}
+}

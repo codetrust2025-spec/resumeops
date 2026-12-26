@@ -1,0 +1,34 @@
+{
+ "role": "Python Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Celery",
+  "Django",
+  "Django REST Framework",
+  "Git",
+  "MySQL",
+  "Python"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL",
+    "Django REST Framework",
+    "Git",
+    "Celery"
+   ],
+   "lines": [],
+   "did": [
+    "donor and receipt APIs of a trust with Django REST Framework",
+    "Celery job that mails yearly receipts",
+    "MySQL report queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

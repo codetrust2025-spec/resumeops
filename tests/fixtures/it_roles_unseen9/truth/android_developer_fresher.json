@@ -1,0 +1,36 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Kotlin",
+  "Material Design",
+  "Room",
+  "WorkManager",
+  "XML"
+ ],
+ "jobs": [],
+ "projects": {
+  "Plant Watering Diary": {
+   "stack": "Kotlin, Room, XML",
+   "tools": [
+    "Kotlin",
+    "Room",
+    "XML",
+    "Git",
+    "WorkManager",
+    "Material Design"
+   ],
+   "details": [],
+   "did": [
+    "keeps a list of house plants with watering days",
+    "Room tables for plants and waterings",
+    "WorkManager reminder every morning",
+    "photo of each plant",
+    "dark theme"
+   ]
+  }
+ }
+}
