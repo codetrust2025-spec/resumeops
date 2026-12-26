@@ -270,6 +270,9 @@ li[data-status=cancelled] .auto-state strong{background:#eef1f6;color:var(--a-mu
 .field-hint{color:var(--a-muted);font-size:.84rem;font-weight:500}
 .field-hint:empty{display:none}
 [aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
+.auto-optional{min-width:0}
+.auto-optional>summary{cursor:pointer;min-height:44px;padding:11px 8px;color:var(--a-blue);font-weight:600;overflow-wrap:anywhere}
+.auto-optional>summary:focus-visible{outline:2px solid currentColor}
 .auto-answer{display:grid;gap:10px;margin-top:2px}
 .auto-answer > p{margin:0;font-size:.88rem;color:var(--a-muted)}
 .auto-page .auto-answer label{display:grid;gap:4px;font-weight:600;margin:0;font-size:.9rem}

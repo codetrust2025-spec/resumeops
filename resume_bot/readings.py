@@ -212,6 +212,10 @@ def faithful(note, reading, *, plain_only=False, role_title=''):
         return problems[0]
     if plain_only and not plain(base, role_title):
         return f'"{base.replace("_", " ")}" says more than the note'
+    from .phrasing import document_topic
+    if plain_only and document_topic(note):
+        # A document's name says nothing of who wrote, read or reviewed it: only the candidate can choose that.
+        return 'a document\'s name does not say who wrote it'
     # The plain verbs put in front of a note: "made" verbs for a thing made, analysing for an analyst's figures, comparing
     # what the note sets one against the other ("vs").
     own_act = base in MADE or kind_of(base) == 'analyse' or base == 'compare' and bool(VS & set(_tokens(note)))

@@ -83,6 +83,21 @@ class TheReading(unittest.TestCase):
         self.assertFalse(needs_reading('React'))
 
 
+    def test_a_documents_name_is_never_read_without_asking(self):
+        # A document's name says nothing of who wrote, read or reviewed it (tests/fixtures/short_notes.json, PR #183): its
+        # reading is only ever the candidate's own choice.
+        notes = json.loads((ROOT / 'tests' / 'fixtures' / 'short_notes.json').read_text(encoding='utf-8'))['unconfirmed_authorship']
+        for note, reading in notes.items():
+            with self.subTest(note):
+                self.assertTrue(faithful(note, reading, plain_only=True, role_title='DevOps Engineer'))
+                self.assertEqual(faithful(note, reading), '', 'the candidate may choose it')
+        model = {note: ([reading], True) for note, reading in notes.items()}
+        with patch('resume_bot.generate.generate', answering(model)):
+            out = read_notes(list(notes), 'DevOps Engineer', object())
+        self.assertTrue(out)
+        self.assertEqual({entry['use'] for entry in out.values()}, {''})
+
+
 class ReadingNotes(unittest.TestCase):
     MODEL = {'seat picker for bus booking site': (['Developed a seat picker for a bus booking site.'], True),
              'release nights': (['Supported release nights.', 'Ran release nights.'], False),
@@ -212,6 +227,8 @@ class OnTheReviewCard(unittest.TestCase):
         self.assertEqual({item['note']: item['place'] for item in job['note_readings']}['fare calculator for city buses'],
                          'Bus Fares')
         self.assertIn('Choose how 1 of your short notes should read', job['error'])
+        work = next(q for q in job['questions'] if q['id'] == 'experience.0.bullets')
+        self.assertNotIn('Optional: what did', work['explanation'], 'a note the readings ask about is not asked again')
         answers = {q['id']: q['value'] for q in job['questions']}
         with self.assertRaises(AnswerError):
             self.jobs.answer(OWNER, identifier, answers, readings_chosen={'incident reviews': 'Led incident reviews.'})

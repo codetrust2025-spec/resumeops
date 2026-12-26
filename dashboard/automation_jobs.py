@@ -881,13 +881,14 @@ class AutomationJobs:
         return {'bullets': [line for job in facts['experience'] if not drafted(job) for line in job['bullets']]}
 
     @staticmethod
-    def _draft_question(facts, index, lines, label, carry=(), grounded=False, details=()):
+    def _draft_question(facts, index, lines, label, carry=(), grounded=False, details=(), asked=()):
         """The work question for one job. The box holds exactly the candidate's own lines (or nothing); every AI line
         is an unticked suggestion beside it, with the facts it adds to that job (resume_bot.claims.reviewable), and is
         printed only when ticked. The candidate's lines about another field's work (``carry``) are not shown beside the
         drafts: they stay in the stored facts for other roles and are never printed on this role's resume.
         ``grounded``: a candidate's application, reviewed by the operator on the candidate's behalf.
         ``details``: for the candidate's own short lines, details to tick one by one (resume_bot.detail.as_offered).
+        ``asked``: the notes the review's readings group already asks about (resume_bot.readings), never asked twice.
 
         No line is ever pre-filled. Seen in a benchmark (13 Dec 2026): pre-filled drafts confirmed with one Continue
         printed "Configured EC2 instances with Auto Scaling groups for load balancing" for an intern whose application
@@ -915,6 +916,15 @@ class AutomationJobs:
         elif details:
             explanation = (f'{whose[:1].upper()}{whose[1:]} own lines are in the box. Below them, tick the details that are true '
                            'of that work: only ticked details are added.')
+        # One optional clarification, inside the existing edit box. Never create a review stop.
+        from resume_bot.language import opening_form
+        from resume_bot.phrasing import as_work
+        asked = {' '.join(str(note).split()) for note in asked}
+        unclear = next((line for line in own if 1 <= len(line.split()) <= 9 and not opening_form(as_work(line))
+                        and ' '.join(line.split()) not in asked), None)
+        if unclear:
+            topic = unclear[:80] + ('...' if len(unclear) > 80 else '')
+            explanation = f'Optional: what did {who} do for "{topic}", and how? Edit that line above.'
         question = {'id': f'experience.{index}.bullets', 'section': 'experience', 'entry': index, 'field': 'bullets',
                     'drafted': bool(suggested or details), 'value': '\n'.join(own),
                     'label': title + (' (AI draft)' if suggested else ''), 'explanation': explanation}
@@ -949,7 +959,8 @@ class AutomationJobs:
             if offered and ('bullets', index) in place:
                 place['bullets', index].update(line_details=offered, drafted=True)
             elif offered:
-                questions.append(cls._draft_question(facts, index, None, label, grounded=grounded, details=offered))
+                questions.append(cls._draft_question(facts, index, None, label, grounded=grounded, details=offered,
+                                                     asked=() if grounded else tuple(checkpoints.get('readings') or {})))
         for index, own in projects.items():
             offered = as_offered(details, own)
             if offered and ('project_details', index) in place:
@@ -1854,7 +1865,8 @@ class AutomationJobs:
                 # drafts to review (asking it again with nothing new would be an unnecessary question).
                 questions = [self._draft_question(facts, index, work.get(index), label,
                                                   [line for line in facts['experience'][index]['bullets']
-                                                   if other_field_tools(line, tools, target)], grounded)
+                                                   if other_field_tools(line, tools, target)], grounded,
+                                                  asked=() if grounded else tuple(readings))
                              for index in missing if not facts['experience'][index]['bullets'] or work.get(index)]
                 if need_skills or breadth:
                     # The box holds only the candidate's own skills. AI suggestions arrive unticked beside it and
@@ -2076,7 +2088,7 @@ class AutomationJobs:
             if written is None:
                 progress(58, 'AI resume writing: every section with Ollama')
                 # The Career Objective was written for the person in tailor_role (resume_bot.objective, approval 11), under
-                # its own check; write_sections leaves it as it is.
+                # its own check. Do not ask a second model for free prose: write_sections leaves it as it is.
                 written = checkpoint('ai_sections', list(write_sections(
                     profile, ROLES.get(intelligence['role'], {}), label, model, objective=None,
                     on_progress=lambda part, metrics: progress(60, f'AI resume writing: {part}'))))

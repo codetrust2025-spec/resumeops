@@ -1141,9 +1141,37 @@ def _objective_strengths(role_title):
                 OBJECTIVE_DEFAULT_STRENGTHS)
 
 
+# Map explicit subject matter to future goals, never to a claim of past work.
+# No candidate strings (including names, numbers or arbitrary instructions) enter the prose.
+_GOALS = (
+    (r'\b(keyboard|accessibility|screen readers?)\b', 'make common tasks easier for people who use different ways to navigate'),
+    (r'\b(forms?|screens?|navigation|layouts?|interfaces?|pages?)\b', 'help people complete tasks with clear choices and useful feedback'),
+    (r'\b(imports?|feeds?|pipelines?|records?|validation|queries|datasets?)\b', 'catch gaps in information before other teams rely on it'),
+    (r'\b(forecasts?|classification|predictions?|answers?|models?)\b', 'make the limits of each finding clear to people making decisions'),
+    (r'\b(reports?|totals?|trends?|compared|analysed|analyzed)\b', 'help people interpret differences and see what warrants a closer look'),
+    (r'\b(access|permissions?|policies|credentials?)\b', 'keep access aligned with what each person needs to do'),
+    (r'\b(alerts?|logs?|logged|failures?|backups?|incidents?)\b', 'help teams trace problems quickly and understand which users are affected'),
+    (r'\b(tests?|testing|tested|defects?|regression|releases?|builds?)\b', 'spot unexpected behaviour before changes reach users'),
+    (r'\b(requests?|services?|endpoints?|APIs?)\b', 'make service behaviour predictable even when requests are incomplete'),
+    (r'\b(documented|documentation|instructions?)\b', 'make technical decisions easier for colleagues to understand and revisit'),
+)
+
+
+def _work_goals(profile):
+    notes = [line for job in profile.get('experience', []) for line in job.get('bullets', [])]
+    notes.extend(profile.get('projects') or [])
+    for pattern, goal in _GOALS:
+        if any(re.search(pattern, line, re.I) for line in notes):
+            yield goal
+
+
 def _broad_objectives(profile, role_title, strengths, voice='third'):
     opening = (f'{_objective_identity(profile, role_title, voice)} focused on {_objective_focus(role_title)} '
                'and structured problem-solving.')
+    if voice == 'first':
+        for goal in _work_goals(profile):
+            yield (f'{opening} I aim to {goal}. I value {strengths[0]} and {strengths[1]} '
+                   'when weighing business priorities against the needs of users.')
     aims, values = (OBJECTIVE_AIMS_FIRST, OBJECTIVE_VALUES_FIRST) if voice == 'first' else (OBJECTIVE_AIMS,
                                                                                          OBJECTIVE_VALUES)
     for aim in aims:
@@ -1152,7 +1180,7 @@ def _broad_objectives(profile, role_title, strengths, voice='third'):
 
 
 def broad_objective_problems(text, profile, role_title, voice='third'):
-    """New builds allow only role-wide wording, including in the independent watcher."""
+    """Allow verified goals and legacy objectives, including in the independent watcher."""
     from itertools import permutations
 
     problems = objective_problems(text, profile, role_title, voice)
@@ -1180,8 +1208,8 @@ def write_summary(profile, role_title, years, keywords, ai, on_progress=None, em
     rules = ('Choose two distinct, broad professional priorities for this role from the allowed list. '
              'Return only strengths. Do not include projects, tools, work activities or business areas. DATA:\n'
              + json.dumps({'role': role_title, 'level': 'experienced' if years else 'entry level',
-                           'allowed_strengths': list(allowed)}, ensure_ascii=False))
-    seed = hashlib.sha256(f"{profile.get('full_name', '')}|{role_title}".encode()).hexdigest()
+                           'work_priorities': list(_work_goals(profile)), 'allowed_strengths': list(allowed)}, ensure_ascii=False))
+    seed = hashlib.sha256(json.dumps([role_title, sorted(_work_goals(profile))]).encode()).hexdigest()
     pairs = sorted(permutations(allowed, 2), key=lambda pair: hashlib.sha256(
         f'{seed}{pair}'.encode()).hexdigest())
     feedback = ''

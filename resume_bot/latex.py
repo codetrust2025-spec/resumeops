@@ -195,7 +195,17 @@ def _build(profile, template='standard', years=None, *, complete_sections=False,
             doc.section('Professional Work Experience')
         for x in profile['experience']:
             doc.entry(x['position'], x['company'], ' -- '.join(p for p in (x['start'], x['end']) if p), x.get('location', ''))
-            doc.bullets(x['bullets'], terms)
+            # A document title is context, not a completed action. Keep it visible and
+            # searchable in the same job, separate from the candidate's action bullets.
+            from .phrasing import document_topic
+            topics, work = [], []
+            for item in x['bullets']:
+                (topics if document_topic(_bullet(item)) else work).append(item)
+            if topics:
+                label = 'Work topic:' if len(topics) == 1 else 'Work topics:'
+                names = '; '.join(_bullet(item).rstrip('.') for item in topics)
+                doc.raw(r'{\small\textbf{' + label + '} ' + paragraph(names) + r'}\par' + '\n', label, names)
+            doc.bullets(work, terms)
             doc.raw(r'\vspace{2pt}' + '\n')
 
     def projects():
