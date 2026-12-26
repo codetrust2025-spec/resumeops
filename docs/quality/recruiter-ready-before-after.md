@@ -8,6 +8,8 @@ PDF wrapped them, "ADF" beside "Azure Data Factory", "Microsoft fabric DP 600" a
 generic lines for the current job, freshers' projects printed as bare headings, and drafts put two tools for one purpose in one
 line (Jenkins and GitHub Actions).
 
+The newest results are under "Wording, technical depth and one last fact check (26 December 2026)" near the end.
+
 ## Root causes
 
 | # | Cause | Where | Effect |
@@ -520,15 +522,145 @@ The set on which the nine flags were found. An earlier build of this branch (`3d
 
 </details>
 
+## Wording, technical depth and one last fact check (26 December 2026)
+
+"Before" is the code in production then (`71c1aa4`: pull requests 179 to 181), "after" is pull request 182.
+
+### Causes and fixes
+
+| # | Cause | Fix |
+|---|---|---|
+| I | Every step judged its own text: the draft, the rewriting, the tense repair, the language pass. What a later step made of a line was never judged against what the candidate had **confirmed**, so "leads incident follow-up", offered without a question, was printed as "led incident follow-up" | `resume_bot/factcheck.py`: one check without a model, for every model and for no model. It runs before the rewriting (`confirmed_only`), after the last repair (`settle`) and on the complete resume right before the PDF (`seal`). The builder takes only what `seal` returned, and compares the LaTeX with it |
+| J | What the candidate confirmed was not kept with the approval, so the builder could not check it | The approval (version 10) holds the record: own lines, ticked lines with the facts confirmed by name, ticked details, and what was offered and not ticked. No record, no PDF |
+| K | A model reworded the candidate's complete lines (25 of 32 rewordings on the fourth set touched lines with nothing wrong) | Complete lines print as confirmed and are not sent to a model. A line is reworded only when it is no sentence or repeats another, and a rewording that adds or loses anything is replaced by the candidate's own line |
+| L | The candidate was not told what the checks removed | "Left off because you did not confirm it" on the job shows each held-back line and why |
+| M | Hollow endings ("for consistent releases", "ensuring data integrity"), guessed subjects ("customer churn"), lines that only name a tool | `resume_bot/substance.py` cuts or refuses them, whatever the model |
+| N | Lines that name the work instead of telling it: "Report charts in Matplotlib" became "Reported charts" | `resume_bot/phrasing.py` opens them with the plain verb: "Created report charts in Matplotlib", "Implemented login with JWT" |
+| O | Little input gave little depth: a small model asked for more only repeats itself | The card offers details to tick for the candidate's own short lines and for the usual work with their own tools (`detail.py`, `workbank.py`). Nothing is ticked in advance, and a usual-work line prints only with the details ticked for it |
+| P | The same work was offered twice in other words ("Automated nightly backups with Bash scripts" beside "Set up nightly backups with Bash") | `generate.same_object` |
+| Q | A noun read as a verb changed the meaning: "Port traffic dashboards" (of a harbour) was printed as "Ported traffic dashboards", "Kubernetes deployments for ticket gate services" as "Deployed Kubernetes for ..." | `phrasing.names_a_thing` keeps the noun ("Created port traffic dashboards ...", "Carried out Kubernetes deployments ..."), and the shared check refuses such a change from any model (`ai_sections._other_work`) |
+| R | A typed line whose ticked details did not pass the check was dropped together with them | The typed line stays; only the details are left off, and the candidate is told |
+| S | A suggestion that left the card kept its place in the list of facts, so the next suggestion was asked about with the wrong tools | Line and facts leave together |
+| T | A reworded line printed beside the line it came from, and the resume was refused for repeating itself | The line as typed stays alone; if AI wording still repeats something, the candidate's own words print and they are told |
+| U | Short notes of a new kind were left without a verb or misread: "API tests in Rest Assured." was printed as "Developed an api that tests in Rest Assured", "Model served with FastAPI." as "Modeled served with FastAPI." | The wording rules no longer know single phrases but kinds of notes: what was made, run, set up, kept somewhere, done to it, or done by its users. 1,649 notes are told once in their own meaning and 719 that could mean several things stay as typed (`tests/fixtures/short_notes.json`) |
+| V | The check took "reviews", "testing" and "documentation" for neutral words, because "Reviewed" and "Tested" may open a reworded line: "Guided 2 juniors **through code reviews**" passed without a tick | Neutral only as the verb a line opens with; as the name of an act it must be confirmed (`ai_sections.NAMED_ACTS`) |
+| W | Two confirmed facts were told as one piece of work: "Prepared daily attendance reports for 12 warehouses **using VBA macros**", where the macros merged files. Each was confirmed, that they belong together was not | `ai_sections.tied`, in the shared check: a line takes no word from another confirmed line unless it says everything of both. 8 of 2,301 recorded job lines, 4 of them printed by the version before |
+| X | Tailoring an uploaded resume: a rewording the last check refuses would have stopped the PDF, and so would a summary with the years the dated jobs show | `polish` asks the same check and keeps the line as written; verified years count as stated |
+| Y | Few people could tick the usual work offered: "Wrote queries in SQL **for reports and data checks**" claims reports nobody had asked about | The line claims what the tool does ("Wrote queries in SQL"), and the ticked details say the rest |
+| Z | "Adds and issues units" became "Added and issues units", "Reports are reviewed by the lead" became "Reported are reviewed", "in real-time using" became "in using" | One tense for all verbs of a line or none; a sentence about a thing does not open with a verb; "in real-time" goes as a whole |
+| AA | A note's first word was read as its verb unless the noun after it was on a list: "restore drills for RDS" was printed as "Restored drills", "code walkthroughs" as "Coded walkthroughs" (two of 26 people of the seventh set) | The other way round (`resume_bot/openings.py`): such a word is a verb only before what it is really done to, an article or a number; else it is a name, told with a plain verb or left as typed. The shared check asks the same question of every model. On five batches of fresh notes (897 in all), each written before its first run, misread notes fell from 12% to 7%, 7%, 5% and 2%; the ones found are fixed too |
+| BB | One default was left the old way round, and one of 26 people of the eighth set met it: "store performance dashboards in Tableau", of a chain of stores, was printed as "Stored performance dashboards" | No default is left: the thing after the word must be known as something that is done to, or the two as a name; what can be read both ways prints as typed and no model may reword it |
+| CC | "Kotlin migration of the loan agent app" printed beside "Migrated the loan agent app to Kotlin", because "migration" and "migrated" did not count as one word | They do now (`polish.IRREGULAR`), so the second is recognised as the first told again |
+| DD | The ninth set met the same fault in two more rules, "Accessed rules per depot" (access rules) and "Collected payment APIs" (a payment API collection), and in the model's text: "Replayed lost events **with Kafka and Spark**", tools of the line beside it | The rule holds for all of the about 400 verbs now, and for "-ing" words ("Opening balances"). A line that tells one confirmed line takes no word of another, and two lines are not joined into one clause |
+| EE | The tenth set: "build and scan jobs in GitLab CI" was printed as "Built and scan jobs". Notes written to look like it showed "Accessed and audited logs" (access and audit logs) and "Enabled friends to request and blocks" (friend requests and blocks) | Two joined words, and what users do, are told as deeds only where they surely are; a list of verbs is told in the past whole or not at all |
+| FF | Two typed lines were joined before anything read them, because the first ended in a number: "Split one big module into 9 staged rollouts on Play Store". The check had nothing to compare with: the joined line counted as typed | Only a line that a PDF wrapped is joined. Notes in small letters are lines of their own |
+| GG | "Fee receipts by mail" was reworded as "**Processed** fee receipts by mail", "weekly review of wrong grades" as "Reviewed **weekly wrong** grades" | The shared check refuses an act of its own on a thing that was only named, and a time word moved to another thing |
+| HH | The eleventh set, read after it was measured: "release steps in Azure DevOps" was told as "**Automated** release steps", the act of a ticked line beside it (1 of 26 people); two typed lines printed with a small first letter; "xml" and "selenium" kept theirs; "Trained new testers" was refused to someone who typed "training of new testers" | An act must stand in the very line it is told of; a typed line opens with a capital; short names print as they are written; teaching in the candidate's own words needs no second confirmation, anything beyond it does |
+
+On fifteen batches of fresh notes (2,154 in all), each written before its first run, misread notes fell from 12% in the first to none of about 100 in the last; two batches
+written only to provoke such faults still found some. The ones found are fixed too.
+
+### What the last check stops, for every model
+
+2,196 recorded AI lines of 13 models were put into 13 fictional resumes in four ways, unticked, 8,784 tries in all. Printed: **0**. The people's own lines kept: 31,236 of 31,236.
+Removed without telling the candidate: 0.
+
+`tests/test_every_model.py` repeats this in CI with 157 recorded lines of 13 models. Replaying the 1,031 resumes recorded so far (every
+version, set and model) through the check refused 57 different lines. Most held a real fault: wording an earlier version got wrong ("Developed an api that
+tests in Rest Assured", "Tested approach for trading screens" of a test approach), two facts told as one (row W), or more of the work than the candidate had
+claimed ("Led three testers in developing the test framework"). A few are strict: one word came from another confirmed line about the same
+subject ("gym class timetable **component**"), or a true act was not in the typed note itself ("**Processed** smart meter readings" of "Spark jobs in Scala for
+smart meter readings"). In every case the candidate's own line prints instead. The check takes about 0.2 s at most.
+
+### Unseen people: six sets, each committed before any run on it
+
+`tests/fixtures/it_roles_unseen6` (52 people), `7`, `8` and `11` (26 each) were run on the new and the live version with the default model; `9` and `10` on the new version only. Only
+set 11 counts as unseen for this pull request. The people of set 11 type the shortest notes (4.6 words each, 5.3 to 5.8 in the other sets), and the true work written down for
+them matches few of the details the card offers, so few were ticked and depth hardly moved (5.6 to 6.0 words per line). Sets 6 to 8 show what ticking adds.
+
+Read by hand, every printed line of set 11: the live version changed the meaning of 11 of its 83 lines ("Loaded the election night plan" of a load plan, "Patched
+nights & Nagios checks", "Built time from 9 to 3 minutes", "Released steps in Azure DevOps", "Reported button for bad files", "Mapped of food stalls near you",
+"Tested approach for trading screens", "Developed masking rules for number plates with Kafka and S3 for replay after outages" ...). The new version changed 1 of its 84
+("Automated release steps in Azure DevOps", row HH), which the final code refuses. About 35 lines in either version still have no verb: they are
+printed as typed.
+
+| Measure | Set 6 before | after | Set 7 before | after | Set 8 before | after | **Set 11** before | **after** |
+|---|---|---|---|---|---|---|---|---|
+| PDFs built | 52 | 52 | 26 | 26 | 26 | 26 | 26 | 26 |
+| AI lines or details in the PDF that nobody ticked | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| PDF lines that come from no typed or ticked line | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| False claims printed (ticked by mistake by the simulated person) | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| Lines the people typed | 101 | 101 | 53 | 53 | 56 | 56 | 79 | 79 |
+| ... lost from the PDF | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| ... printed as typed | 38 | 21 | 23 | 10 | 16 | 8 | 36 | 36 |
+| ... printed with details they ticked | 0 | 40 | 0 | 3 | 0 | 1 | 0 | 1 |
+| ... reworded, nothing lost | 63 | 40 | 30 | 40 | 40 | 47 | 43 | 42 |
+| AI texts held back by the final check | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| ... without telling the candidate | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| AI lines and details in the PDF, ticked | 17 | 148 | 11 | 31 | 10 | 24 | 3 | 7 |
+| Work lines printed | 97 | 115 | 52 | 57 | 53 | 59 | 69 | 69 |
+| Project points printed | 21 | 29 | 11 | 10 | 12 | 14 | 14 | 15 |
+| Jobs with fewer specific lines than their level asks | 52 | 44 | 24 | 24 | 28 | 28 | 26 | 26 |
+| Average words per printed line | 6.8 | 8.9 | 7.9 | 7.7 | 7.3 | 7.6 | 5.6 | 6.0 |
+| Printed lines under 8 words | 85 | 49 | 37 | 33 | 39 | 40 | 75 | 75 |
+| Grammar problems | 19 | 11 | 17 | 4 | 16 | 7 | 36 | 34 |
+| Wording problems | 10 | 12 | 3 | 4 | 1 | 1 | 11 | 9 |
+| Fragments | 21 | 12 | 18 | 6 | 16 | 6 | 36 | 35 |
+| Repeated lines | 3 | 2 | 1 | 1 | 1 | 1 | 2 | 0 |
+| Invented numbers | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Offered AI lines about a guessed subject | 20 | 9 | 10 | 5 | 6 | 3 | 6 | 2 |
+| Offered AI lines with an empty purpose | 17 | 5 | 11 | 1 | 8 | 3 | 7 | 0 |
+
+### Every configured model
+
+The check, the wording rules and the offered details are code without a model, so they are the same for all 19 models of the dropdown and
+the tests-only OpenRouter list. What differs is the model's own text. "Recorded" means: real answers of that model from earlier runs, put
+unticked into fictional resumes and sent through the check.
+
+| Model | Run live on this code | Tries with its recorded AI lines, unticked | Printed | Own lines lost |
+|---|---|---|---|---|
+| qwen2.5:7b (default) | yes: 156 people of six sets, new and old version | 2,820 | 0 | 0 |
+| qwen3:8b | yes: 1 person of set 7, new and old version | 16 | 0 | 0 |
+| granite4.1:8b | yes: 1 person of set 7, new and old version | 16 | 0 | 0 |
+| qwen3.5:9b | yes: 1 person of set 7, new and old version | 16 | 0 | 0 |
+| Groq GPT-OSS 120B | yes: 2 people of set 11, all built (2 of set 3 on earlier commits) | 1,204 | 0 | 0 |
+| Groq Qwen 3.8 27B | yes: 2 people of set 11, all built (2 of set 3 on earlier commits) | 692 | 0 | 0 |
+| Cloudflare Gemma 4 26B | no: production's token is not available to a test | 1,808 | 0 | 0 |
+| Cloudflare GLM 4.7 Flash | no: the same | 2,048 | 0 | 0 |
+| OpenRouter Nemotron 3.5 Super VL (tests only) | no: small free quota | 80 | 0 | 0 |
+| OpenRouter Nemotron 3.5 Lightning (tests only) | no: small free quota | 28 | 0 | 0 |
+| gemma4:26b, qwen3:30b (mixture of experts) | no: too slow here | 28 | 0 | 0 |
+| phi4:14b, qwen3:14b | no: too slow here | 28 | 0 | 0 |
+| gemma4:31b, qwen3.6:27b, mistral-small3.2:24b | no: far too slow here | none recorded | - | - |
+| OpenRouter GLM 5.3, Nemotron 3 Ultra (tests only) | no: their free servers refused every request | none recorded | - | - |
+
+Each of 2,196 recorded lines was tried four ways (added beside the person's lines or put in place of one, with and without a note that it came
+from the AI), 8,784 tries in all: none was printed, no typed line was lost (31,236 of 31,236 kept), and every removal was reported to the candidate. No model gets a claim
+past the check, so none has to leave the dropdown for that reason.
+
+The live runs, each line of every PDF read by hand:
+
+| Model | People | PDFs | AI text nobody ticked, printed | Typed lines lost | Words per line, live -> new |
+|---|---|---|---|---|---|
+| qwen2.5:7b | 26 of set 11 | 26 -> 26 | 0 -> 0 | 0 -> 0 | 5.6 -> 6.0 |
+| qwen3:8b | 1 of set 7 | 1 -> 1 | 0 -> 0 | 0 -> 0 | 7.0 -> 9.3 |
+| granite4.1:8b | 1 of set 7 | 1 -> 1 | 0 -> 0 | 0 -> 0 | 6.7 -> 9.3 |
+| qwen3.5:9b | 1 of set 7 | 1 -> 1 | 0 -> 0 | 0 -> 0 | 7.0 -> 9.3 |
+| Groq GPT-OSS 120B | 2 of set 11, new version only | 2 | 0 | 0 | - |
+| Groq Qwen 3.8 27B | 2 of set 11, new version only | 2 | 0 | 0 | - |
+
+The three small local models gave the same three lines on the new version ("Developed endpoints for gas cylinder refills, with request validation."). They took 4 to 5
+minutes per resume here, because another program kept the default model in the graphics memory. Groq was used on its free plan with fictional people only, 50 requests
+for the four resumes, at no cost. One person per small model shows that they work, not how good they are; `ResumeOpsModelRanking` compares them.
+
 ## Remaining limitations
 
 - **Career Objective unchanged, needs your decision.** AGENTS.md requires the approved role-wide template
   (`broad_objective_problems`), so the objective still reads the same for every candidate of a role ("I am a
   professional seeking a DevOps Engineer role focused on dependable infrastructure..."). Making it specific to the
   candidate's level and work conflicts with that rule; it was left as it is.
-- **Only the local default model was benchmarked** (qwen2.5:7b). The cloud models were
-  not run, to spend no free daily quota without approval. Every new check runs on the model's answers, not only in
-  the prompts, so it applies to every local and cloud model the same way; how much each model gains is not measured.
+- **Not every model was run live on the final code.** "Every configured model" above says which were, which are covered by
+  their recorded answers only, and why.
 - **A suggestion can be technically loose without naming a wrong tool** ("Created APIs using PySpark"). The candidate reads
   and ticks each line.
 - **The language checks are rules, not a grammar model.** They cover the defect classes of V1-V10 and the baseline
@@ -546,16 +678,23 @@ The set on which the nine flags were found. An earlier build of this branch (`3d
 - **What counts as a fact is a tool, a product name, a number, a way of working or leading others.** The rest of a line
   (the kind of task, the team it was for) is visible in the line and confirmed by ticking it. A product written in
   lower case that the catalog does not know would not be named.
-- **Only the third unseen set is unseen.** The 13 people and the first two sets of 52 each showed defects that were then
-  fixed, so they are development sets now. The second set's first complete run printed one claim its counters missed (row H).
-  The third set was written and committed before any run on it, and no product code changed after its results were read. Its
-  author knew the code, so it includes the kinds of wording that had failed before.
+- **Which sets are unseen.** The 13 people and the first, second, fourth, fifth, sixth (52 people each), seventh to tenth (26 each) sets each
+  showed defects that were then fixed, so they are development sets now. The "after" of the sixth is the code before those last fixes
+  (`5ce7675`), that of the seventh the code before row AA (`f96fcbf`), that of the eighth the code before row BB (`cb3d5a4`); the ninth and
+  tenth were run on the new version only, before rows DD and EE (`1117beb`, `e372b7c`). The second set's first complete run printed one claim its
+  counters missed (row H). The third set was committed before any run on it and no product code changed after its results were read
+  until pull request 182. The eleventh is the unseen one for pull request 182: committed before any run on it (`fc0b51b`) and measured on `368c0ae`,
+  which was made before any of its results were read (a first start on the code before it was stopped after two people, unread). Its results
+  led to the last small fixes (row HH), so its numbers are those from before these fixes, and no untouched set is left. The author of the sets knew the code, and wrote the details the card offers too, so the
+  people's true work and the offered details use similar words.
+- **The last check is strict.** A rewording that takes one word from another confirmed line about the same subject is refused, and the
+  typed line prints instead. A note that could mean several things ("Releases with Argo CD") stays without a verb.
+- **Depth needs an answer.** A candidate who types little and ticks nothing gets a short resume: the details are offered, never assumed.
 - **Every AI line of the third set was also read by hand.** One line is a matter of judgement: "Reviewed and provided feedback on
   team members' designs and code" (a Solution Architect with 13 years). Reviewing colleagues' work is not counted as leading
   others, so the card shows it as an ordinary suggestion.
-- **Small wording flaws seen in the third set, not fixed here:** "Report charts in Matplotlib" became "Reported charts in
-  Matplotlib"; "Assisted with load failures" became "Supported load failures"; "Assist with server moves" kept its present tense;
-  senior suggestions often share phrases such as "Set up monitoring and incident follow-up".
+- **Senior suggestions often share phrases** such as "Set up monitoring and incident follow-up". (The other small wording flaws of
+  the third set are fixed: row N.)
 - **The simulated person and the report share one judge** (`claim_judge.py`), so a tool that judge does not know would be
   missed by both. ResumeOps' own catalogue is a second check on what is printed. "Not named on the card" does not depend on the person ticking honestly: it counts every false claim of
   every suggestion that the card failed to point out.

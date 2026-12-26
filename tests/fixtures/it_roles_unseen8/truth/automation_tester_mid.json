@@ -1,0 +1,42 @@
+{
+ "role": "Automation Tester",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Maven",
+  "Rest Assured",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Senior QA Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "Rest Assured",
+    "Jenkins",
+    "TestNG",
+    "Maven",
+    "Git",
+    "SQL",
+    "Jira"
+   ],
+   "lines": [],
+   "did": [
+    "automates claim settlement flows for a health insurer",
+    "Rest Assured checks of response schemas",
+    "nightly Jenkins suites with reports",
+    "SQL checks of claim status",
+    "retries for unstable environments"
+   ]
+  }
+ ],
+ "projects": {}
+}

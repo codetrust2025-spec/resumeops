@@ -1,0 +1,42 @@
+{
+ "role": "Automation Tester",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Cypress",
+  "Docker",
+  "Git",
+  "JavaScript",
+  "Jenkins",
+  "Jira",
+  "Postman",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "QA Automation Engineer",
+   "tools": [
+    "Cypress",
+    "JavaScript",
+    "Jenkins",
+    "Git",
+    "Postman",
+    "Docker",
+    "SQL",
+    "Jira"
+   ],
+   "lines": [
+    "Automated the pharmacy order pages in Cypress.",
+    "Nightly runs in Jenkins."
+   ],
+   "did": [
+    "automated the pharmacy order pages in Cypress with custom commands, stubbed network calls and failure screenshots",
+    "nightly Jenkins runs with failure notifications",
+    "test data scripts in SQL",
+    "reviewed test scripts of two colleagues"
+   ]
+  }
+ ],
+ "projects": {}
+}

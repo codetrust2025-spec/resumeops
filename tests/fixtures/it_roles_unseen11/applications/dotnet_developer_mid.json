@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 6,
+ "full_name": "Farhan Unseen",
+ "email": "unseen11.7.0@example.com",
+ "phone": "+91 90000 20700",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Software Engineer",
+   "start": "September 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "token queue for a passport office\nhall display with SignalR\nwaiting time reports from SQL Server\nrelease steps in Azure DevOps"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2020",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, SQL Server, Azure",
+ "certifications": "",
+ "achievements": ""
+}

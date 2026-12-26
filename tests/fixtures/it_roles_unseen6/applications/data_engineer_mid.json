@@ -1,0 +1,36 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 5,
+ "full_name": "Xavier Unseen",
+ "email": "unseen6.4.2@example.com",
+ "phone": "+91 90000 60402",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Big Data Engineer",
+   "start": "July 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Spark jobs in Scala for smart meter readings.\nMeter events are read from Kafka.\nTuned 2 slow jobs."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Spark, Kafka, Scala, Hive",
+ "certifications": "",
+ "achievements": ""
+}

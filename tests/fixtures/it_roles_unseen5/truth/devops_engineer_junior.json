@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Ansible",
+  "Bash",
+  "Docker",
+  "Git",
+  "Grafana",
+  "Jenkins",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Jenkins",
+    "Docker",
+    "Ansible",
+    "Linux",
+    "Git",
+    "Bash",
+    "Nginx",
+    "Grafana"
+   ],
+   "lines": [
+    "Maintain Jenkins jobs for the payroll releases.",
+    "Helped move apps to Docker.",
+    "Wrote Ansible playbooks for web servers."
+   ],
+   "did": [
+    "maintains Jenkins jobs for the payroll releases with automated test stages and failure notifications",
+    "Ansible playbooks for web servers with reusable roles",
+    "helped move apps to Docker",
+    "Nginx certificates",
+    "Grafana dashboards"
+   ]
+  }
+ ],
+ "projects": {}
+}

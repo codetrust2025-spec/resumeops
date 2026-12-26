@@ -1,0 +1,50 @@
+{
+ "role": "Java Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jira",
+  "Maven",
+  "Mockito",
+  "PostgreSQL",
+  "REST APIs",
+  "Spring Boot",
+  "Swagger"
+ ],
+ "jobs": [
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "Hibernate",
+    "Maven",
+    "Git",
+    "JUnit",
+    "Mockito",
+    "REST APIs",
+    "Swagger",
+    "Jira"
+   ],
+   "lines": [
+    "Developed warranty claim APIs in Spring Boot.",
+    "Wrote JUnit tests for claim rules.",
+    "Documented the APIs in Swagger."
+   ],
+   "did": [
+    "developed APIs for warranty claims with request validation, error handling and pagination",
+    "Hibernate entities with model relationships and versioned migrations",
+    "JUnit and Mockito tests with mocked dependencies and invalid input cases",
+    "Swagger documents with request parameters, sample responses and error codes",
+    "fixed defects after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

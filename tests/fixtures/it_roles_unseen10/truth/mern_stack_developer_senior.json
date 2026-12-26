@@ -1,0 +1,69 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "GraphQL",
+  "JavaScript",
+  "Jest",
+  "Kubernetes",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "React.js",
+  "Redis",
+  "TypeScript",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Developer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "Kubernetes",
+    "GraphQL",
+    "Redis",
+    "TypeScript",
+    "Docker",
+    "Git",
+    "Jest"
+   ],
+   "lines": [
+    "GraphQL gateway for a nurse job board",
+    "mongo upgrade over two major versions"
+   ],
+   "did": [
+    "job board for nurses",
+    "GraphQL gateway",
+    "search with filters",
+    "Redis cache of listings",
+    "upgrade of Mongo across two major versions",
+    "reviews",
+    "hires"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "JavaScript",
+    "Node.js",
+    "MySQL",
+    "Vue.js"
+   ],
+   "lines": [
+    "tour package pages in Vue"
+   ],
+   "did": [
+    "tour package site in Vue and Node",
+    "enquiry forms",
+    "MySQL queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

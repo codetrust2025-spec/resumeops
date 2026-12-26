@@ -1,0 +1,43 @@
+{
+ "role": "DevOps Engineer",
+ "years": 6,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Azure",
+  "Azure DevOps",
+  "Git",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Prometheus",
+  "Python",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Site Reliability Engineer",
+   "tools": [
+    "Kubernetes",
+    "Helm",
+    "Azure",
+    "Terraform",
+    "Prometheus",
+    "Grafana",
+    "Python",
+    "Azure DevOps",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "on call for a ticket resale platform",
+    "Prometheus alerts by service",
+    "Helm charts with values per environment",
+    "Terraform for AKS",
+    "wrote incident notes and runbooks",
+    "blue-green releases"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,46 @@
+{
+ "role": "DevOps Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Bash",
+  "Docker",
+  "Git",
+  "GitLab CI",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Linux"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Docker",
+    "Kubernetes",
+    "GitLab CI",
+    "Helm",
+    "Grafana",
+    "Linux",
+    "Git",
+    "Bash"
+   ],
+   "lines": [
+    "smaller docker images for 6 services",
+    "build and scan jobs in GitLab CI",
+    "certificate expiry alerts",
+    "help for developers on build issues"
+   ],
+   "did": [
+    "smaller images for six services",
+    "GitLab CI jobs for build and scan",
+    "Helm values per environment",
+    "Grafana boards",
+    "answers build questions of developers",
+    "expired certificate alerts"
+   ]
+  }
+ ],
+ "projects": {}
+}

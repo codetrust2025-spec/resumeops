@@ -1,0 +1,50 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Express.js",
+  "GitHub Actions",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Redis",
+  "S3",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Stack Developer",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "AWS",
+    "S3",
+    "Redis",
+    "Docker",
+    "Jest",
+    "GitHub Actions",
+    "TypeScript"
+   ],
+   "lines": [
+    "Developed the scrap pickup app.",
+    "Pickup photos are kept in S3.",
+    "Aggregation queries in MongoDB."
+   ],
+   "did": [
+    "developed the scrap pickup app with Express routes, request validation and rate limits",
+    "pickup photos in S3 with file type checks",
+    "MongoDB aggregation queries",
+    "Redis caching with expiry times",
+    "Jest tests with mocked dependencies"
+   ]
+  }
+ ],
+ "projects": {}
+}

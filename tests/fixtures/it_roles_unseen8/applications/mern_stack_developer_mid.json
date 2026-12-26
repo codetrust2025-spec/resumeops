@@ -1,0 +1,36 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 5,
+ "full_name": "Farida Unseen",
+ "email": "unseen8.11.0@example.com",
+ "phone": "+91 90000 81100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior MERN Developer",
+   "start": "January 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "live bids on the auction site\nseller reports with MongoDB aggregation\nstoring machine photos in S3"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Node.js, MongoDB, Express.js",
+ "certifications": "",
+ "achievements": ""
+}

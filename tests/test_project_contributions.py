@@ -269,7 +269,7 @@ class VerblessDescription(unittest.TestCase):
         ai = Scripted()
         written, problems = write_project(RECIPE, [], 'Frontend Developer', ai)
         self.assertEqual((problems, ai.prompts), ([], []))
-        self.assertEqual(split_project(written)[2], ['Developed Recipe search app using React.js and a public REST API '
+        self.assertEqual(split_project(written)[2], ['Developed a recipe search app using React.js and a public REST API '
                                                      'with filters, favourites, and a dark mode.'])
 
     def test_one_point_per_feature_is_refused(self):
@@ -277,7 +277,7 @@ class VerblessDescription(unittest.TestCase):
         # written up as a point of its own says nothing a recruiter can use.
         recipe = RECIPE.replace('Recipe search app', 'Recipe search app that finds recipes by ingredient, cuisine and '
                                 'cooking time, with saved shopping lists, a weekly meal planner, step-by-step cooking '
-                                'mode,')
+                                'mode, a grocery price list and printable recipe cards,')
         items = {'points': ['Developed a Recipe search app using React.js.', 'Used a public REST API with filters.',
                             'Included favourites.', 'Implemented favourites functionality.', 'Added a dark mode.']}
         written, problems = write_project(recipe, [], 'Frontend Developer', Scripted(items, items))
@@ -295,7 +295,7 @@ class VerblessDescription(unittest.TestCase):
         profile = {'summary': '', 'experience': [], 'projects': [RECIPE], 'education': [], 'skills': []}
         out, report = write_sections(profile, {}, 'Frontend Developer', Scripted())
         self.assertEqual(split_project(out['projects'][0])[2], [
-            'Developed Recipe search app using React.js and a public REST API with filters, favourites, and a dark '
+            'Developed a recipe search app using React.js and a public REST API with filters, favourites, and a dark '
             'mode.'])
         self.assertEqual(report['sections']['project_0']['by'], 'verified text kept')
         # The watcher's own check finds nothing added and nothing lost.
@@ -358,6 +358,16 @@ class Acronyms(unittest.TestCase):
         education = next(c for c in report['checks'] if c['id'] == 'education')
         self.assertFalse(education['ok'])
         self.assertIn('Jntu', education['detail'])
+
+
+class AFeatureNamedAlone(unittest.TestCase):
+    def test_a_feature_told_by_its_name_gets_a_verb(self):
+        from resume_bot.ai_sections import own_points
+        project = 'Hostel Laundry Tracker - Tech stack: React.js, Node.js | Built the slot screen in React.js. | Login with JWT.'
+        self.assertEqual(own_points(project), project.replace('Login with JWT.', 'Implemented login with JWT.'))
+        for line in ('Reports.', 'Search'):  # too little to say more than the candidate did
+            kept = 'Example Shop - Tech stack: React.js | ' + line
+            self.assertEqual(own_points(kept), kept)
 
 
 if __name__ == '__main__':

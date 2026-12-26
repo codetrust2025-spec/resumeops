@@ -1,0 +1,69 @@
+{
+ "role": "Frontend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Cypress",
+  "Figma",
+  "Git",
+  "HTML",
+  "Jest",
+  "Next.js",
+  "PHP",
+  "React.js",
+  "Storybook",
+  "TypeScript",
+  "Webpack",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Lead",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Next.js",
+    "Webpack",
+    "Jest",
+    "Cypress",
+    "Git",
+    "Storybook",
+    "Figma"
+   ],
+   "lines": [
+    "room planner in React",
+    "product pages in Next.js",
+    "shared component kit for 3 teams",
+    "build time from 9 to 3 minutes",
+    "guiding four developers"
+   ],
+   "did": [
+    "web pages of a furniture brand: room planner, product pages in Next.js",
+    "shared parts for 3 teams",
+    "keyboard use",
+    "build time from 9 to 3 minutes",
+    "reviews",
+    "guides four"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "HTML",
+    "CSS",
+    "jQuery",
+    "PHP"
+   ],
+   "lines": [
+    "pages for wedding planners"
+   ],
+   "did": [
+    "pages for wedding planners with jQuery",
+    "PHP mail forms"
+   ]
+  }
+ ],
+ "projects": {}
+}

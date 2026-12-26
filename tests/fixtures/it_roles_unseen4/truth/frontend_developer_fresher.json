@@ -1,0 +1,43 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Netlify",
+  "REST APIs",
+  "React.js",
+  "Vite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Movie Night Planner": {
+   "stack": "React.js, JavaScript, CSS",
+   "tools": [
+    "React.js",
+    "JavaScript",
+    "CSS",
+    "HTML",
+    "Git",
+    "Vite",
+    "REST APIs",
+    "Netlify"
+   ],
+   "details": [
+    "Friends vote for a movie and see the winner.",
+    "Styled the pages with CSS."
+   ],
+   "did": [
+    "friends vote for a movie from a public movie API",
+    "reusable components, loading states and error messages",
+    "responsive breakpoints",
+    "saved votes in localStorage",
+    "search with combined filters"
+   ]
+  }
+ }
+}

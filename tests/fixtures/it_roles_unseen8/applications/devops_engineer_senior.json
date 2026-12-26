@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 11,
+ "full_name": "Omkar Unseen",
+ "email": "unseen8.6.1@example.com",
+ "phone": "+91 90000 80601",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "DevOps Lead",
+   "start": "October 2018",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "AKS clusters for the freight exchange\nsecret rotation every 60 days\nbuild time cut from 25 to 9 minutes\nLeading a team of five"
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Build Engineer",
+   "start": "June 2014",
+   "end": "September 2018",
+   "location": "",
+   "responsibilities": "release builds for the billing suite\nmoving code from SVN to Git"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kubernetes, Terraform, Jenkins, Azure",
+ "certifications": "",
+ "achievements": ""
+}

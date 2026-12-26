@@ -1,0 +1,47 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Redux",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "TypeScript",
+    "Express.js",
+    "Redux",
+    "Jest",
+    "Git",
+    "Docker"
+   ],
+   "lines": [
+    "drag and drop rota board",
+    "clash warnings on the rota",
+    "monthly export to excel"
+   ],
+   "did": [
+    "crew rota tool of an airline caterer",
+    "drag and drop board",
+    "clash warnings",
+    "MongoDB change streams for live updates",
+    "Jest tests",
+    "monthly export to Excel"
+   ]
+  }
+ ],
+ "projects": {}
+}

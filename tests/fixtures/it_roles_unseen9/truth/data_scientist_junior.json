@@ -1,0 +1,41 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Matplotlib",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Scientist",
+   "tools": [
+    "Python",
+    "Pandas",
+    "XGBoost",
+    "Scikit-learn",
+    "SQL",
+    "Matplotlib",
+    "Git"
+   ],
+   "lines": [
+    "late rent model with XGBoost",
+    "monthly score file for the rent team"
+   ],
+   "did": [
+    "late rent model for a flat rental firm",
+    "features from payment history",
+    "SHAP charts for managers",
+    "monthly score file",
+    "notebook reviews"
+   ]
+  }
+ ],
+ "projects": {}
+}

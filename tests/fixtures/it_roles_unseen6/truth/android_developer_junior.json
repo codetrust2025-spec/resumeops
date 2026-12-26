@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Coroutines",
+  "Git",
+  "Hilt",
+  "JUnit",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Retrofit",
+    "Jetpack Compose",
+    "Git",
+    "Hilt",
+    "Coroutines",
+    "JUnit",
+    "Android Studio"
+   ],
+   "lines": [
+    "Canteen token screens in Jetpack Compose.",
+    "Connected the app to the token API with Retrofit.",
+    "Fixing of crashes."
+   ],
+   "did": [
+    "built the canteen token screens in Jetpack Compose with loading states and error messages",
+    "called the token API with Retrofit and request interceptors",
+    "Hilt modules",
+    "fixed crashes after log analysis",
+    "JUnit tests for token rules"
+   ]
+  }
+ ],
+ "projects": {}
+}

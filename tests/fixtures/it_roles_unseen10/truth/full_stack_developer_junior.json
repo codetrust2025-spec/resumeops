@@ -1,0 +1,40 @@
+{
+ "role": "Full Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Express.js",
+  "Git",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Redux"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "Express.js",
+    "Redux",
+    "Git",
+    "Jest"
+   ],
+   "lines": [
+    "slot booking for a driving school",
+    "fee receipts by mail"
+   ],
+   "did": [
+    "parts of a driving school site: slot booking, instructor notes, fee receipts by mail",
+    "Express routes",
+    "React forms",
+    "Jest tests of slot clashes"
+   ]
+  }
+ ],
+ "projects": {}
+}

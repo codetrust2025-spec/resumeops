@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "ASP.NET Core",
+  "Angular",
+  "C#",
+  "Entity Framework",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [
+  {
+   "position": "Software Developer",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "Angular",
+    "SQL Server",
+    "Entity Framework",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "gate pass module for a port office",
+    "Angular forms",
+    "Entity Framework queries",
+    "PDF passes with QR",
+    "bug fixes"
+   ]
+  }
+ ],
+ "projects": {}
+}

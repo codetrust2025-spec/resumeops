@@ -1,0 +1,36 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 6,
+ "full_name": "Farhan Unseen",
+ "email": "unseen11.2.0@example.com",
+ "phone": "+91 90000 20200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Cloud Engineer",
+   "start": "August 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "lab report images in S3 with lifecycle rules\nRDS restores tested each quarter\nnew lab sites by CloudFormation\naccess reviews twice a year\nmonthly cost talks with finance"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2020",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, CloudFormation, Python, Linux",
+ "certifications": "",
+ "achievements": ""
+}

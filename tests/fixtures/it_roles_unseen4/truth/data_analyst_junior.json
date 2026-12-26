@@ -1,0 +1,40 @@
+{
+ "role": "Data Analyst",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Excel",
+  "MySQL",
+  "Power BI",
+  "Power Query",
+  "SQL",
+  "SharePoint"
+ ],
+ "jobs": [
+  {
+   "position": "MIS Analyst",
+   "tools": [
+    "Excel",
+    "SQL",
+    "Power BI",
+    "Power Query",
+    "MySQL",
+    "SharePoint"
+   ],
+   "lines": [
+    "Built attendance dashboards in Power BI.",
+    "Report preparation in Excel for plant managers.",
+    "Wrote SQL queries for headcount reports."
+   ],
+   "did": [
+    "built attendance dashboards in Power BI with slicers, date filters and scheduled refresh",
+    "wrote SQL queries with joins and date filters for monthly headcount reports",
+    "Excel reports with pivot tables and lookup formulas",
+    "totals checked against the source",
+    "corrected missing values"
+   ]
+  }
+ ],
+ "projects": {}
+}

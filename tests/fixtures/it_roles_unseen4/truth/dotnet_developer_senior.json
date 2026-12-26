@@ -1,0 +1,77 @@
+{
+ "role": ".NET Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  ".NET",
+  "ASP.NET",
+  "ASP.NET Core",
+  "Azure",
+  "Azure DevOps",
+  "Azure Service Bus",
+  "C#",
+  "Docker",
+  "Git",
+  "Microservices",
+  "Redis",
+  "SQL Server",
+  "TFS",
+  "WCF",
+  "WPF",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Technical Lead",
+   "tools": [
+    "C#",
+    ".NET",
+    "ASP.NET Core",
+    "Azure",
+    "Microservices",
+    "Azure Service Bus",
+    "SQL Server",
+    "Docker",
+    "Git",
+    "Azure DevOps",
+    "Redis",
+    "xUnit"
+   ],
+   "lines": [
+    "Designed the fleet maintenance services.",
+    "Added Azure Service Bus messaging.",
+    "Cached vehicle data in Redis.",
+    "Led five developers."
+   ],
+   "did": [
+    "designed the fleet maintenance services with ASP.NET Core and Azure Service Bus with dead-letter queues and retry handling",
+    "cached vehicle data in Redis with expiry times and cache invalidation on updates",
+    "led five developers with code reviews and planning",
+    "Azure DevOps pipelines with environment approvals",
+    "technical design documents"
+   ]
+  },
+  {
+   "position": "Senior Software Engineer",
+   "tools": [
+    "C#",
+    "WCF",
+    "WPF",
+    "SQL Server",
+    "TFS",
+    "ASP.NET"
+   ],
+   "lines": [
+    "Developed WPF screens for lab samples.",
+    "Worked on WCF services."
+   ],
+   "did": [
+    "developed WPF screens for lab samples with data binding and input validation",
+    "WCF services with data contracts and fault handling",
+    "stored procedures with transaction handling"
+   ]
+  }
+ ],
+ "projects": {}
+}

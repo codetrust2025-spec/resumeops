@@ -1,0 +1,43 @@
+{
+ "role": "Android Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Coroutines",
+  "Figma",
+  "Firebase",
+  "Git",
+  "JUnit",
+  "Kotlin",
+  "Retrofit"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Retrofit",
+    "Firebase",
+    "Git",
+    "Android Studio",
+    "JUnit",
+    "Figma",
+    "Coroutines"
+   ],
+   "lines": [
+    "Built warranty registration screens in Kotlin.",
+    "Connected the product API with Retrofit.",
+    "Assisted with crash fixes reported in Firebase."
+   ],
+   "did": [
+    "built the warranty registration screens with input validation, loading states and error messages",
+    "called the product API with Retrofit, request interceptors and failed-call handling",
+    "read crash logs in Firebase and fixed crashes after step-by-step reproduction",
+    "unit tests for serial number rules with boundary values and invalid input cases"
+   ]
+  }
+ ],
+ "projects": {}
+}

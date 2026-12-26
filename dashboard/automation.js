@@ -775,6 +775,59 @@ function skillSuggestions(question, field) {
 
 let pickNotes = 0;
 
+// Details for a line the candidate wrote themselves ("Cached lot details in Redis."): their line stays word for word, and
+// each detail has its own unticked box. Only ticked ones are added, and the line is shown exactly as it will read. The
+// server composes the same sentence (resume_bot/detail.py), so nothing else can get in.
+// Ordinary work with the candidate's own tools (``suggested``) looks the same, in a group of its own: such a line is added
+// only when something is ticked for it.
+function lineDetails(question, suggested) {
+  const offered = (question.line_details || []).map((item, position) => [item, position]).filter(([item]) => !!item.suggested === suggested);
+  if (!offered.length) return null;
+  const box = element('fieldset');
+  box.className = 'auto-details';
+  box.question = question.id;
+  box.append(element('legend', suggested ? 'Usual work with these tools (tick what was really done; a line is added only when something is ticked)'
+    : 'Add details to what is already written (tick only what is true)'));
+  offered.forEach(([item, position]) => {
+    const part = element('div');
+    part.className = 'auto-own-line';
+    part.setAttribute('role', 'group');
+    part.dataset.position = position;
+    const own = element('p', item.line);
+    own.className = 'auto-own-text';
+    own.id = 'detail-' + (++pickNotes);
+    part.setAttribute('aria-labelledby', own.id);
+    const options = element('div');
+    options.className = 'auto-pick-fact-list';
+    for (const detail of item.details || []) {
+      const option = element('label'); const tick = element('input');
+      tick.type = 'checkbox'; tick.name = 'line_detail'; tick.value = detail;
+      option.append(tick, ' ' + detail);
+      options.append(option);
+    }
+    part.addEventListener('change', () => {
+      const ticked = [...options.querySelectorAll('input:checked')].map(tick => tick.value);
+      const listed = ticked.length > 1 ? ticked.slice(0, -1).join(', ') + ' and ' + ticked[ticked.length - 1] : ticked[0];
+      own.textContent = ticked.length ? item.line.trim().replace(/[. ]+$/, '') + ', ' + item.lead + ' ' + listed + '.' : item.line;
+    });
+    part.append(own, options);
+    box.append(part);
+  });
+  return box;
+}
+
+// {question id: {position of the line: [details ticked for it]}}, sent with the answers.
+function confirmedDetails(form) {
+  const details = {};
+  for (const box of form.querySelectorAll('.auto-details')) {
+    for (const part of box.querySelectorAll('.auto-own-line')) {
+      const ticked = [...part.querySelectorAll('input[name=line_detail]:checked')].map(item => item.value);
+      if (ticked.length) (details[box.question] ||= {})[part.dataset.position] = ticked;
+    }
+  }
+  return details;
+}
+
 // The facts the ticked lines state that the candidate's details never do (a tool, a number, leading others), each with
 // its own unticked box. A line is printed without a tool left unconfirmed; the server refuses a line that cannot be
 // said without it. A fact whose line is unticked again is no longer asked, and is confirmed again if it comes back.
@@ -1134,6 +1187,7 @@ function answerForm(job) {
     hint.className = 'field-hint';
     label.append(field, hint);
     box.append(label);
+    for (const details of [lineDetails(question, false), lineDetails(question, true)]) if (details) box.append(details);
     const picks = skillSuggestions(question, field);
     if (picks) box.append(picks);
   }
@@ -1149,7 +1203,8 @@ function answerForm(job) {
     event.preventDefault();
     clearFieldErrors(box);
     const fields = [...box.querySelectorAll('input, textarea')]
-      .filter(field => !field.closest('.auto-proposal') && !field.closest('.auto-certs') && !field.closest('.auto-picks'));
+      .filter(field => !field.closest('.auto-proposal') && !field.closest('.auto-certs') && !field.closest('.auto-picks')
+        && !field.closest('.auto-details'));
     const unconfirmed = unconfirmedSkills(box);
     if (unconfirmed) {
       fieldError(unconfirmed.confirmed, 'Confirm that the candidate has actually used every selected or added '
@@ -1159,6 +1214,7 @@ function answerForm(job) {
     const confirmedSkills = skillsConfirmed(box);
     const ticked = tickedAnswers(box);
     const facts = confirmedFacts(box);
+    const details = confirmedDetails(box);
     const empty = fields.find(field => field.required && !field.value.trim());
     if (empty) { fieldError(empty, 'Enter this detail to continue.'); return; }
     const decisions = cards.length ? projectDecisions(cards) : undefined;
@@ -1174,7 +1230,8 @@ function answerForm(job) {
           ...ticked},
           ...(decisions ? {decisions} : {}), ...(certifications ? {certifications} : {}),
           ...(confirmedSkills ? {skills_confirmed: true} : {}),
-          ...(Object.keys(facts).length ? {facts_confirmed: facts} : {})})});
+          ...(Object.keys(facts).length ? {facts_confirmed: facts} : {}),
+          ...(Object.keys(details).length ? {details_confirmed: details} : {})})});
       const result = await response.json();
       if (!response.ok) {
         const card = /^project\.(\d+)$/.exec(result.field || '');
@@ -1889,7 +1946,16 @@ function jobItem(job, expanded) {
     remove.addEventListener('click', () => { closeMenus(); deleteOne(remove, job); });
   }
   // The AI verification notes (what was confirmed, left out or kept) fold into one expandable line.
-  const notices = job.notice || [];
+  // What the fact check kept off the resume is never folded away: the candidate reads it without looking for it.
+  const heldBack = text => /^(?:Not printed|Printed as confirmed) \(/.test(text);
+  const held = (job.notice || []).filter(heldBack);
+  if (held.length) {
+    const box = element('section');
+    box.className = 'auto-held';
+    box.append(element('strong', 'Left off because you did not confirm it'), ...held.map(text => element('span', text)));
+    body.append(box);
+  }
+  const notices = (job.notice || []).filter(text => !heldBack(text));
   if (notices.length) {
     const log = element('details');
     log.className = 'auto-log';

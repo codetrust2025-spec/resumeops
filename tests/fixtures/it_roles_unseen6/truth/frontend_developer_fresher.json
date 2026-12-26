@@ -1,0 +1,38 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Bootstrap",
+  "CSS",
+  "Git",
+  "GitHub",
+  "HTML",
+  "JavaScript"
+ ],
+ "jobs": [],
+ "projects": {
+  "Temple Fair Guide": {
+   "stack": "HTML, CSS, JavaScript",
+   "tools": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "Git",
+    "Bootstrap",
+    "GitHub"
+   ],
+   "details": [
+    "Visitors filter stalls by food or craft.",
+    "Works on phones."
+   ],
+   "did": [
+    "visitors filter stalls by food or craft and open a stall card",
+    "responsive breakpoints",
+    "stall data from a JSON file",
+    "keyboard navigation"
+   ]
+  }
+ }
+}

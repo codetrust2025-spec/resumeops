@@ -1,0 +1,43 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JWT",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Redux"
+ ],
+ "jobs": [
+  {
+   "position": "Software Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "Express.js",
+    "Git",
+    "Jest",
+    "Redux",
+    "JWT"
+   ],
+   "lines": [
+    "Fee pages for a coaching centre in React.",
+    "Express APIs for fee receipts.",
+    "Worked with the support team on payment complaints."
+   ],
+   "did": [
+    "built the coaching centre fee pages in React with form validation",
+    "Express APIs with error handling and pagination",
+    "Redux async actions",
+    "worked with the support team on payment complaints"
+   ]
+  }
+ ],
+ "projects": {}
+}

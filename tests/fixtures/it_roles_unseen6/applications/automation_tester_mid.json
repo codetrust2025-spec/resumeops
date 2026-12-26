@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 4,
+ "full_name": "Xavier Unseen",
+ "email": "unseen6.1.2@example.com",
+ "phone": "+91 90000 60102",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "QA Automation Engineer",
+   "start": "January 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Automated the pharmacy order pages in Cypress.\nNightly runs in Jenkins."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Cypress, JavaScript, Jenkins",
+ "certifications": "",
+ "achievements": ""
+}

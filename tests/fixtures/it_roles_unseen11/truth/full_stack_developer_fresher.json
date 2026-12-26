@@ -1,0 +1,40 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "MySQL",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Class Notes Exchange": {
+   "stack": "Node.js, React.js, MySQL",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MySQL",
+    "Express.js",
+    "Git",
+    "CSS"
+   ],
+   "details": [
+    "upload and rate notes",
+    "subject filter",
+    "report button for bad files"
+   ],
+   "did": [
+    "students upload notes and rate them",
+    "Express routes",
+    "React list with subject filter",
+    "MySQL tables",
+    "report of bad files"
+   ]
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 1,
+ "full_name": "Wasim Unseen",
+ "email": "unseen6.12.1@example.com",
+ "phone": "+91 90000 61201",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Python Developer",
+   "start": "May 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Kennel booking endpoints in Django.\nAssisted with Docker setup."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Django, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

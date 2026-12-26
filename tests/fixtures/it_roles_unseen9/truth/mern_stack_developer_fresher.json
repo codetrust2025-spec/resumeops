@@ -1,0 +1,42 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Bootstrap",
+  "Express.js",
+  "Git",
+  "JWT",
+  "MongoDB",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Recipe Swap": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "Git",
+    "JWT",
+    "Bootstrap"
+   ],
+   "details": [
+    "Search recipes by what is in the fridge",
+    "save recipes of others",
+    "JWT login"
+   ],
+   "did": [
+    "people post recipes and save those of others",
+    "search by what is in the fridge",
+    "JWT login",
+    "MongoDB text index",
+    "React forms with checks"
+   ]
+  }
+ }
+}

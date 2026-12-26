@@ -1,0 +1,33 @@
+{
+ "role": "Java Developer",
+ "years_of_experience": 0,
+ "full_name": "Rhea Unseen",
+ "email": "unseen5.10.0@example.com",
+ "phone": "+91 90000 71000",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Canteen Token System",
+   "stack": "Java, Spring Boot, MySQL",
+   "description": "Staff issue meal tokens and count them at closing.\nTested with JUnit."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, MySQL",
+ "certifications": "",
+ "achievements": ""
+}

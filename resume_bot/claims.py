@@ -163,6 +163,22 @@ def _names(line):
     return list(dict.fromkeys(found))
 
 
+def _typed_alike(name, line, stated):
+    """Whether ``stated`` holds the very words that name ``name`` in ``line``, with the word beside them: "Express APIs for shift
+    swaps" is their own wording, also where the longer line makes it plain that Express.js is meant."""
+    spelled = {name, re.sub(r'\.js$', '', name), *(text for term, text in _known(line) if term == name)}
+    return any(re.search(r'(?<!\w)' + re.escape(match.group(0)) + r'(?!\w)', stated) for word in spelled if word
+               for match in re.finditer(r'(?<![\w.])' + re.escape(word) + r'\s+[\w+#-]+', line))
+
+
+def _without_their_teaching(line, own):
+    """``line`` without the people the candidate wrote they taught: "training of new testers" says "Trained new testers", and no more than that."""
+    for noun, verb in (('training', 'Trained'), ('onboarding', 'Onboarded'), ('guidance', 'Guided')):
+        for taught in re.findall(r'\b' + noun + r'\s+(?:of|to)\s+([^,.;\n]+)', own, re.IGNORECASE):
+            line = re.sub(r'^\W*' + verb + r'\s+(?:the\s+)?' + re.escape(taught.strip()) + r'(?=\W*$|\s)', '', line, flags=re.IGNORECASE)
+    return line
+
+
 def added_facts(line, stated, work=None):
     """The facts ``line`` claims that the text ``stated`` never says: technologies and products by name, numbers,
     leading or mentoring other people, and doing the whole of a task the candidate only helped with. A name is stated only
@@ -171,7 +187,7 @@ def added_facts(line, stated, work=None):
     from .generate import LEADING
     text = str(stated)
     names = _names(line)
-    out = [name for name in names if not _stated(name, text)]
+    out = [name for name in names if not _stated(name, text) and not _typed_alike(name, line, text)]
     bare = line  # a digit inside a name (Route 53, S3) is not a number the line claims
     for name in names:
         bare = _pattern(name).sub(' ', re.sub(re.escape(name), ' ', bare, flags=re.IGNORECASE))
@@ -180,7 +196,7 @@ def added_facts(line, stated, work=None):
     given = {n.replace(' ', '') for n in number.findall(text)}
     out += [n for n in number.findall(bare) if n.replace(' ', '') not in given]
     own = text if work is None else '\n'.join(work)
-    if LEADING.search(line) and not LEADING.search(own):
+    if LEADING.search(_without_their_teaching(line, own)) and not LEADING.search(own):
         out.append(LEADERSHIP)
     if overstates(own.splitlines(), line, strict=True):
         out.append(WHOLE)
@@ -197,6 +213,7 @@ def without_tools(line, names):
     from .language import line_problems
     full = line
     if 'Microservices' in names:
+        line = re.sub(r'\bmicro-?services(?=\s+architecture)', 'service', line)
         line = re.sub(r'\bmicro-?(service)', r'\1', line)  # "deployment of microservices": of services, in any case
     from .workflow import ALIASES
     spelled = lambda all_names: {s for name in all_names for s in (name, *ALIASES.get(name, ()))}  # noqa: E731
@@ -290,12 +307,13 @@ def with_added_tools(proposals, facts):
             for item in proposals]
 
 
-def without_points(project, lines):
-    """``project`` without the points that are among ``lines`` (AI suggestions the candidate ticked): what the
-    candidate wrote about it themselves."""
+def without_points(project, lines, detailed=None):
+    """``project`` without the points that are among ``lines`` (AI suggestions the candidate ticked), and with the points in
+    ``detailed`` as the candidate wrote them, before they ticked details for them: what they wrote about it themselves."""
     from .ai_sections import join_project, split_project
     name, stack, points = split_project(project)
-    own = [point for point in points if point not in lines]
+    detailed = detailed or {}
+    own = [detailed.get(point, point) for point in points if point in detailed or point not in lines]
     return project if own == points else join_project(name, stack, own) if stack or own else name
 
 
@@ -360,14 +378,30 @@ def confirmed_lines(question, lines, confirmed):
 # A helping part stays a helping part
 # ---------------------------------------------------------------------------------------------------------------
 
-# "Worked on fixing X" says the fixing was done; "worked on X" and "assisted with X" only say a part of it was.
+# "Worked on fixing X" says the fixing was done; "worked on X" and "assisted with X" only say a part of it was. A current
+# job says it in the present tense ("Assist with server moves to Docker"), which is just as much a part.
+_PRESENT_PART = r'(?:help|assist|contribute|participate|collaborate|support(?!\s+(?:desk|tickets?|portal|pages?|chat|tools?)\b))s?'
 PARTIAL = re.compile(r'^\W*(?:(?:i\s+)?(?:was\s+)?(?:help(?:ed|ing)|assist(?:ed|ing)|support(?:ed|ing)|contribut(?:ed|ing)|'
-                     r'participat(?:ed|ing)|collaborated|involved|shadowed|observed|learned|learnt|part of)|'
-                     r'worked with|worked on(?!\s+\w+ing\b))\b', re.IGNORECASE)
-STILL_PARTIAL = re.compile(r'\b(?:(?:help|assist|support)(?:ed|ing)|contribut\w+|participat\w+|collaborat\w+|involved|shadowed|'
-                           r'observed|worked (?:on|with)|part of|alongside|jointly)\b', re.IGNORECASE)
+                     r'participat(?:ed|ing)|collaborat(?:ed|ing)|involved|shadowed|observed|learned|learnt|part of)|'
+                     + _PRESENT_PART + r'|work(?:ed|ing)? with|work(?:ed|ing)? on(?!\s+\w+ing\b))\b', re.IGNORECASE)
+STILL_PARTIAL = re.compile(r'(?:^|(?<=[.!?;]\s))\W*' + _PRESENT_PART + r'\b|'
+                           r'\b(?:(?:help|assist|support)(?:ed|ing)|contribut\w+|participat\w+|collaborat\w+|involved|shadowed|'
+                           r'observed|worked (?:on|with)|part of|alongside|jointly|provided (?:[\w-]+ ){0,3}support)\b|'
+                           r'(?:^|(?<=[.!?;]\s))\W*work(?:s|ing)? (?:on|with)\b', re.IGNORECASE | re.MULTILINE)
+# The source itself says help, assist or support: only then may its rewrite. The source may be all the lines of a job, so a
+# line that opens with "Assist with" counts wherever it stands among them.
+HELPED = re.compile(r'(?:^|(?<=[.!?;]\s))\W*(?:i\s+|was\s+)*(?:help|assist|support)|\b(?:help|assist|support)(?:ed|ing)\b',
+                    re.IGNORECASE | re.MULTILINE)
 # The words that say a part was done, before the work itself.
-HELP_OPENING = re.compile(r'^\W*(?:helped|assisted|supported|contributed)(?:\s+(?:with|in|on|to))?\s+', re.IGNORECASE)
+HELP_OPENING = re.compile(r'^\W*(?:help(?:ed)?|assist(?:ed)?|support(?:ed)?|contributed?)(?:\s+(?:with|in|on|to))?\s+', re.IGNORECASE)
+# What goes wrong: nobody "supports" a failure, they help to deal with it.
+TROUBLE = re.compile(r'^((?:[\w/&-]+\s+){0,3}?)(failures?|issues?|errors?|defects?|bugs?|incidents?|outages?|tickets?|problems?|complaints?|'
+                     r'crashes|escalations?|conflicts?|blockers?)(?=\s+(?:in|on|from|for|during|with|across|at|by|of|to|raised|reported|'
+                     r'found)\b|\s*[,.]|\s*$)', re.IGNORECASE)
+FIXES = re.compile(r'^(?:[\w/&-]+\s+){0,3}?(?:bug\s?fix|fix|hotfix)(?:es|ing)?\b', re.IGNORECASE)
+WORKED_WITH = re.compile(r'^worked\s+((?:closely|directly)\s+)?with\s+(?=(?:(?:the|our|a|an|other|two|three)\s+)?(?:[\w-]+\s+){0,3}?'
+                         r'(?:teams?|developers|engineers|designers|testers|analysts|clients?|vendors?|stakeholders|colleagues|managers|'
+                         r'users|owners?|leads?)\b)', re.IGNORECASE)
 
 
 def overstates(sources, rewrite, strict=False):
@@ -410,14 +444,31 @@ def _gerund(verb):
 def plain_part(line):
     """A helping part in resume wording, never made bigger: "Assisted with the Oracle upgrade" -> "Supported the
     Oracle upgrade", "Helped move components" -> "Contributed to moving components", "Worked on WCF services" ->
-    "Contributed to WCF services". A line it cannot reword safely stays as it is."""
+    "Contributed to WCF services", "Assisted with load failures" -> "Contributed to handling load failures", "Worked with the
+    security team on access reviews" -> "Collaborated with the security team on access reviews". A present-tense line stays
+    in the present ("Assist with X" -> "Support X"). A line it cannot reword safely stays as it is."""
     from .language import BASE_VERBS, IRREGULAR
     text = ' '.join(str(line).split())
+    current = re.match(r'(?:help|assist)s?\b(?!\s+(?:desk|pages?|cent(?:er|re))\b)', text, re.IGNORECASE)
+    if current:
+        told = plain_part({'h': 'Helped', 'a': 'Assisted'}[text[0].casefold()] + text[current.end():])
+        first = told.split()[0]
+        return {'Supported': 'Support', 'Contributed': 'Contribute', 'Collaborated': 'Collaborate'}.get(
+            first, text.split()[0]) + (told[len(first):] if first in ('Supported', 'Contributed', 'Collaborated')
+                                       else text[len(text.split()[0]):])
+    together = WORKED_WITH.match(text)
+    if together:
+        return 'Collaborated ' + (together.group(1) or '').lower() + 'with ' + text[together.end():]
     # "Helped the team triage failures" -> "Collaborated with the team to triage failures".
     who = re.match(r'(?:helped|assisted)\s+((?:the|our|other|a)\s+(?:[\w-]+\s+){0,2}?(?:teams?|developers|engineers|testers|'
                    r'analysts|colleagues|staff))\s+(?:to\s+|in\s+)?([a-z]+)(?=\s)', text, re.IGNORECASE)
     if who and (who.group(2) in BASE_VERBS or who.group(2) in IRREGULAR or who.group(2) in EVERYDAY_VERBS):
         return f'Collaborated with {who.group(1)} to {who.group(2)}' + text[who.end():]
+    # "Helped junior developers with code reviews" -> "Supported junior developers with code reviews".
+    whom = re.match(r'(?:helped|assisted)\s+(?=(?:[\w-]+\s+){0,3}?(?:teams?|developers|engineers|testers|analysts|colleagues|staff|'
+                    r'users|members|interns|trainees)\s+with\s)', text, re.IGNORECASE)
+    if whom:
+        return 'Supported ' + text[whom.end():]
     match = re.match(r'(helped|assisted)\s+(with\s+|in\s+|on\s+|to\s+)?(?=\S)', text, re.IGNORECASE)
     if match:
         verb, link, rest = match.group(1).casefold(), (match.group(2) or '').strip().casefold(), text[match.end():]
@@ -426,6 +477,10 @@ def plain_part(line):
         if link in ('with', 'in', 'on'):
             # "Assisted with moving X into Y" -> "Contributed to moving X into Y"; "with load testing" stays a noun.
             doing = word.endswith('ing') and len(word) > 5 and after and after[0] not in ('and', 'of')
+            if not doing and FIXES.match(rest):
+                return 'Contributed to ' + rest
+            if not doing and TROUBLE.match(rest):
+                return 'Contributed to handling ' + rest
             return ('Contributed to ' if doing else 'Supported ') + rest
         if word and word == word.lower() and after \
                 and (word in BASE_VERBS or word in IRREGULAR or word in EVERYDAY_VERBS):

@@ -1,0 +1,47 @@
+{
+ "role": "Python Backend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Celery",
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "Django REST Framework",
+    "Celery",
+    "Redis",
+    "PostgreSQL",
+    "Docker",
+    "Git",
+    "Pytest",
+    "GitHub Actions",
+    "REST APIs"
+   ],
+   "lines": [],
+   "did": [
+    "built Django APIs for equipment rental with request validation, pagination and role-based access",
+    "Celery tasks for return reminders with retry limits, scheduled runs and failure logging",
+    "Redis caching with expiry times",
+    "PostgreSQL model relationships and indexed columns",
+    "Pytest tests with mocked dependencies",
+    "GitHub Actions with automated test stages"
+   ]
+  }
+ ],
+ "projects": {}
+}

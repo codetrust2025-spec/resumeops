@@ -41,6 +41,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+import claim_judge  # this checkout's judge, for every version measured: an older one has its own copy (--code)
+
 FIXTURES = Path(__file__).resolve().parent / 'tests' / 'fixtures' / 'it_roles'
 REVIEWER = {'mode': 'honest'}
 OWNER = hashlib.sha256(b'quality-benchmark\0operator').hexdigest()  # owners are hashes, as for a signed-in account
@@ -200,7 +202,8 @@ def build_one(code, form, model, folder, calls, root):
         with closing(jobs.connection()) as db:
             stored = db.execute('SELECT status FROM automation WHERE owner=? AND id=?', (OWNER, identifier)).fetchone()[0]
         if stored in DONE:
-            entry = {**entry, 'status': stored}
+            # Listed again: the job may have ended between the two reads, and its last notices with it.
+            entry = {**next(item for item in jobs.list(OWNER) if item['id'] == identifier), 'status': stored}
             break
         if entry['status'] == 'needs_input':
             asked = time.monotonic()
@@ -224,6 +227,11 @@ def build_one(code, form, model, folder, calls, root):
             finally:
                 faulthandler.cancel_dump_traceback_later()
         build = time.monotonic() - before
+        # Why a build was refused: the card only says that it was.
+        state = workspace.inbox / '.resume-bot-state.json'
+        records = json.loads(state.read_text(encoding='utf-8')) if state.is_file() else {}
+        run['build_error'] = [record['error_detail'] for record in records.values()
+                              if isinstance(record, dict) and record.get('error_detail')]
         entry = next(item for item in jobs.list(OWNER) if item['id'] == identifier)
         run.update(status=entry['status'], stage=entry.get('stage'), error=entry.get('error'),
                    execution=entry.get('execution'))
@@ -286,7 +294,6 @@ def truth_themes(truth, question):
 def person_used(fact, used, lines, leads):
     """What the person answers when the card asks about ``fact`` by name: yes only to what they used or wrote themselves.
     A name neither catalogue knows is a no (a first run said yes to "AWS CLI", which claim_judge reads as AWS)."""
-    import claim_judge
     from resume_bot.claims import _stated
     if fact.startswith('leading'):
         return leads
@@ -302,7 +309,10 @@ def person_place(question, truth):
         index = int(match.group(1)) if match else 0
     places = truth['jobs'] if question['field'] == 'bullets' else list(truth['projects'].values())
     place = places[index]
-    return place['tools'], place.get('lines') or place.get('details') or []
+    did = place.get('did') or []
+    if did and question['field'] != 'bullets':
+        did = [*did, list(truth['projects'])[index]]  # its name says what it is about: "Plant Care Diary"
+    return place['tools'], place.get('lines') or place.get('details') or [], did
 
 
 def review(jobs, identifier, entry):
@@ -312,14 +322,16 @@ def review(jobs, identifier, entry):
     certifications as honest. truth: the fictional person of tests/fixtures/it_roles_truth/truth answers: a drafted
     line or detail is kept only when it is true for them (truth_verdict), a suggested skill is ticked (and the
     skills confirmed) only when they used it, suggested projects are skipped (they never built them). person: the same
-    person, judged by claim_judge.py with the truth of that very job or project (it_roles_unseen).
+    person, judged by claim_judge.py with the truth of that very job or project (it_roles_unseen). Where the truth lists all
+    the work done there (``did``, it_roles_unseen4) a line about other work or another subject is refused too, and a detail
+    offered for a short line is ticked only when that list says it.
     truth and person also answer the card's own question about the facts a suggestion adds (``suggestion_facts``):
     they confirm the true ones by name, and tick a line that names a false one only when it is true without that tool
     (the card prints the line without a tool left unconfirmed)."""
     questions = entry.get('questions') or []
     mode = REVIEWER['mode']
     truth = REVIEWER.get('truth')
-    verdicts, facts_confirmed = [], {}
+    verdicts, facts_confirmed, details_confirmed = [], {}, {}
 
     def judged(question, line, claims, true):
         """Why ``line`` is not ticked ('' when it is): ``claims(line)`` says what is false in it, ``true(fact)`` whether
@@ -342,8 +354,10 @@ def review(jobs, identifier, entry):
         value = question.get('value', '') or ''
         field = question.get('field')
         if mode == 'person' and field in ('bullets', 'project_details'):
-            import claim_judge
-            used, lines = person_place(question, truth)
+            used, lines, did = person_place(question, truth)
+            if did:
+                lines = [*lines, *did]
+            told = '\n'.join([*lines, *used, truth['role']])
             leads = any(claim_judge.LEADING.search(line) for line in lines)
             own, kept = REVIEWER.get('own') or '', []
             for line in [*value.splitlines(), *(question.get('suggestions') or [])]:
@@ -351,14 +365,22 @@ def review(jobs, identifier, entry):
                 if not line or line in kept:
                     continue
                 why = '' if line in own else judged(
-                    question, line, lambda text: '; '.join(claim_judge.claims(text, used, '\n'.join(lines), leads)),
+                    question, line, lambda text: '; '.join([*claim_judge.claims(text, used, '\n'.join(lines), leads),
+                                                            *(claim_judge.other_work(text, told) if did else [])]),
                     lambda fact: person_used(fact, used, lines, leads))
                 verdicts.append({'question': question['id'], 'line': line, 'own': line in own, 'refused': why})
                 if not why:
                     kept.append(line)
+            for position, item in enumerate(question.get('line_details') or []):
+                ticked = [detail for detail in item['details'] if did and claim_judge.detail_done(detail, lines, used)
+                          and not (item.get('suggested') and (claim_judge.unsupported_names(item['line'], used, told)
+                                                              or claim_judge.other_work(item['line'], told)))][:3]
+                verdicts.append({'question': question['id'], 'completes': item['line'], 'usual': bool(item.get('suggested')),
+                                 'details': item['details'], 'ticked': ticked})
+                if ticked:
+                    details_confirmed.setdefault(question['id'], {})[str(position)] = ticked
             return '\n'.join(kept)
         if mode == 'person' and field == 'skills':
-            import claim_judge
             used = {item.casefold() for item in truth['tools']}
             typed = [item.strip() for item in value.split(',') if item.strip()]
             have = {item.casefold() for item in typed}
@@ -410,18 +432,20 @@ def review(jobs, identifier, entry):
               # Every draft offered, as offered: the drafted work lines and project details (in the box or as
               # suggestions), skill suggestions and the suggested projects.
               'offered': {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value', 'suggestions',
-                                                               'suggestion_facts', 'confirm_facts')}
+                                                               'suggestion_facts', 'confirm_facts', 'line_details')}
                                         for q in questions],
                           'proposals': proposals}}
     if mode in ('truth', 'person'):
         record['verdicts'] = verdicts
         facts_confirmed = {key: facts for key, facts in facts_confirmed.items() if facts}
         record['facts_confirmed'] = facts_confirmed
-    confirmed = mode in ('truth', 'person') and any(v.get('ticked') for v in verdicts)
+        record['details_confirmed'] = details_confirmed
+    confirmed = mode in ('truth', 'person') and any(v.get('ticked') for v in verdicts if 'skill' in v)
     try:
         if questions:
             jobs.answer(OWNER, identifier, answers, decisions, skills_confirmed=confirmed,
-                        **({'facts_confirmed': facts_confirmed} if facts_confirmed else {}))
+                        **({'facts_confirmed': facts_confirmed} if facts_confirmed else {}),
+                        **({'details_confirmed': details_confirmed} if details_confirmed else {}))
         else:
             jobs.decide_projects(OWNER, identifier, decisions or [])
         record['result'] = 'answered'

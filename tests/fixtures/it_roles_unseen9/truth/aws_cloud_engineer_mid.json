@@ -1,0 +1,45 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 6,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "EKS",
+  "Git",
+  "Helm",
+  "IAM",
+  "Jenkins",
+  "Python",
+  "RDS",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "EKS",
+    "Jenkins",
+    "CloudWatch",
+    "IAM",
+    "RDS",
+    "Helm",
+    "Git",
+    "Python"
+   ],
+   "lines": [],
+   "did": [
+    "runs the cloud side of a toll payment service",
+    "Terraform modules for networks and databases",
+    "EKS upgrades",
+    "Helm charts",
+    "alarms with runbooks",
+    "monthly cost review with finance"
+   ]
+  }
+ ],
+ "projects": {}
+}

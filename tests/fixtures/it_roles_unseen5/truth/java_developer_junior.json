@@ -1,0 +1,44 @@
+{
+ "role": "Java Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Maven",
+  "Oracle",
+  "Postman",
+  "REST APIs",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Oracle",
+    "Hibernate",
+    "Maven",
+    "Git",
+    "JUnit",
+    "Postman",
+    "REST APIs"
+   ],
+   "lines": [
+    "Worked on courier claim APIs.",
+    "Fixed defects raised in testing."
+   ],
+   "did": [
+    "worked on courier claim APIs in Spring Boot with request validation and shared exception handling",
+    "Oracle queries with date filters",
+    "JUnit tests with mocked dependencies",
+    "fixed defects raised in testing"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,50 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Airflow",
+  "Git",
+  "Hadoop",
+  "Hive",
+  "Jenkins",
+  "Kafka",
+  "PySpark",
+  "Python",
+  "SQL",
+  "Spark"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "PySpark",
+    "Kafka",
+    "Hive",
+    "Hadoop",
+    "Airflow",
+    "SQL",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [
+    "Streamed set-top box events from Kafka with Spark.",
+    "Designed Hive tables for viewing history.",
+    "Scheduled the jobs in Airflow.",
+    "Helped tune slow Spark joins."
+   ],
+   "did": [
+    "streamed set-top box events from Kafka with Spark, message schemas and consumer groups",
+    "Hive tables with date-based partitions and columnar file formats",
+    "Airflow DAGs with task dependencies, retry settings and failure alerts",
+    "tuned Spark joins with broadcast joins",
+    "row count checks",
+    "Jenkins deployments of jobs"
+   ]
+  }
+ ],
+ "projects": {}
+}

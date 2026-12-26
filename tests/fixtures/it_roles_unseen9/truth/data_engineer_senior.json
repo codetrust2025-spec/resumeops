@@ -1,0 +1,69 @@
+{
+ "role": "Data Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Azure",
+  "Databricks",
+  "Delta Lake",
+  "Git",
+  "Informatica",
+  "Kafka",
+  "Oracle",
+  "Python",
+  "SQL",
+  "Spark",
+  "Terraform",
+  "Unix"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Data Engineer",
+   "tools": [
+    "Spark",
+    "Python",
+    "Kafka",
+    "Azure",
+    "Databricks",
+    "Delta Lake",
+    "Airflow",
+    "Git",
+    "Terraform"
+   ],
+   "lines": [
+    "water meter events with Kafka & Spark",
+    "replay of lost events",
+    "design notes for new feeds"
+   ],
+   "did": [
+    "meter event platform of a water board",
+    "Kafka topics per region",
+    "Spark jobs in Databricks",
+    "Delta tables with history",
+    "replay of lost events",
+    "design notes and reviews",
+    "leads three engineers"
+   ]
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "SQL",
+    "Informatica",
+    "Oracle",
+    "Unix"
+   ],
+   "lines": [
+    "informatica mappings for seed sales"
+   ],
+   "did": [
+    "Informatica mappings for a seed company",
+    "Oracle procedures",
+    "Unix file checks"
+   ]
+  }
+ ],
+ "projects": {}
+}

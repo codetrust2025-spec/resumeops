@@ -1,0 +1,49 @@
+{
+ "role": ".NET Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  ".NET 8",
+  "ASP.NET Core",
+  "Azure",
+  "Azure DevOps",
+  "Azure Functions",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server",
+  "Swagger",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": ".NET Developer",
+   "tools": [
+    "C#",
+    ".NET 8",
+    "ASP.NET Core",
+    "Azure",
+    "Azure Functions",
+    "SQL Server",
+    "Entity Framework Core",
+    "Git",
+    "Azure DevOps",
+    "xUnit",
+    "Swagger"
+   ],
+   "lines": [
+    "Built the tenancy agreement APIs in ASP.NET Core.",
+    "Moved letter jobs to Azure Functions."
+   ],
+   "did": [
+    "built the tenancy agreement APIs in ASP.NET Core with request validation, error handling and pagination",
+    "Azure Functions that send renewal letters with event triggers and retry settings",
+    "xUnit tests with mocked dependencies",
+    "Azure DevOps pipelines",
+    "tuned SQL queries with execution plan reviews"
+   ]
+  }
+ ],
+ "projects": {}
+}

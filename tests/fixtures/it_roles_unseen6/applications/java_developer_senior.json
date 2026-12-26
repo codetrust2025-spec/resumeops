@@ -1,0 +1,44 @@
+{
+ "role": "Java Developer",
+ "years_of_experience": 11,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.10.3@example.com",
+ "phone": "+91 90000 61003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Engineering Lead",
+   "start": "March 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the freight quote services.\nManages a team of 7.\nKafka events between quote services."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Java Developer",
+   "start": "May 2014",
+   "end": "February 2020",
+   "location": "",
+   "responsibilities": "Leave approval modules in Spring MVC."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, Microservices, AWS",
+ "certifications": "",
+ "achievements": ""
+}

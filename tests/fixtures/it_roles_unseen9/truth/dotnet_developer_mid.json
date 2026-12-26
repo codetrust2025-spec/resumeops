@@ -1,0 +1,45 @@
+{
+ "role": ".NET Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  ".NET",
+  "Azure DevOps",
+  "C#",
+  "Entity Framework",
+  "Git",
+  "React.js",
+  "SQL Server",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "C#",
+    ".NET",
+    "React.js",
+    "SQL Server",
+    "Entity Framework",
+    "Azure DevOps",
+    "Git",
+    "xUnit"
+   ],
+   "lines": [
+    "warranty claim APIs",
+    "service centre screens in React",
+    "tuning slow stored procedures"
+   ],
+   "did": [
+    "warranty claim system of a fan maker",
+    "claim APIs in .NET",
+    "React screens for service centres",
+    "stored procedures tuned",
+    "xUnit tests",
+    "releases in Azure DevOps"
+   ]
+  }
+ ],
+ "projects": {}
+}

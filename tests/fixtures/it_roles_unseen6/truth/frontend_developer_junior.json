@@ -1,0 +1,39 @@
+{
+ "role": "Frontend Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Axios",
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "React.js"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "React.js",
+    "JavaScript",
+    "CSS",
+    "HTML",
+    "Git",
+    "Axios",
+    "Jest"
+   ],
+   "lines": [
+    "Blood test report page in React."
+   ],
+   "did": [
+    "built the blood test report page in React with loading states and error messages",
+    "reusable table component with sort options",
+    "calls with Axios",
+    "Jest tests for the table"
+   ]
+  }
+ ],
+ "projects": {}
+}

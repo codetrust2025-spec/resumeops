@@ -1,0 +1,36 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 1,
+ "full_name": "Nikhil Unseen",
+ "email": "unseen4.2.1@example.com",
+ "phone": "+91 90000 80201",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Cloud Support Engineer",
+   "start": "April 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Set up CloudWatch alarms for the ticketing servers.\nHelped with IAM access reviews."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, EC2, CloudWatch",
+ "certifications": "",
+ "achievements": ""
+}

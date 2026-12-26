@@ -1,0 +1,40 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Express.js",
+  "Git",
+  "HTML",
+  "JWT",
+  "Node.js",
+  "PostgreSQL",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Lost and Found Desk": {
+   "stack": "React.js, Express.js, PostgreSQL",
+   "tools": [
+    "React.js",
+    "Express.js",
+    "PostgreSQL",
+    "Node.js",
+    "Git",
+    "JWT",
+    "HTML"
+   ],
+   "details": [
+    "post lost and found items with photos"
+   ],
+   "did": [
+    "college desk where people post lost and found things with photos",
+    "Express routes",
+    "PostgreSQL tables",
+    "JWT login",
+    "claim request with a short proof"
+   ]
+  }
+ }
+}

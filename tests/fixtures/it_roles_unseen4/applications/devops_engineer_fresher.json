@@ -1,0 +1,33 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 0,
+ "full_name": "Meera Unseen",
+ "email": "unseen4.6.0@example.com",
+ "phone": "+91 90000 80600",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Quiz App Delivery",
+   "stack": "Docker, Jenkins, GitHub",
+   "description": "Set up a Jenkins pipeline for a quiz app."
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Docker, Jenkins, Linux",
+ "certifications": "",
+ "achievements": ""
+}

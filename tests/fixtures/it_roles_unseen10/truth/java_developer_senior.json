@@ -1,0 +1,67 @@
+{
+ "role": "Java Developer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "Oracle",
+  "Redis",
+  "SVN",
+  "Spring Boot",
+  "Struts"
+ ],
+ "jobs": [
+  {
+   "position": "Solution Lead",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "Oracle",
+    "Redis",
+    "Docker",
+    "Jenkins",
+    "JUnit",
+    "Git"
+   ],
+   "lines": [
+    "cheque clearing flow with Kafka",
+    "shorter batch windows on Oracle",
+    "retry rules for failed cheques",
+    "audits with the risk team",
+    "mentoring three juniors"
+   ],
+   "did": [
+    "cheque clearing system of a bank",
+    "Kafka between scan and clearing",
+    "Oracle batch windows shortened",
+    "retry rules",
+    "audits with the risk team",
+    "mentors three"
+   ]
+  },
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Struts",
+    "Oracle",
+    "SVN"
+   ],
+   "lines": [
+    "deposit screens in Struts"
+   ],
+   "did": [
+    "locker and deposit screens of a cooperative bank in Struts",
+    "Oracle reports"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,43 @@
+{
+ "role": "Java Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Postman",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Java Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Hibernate",
+    "Git",
+    "JUnit",
+    "Postman",
+    "Maven"
+   ],
+   "lines": [
+    "endpoints for gas cylinder refills",
+    "a scheduled job closes stale orders",
+    "junit tests for the refill rules"
+   ],
+   "did": [
+    "endpoints for gas cylinder refills with request validation",
+    "Hibernate entities",
+    "scheduled job that closes stale orders",
+    "JUnit tests with Mockito"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,47 @@
+{
+ "role": "Data Scientist",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "MLflow",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "XGBoost",
+    "MLflow",
+    "SQL",
+    "Scikit-learn",
+    "FastAPI",
+    "Docker",
+    "Git",
+    "Airflow",
+    "Pandas"
+   ],
+   "lines": [
+    "Built room price forecasts with XGBoost.",
+    "Helped with drift checks."
+   ],
+   "did": [
+    "built room price forecasts for hotels with lag features, seasonality checks and time-based validation",
+    "tracked experiments and versioned models in MLflow",
+    "served forecasts with FastAPI and request validation",
+    "scheduled retraining in Airflow",
+    "helped set up drift checks"
+   ]
+  }
+ ],
+ "projects": {}
+}

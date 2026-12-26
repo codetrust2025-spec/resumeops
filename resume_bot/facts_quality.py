@@ -132,6 +132,16 @@ def smart_title(text):
     return ' '.join(out)
 
 
+# Short names people type in small letters and nobody prints so: "old xml screens", "api docs".
+_SMALL_TYPED = re.compile(r'(?<![\w./@#`-])(?:(xml|sql|json|csv|pdf|html|css|http|https|url|sdk|aws|iam|vpc|vpn|dns|sms|otp|qr|jwt|sso|mfa|ssl|tls|etl|crm|erp|kpi|sla|php|uat|'
+                          r'gst|upi|api|ui|ux|cdn|gps|rfid|ocr|nfc|orm|jpa|jdbc|ec2|s3|rds)(s?)|(ios)|(selenium))(?![\w@/-]|\.\w)')
+
+
+def typed_small(text):
+    """``text`` with such names as they are written: "old XML screens", "API docs". A file name ("load.sql") stays."""
+    return _SMALL_TYPED.sub(lambda m: 'iOS' if m.group(3) else 'Selenium' if m.group(4) else m.group(1).upper() + m.group(2), str(text or ''))
+
+
 def acronym_case(text):
     """``text`` with every institution, board or subject acronym in capitals, however it was typed or recased
     ("Santhiram Engineering College, Jntu Anantapur" -> "..., JNTU Anantapur"). Nothing else changes."""
@@ -192,7 +202,7 @@ def canonical_case(text, vocabulary=None):
         typed = text[start:end]
         out.append(text[position:start])
         position = end
-        if typed in ORDINARY_WORDS and not re.search(r'\b(?:using|with)\s+$', text[:start]):
+        if (typed in ORDINARY_WORDS or typed.endswith('s') and typed[:-1] in ORDINARY_WORDS) and not re.search(r'\b(?:using|with)\s+$', text[:start]):
             out.append(typed)
             continue
         same = typed.casefold().rstrip('s') == term.casefold().rstrip('s') or typed.casefold() == term.casefold()

@@ -1,0 +1,41 @@
+{
+ "role": ".NET Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET Core",
+  "Azure DevOps",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Software Developer",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Entity Framework Core",
+    "Git",
+    "xUnit",
+    "Azure DevOps"
+   ],
+   "lines": [
+    "Inspection forms in ASP.NET Core.",
+    "Assisted with stored procedures.",
+    "Unit tests using xUnit."
+   ],
+   "did": [
+    "developed fire safety inspection forms in ASP.NET Core with input validation",
+    "Entity Framework migrations",
+    "xUnit tests with mocked dependencies",
+    "assisted with stored procedures for the yearly summary"
+   ]
+  }
+ ],
+ "projects": {}
+}

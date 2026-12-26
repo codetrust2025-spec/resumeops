@@ -1,0 +1,44 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 9,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.5.3@example.com",
+ "phone": "+91 90000 80503",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Lead Data Scientist",
+   "start": "August 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built contract clause classification in PyTorch.\nDeployed the models on SageMaker.\nReviewed errors with the legal team.\nLed two data scientists."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Data Scientist",
+   "start": "July 2016",
+   "end": "July 2020",
+   "location": "",
+   "responsibilities": "Built driver attrition models in Scikit-learn."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, PyTorch, NLP, AWS",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Java Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "Mockito",
+  "PostgreSQL",
+  "Redis",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "PostgreSQL",
+    "Docker",
+    "Redis",
+    "JUnit",
+    "Mockito",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [],
+   "did": [
+    "built parcel locker services with request validation and shared exception handling",
+    "Kafka messages with retry handling and message keys",
+    "PostgreSQL versioned migrations",
+    "JUnit and Mockito tests",
+    "Redis caching with expiry times"
+   ]
+  }
+ ],
+ "projects": {}
+}

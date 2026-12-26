@@ -1,0 +1,48 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Cloudinary",
+  "Express.js",
+  "Git",
+  "HTML",
+  "JWT",
+  "JavaScript",
+  "MongoDB",
+  "Mongoose",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Pet Adoption Board": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "JavaScript",
+    "Mongoose",
+    "JWT",
+    "Git",
+    "HTML",
+    "CSS",
+    "Cloudinary"
+   ],
+   "details": [
+    "Shelters post pets and families send adoption requests."
+   ],
+   "did": [
+    "shelters post pets with photos and families send requests",
+    "Mongoose schema validation",
+    "photo uploads with file type checks",
+    "JWT login with protected routes",
+    "React pages with reusable components and loading states"
+   ]
+  }
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Java Developer",
+ "years_of_experience": 11,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.10.3@example.com",
+ "phone": "+91 90000 71003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Senior Java Developer",
+   "start": "July 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Split the stadium booking system into services.\nTrained two new joiners."
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Java Developer",
+   "start": "June 2014",
+   "end": "June 2019",
+   "location": "",
+   "responsibilities": "Developed payroll slip pages in Spring MVC."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Microservices, AWS, Spring Boot",
+ "certifications": "",
+ "achievements": ""
+}

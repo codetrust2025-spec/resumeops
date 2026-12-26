@@ -1,0 +1,45 @@
+{
+ "role": "Java Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Kafka",
+  "Kubernetes",
+  "PostgreSQL",
+  "Redis",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "Docker",
+    "PostgreSQL",
+    "Redis",
+    "Git",
+    "JUnit",
+    "Kubernetes"
+   ],
+   "lines": [
+    "freight quote engine with cached rate cards",
+    "kafka events with retry topics"
+   ],
+   "did": [
+    "freight quote engine in Spring Boot with cached rate cards in Redis",
+    "Kafka events with retry topics",
+    "versioned migrations",
+    "Docker images",
+    "supports the pricing team with rate questions"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,71 @@
+{
+ "role": "DevOps Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AKS",
+  "Active Directory",
+  "Azure",
+  "Azure DevOps",
+  "Azure Key Vault",
+  "Git",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "PowerShell",
+  "Prometheus",
+  "Terraform",
+  "VMware",
+  "Windows Server"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Lead",
+   "tools": [
+    "Terraform",
+    "Azure",
+    "Kubernetes",
+    "Azure DevOps",
+    "AKS",
+    "Helm",
+    "Azure Key Vault",
+    "Prometheus",
+    "Grafana",
+    "Git",
+    "PowerShell"
+   ],
+   "lines": [
+    "AKS clusters for the port authority.",
+    "Led five engineers.",
+    "Pipelines in Azure DevOps."
+   ],
+   "did": [
+    "set up AKS clusters for the port authority with Terraform, remote state and plan reviews",
+    "Azure DevOps pipelines with environment approvals",
+    "secrets in Key Vault",
+    "led five engineers",
+    "ran incident reviews with root cause notes"
+   ]
+  },
+  {
+   "position": "Systems Administrator",
+   "tools": [
+    "Windows Server",
+    "PowerShell",
+    "VMware",
+    "Active Directory"
+   ],
+   "lines": [
+    "User account scripts in PowerShell."
+   ],
+   "did": [
+    "managed Windows servers with patch windows",
+    "PowerShell scripts for user accounts",
+    "VMware snapshots",
+    "backup schedules"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,49 @@
+{
+ "role": "Full Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Celery",
+  "Django",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "React.js",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Engineer",
+   "tools": [
+    "React.js",
+    "Python",
+    "Django",
+    "PostgreSQL",
+    "Celery",
+    "Redis",
+    "Docker",
+    "Git",
+    "Pytest"
+   ],
+   "lines": [
+    "bid upload with a deadline lock",
+    "tender search with filters",
+    "night scripts moved to Celery",
+    "mails on tender changes"
+   ],
+   "did": [
+    "tender portal of a city office",
+    "bid upload with deadline lock",
+    "Django admin for officers",
+    "Celery mails",
+    "React tables with filters",
+    "moved nightly scripts to Celery",
+    "Pytest tests of the deadline lock"
+   ]
+  }
+ ],
+ "projects": {}
+}

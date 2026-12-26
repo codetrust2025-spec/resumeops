@@ -1,0 +1,42 @@
+{
+ "role": ".NET Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "ASP.NET MVC",
+  "C#",
+  "CSS",
+  "Entity Framework",
+  "Git",
+  "HTML",
+  "SQL Server",
+  "Visual Studio",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Software Developer",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    "SQL Server",
+    "Entity Framework",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "Git",
+    "Visual Studio"
+   ],
+   "lines": [],
+   "did": [
+    "developed vehicle permit pages in ASP.NET MVC with form validation and error messages",
+    "stored procedures with input parameters",
+    "fixed bugs after step-by-step reproduction",
+    "wrote SQL queries for permit reports",
+    "Entity Framework entities"
+   ]
+  }
+ ],
+ "projects": {}
+}

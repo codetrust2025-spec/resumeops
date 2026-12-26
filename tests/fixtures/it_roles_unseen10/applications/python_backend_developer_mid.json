@@ -1,0 +1,36 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 5,
+ "full_name": "Harish Unseen",
+ "email": "unseen10.12.1@example.com",
+ "phone": "+91 90000 11201",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Senior Python Developer",
+   "start": "February 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "permit renewals with reminders\naddress checks against the town list"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Django, Redis, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

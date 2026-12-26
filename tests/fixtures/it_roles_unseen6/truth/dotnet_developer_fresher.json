@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "ASP.NET Core",
+  "Bootstrap",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Parking Slot Tracker": {
+   "stack": "C#, ASP.NET Core",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Entity Framework Core",
+    "Bootstrap",
+    "Git"
+   ],
+   "details": [],
+   "did": [
+    "guards mark slots taken or free",
+    "list of free slots by floor",
+    "Entity Framework model relationships",
+    "form validation",
+    "login with role-based access"
+   ]
+  }
+ }
+}

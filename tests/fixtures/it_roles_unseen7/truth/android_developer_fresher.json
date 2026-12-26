@@ -1,0 +1,39 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Firebase",
+  "Firestore",
+  "Git",
+  "Kotlin",
+  "XML"
+ ],
+ "jobs": [],
+ "projects": {
+  "Mess Menu App": {
+   "stack": "Kotlin, Firebase",
+   "tools": [
+    "Kotlin",
+    "Firebase",
+    "Android Studio",
+    "Git",
+    "XML",
+    "Firestore"
+   ],
+   "details": [
+    "Students see the weekly mess menu and rate each meal.",
+    "Reminder before dinner time."
+   ],
+   "did": [
+    "shows the hostel mess menu for each day",
+    "students rate a meal and leave a comment",
+    "ratings stored in Firestore",
+    "a reminder notification before dinner",
+    "empty comment check"
+   ]
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Java",
+  "Jira",
+  "Maven",
+  "Postman",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "TestNG",
+    "Maven",
+    "Git",
+    "Jira",
+    "Postman"
+   ],
+   "lines": [
+    "automation of seat booking flow using selenium",
+    "retesting bug fixes before each release"
+   ],
+   "did": [
+    "automated the seat booking flow of a cinema site with page object classes and explicit waits",
+    "data driven cases from Excel",
+    "checks bug fixes before each release",
+    "status code checks in Postman"
+   ]
+  }
+ ],
+ "projects": {}
+}

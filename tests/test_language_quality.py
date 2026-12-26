@@ -86,7 +86,6 @@ class LineDefects(unittest.TestCase):
                      'Built WCF services using .NET and C# for dealer data access.', 'Split the order module into .NET microservices.',
                      'Performed debugging and testing of Android apps.', 'Completed training sessions for new staff.',
                      'Completed training in Power BI.', 'Performed monitoring tasks for the network.',
-                     'Report generation in Power BI for the sales team.', 'Test automation with Selenium for the login page.',
                      'Process improvement for the billing team.', 'Support tickets handled in Jira for 3 teams.',
                      'Built jobs to extract, transform, and load data.', 'Let patients book and cancel appointments.',
                      'Built a portal that lets sellers create, edit, and publish listings.',
@@ -96,8 +95,10 @@ class LineDefects(unittest.TestCase):
                      'Set up automatic testing with Terraform validate and apply checks.',
                      'Maintained servers, access controls and backups.', 'Wrote scripts, test cases and release notes.'):
             self.assertEqual(repair_line(line, tense='past'), line)
-        for line in ('Report generation in Power BI for the sales team.', 'Test automation with Selenium for the login page.'):
+        for line, told in (('Report generation in Power BI for the sales team.', 'Generated reports in Power BI for the sales team.'),
+                           ('Test automation with Selenium for the login page.', 'Automated tests with Selenium for the login page.')):
             self.assertTrue(has(line_problems(line, tense='past'), 'fragment'), line)  # no verb: said so, not "Reported"
+            self.assertEqual(repair_line(line, tense='past'), told)
         self.assertEqual(line_problems('Let patients book and cancel appointments.', kind='project'), [])
 
     def test_the_candidates_own_correct_lines_stay_word_for_word(self):
@@ -105,6 +106,7 @@ class LineDefects(unittest.TestCase):
         import json
         from pathlib import Path
         from resume_bot.claims import plain_part
+        from resume_bot.phrasing import as_work
         seen = 0
         fixtures = Path(__file__).parent / 'fixtures'  # the third unseen set is left out: nothing is tuned on it
         for path in (p for name in ('it_roles_truth', 'it_roles_unseen', 'it_roles_unseen2')
@@ -118,6 +120,9 @@ class LineDefects(unittest.TestCase):
                 if len(line.split()) < 4 or line[-1] != '.' or plain_part(line) != line:
                     continue
                 seen += 1
+                if has(line_problems(line), 'fragment'):  # "Students vote for the weekly menu": told as the work done
+                    self.assertIn(repair_line(line), (line, as_work(line)), path.name)
+                    continue
                 self.assertEqual(repair_line(line).casefold(), line.casefold(), path.name)
         self.assertGreater(seen, 250)
 
@@ -225,6 +230,15 @@ class JobDefects(unittest.TestCase):
     def test_e2_a_line_cut_by_a_pdf_wrap_is_joined(self):
         lines = ['Migrated the reporting jobs to Airflow, performing root-cause analysis, and',
                  'delivering fixes for the failed loads.', 'Wrote SQL checks for the finance tables.']
+        for typed in (['split of one big module into 9', 'staged rollouts on Play Store'], ['login page,', 'profile screen,', 'fees report'],
+                      ['moved builds to 3', 'fixes for release']):
+            self.assertEqual(join_wrapped(typed), typed)  # notes, each a line of its own
+        self.assertEqual(repair_lines(['login page,', 'spare part photos;', 'fees report']),
+                         ['Developed a login page.', 'Spare part photos', 'Created a fees report.'])
+        for typed, printed in (('moved old xml screens to Compose', 'Moved old XML screens to Compose.'), ('api docs', 'Wrote API docs.'),
+                               ('selenium grid on Kubernetes', 'Used Selenium grid on Kubernetes.'), ('moved load.sql to Git', 'Moved load.sql to Git.')):
+            self.assertEqual(repair_line(typed, tense='past'), printed)
+        self.assertEqual(join_wrapped(['bill photos sent to', 'the accounts team']), ['bill photos sent to the accounts team'])
         self.assertEqual(join_wrapped(lines), [
             'Migrated the reporting jobs to Airflow, performing root-cause analysis, and delivering fixes for the '
             'failed loads.', 'Wrote SQL checks for the finance tables.'])

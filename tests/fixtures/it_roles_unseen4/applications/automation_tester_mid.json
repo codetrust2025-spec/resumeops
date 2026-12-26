@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 4,
+ "full_name": "Ojas Unseen",
+ "email": "unseen4.1.2@example.com",
+ "phone": "+91 90000 80102",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "SDET",
+   "start": "April 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Automated shipment API checks with Rest Assured.\nGrouped the tests with TestNG.\nRan the suites nightly in Jenkins.\nWorked with the developers on API contracts."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Rest Assured, TestNG, Jenkins",
+ "certifications": "",
+ "achievements": ""
+}

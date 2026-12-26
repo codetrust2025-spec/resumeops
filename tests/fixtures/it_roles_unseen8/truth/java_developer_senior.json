@@ -1,0 +1,70 @@
+{
+ "role": "Java Developer",
+ "years": 12,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Kafka",
+  "Kubernetes",
+  "Microservices",
+  "Oracle",
+  "PostgreSQL",
+  "Redis",
+  "SVN",
+  "Spring",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Technical Lead",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Microservices",
+    "Kafka",
+    "PostgreSQL",
+    "Redis",
+    "Docker",
+    "Kubernetes",
+    "Git",
+    "JUnit"
+   ],
+   "lines": [
+    "split of the ferry reservation system into services",
+    "design reviews every sprint",
+    "Leads six developers"
+   ],
+   "did": [
+    "split the reservation system of a ferry operator into services",
+    "Kafka events with an outbox table",
+    "timeouts and circuit breakers",
+    "design reviews",
+    "trains new joiners",
+    "leads six developers"
+   ]
+  },
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring",
+    "Oracle",
+    "SVN"
+   ],
+   "lines": [
+    "batch jobs for pension payouts",
+    "support on release nights"
+   ],
+   "did": [
+    "batch jobs for pension payouts in Spring",
+    "Oracle procedures",
+    "support on release nights"
+   ]
+  }
+ ],
+ "projects": {}
+}

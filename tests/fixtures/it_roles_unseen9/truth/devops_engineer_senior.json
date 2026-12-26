@@ -1,0 +1,70 @@
+{
+ "role": "DevOps Engineer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Apache",
+  "Bash",
+  "Git",
+  "GitLab CI",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Linux",
+  "Nagios",
+  "Prometheus",
+  "Python",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Platform Engineer",
+   "tools": [
+    "Kubernetes",
+    "AWS",
+    "Terraform",
+    "GitLab CI",
+    "Helm",
+    "Prometheus",
+    "Grafana",
+    "Python",
+    "Git"
+   ],
+   "lines": [
+    "GitLab CI templates for 14 teams",
+    "cluster upgrades every quarter",
+    "on call rota & runbooks",
+    "onboarding guide for new teams"
+   ],
+   "did": [
+    "platform of a hotel booking group",
+    "GitLab CI templates used by 14 teams",
+    "Kubernetes upgrades",
+    "Prometheus alerts",
+    "on call rota",
+    "onboarding guide for new teams",
+    "reviews Terraform changes"
+   ]
+  },
+  {
+   "position": "Linux Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Nagios",
+    "Apache"
+   ],
+   "lines": [
+    "patching and backups for 60 Linux servers"
+   ],
+   "did": [
+    "patches and backups of 60 Linux servers",
+    "Apache sites",
+    "user accounts"
+   ]
+  }
+ ],
+ "projects": {}
+}

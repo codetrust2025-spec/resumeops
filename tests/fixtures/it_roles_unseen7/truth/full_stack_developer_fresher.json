@@ -1,0 +1,36 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Bootstrap",
+  "Django",
+  "Git",
+  "PostgreSQL",
+  "Python",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Borewell Service Diary": {
+   "stack": "Django, React.js",
+   "tools": [
+    "Django",
+    "React.js",
+    "Python",
+    "PostgreSQL",
+    "Git",
+    "Bootstrap"
+   ],
+   "details": [],
+   "did": [
+    "mechanics record each borewell visit with parts used",
+    "owners see past visits",
+    "Django REST endpoints",
+    "PostgreSQL tables for wells, visits and parts",
+    "form validation"
+   ]
+  }
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "role": ".NET Developer",
+ "years": 12,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  ".NET",
+  "ASP.NET",
+  "Angular",
+  "Azure",
+  "Azure DevOps",
+  "C#",
+  "Docker",
+  "Git",
+  "Microservices",
+  "Redis",
+  "SQL Server",
+  "WCF",
+  "jQuery",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Technical Lead",
+   "tools": [
+    "C#",
+    ".NET",
+    "Azure",
+    "Microservices",
+    "Docker",
+    "SQL Server",
+    "Azure DevOps",
+    "Redis",
+    "xUnit",
+    "Angular",
+    "Git"
+   ],
+   "lines": [
+    "Split the inspection system into services.",
+    "Leads 6 developers.",
+    "Redis cache for inspection codes."
+   ],
+   "did": [
+    "split the meat inspection system into services with Docker images and versioned contracts",
+    "Redis caching with expiry times",
+    "leads six developers",
+    "reviews pull requests for naming conventions and test coverage",
+    "Azure DevOps releases with rollback steps"
+   ]
+  },
+  {
+   "position": ".NET Developer",
+   "tools": [
+    "C#",
+    "ASP.NET",
+    "WCF",
+    "SQL Server",
+    "jQuery"
+   ],
+   "lines": [
+    "WCF services for railway passes."
+   ],
+   "did": [
+    "developed WCF services for railway passes with fault handling",
+    "ASP.NET pages",
+    "stored procedures with transaction handling"
+   ]
+  }
+ ],
+ "projects": {}
+}

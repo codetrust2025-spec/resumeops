@@ -1,0 +1,49 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "EKS",
+  "Git",
+  "IAM",
+  "Jenkins",
+  "Lambda",
+  "Python",
+  "RDS",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "EKS",
+    "Python",
+    "RDS",
+    "CloudWatch",
+    "IAM",
+    "Lambda",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [
+    "hosting for the parcel tracking platform on EKS",
+    "Python scripts to stop idle servers at night",
+    "restore drills for RDS every quarter"
+   ],
+   "did": [
+    "runs the hosting of a parcel tracking platform",
+    "Terraform modules with remote state",
+    "EKS node groups with autoscaling",
+    "RDS snapshots and restore drills",
+    "Python scripts that stop idle servers at night",
+    "CloudWatch alarms on queue length"
+   ]
+  }
+ ],
+ "projects": {}
+}

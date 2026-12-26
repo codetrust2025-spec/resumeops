@@ -1,0 +1,37 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Express.js",
+  "Git",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Socket.IO"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Developer",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "Express.js",
+    "Socket.IO",
+    "Git",
+    "Jest"
+   ],
+   "lines": [],
+   "did": [
+    "chat between plumbers and customers with Socket.IO",
+    "Express routes with input checks",
+    "job photo upload with size limits",
+    "MongoDB indexes"
+   ]
+  }
+ ],
+ "projects": {}
+}

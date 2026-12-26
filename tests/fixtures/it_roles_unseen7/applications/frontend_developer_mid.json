@@ -1,0 +1,36 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 5,
+ "full_name": "Arjit Unseen",
+ "email": "unseen7.8.1@example.com",
+ "phone": "+91 90000 70801",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Software Engineer - UI",
+   "start": "August 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "claims intake wizard with step guards\nshared table component used by 3 teams"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Angular, TypeScript, RxJS, SCSS",
+ "certifications": "",
+ "achievements": ""
+}

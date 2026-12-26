@@ -1,0 +1,38 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ASP.NET MVC",
+  "Bootstrap",
+  "C#",
+  "Git",
+  "HTML",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Village Seed Store": {
+   "stack": "C#, ASP.NET MVC, SQL Server",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    "SQL Server",
+    "Bootstrap",
+    "Git",
+    "HTML"
+   ],
+   "details": [
+    "sales on credit with a due list"
+   ],
+   "did": [
+    "stock of seeds and sales on credit for a village shop",
+    "MVC pages",
+    "SQL Server tables",
+    "due list",
+    "print of bill"
+   ]
+  }
+ }
+}

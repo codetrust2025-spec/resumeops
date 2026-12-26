@@ -1,0 +1,79 @@
+{
+ "role": "Java Developer",
+ "years": 11,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JSP",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "Kubernetes",
+  "Maven",
+  "Microservices",
+  "MySQL",
+  "Oracle",
+  "Redis",
+  "SVN",
+  "Spring Boot",
+  "Spring MVC"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Java Developer",
+   "tools": [
+    "Java",
+    "Microservices",
+    "AWS",
+    "Spring Boot",
+    "Kafka",
+    "MySQL",
+    "Redis",
+    "Docker",
+    "Kubernetes",
+    "Git",
+    "Jenkins",
+    "JUnit"
+   ],
+   "lines": [
+    "Split the stadium booking system into services.",
+    "Trained two new joiners."
+   ],
+   "did": [
+    "split the stadium booking system into Spring Boot services with service boundaries by subject and versioned APIs",
+    "Kafka events",
+    "Redis caching with expiry times",
+    "code reviews for error handling",
+    "trained two new joiners",
+    "Kubernetes deployments with readiness probes"
+   ]
+  },
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring MVC",
+    "Hibernate",
+    "Oracle",
+    "JSP",
+    "SVN",
+    "Maven"
+   ],
+   "lines": [
+    "Developed payroll slip pages in Spring MVC."
+   ],
+   "did": [
+    "developed payroll slip pages in Spring MVC and JSP with form validation",
+    "Hibernate mappings",
+    "Oracle procedures",
+    "bug fixes after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

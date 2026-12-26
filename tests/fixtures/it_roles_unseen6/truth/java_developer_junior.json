@@ -1,0 +1,39 @@
+{
+ "role": "Java Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Trainee Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Hibernate",
+    "MySQL",
+    "Git",
+    "Maven",
+    "JUnit"
+   ],
+   "lines": [
+    "Added two endpoints to the tax form service.",
+    "Helped write JUnit tests."
+   ],
+   "did": [
+    "fixed validation errors in the tax form service after log analysis",
+    "added two endpoints with clear status codes",
+    "helped write JUnit tests"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,71 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EKS",
+  "Git",
+  "IAM",
+  "Jenkins",
+  "Kubernetes",
+  "Lambda",
+  "Linux",
+  "Nagios",
+  "Python",
+  "RDS",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Kubernetes",
+    "Python",
+    "EKS",
+    "RDS",
+    "Lambda",
+    "CloudWatch",
+    "IAM",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [
+    "account setup for the exam board",
+    "failover drills twice a year",
+    "leads four engineers"
+   ],
+   "did": [
+    "designed the multi-account setup of an exam board",
+    "Terraform modules reviewed by pull request",
+    "EKS clusters across zones with pod limits",
+    "cross-region database replicas",
+    "incident reviews",
+    "leads four engineers"
+   ]
+  },
+  {
+   "position": "Systems Engineer",
+   "tools": [
+    "Linux",
+    "Bash",
+    "AWS",
+    "Nagios"
+   ],
+   "lines": [
+    "server monitoring in Nagios"
+   ],
+   "did": [
+    "looked after Linux servers of a bus depot network",
+    "Nagios checks",
+    "moved file shares to S3"
+   ]
+  }
+ ],
+ "projects": {}
+}

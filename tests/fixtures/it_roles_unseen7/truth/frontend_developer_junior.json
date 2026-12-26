@@ -1,0 +1,42 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Git",
+  "JavaScript",
+  "Jest",
+  "React.js",
+  "Redux",
+  "Webpack"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "React.js",
+    "JavaScript",
+    "CSS",
+    "Git",
+    "Redux",
+    "Jest",
+    "Webpack"
+   ],
+   "lines": [
+    "seat picker for bus booking site",
+    "keyboard support for the date picker",
+    "lazy loaded routes"
+   ],
+   "did": [
+    "seat picker for a bus booking site in React with loading and error states",
+    "responsive CSS grid",
+    "keyboard support for the date picker",
+    "Jest tests for price rules",
+    "cut the bundle with lazy loaded routes"
+   ]
+  }
+ ],
+ "projects": {}
+}

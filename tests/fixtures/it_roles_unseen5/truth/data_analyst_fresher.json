@@ -1,0 +1,32 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "DAX",
+  "Excel",
+  "Power BI",
+  "Power Query",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Cafe Footfall Report": {
+   "stack": "Excel, Power BI",
+   "tools": [
+    "Excel",
+    "Power BI",
+    "SQL",
+    "DAX",
+    "Power Query"
+   ],
+   "details": [],
+   "did": [
+    "counted visitors by hour in Excel with pivot tables and lookup formulas",
+    "Power BI page with slicers and DAX measures",
+    "removed duplicate rows and blank dates"
+   ]
+  }
+ }
+}

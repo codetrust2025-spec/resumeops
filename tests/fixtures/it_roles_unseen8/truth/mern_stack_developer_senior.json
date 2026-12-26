@@ -1,0 +1,63 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Express.js",
+  "Git",
+  "JavaScript",
+  "Jest",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "React.js",
+  "Redis",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Engineering Lead",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "AWS",
+    "Express.js",
+    "TypeScript",
+    "Redis",
+    "Docker",
+    "Jest",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "ticket resale platform with Node.js services in TypeScript",
+    "Redis locks on seats",
+    "MongoDB indexes for search",
+    "React admin with role checks",
+    "leads five developers",
+    "code reviews and release planning"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "JavaScript",
+    "Node.js",
+    "MySQL",
+    "jQuery"
+   ],
+   "lines": [],
+   "did": [
+    "temple donation site with receipts by mail",
+    "jQuery forms",
+    "MySQL reports"
+   ]
+  }
+ ],
+ "projects": {}
+}

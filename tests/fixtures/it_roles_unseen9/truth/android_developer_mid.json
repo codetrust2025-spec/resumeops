@@ -1,0 +1,47 @@
+{
+ "role": "Android Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Coroutines",
+  "Firebase",
+  "Git",
+  "Hilt",
+  "JUnit",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Retrofit",
+    "Firebase",
+    "Coroutines",
+    "Hilt",
+    "Room",
+    "Git",
+    "JUnit"
+   ],
+   "lines": [
+    "skip a day screen for milk customers",
+    "delivery route list for staff",
+    "moving old screens to Compose"
+   ],
+   "did": [
+    "milk delivery app for customers and delivery staff",
+    "skip a day screen",
+    "route list for staff that works offline",
+    "push messages for changed orders",
+    "moved old XML screens to Compose",
+    "unit tests of view models"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,36 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 2,
+ "full_name": "Farhan Unseen",
+ "email": "unseen11.8.0@example.com",
+ "phone": "+91 90000 20800",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Frontend Developer",
+   "start": "July 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "snack menu and basket pages\npick up time chooser"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Vue.js, JavaScript, SCSS",
+ "certifications": "",
+ "achievements": ""
+}

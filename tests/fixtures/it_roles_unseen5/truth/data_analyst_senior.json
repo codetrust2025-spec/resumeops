@@ -1,0 +1,63 @@
+{
+ "role": "Data Analyst",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "DAX",
+  "Excel",
+  "Git",
+  "Power BI",
+  "Python",
+  "SQL",
+  "SQL Server",
+  "Snowflake",
+  "VBA",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "DAX",
+    "Snowflake",
+    "Python",
+    "Git",
+    "Excel",
+    "dbt"
+   ],
+   "lines": [
+    "Port traffic dashboards in Power BI.",
+    "Agreed measure definitions with the harbour office.",
+    "Built Snowflake views for cargo weights."
+   ],
+   "did": [
+    "owns the port traffic dashboards in Power BI with DAX measures, row-level security and scheduled refresh",
+    "Snowflake views with documented column definitions",
+    "agreed measure definitions with the harbour office",
+    "reviewed queries for totals and joins"
+   ]
+  },
+  {
+   "position": "MIS Analyst",
+   "tools": [
+    "Excel",
+    "VBA",
+    "SQL",
+    "SQL Server"
+   ],
+   "lines": [
+    "Prepared daily attendance reports for 12 warehouses.",
+    "Merged files with VBA macros."
+   ],
+   "did": [
+    "daily attendance reports of 12 warehouses in Excel with pivot tables and lookup formulas",
+    "VBA macros that merge files",
+    "SQL Server queries with date filters"
+   ]
+  }
+ ],
+ "projects": {}
+}

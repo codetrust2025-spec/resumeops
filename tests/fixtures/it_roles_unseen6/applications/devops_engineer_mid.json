@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 4,
+ "full_name": "Xavier Unseen",
+ "email": "unseen6.6.2@example.com",
+ "phone": "+91 90000 60602",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "DevOps Engineer",
+   "start": "December 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Helm charts for the veterinary booking services.\nReleases with Argo CD.\nSet readiness probes."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2022",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kubernetes, Helm, Argo CD, AWS",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,37 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Express.js",
+  "Git",
+  "MongoDB",
+  "Mongoose",
+  "Node.js",
+  "React.js",
+  "Socket.IO"
+ ],
+ "jobs": [],
+ "projects": {
+  "Hostel Mess Poll": {
+   "stack": "React.js, Express.js, MongoDB",
+   "tools": [
+    "React.js",
+    "Express.js",
+    "MongoDB",
+    "Node.js",
+    "Git",
+    "Mongoose",
+    "Socket.IO"
+   ],
+   "details": [],
+   "did": [
+    "students vote for the next day menu and see the count change live with Socket.IO",
+    "one vote per student",
+    "Mongoose schema validation",
+    "admin page to add dishes"
+   ]
+  }
+ }
+}

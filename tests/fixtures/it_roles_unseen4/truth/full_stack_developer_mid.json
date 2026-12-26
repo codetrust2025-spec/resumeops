@@ -1,0 +1,51 @@
+{
+ "role": "Full Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Angular",
+  "Docker",
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "MySQL",
+  "REST APIs",
+  "Spring Boot",
+  "Swagger",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Angular",
+    "MySQL",
+    "TypeScript",
+    "Hibernate",
+    "REST APIs",
+    "Git",
+    "Jenkins",
+    "JUnit",
+    "Docker",
+    "Swagger"
+   ],
+   "lines": [],
+   "did": [
+    "developed tender submission APIs in Spring Boot with request validation, error handling and pagination",
+    "Angular pages with form validation and reusable components",
+    "Hibernate entities with model relationships and transaction handling",
+    "JUnit tests with mocked dependencies",
+    "Swagger documents with sample responses",
+    "Jenkins builds",
+    "Docker images",
+    "role-based access"
+   ]
+  }
+ ],
+ "projects": {}
+}

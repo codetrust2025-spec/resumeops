@@ -1,0 +1,42 @@
+{
+ "role": "Data Analyst",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "A/B Testing",
+  "BigQuery",
+  "Git",
+  "Google Sheets",
+  "Looker",
+  "Pandas",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Product Analyst",
+   "tools": [
+    "SQL",
+    "Python",
+    "Pandas",
+    "Looker",
+    "BigQuery",
+    "Git",
+    "Google Sheets",
+    "A/B Testing"
+   ],
+   "lines": [
+    "Studied sign-up drop-off for a language course app.",
+    "Looker dashboards for course managers."
+   ],
+   "did": [
+    "studied sign-up drop-off of a language course app with SQL funnels and window functions",
+    "Looker dashboards with filters and scheduled refresh",
+    "compared test groups with significance checks",
+    "cleaned event data in Pandas with duplicate removal and missing value handling"
+   ]
+  }
+ ],
+ "projects": {}
+}

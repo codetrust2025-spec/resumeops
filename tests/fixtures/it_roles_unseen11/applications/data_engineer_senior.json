@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 11,
+ "full_name": "Lakshmi Unseen",
+ "email": "unseen11.4.1@example.com",
+ "phone": "+91 90000 20401",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Data Platform Lead",
+   "start": "May 2018",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "toll events from Kafka to S3\nreplay after outages\ncluster sizing for holiday traffic\nmasking rules for number plates\nleading 5 engineers"
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "ETL Developer",
+   "start": "June 2014",
+   "end": "April 2018",
+   "location": "",
+   "responsibilities": "informatica maps for ledgers"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Scala, Spark, Kafka, AWS",
+ "certifications": "",
+ "achievements": ""
+}

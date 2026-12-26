@@ -1,0 +1,47 @@
+{
+ "role": "Python Backend Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "Celery",
+    "PostgreSQL",
+    "Redis",
+    "Docker",
+    "Git",
+    "Pytest",
+    "AWS"
+   ],
+   "lines": [
+    "invoice matching service for a textile exporter",
+    "nightly celery tasks for exports to S3",
+    "code walkthroughs for two new joiners"
+   ],
+   "did": [
+    "invoice matching service for a textile exporter in Django",
+    "Celery tasks with retry limits and scheduled runs",
+    "query tuning with indexed columns",
+    "exports to S3",
+    "Pytest fixtures",
+    "code walkthroughs for two new joiners"
+   ]
+  }
+ ],
+ "projects": {}
+}

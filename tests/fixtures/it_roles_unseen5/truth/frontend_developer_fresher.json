@@ -1,0 +1,36 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "React.js",
+  "Vite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Plant Care Diary": {
+   "stack": "React.js, CSS",
+   "tools": [
+    "React.js",
+    "CSS",
+    "JavaScript",
+    "HTML",
+    "Git",
+    "Vite"
+   ],
+   "details": [
+    "Shows watering dates for each plant."
+   ],
+   "did": [
+    "watering dates and plant photos in React components with form validation",
+    "responsive breakpoints in CSS",
+    "saved entries in the browser"
+   ]
+  }
+ }
+}

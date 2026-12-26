@@ -1,0 +1,65 @@
+{
+ "role": "Frontend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "CSS",
+  "Cypress",
+  "Git",
+  "GitHub Actions",
+  "HTML",
+  "JavaScript",
+  "Next.js",
+  "PHP",
+  "React.js",
+  "Redux",
+  "Storybook",
+  "TypeScript",
+  "Webpack",
+  "WordPress",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Frontend Engineer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Next.js",
+    "Webpack",
+    "Redux",
+    "Cypress",
+    "Git",
+    "GitHub Actions",
+    "Storybook"
+   ],
+   "lines": [],
+   "did": [
+    "rebuilt the auction catalogue in Next.js with code splitting and image lazy loading",
+    "design system with typed props and version notes",
+    "Cypress tests of the bid form",
+    "code reviews for accessibility and naming",
+    "Webpack bundle checks"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "JavaScript",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "PHP",
+    "WordPress"
+   ],
+   "lines": [],
+   "did": [
+    "developed hotel sites in WordPress with custom themes",
+    "jQuery sliders and form validation",
+    "responsive layouts"
+   ]
+  }
+ ],
+ "projects": {}
+}

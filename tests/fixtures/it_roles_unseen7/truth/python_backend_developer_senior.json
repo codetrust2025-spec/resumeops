@@ -1,0 +1,63 @@
+{
+ "role": "Python Backend Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "Django",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "Kafka",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Staff Engineer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "Kubernetes",
+    "PostgreSQL",
+    "Kafka",
+    "Redis",
+    "Docker",
+    "Terraform",
+    "Pytest",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "designed the fleet fuel card APIs in FastAPI with token expiry checks and rate limits",
+    "Kafka consumers with message schemas",
+    "mentors three engineers",
+    "Kubernetes probes and resource limits",
+    "design documents for new services"
+   ]
+  },
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL",
+    "Linux",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "Django admin screens for hostel allotment",
+    "MySQL reports",
+    "cron jobs for data cleanup"
+   ]
+  }
+ ],
+ "projects": {}
+}

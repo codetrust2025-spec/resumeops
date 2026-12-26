@@ -1,0 +1,35 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Airflow",
+  "Git",
+  "Python",
+  "SQL",
+  "Snowflake",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Snowflake",
+    "dbt",
+    "Airflow",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "loads ferry ticket sales into Snowflake with Python",
+    "dbt models with tests",
+    "Airflow schedule",
+    "fixes failed loads"
+   ]
+  }
+ ],
+ "projects": {}
+}

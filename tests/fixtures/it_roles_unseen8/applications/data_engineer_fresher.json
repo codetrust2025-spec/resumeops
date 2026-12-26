@@ -1,0 +1,33 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 0,
+ "full_name": "Farida Unseen",
+ "email": "unseen8.4.0@example.com",
+ "phone": "+91 90000 80400",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Bus Punctuality Pipeline",
+   "stack": "Python, PostgreSQL, SQL",
+   "description": ""
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, SQL, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

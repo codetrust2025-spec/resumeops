@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 9,
+ "full_name": "Lakshmi Unseen",
+ "email": "unseen11.12.1@example.com",
+ "phone": "+91 90000 21201",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Lead Backend Engineer",
+   "start": "April 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "nearest ambulance lookup\nfailover drills every quarter"
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Python Developer",
+   "start": "June 2016",
+   "end": "March 2019",
+   "location": "",
+   "responsibilities": "late fine mails with Celery"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, FastAPI, Kafka, AWS",
+ "certifications": "",
+ "achievements": ""
+}

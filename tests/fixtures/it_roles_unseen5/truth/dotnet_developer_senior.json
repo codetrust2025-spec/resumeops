@@ -1,0 +1,65 @@
+{
+ "role": ".NET Developer",
+ "years": 12,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  ".NET Core",
+  "ASP.NET MVC",
+  "Azure DevOps",
+  "C#",
+  "Docker",
+  "Git",
+  "IIS",
+  "Microservices",
+  "RabbitMQ",
+  "Redis",
+  "SQL Server",
+  "jQuery",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Technical Lead",
+   "tools": [
+    "C#",
+    ".NET Core",
+    "RabbitMQ",
+    "SQL Server",
+    "Docker",
+    "Redis",
+    "Git",
+    "Azure DevOps",
+    "xUnit",
+    "Microservices"
+   ],
+   "lines": [],
+   "did": [
+    "led five developers on grain auction services",
+    "RabbitMQ queues with retry handling and dead-letter queues",
+    "Redis caching with expiry times",
+    "code reviews for error handling and naming conventions",
+    "SQL Server indexes after execution plan reviews",
+    "Docker images",
+    "design documents"
+   ]
+  },
+  {
+   "position": "Software Developer",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    "SQL Server",
+    "jQuery",
+    "IIS"
+   ],
+   "lines": [],
+   "did": [
+    "developed tender document pages in ASP.NET MVC with form validation and role-based access",
+    "stored procedures",
+    "IIS releases"
+   ]
+  }
+ ],
+ "projects": {}
+}

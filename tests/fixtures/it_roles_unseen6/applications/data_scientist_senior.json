@@ -1,0 +1,44 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 9,
+ "full_name": "Yash Unseen",
+ "email": "unseen6.5.3@example.com",
+ "phone": "+91 90000 60503",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Principal Data Scientist",
+   "start": "January 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Forecast passenger numbers for 12 ferry routes.\nMentor three data scientists."
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Statistician",
+   "start": "August 2016",
+   "end": "December 2020",
+   "location": "",
+   "responsibilities": "Analysis of crop insurance claims in R."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, SQL, PyTorch, Spark",
+ "certifications": "",
+ "achievements": ""
+}

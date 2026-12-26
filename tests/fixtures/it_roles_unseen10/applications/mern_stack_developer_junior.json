@@ -1,0 +1,36 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 2,
+ "full_name": "Zoya Unseen",
+ "email": "unseen10.11.0@example.com",
+ "phone": "+91 90000 11100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Web Developer",
+   "start": "May 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "menu builder for caterers\norder board with live status\nmonthly bills per office"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, Express.js, MongoDB",
+ "certifications": "",
+ "achievements": ""
+}

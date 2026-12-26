@@ -1,0 +1,64 @@
+{
+ "role": "Automation Tester",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Azure DevOps",
+  "Docker",
+  "Git",
+  "Java",
+  "Jira",
+  "Playwright",
+  "Postman",
+  "SQL",
+  "Selenium",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Test Automation Lead",
+   "tools": [
+    "Playwright",
+    "TypeScript",
+    "Selenium",
+    "Azure DevOps",
+    "Docker",
+    "Git",
+    "SQL",
+    "Postman"
+   ],
+   "lines": [
+    "Moved 300 selenium cases to Playwright",
+    "Training five manual testers in TypeScript.",
+    "Pipeline runs with trace files for failed cases."
+   ],
+   "did": [
+    "moved 300 Selenium cases to Playwright for a visa appointment portal",
+    "parallel runs in Azure DevOps with trace files kept for failures",
+    "trained five manual testers in TypeScript",
+    "test data builders",
+    "flaky test triage every week"
+   ]
+  },
+  {
+   "position": "Senior QA Analyst",
+   "tools": [
+    "Selenium",
+    "Java",
+    "Jira",
+    "SQL"
+   ],
+   "lines": [
+    "Regression pack for the land records system",
+    "took part in requirement reviews"
+   ],
+   "did": [
+    "wrote the regression pack for a land records system",
+    "SQL checks of migrated records",
+    "took part in requirement reviews"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,80 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Apache",
+  "Bash",
+  "CloudWatch",
+  "Docker",
+  "EKS",
+  "Git",
+  "GitLab CI/CD",
+  "Grafana",
+  "Helm",
+  "IAM",
+  "Kubernetes",
+  "Linux",
+  "MySQL",
+  "Nagios",
+  "Prometheus",
+  "Python",
+  "Terraform",
+  "VMware",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Cloud Engineer",
+   "tools": [
+    "AWS",
+    "EKS",
+    "Terraform",
+    "Python",
+    "Kubernetes",
+    "Helm",
+    "IAM",
+    "VPC",
+    "CloudWatch",
+    "Git",
+    "Docker",
+    "GitLab CI/CD",
+    "Prometheus",
+    "Grafana"
+   ],
+   "lines": [],
+   "did": [
+    "designed the EKS platform for the video archive with private subnets, resource limits and namespace separation",
+    "Terraform modules with remote state and plan reviews",
+    "Helm charts with values files for each environment",
+    "GitLab CI/CD deployments with approvals and rollback steps",
+    "monitoring in Prometheus and Grafana with alert thresholds",
+    "reviewed infrastructure code",
+    "mentored two engineers",
+    "wrote runbooks for incidents",
+    "documented network decisions"
+   ]
+  },
+  {
+   "position": "Linux Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Nagios",
+    "MySQL",
+    "Apache",
+    "VMware"
+   ],
+   "lines": [],
+   "did": [
+    "managed Linux servers with user accounts, package updates and log rotation",
+    "Bash backup scripts with retention rules and restore tests",
+    "monitored servers in Nagios with alert thresholds",
+    "resolved incidents after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

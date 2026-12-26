@@ -7,6 +7,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from resume_bot.latex import render
 from resume_bot.pipeline import process
@@ -22,7 +23,7 @@ GOOD = {
     'Developed reusable React components for internal web applications.':
         'Built reusable React components for internal web applications.',
     'Integrated REST APIs and fixed UI bugs reported during testing.':
-        'Integrated REST APIs into internal web applications and fixed UI bugs reported during testing.',
+        'Fixed UI bugs reported during testing and integrated REST APIs.',
     'Worked with product designers to improve keyboard navigation on forms.':
         'Collaborated with product designers to improve keyboard navigation on forms.',
 }
@@ -103,6 +104,24 @@ class PolishTests(unittest.TestCase):
         self.assertIn('Verified total experience: 3 years', prompt)
         verify_tailored(SAMPLE, result, 3)
 
+    def test_a_detail_of_another_line_is_not_moved_into_this_one(self):
+        # Good wording until 26 Dec 2026; but which application the APIs went into is told by another line, about the components.
+        own = 'Integrated REST APIs and fixed UI bugs reported during testing.'
+        joined = 'Integrated REST APIs into internal web applications and fixed UI bugs reported during testing.'
+        with patch.dict(GOOD, {own: joined}):
+            result, audit = polish(SAMPLE, TailoringModel(), years=3)
+        self.assertIn(own, result['experience'][0]['bullets'], 'the line as written, and the resume is still built')
+        self.assertNotIn(joined, result['experience'][0]['bullets'])
+        self.assertEqual((audit['changed'], audit['rejected']), (2, 3))
+        self.assertIn('internal', next(item['reason'] for item in audit['rejections'] if 'ties' in item['reason']))
+        verify_tailored(SAMPLE, result, 3)
+
+    def test_when_the_check_itself_fails_every_line_stays_as_written(self):
+        with patch('resume_bot.factcheck.claims_left', side_effect=RuntimeError('broken')):
+            result, audit = polish(SAMPLE, TailoringModel(), years=3)
+        self.assertEqual(result, SAMPLE)
+        self.assertEqual(audit['changed'], 0)
+
     def test_summary_cannot_add_unverified_years_or_skills(self):
         _, audit = polish(SAMPLE, TailoringModel('Frontend engineer with 9 years of React experience.'), years=3)
         self.assertEqual(audit['rejections'][0]['index'], 0)
@@ -177,6 +196,10 @@ class TailoredBuildTests(unittest.TestCase):
             text = ' '.join(subprocess.run(['pdftotext', str(out / 'resume.pdf'), '-'], capture_output=True,
                                            text=True, check=True).stdout.split())
             self.assertIn('Collaborated with product designers', text)
+            # The years the dated jobs show are stated, also for the last check before the PDF.
+            summary = 'Frontend engineer with 3 years of experience building accessible web interfaces and reusable React components.'
+            told = Path(process(request, root / 'years', ai=TailoringModel(summary))['output'])
+            self.assertEqual(json.loads((told / 'profile.json').read_text())['summary'], summary)
             # A second run reuses and re-verifies the saved tailored revision without calling the model.
             again = process(request, root / 'output', ai=model)
             self.assertEqual(len(model.prompts), 1)

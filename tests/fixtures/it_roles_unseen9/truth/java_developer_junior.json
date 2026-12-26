@@ -1,0 +1,42 @@
+{
+ "role": "Java Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Maven",
+  "Oracle",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Oracle",
+    "JUnit",
+    "Maven",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [
+    "locker rent module",
+    "rent due job every night",
+    "fixes from user testing"
+   ],
+   "did": [
+    "locker rent module of a bank",
+    "rent due job at night",
+    "receipts as PDF",
+    "JUnit tests",
+    "fixes from user testing"
+   ]
+  }
+ ],
+ "projects": {}
+}

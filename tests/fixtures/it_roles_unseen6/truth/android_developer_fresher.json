@@ -1,0 +1,38 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "Git",
+  "Kotlin",
+  "RecyclerView",
+  "Room",
+  "XML"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bird Watch Log": {
+   "stack": "Kotlin, Room",
+   "tools": [
+    "Kotlin",
+    "Room",
+    "Android Studio",
+    "Git",
+    "XML",
+    "RecyclerView"
+   ],
+   "details": [
+    "Add a bird sighting with place and date."
+   ],
+   "did": [
+    "watchers add a sighting with species, place and date",
+    "sightings saved in Room and shown in a RecyclerView",
+    "species search",
+    "empty field checks",
+    "delete with undo"
+   ]
+  }
+ }
+}

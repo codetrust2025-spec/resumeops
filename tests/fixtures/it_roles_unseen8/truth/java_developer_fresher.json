@@ -1,0 +1,41 @@
+{
+ "role": "Java Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Spring Boot",
+  "Thymeleaf"
+ ],
+ "jobs": [],
+ "projects": {
+  "Seed Shop Ledger": {
+   "stack": "Java, Spring Boot, MySQL",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Hibernate",
+    "Maven",
+    "Git",
+    "Thymeleaf"
+   ],
+   "details": [
+    "shopkeeper records credit sales and part payments",
+    "balance report for each farmer"
+   ],
+   "did": [
+    "a seed shop records credit sales and part payments",
+    "balance per farmer",
+    "Spring Boot with Thymeleaf pages",
+    "Hibernate entities",
+    "search by village"
+   ]
+  }
+ }
+}

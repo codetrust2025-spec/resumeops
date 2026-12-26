@@ -1,0 +1,46 @@
+{
+ "role": "Frontend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Angular",
+  "Figma",
+  "Git",
+  "HTML",
+  "Jasmine",
+  "NgRx",
+  "REST APIs",
+  "RxJS",
+  "SCSS",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "UI Developer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "RxJS",
+    "SCSS",
+    "HTML",
+    "Git",
+    "Jasmine",
+    "Figma",
+    "REST APIs",
+    "NgRx"
+   ],
+   "lines": [],
+   "did": [
+    "developed crew roster pages in Angular with reactive form validation, reusable components and loading states",
+    "API calls with RxJS, error handling and pagination",
+    "NgRx with selectors",
+    "Jasmine unit tests",
+    "responsive layouts in SCSS with theme variables",
+    "lazy loaded modules",
+    "code reviews of teammates"
+   ]
+  }
+ ],
+ "projects": {}
+}

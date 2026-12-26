@@ -1,0 +1,44 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 8,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.3.3@example.com",
+ "phone": "+91 90000 80303",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Senior Data Analyst",
+   "start": "July 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Own the donor retention dashboards in Power BI.\nWrote dbt models on Snowflake.\nDefined campaign metrics with the fundraising team.\nMentored one junior analyst."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Reporting Analyst",
+   "start": "June 2017",
+   "end": "June 2020",
+   "location": "",
+   "responsibilities": "Developed hostel occupancy reports in SSRS.\nAutomated Excel files with VBA."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2018",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Power BI, Python, Snowflake",
+ "certifications": "",
+ "achievements": ""
+}

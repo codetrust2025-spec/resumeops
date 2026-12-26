@@ -1,0 +1,63 @@
+{
+ "role": "Automation Tester",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Appium",
+  "Docker",
+  "Git",
+  "Java",
+  "Jenkins",
+  "Rest Assured",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Test Lead",
+   "tools": [
+    "Selenium",
+    "Java",
+    "Appium",
+    "Jenkins",
+    "TestNG",
+    "Rest Assured",
+    "Docker",
+    "Git",
+    "SQL"
+   ],
+   "lines": [
+    "device farm runs with Appium",
+    "release sign off for the pension portal",
+    "mentors 4 testers"
+   ],
+   "did": [
+    "test automation of a pension portal and its phone app",
+    "Appium runs on a device farm",
+    "Selenium grid in Docker",
+    "release sign off",
+    "mentors four testers",
+    "SQL checks of pension figures"
+   ]
+  },
+  {
+   "position": "Test Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "TestNG",
+    "SQL"
+   ],
+   "lines": [
+    "regression suite for courier tracking"
+   ],
+   "did": [
+    "regression suite of a courier tracking site in Selenium",
+    "test data scripts in SQL"
+   ]
+  }
+ ],
+ "projects": {}
+}

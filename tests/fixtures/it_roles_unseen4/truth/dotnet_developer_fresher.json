@@ -1,0 +1,41 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ASP.NET Core",
+  "Bootstrap",
+  "C#",
+  "CSS",
+  "Entity Framework Core",
+  "Git",
+  "HTML",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Parking Slot Booking": {
+   "stack": "ASP.NET Core, SQL Server",
+   "tools": [
+    "ASP.NET Core",
+    "SQL Server",
+    "C#",
+    "Entity Framework Core",
+    "HTML",
+    "CSS",
+    "Git",
+    "Bootstrap"
+   ],
+   "details": [
+    "Drivers book a parking slot and cancel it."
+   ],
+   "did": [
+    "drivers book a parking slot and see free slots",
+    "slot availability checks and duplicate booking checks",
+    "form validation",
+    "EF Core model relationships and versioned migrations"
+   ]
+  }
+ }
+}

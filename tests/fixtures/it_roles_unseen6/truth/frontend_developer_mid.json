@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Angular",
+  "Git",
+  "Jest",
+  "NgRx",
+  "RxJS",
+  "SCSS",
+  "Storybook",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "UI Developer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "RxJS",
+    "SCSS",
+    "NgRx",
+    "Jest",
+    "Git",
+    "Storybook"
+   ],
+   "lines": [
+    "Toll gate operator console in Angular.",
+    "State management in NgRx.",
+    "Shared components are documented in Storybook."
+   ],
+   "did": [
+    "built the toll gate operator console in Angular with reactive forms and error messages",
+    "NgRx selectors and async actions",
+    "shared components with usage examples in Storybook",
+    "SCSS theme variables",
+    "Jest tests"
+   ]
+  }
+ ],
+ "projects": {}
+}

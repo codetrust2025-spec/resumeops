@@ -1,0 +1,71 @@
+{
+ "role": "DevOps Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Azure",
+  "Docker",
+  "Git",
+  "Grafana",
+  "Helm",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "Maven",
+  "Prometheus",
+  "Python",
+  "SVN",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Lead",
+   "tools": [
+    "Kubernetes",
+    "Terraform",
+    "Jenkins",
+    "Azure",
+    "Helm",
+    "Prometheus",
+    "Grafana",
+    "Python",
+    "Git",
+    "Docker"
+   ],
+   "lines": [
+    "AKS clusters for the freight exchange",
+    "secret rotation every 60 days",
+    "build time cut from 25 to 9 minutes",
+    "Leading a team of five"
+   ],
+   "did": [
+    "runs AKS clusters of a freight exchange",
+    "Helm charts with values per environment",
+    "shared Jenkins libraries",
+    "Prometheus alerts by service",
+    "secret rotation",
+    "leads a team of five",
+    "on-call rota"
+   ]
+  },
+  {
+   "position": "Build Engineer",
+   "tools": [
+    "Jenkins",
+    "Maven",
+    "SVN",
+    "Linux"
+   ],
+   "lines": [
+    "release builds for the billing suite",
+    "moving code from SVN to Git"
+   ],
+   "did": [
+    "Maven builds and release branches for a billing suite",
+    "moved code from SVN to Git"
+   ]
+  }
+ ],
+ "projects": {}
+}

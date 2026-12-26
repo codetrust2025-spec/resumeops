@@ -1,0 +1,36 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 2,
+ "full_name": "Zoya Unseen",
+ "email": "unseen10.0.0@example.com",
+ "phone": "+91 90000 10000",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "App Developer",
+   "start": "June 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "attendance by photo for tea garden workers\nwage slip screen\noffline entries that sync later\nfixes after field visits"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Firebase, Retrofit",
+ "certifications": "",
+ "achievements": ""
+}

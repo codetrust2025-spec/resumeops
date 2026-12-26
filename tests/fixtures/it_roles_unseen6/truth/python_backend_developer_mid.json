@@ -1,0 +1,48 @@
+{
+ "role": "Python Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "FastAPI",
+  "Git",
+  "GitLab CI/CD",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "RabbitMQ",
+  "Redis",
+  "SQLAlchemy"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "RabbitMQ",
+    "PostgreSQL",
+    "SQLAlchemy",
+    "Docker",
+    "Redis",
+    "Pytest",
+    "Git",
+    "GitLab CI/CD"
+   ],
+   "lines": [
+    "Elevator inspection APIs in FastAPI.",
+    "RabbitMQ consumers for inspection reminders.",
+    "Write Pytest tests for the APIs."
+   ],
+   "did": [
+    "developed elevator inspection APIs in FastAPI with token expiry checks and error handling",
+    "RabbitMQ consumers with dead-letter queues and retry handling",
+    "SQLAlchemy model relationships",
+    "Pytest tests with mocked dependencies",
+    "GitLab pipelines"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 10,
+ "full_name": "Harish Unseen",
+ "email": "unseen10.7.1@example.com",
+ "phone": "+91 90000 10701",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Technical Lead",
+   "start": "September 2018",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "claims handling services in .NET\nmove away from one big web app"
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Software Developer",
+   "start": "June 2015",
+   "end": "August 2018",
+   "location": "",
+   "responsibilities": "billing desktop tool for clinics"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, .NET, Azure, Microservices",
+ "certifications": "",
+ "achievements": ""
+}

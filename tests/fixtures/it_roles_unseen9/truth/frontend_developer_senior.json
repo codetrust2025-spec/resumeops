@@ -1,0 +1,65 @@
+{
+ "role": "Frontend Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Git",
+  "GraphQL",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "React.js",
+  "Storybook",
+  "TypeScript",
+  "Webpack",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Frontend Engineer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "GraphQL",
+    "Webpack",
+    "Storybook",
+    "Jest",
+    "Git",
+    "CSS"
+   ],
+   "lines": [
+    "trade desk screens in React",
+    "component library in Storybook",
+    "bundle size cut by route splitting",
+    "accessibility fixes after an audit"
+   ],
+   "did": [
+    "trade desk screens for a grain exchange",
+    "shared component library in Storybook",
+    "bundle split by route",
+    "accessibility fixes after an audit",
+    "interviews and mentoring"
+   ]
+  },
+  {
+   "position": "UI Developer",
+   "tools": [
+    "JavaScript",
+    "jQuery",
+    "HTML",
+    "CSS"
+   ],
+   "lines": [
+    "search and profile pages for a matrimony site"
+   ],
+   "did": [
+    "pages of a matrimony site with jQuery",
+    "mail templates",
+    "print styles"
+   ]
+  }
+ ],
+ "projects": {}
+}

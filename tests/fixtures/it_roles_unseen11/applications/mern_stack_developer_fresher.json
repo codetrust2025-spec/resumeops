@@ -1,0 +1,33 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Farhan Unseen",
+ "email": "unseen11.11.0@example.com",
+ "phone": "+91 90000 21100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Street Food Map",
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "description": "map of food stalls near you\nreviews with photos\nadmin can hide spam"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "MongoDB, Express.js, React.js, Node.js",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,42 @@
+{
+ "role": "Automation Tester",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "API Testing",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "Jira",
+  "Playwright",
+  "Postman",
+  "SQL",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Test Automation Engineer",
+   "tools": [
+    "Playwright",
+    "TypeScript",
+    "GitHub Actions",
+    "Postman",
+    "Git",
+    "Docker",
+    "Jira",
+    "SQL",
+    "API Testing"
+   ],
+   "lines": [],
+   "did": [
+    "automated the museum booking site in Playwright with page object classes, stored sign-in state and network mocks",
+    "API tests with response schema validation",
+    "GitHub Actions runs on every pull request with test reports",
+    "test data scripts in SQL",
+    "logged defects in Jira"
+   ]
+  }
+ ],
+ "projects": {}
+}

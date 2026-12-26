@@ -61,6 +61,22 @@ class LiveRefreshTests(unittest.TestCase):
         page.locator('#auto-job-list > li').first.wait_for()
         return page
 
+    def test_what_the_fact_check_kept_off_the_resume_is_shown_without_opening_anything(self):
+        from playwright.sync_api import expect
+
+        jobs = fake_jobs(8)
+        live_job(jobs[1])
+        reason = 'Not printed (Developer at Example Cloud): "Led the team." (leading or mentoring others, which you did not confirm).'
+        jobs[1]['notice'] = ['Kept the confirmed Java work line.', reason]
+        page = self.my_resumes(jobs, **PHONE)
+        try:
+            card = page.locator('#auto-job-list > li').nth(1)
+            expect(card.locator('.auto-held')).to_contain_text(reason)
+            expect(card.locator('.auto-held')).to_be_visible()
+            expect(card.get_by_text('AI verification details (1)')).to_be_visible()
+        finally:
+            page.close()
+
     def test_live_progress_updates_cards_in_place_and_the_reader_stays_put(self):
         from playwright.sync_api import expect
 

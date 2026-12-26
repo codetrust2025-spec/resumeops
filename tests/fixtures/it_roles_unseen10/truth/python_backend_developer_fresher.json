@@ -1,0 +1,40 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "FastAPI",
+  "Git",
+  "HTML",
+  "Pytest",
+  "Python",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Mess Bill Splitter": {
+   "stack": "Python, FastAPI, SQLite",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "SQLite",
+    "Pytest",
+    "Git",
+    "HTML"
+   ],
+   "details": [
+    "who owes whom after each expense",
+    "settle up with the fewest payments",
+    "tests for the sums"
+   ],
+   "did": [
+    "hostel friends add shared costs and see who owes whom",
+    "settles with fewest payments",
+    "FastAPI routes",
+    "SQLite tables",
+    "Pytest tests of the sums"
+   ]
+  }
+ }
+}

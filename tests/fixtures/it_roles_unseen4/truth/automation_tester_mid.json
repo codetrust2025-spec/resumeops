@@ -1,0 +1,49 @@
+{
+ "role": "Automation Tester",
+ "years": 4,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Allure",
+  "Docker",
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Maven",
+  "Postman",
+  "Rest Assured",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "SDET",
+   "tools": [
+    "Java",
+    "Rest Assured",
+    "TestNG",
+    "Jenkins",
+    "Maven",
+    "Git",
+    "Postman",
+    "Allure",
+    "Jira",
+    "Docker"
+   ],
+   "lines": [
+    "Automated shipment API checks with Rest Assured.",
+    "Grouped the tests with TestNG.",
+    "Ran the suites nightly in Jenkins.",
+    "Worked with the developers on API contracts."
+   ],
+   "did": [
+    "automated the shipment APIs with Rest Assured, status code checks, response schema validation and authentication headers",
+    "grouped test runs and data providers in TestNG",
+    "nightly Jenkins runs with failure notifications and Allure reports",
+    "reviewed API contracts with developers",
+    "retests after fixes"
+   ]
+  }
+ ],
+ "projects": {}
+}

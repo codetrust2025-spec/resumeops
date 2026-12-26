@@ -19,10 +19,13 @@ sources and the rewritten facts without AI, so a rewritten resume is never rende
 import copy
 import json
 import re
+from collections import Counter
+from functools import lru_cache
 
-from .claims import HELP_OPENING, STILL_PARTIAL
+from .claims import HELP_OPENING, HELPED, STILL_PARTIAL
 from .facts_quality import acronym_case, acronym_problems, degree_case, deliberate_case
 from .ollama import OllamaUnavailableError
+from .phrasing import ACTIONS
 from .polish import INFLATING, NEUTRAL, numbers, stem, tokens, words
 
 VERSION = 'ollama-sections-1'
@@ -78,6 +81,10 @@ EXTRA_NEUTRAL = set('during after before between under over throughout process p
                     'functionalities module modules section sections capability'.split())
 # Words a project contribution may be reworded without: connectives and generic work verbs.
 NEUTRAL_STEMS = {stem(w) for w in NEUTRAL}
+# Neutral as the verb a line opens with ("Reviewed", "Tested", "Supported"), a claim of its own as the name of an act or a thing: "Guided
+# 2 juniors" does not say "Guided 2 juniors through code reviews", nor "Built APIs in Java" "with documentation".
+NAMED_ACTS = set('''review reviews reviewing test tests testing documentation documenting update updates updating support builds background
+worker workers prototype'''.split())
 EXTRA_NEUTRAL_STEMS = {stem(w) for w in EXTRA_NEUTRAL}
 
 # Past-tense action verbs that do not end in -ed: a project point opens with one of these or with an -ed verb.
@@ -118,6 +125,70 @@ def _added_action(source, rewrite):
                  if word and verb_form(word) == 'past' and stem(word)[:6] not in stated), '')
 
 
+# The verbs a line may open with when the typed line only names the thing: that it was made, set up, run or worked on. Any other says what was
+# done with it ("Processed", "Automated", "Migrated"), and must stand in that very line, not in the one beside it.
+JUST_MADE = set('''developed built created implemented wrote prepared added designed produced made set configured ran carried performed conducted provided used utilized
+utilised handled worked supported assisted helped contributed collaborated partnered coordinated organised organized arranged held attended enabled integrated stored kept
+generated established introduced included drafted planned engineered crafted constructed coded delivered displayed formed compiled'''.split())
+
+
+def has_verb(line):
+    """A typed line tells an act of its own, in any form: "moved builds", "guiding 2 juniors", "mails are sent at night"."""
+    from .language import base_of, is_past, opening_form
+    return opening_form(line) is not None or any(is_past(word) or word.casefold() in ('is', 'are', 'was', 'were') for word in words(line)) \
+        or bool(words(line)) and words(line)[0].casefold().endswith('ing') and base_of(words(line)[0]) is not None
+
+
+def _other_work(source, rewrite):
+    """The opening of ``rewrite`` when it turns a noun of the source into another act: "Port traffic dashboards" (of a harbour) told
+    as "Ported traffic dashboards", "Kubernetes deployments for the gates" (to Kubernetes) as "Deployed Kubernetes"; else ''."""
+    from .language import base_of, is_past, past
+    from .phrasing import ACTIONS, OF_IT, THINGS_TOO, as_work, names_a_thing
+    opening = re.match(r'\W*([A-Za-z]+)\s+([\w.+#/-]+)', rewrite)
+    if not opening or not is_past(opening.group(1)):
+        return ''
+    verb, thing = opening.groups()
+    near = stem(verb)[:5]
+    for line in source.splitlines():
+        first = (words(line) or [''])[0]
+        same = stem(first)[:5] == near or past(first.casefold()) == verb.casefold()  # the stem of "document" is "docu"
+        if same and first and not is_past(first) and names_a_thing(line) and not OF_IT.match(line) and as_work(line).split()[0] != verb:
+            return f'{verb} {thing}'
+    if verb.casefold() not in JUST_MADE and source.strip():
+        # "Fee receipts by mail" names what was made: "Processed fee receipts by mail" says the candidate did the receipts.
+        mine = {key[:5] for key in _content(' '.join(rewrite.split()[1:]))}
+        shared = {line: len(mine & {key[:5] for key in _content(line)}) for line in source.splitlines() if line.strip()}
+
+        def says(told):
+            return any(stem(word)[:5] == near for text in (told, as_work(told)) for word in words(text)) or has_verb(told) or DUTY_OPENING.match(told) \
+                or any(ACTIONS.get(word.casefold()) == verb.casefold() for word in words(told))
+        if not any(says(line) for line, count in shared.items() if count == max(shared.values())):
+            return f'{verb} {thing}'
+    # "Friend requests and blocks" are things: "Enabled friends to request ..." would be another feature.
+    enabled = re.match(r'\W*(?:(?:Enabled|Allowed|Helped)\s+(?:the\s+)?([a-z]+)\s+to|Let\s+(?:the\s+)?([a-z]+))\s+([a-z]+)', rewrite)
+    if enabled:
+        from .phrasing import _people_line
+        who, act = _singular(enabled.group(1) or enabled.group(2)), enabled.group(3)
+        lines = [line.strip() for line in re.split(r'\n|[:;|]\s|\.\s', source) if re.search(r'\b' + re.escape(who) + r's?\s+' + re.escape(act) + r'(?:e?s)?\b', line, re.IGNORECASE)]
+        if lines and not any(_people_line(line) for line in lines) and not re.search(
+                r'\b(?:lets?|helps?)\s+(?:the\s+)?' + re.escape(who) + r's?\s+' + re.escape(act) + r'\b|\b' + re.escape(who) + r's?\s+(?:can\s+|to\s+)' + re.escape(act) + r'\b',
+                source, re.IGNORECASE):
+            return f'{opening.group(1)} {enabled.group(1) or enabled.group(2)} to {act}'
+    # "Payment API collection in Postman" is a thing: "Collected payment APIs" would be another act.
+    for noun, objects in THINGS_TOO.items():
+        if ACTIONS[noun] == verb.casefold() and not re.search(r'\b' + noun + r's?\s+(?:and\s+\w+\s+)?of\b|\b' + near[:5] + r'\w*(?:ed|ing)\b', source, re.IGNORECASE):
+            before = re.search(r'([\w-]+)\s+' + noun + r's?\b', source, re.IGNORECASE)
+            if before and _singular(before.group(1).casefold()) not in objects:
+                return f'{verb} {thing}'
+    # Only a product: "Report generation" is "Generated reports", but a tool's deployments are deployments made with it.
+    if near in ('deplo', 'relea', 'autom', 'test', 'sched', 'monit', 'build', 'ran') and tokens(f'Used {thing}')[-1][1]:
+        made = re.search(r'(?<![\w.])' + re.escape(thing) + r'\s+(?:[\w-]+\s+)?(' + near[:4] + r'\w*)', source, re.IGNORECASE)
+        if made and not is_past(made.group(1)) and not re.search(
+                r'\b' + near[:4] + r'\w*\s+(?:the\s+|a\s+|an\s+)?' + re.escape(thing), source, re.IGNORECASE):
+            return f'{verb} {thing}'
+    return ''
+
+
 def additions(source, rewrite, context):
     """'' when ``rewrite`` adds nothing to ``source`` (the lines it replaces), drawing other words only from
     ``context`` (the same job or project) and neutral wording; else why it fails."""
@@ -134,14 +205,22 @@ def additions(source, rewrite, context):
     action = _added_action(source, rewrite)
     if action:
         return f'adds an action the source does not state: "{action}"'
+    other = _other_work(source, rewrite)
+    if other:
+        return f'tells another act than the source: "{other}"'
     # "Sellers upload book photos" says what the app does: "Supported sellers in uploading" would make it help desk work.
-    if HELP_OPENING.match(rewrite) and not STILL_PARTIAL.search(source):
+    # Nor does "Worked with the security team" say they supported it.
+    if HELP_OPENING.match(rewrite) and not (STILL_PARTIAL if re.match(r'\W*contribut', rewrite, re.IGNORECASE) else HELPED).search(source):
         return 'says the candidate only helped, which the source does not'
+    # "Nightly suites in Jenkins" told as work ("Ran nightly suites in Jenkins"): the verb is that rule's, not a model's.
+    from .phrasing import as_work
+    source = '\n'.join([source, *(told for line in source.splitlines() if (told := as_work(line)) != line)])
     own = {stem(w) for w in words(source)}
     allowed = own | {stem(w) for w in words(context)}
     allowed |= {_singular(key) for key in allowed}
+    allowed |= {stem(part) for w in words(source) for part in ACTIONS.get(w.casefold(), '').split()}  # "migration": "Migrated"
     neutral = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}
-    for word, term in tokens(rewrite):
+    for place, (word, term) in enumerate(tokens(rewrite)):
         key = stem(word)
         if key not in allowed and _singular(key) in allowed:
             key = _singular(key)
@@ -153,10 +232,108 @@ def additions(source, rewrite, context):
             return (f'"{word}" is not in the source lines this line is written from' if key in allowed
                     else f'adds a term not in the candidate facts: "{word}"')
         # The same word family in another form ("validation" -> "Validated", "provisioning" -> "Provisioned").
-        if key not in allowed and key not in neutral and not (
+        if key not in allowed and (key not in neutral or word.lower() in NAMED_ACTS and place) and not (
                 not term and len(key) >= 5 and any(len(a) >= 5 and a[:5] == key[:5] for a in allowed)):
             return f'adds wording not supported by the source: "{word}"'
+    moved = _moved_time(source, rewrite)
+    if moved:
+        return f'tells "{moved}", which the source does not'
+    twice = _said_twice(source, rewrite)
+    return f'says "{twice}" twice' if twice else ''
+
+
+def _said_twice(source, rewrite):
+    """The word a rewrite says a second time in another form, which its source says once: "Designed price test for pricing" ('')"""
+    def counted(text):
+        return Counter(stem(word)[:5] for word, term in tokens(text) if not term and len(word) > 4)
+    most, rest = counted(source), ' '.join(rewrite.split()[1:])  # "Handled refund events, with retry handling" reads well
+    return next((word for key, count in counted(rest).items() if count > 1 and 0 < most[key] < count
+                 for word in words(rest) if stem(word)[:5] == key), '')
+
+
+_OFTEN = r'(?:hourly|daily|nightly|weekly|fortnightly|monthly|quarterly|yearly|annual|annually)'
+
+
+def _moved_time(source, rewrite):
+    """How often something was done, told of another thing: "weekly review of wrong grades" as "Reviewed weekly wrong grades"; else ''."""
+    from .openings import phrase_after
+    for found in re.finditer(r'\b(' + _OFTEN + r')\s+(?=[a-z])', rewrite, re.IGNORECASE):
+        named = {stem(word)[:5] for word in phrase_after(rewrite[found.end():])}
+        of = [stem(word)[:5] for word in re.findall(r'\b' + found.group(1) + r'\s+([a-z][\w-]*)', source, re.IGNORECASE)]
+        near = {stem(word)[:5] for one in re.finditer(r'\b' + found.group(1) + r'\s+(?=[a-z])', source, re.IGNORECASE)
+                for word in phrase_after(source[one.end():].split('\n')[0])}
+        if named and of and not named & near:
+            return f'{found.group(1)} {phrase_after(rewrite[found.end():])[0]}'
     return ''
+
+
+def borrowed(source, rewrite, context):
+    """Words ``rewrite`` takes from other lines of the job, not from the ``source`` lines it is written from: they would tell
+    another task as this one. Seen on an unseen candidate: "Report generation in Excel for the sales offices" became "Reported
+    sales performance for the sales offices" with a word of the line below it."""
+    own = _content(source)
+    near = {key[:5] for key in own}
+    neutral = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}
+    others = {key[:5] for key in _content(context)}
+    return [word for word, term in tokens(rewrite) if not term and len(word) > 3 and (stem(word) not in neutral or word.lower() in NAMED_ACTS)
+            and stem(word)[:5] not in near and _singular(stem(word))[:5] not in near and stem(word)[:5] in others]
+
+
+def apart(lines):
+    """Whether ``lines`` tell separate tasks: one of them shares no word that says something with the others."""
+    told = [{key[:5] for key in _content(line)} for line in lines]
+    return any(own and not own & set().union(*(other for place, other in enumerate(told) if place != index))
+               for index, own in enumerate(told)) if len(told) > 1 else False
+
+
+def lead_joined(sources, line):
+    """What ``line`` says others were led in that the candidate's own line about leading them does not say, or ''. Two true lines
+    make a third claim when they are joined: "Led three testers." and "Designed the test framework for the pension portal." became
+    "Led three testers in developing the test framework for the pension portal" (an unseen candidate, 26 Dec 2026)."""
+    from .generate import LEADING
+    leads = [source for source in sources if LEADING.search(source)] if LEADING.search(line) else []
+    neutral, taken = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}, ''
+    for source in leads:
+        near = {stem(w)[:5] for w in words(source)}
+        others = {stem(w)[:5] for other in sources if other != source for w in words(other)}
+        taken = next((word for word, term in tokens(line) if (term or len(word) > 3 and stem(word) not in neutral)
+                      and stem(word)[:5] not in near and stem(word)[:5] in others), '')
+        if not taken:
+            return ''
+    return taken
+
+
+def tied(sources, line):
+    """The word ``line`` takes from another confirmed line than the one it tells, or ''. Two true lines make a third claim here too:
+    "Prepared daily attendance reports for 12 warehouses." and "Merged files with VBA macros." do not say the reports were prepared with
+    VBA macros. A line that says everything of both is a merge, and passes when it tells them one after the other ("Wrote Helm charts and
+    tuned Redis"); joined in one clause ("Automated the rent score features for the monthly score file") they are a new claim."""
+    near = {source: {key[:5] for key in _content(source)} for source in dict.fromkeys(sources)}
+    mine = {key[:5] for key in _content(' '.join(line.split()[1:]))}  # the opening verb is judged as the act it tells
+    if not mine or len(near) < 2:
+        return ''
+    told = [source for source in near if told_whole(source, [line])]
+    if told:  # what it tells is these: "Replayed lost events with Kafka and Spark" tells the replay, and takes the tools of another line
+        said = set().union(*(near[source] for source in told))
+        taken = (mine - said) & set().union(*(near[source] for source in near if source not in told), set())
+        first = told[0]
+        apart = next((source for source in told[1:] if len(near[source] - near[first]) > 1 and len(near[first] - near[source]) > 1), None)
+        if apart and not taken and not _one_after_the_other(line):
+            taken = near[apart] - near[first]
+        return next((word for word in words(line) if stem(word)[:5] in taken), '')
+    best = max(near, key=lambda source: (len(mine & near[source]), -len(near[source])))
+    rest = mine - near[best]
+    others = [source for source in near if source != best and rest & near[source]]
+    merged = set().union(*(near[source] for source in others if told_whole(source, [line])), set())
+    taken = (rest - merged) & set().union(*(near[source] for source in others), set())
+    return next((word for word in words(line) if stem(word)[:5] in taken), '')
+
+
+def _one_after_the_other(line):
+    """Two deeds in one line, each with its verb: "Wrote unit tests and fixed login bugs"."""
+    from .language import is_past
+    from .openings import does
+    return any(is_past(word) or does(word) for word in re.findall(r'(?:\band|,|;|\bthen)\s+([a-z]+)', line))
 
 
 def _hard_facts(text):
@@ -207,6 +384,25 @@ def unsaid(line, lines, allowance=0):
 def stated_in(line, others):
     """Another single line says everything ``line`` says (in any wording): leaving ``line`` out loses nothing."""
     return any(not unsaid(line, [other]) and not coverage([line], [other]) for other in others)
+
+
+@lru_cache(maxsize=4096)
+def _own_wordings(line):
+    """``line`` as the rules word it, whatever the tense of its job ("Maintenance of Linux servers" -> "Maintained Linux servers")."""
+    from .claims import plain_part
+    from .language import repair_line
+    from .phrasing import as_work
+    return tuple({as_work(plain_part(line)), repair_line(line, tense='past')} - {line})
+
+
+def told_whole(line, lines):
+    """``lines`` say all of ``line`` as one statement: one of them does, or those that say nothing else do together (a long line
+    split in two). Its words scattered over other lines are not it: "Kubernetes deployments for ticket gate services, with
+    resource limits" is not told by a line on the deployments, one on the gate services and one on resource limits."""
+    if stated_in(line, lines) or any(stated_in(told, lines) for told in _own_wordings(line)):
+        return True
+    parts = [other for other in lines if not unsaid(other, [line])]
+    return bool(parts) and not unsaid(line, parts) and not coverage([line], parts)
 
 
 def _same_task(line, others):
@@ -285,6 +481,10 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
     context = '\n'.join([job['company'], job['position'], *source])
     from .claims import overstates
     from .language import job_ended, new_defects, repair_line
+    from .phrasing import as_work
+    # A line that only names the work ("Report generation in Excel") is given its own verb before the model sees it: asked
+    # to find one, models changed what was done ("Reported sales performance").
+    source = [as_work(line) for line in source]
     tense = 'past' if job_ended(job) else None
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['lines'],
               'properties': {'lines': {'type': 'array', 'minItems': 1, 'maxItems': max(1, len(source) + 2),
@@ -326,9 +526,13 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
             if not text.endswith(('.', '!', '?')) and not text.endswith((',', ';', ':')):
                 text += '.'
             helped = overstates(source, text)
-            reason = additions(' '.join(source[i] for i in origin), text, context) or '; '.join(
+            taken = borrowed(' '.join(source[i] for i in origin), text, '\n'.join(source))
+            reason = additions('\n'.join(source[i] for i in origin), text, context) or (
+                taken and 'uses words of another source line: ' + ', '.join(taken)) or '; '.join(
                 new_defects(text, ' '.join(source[i] for i in origin), tense=tense)) or (
-                helped and f'the source only helped with this ("{helped[:60]}"): open with Supported or Contributed to')
+                helped and f'the source only helped with this ("{helped[:60]}"): open with Supported or Contributed to') or (
+                (apart([source[i] for i in origin]) or lead_joined(source, text) or tied(source, text))
+                and 'joins separate tasks in one line: write one line for each')
             if reason:
                 problems.append(f'"{text[:70]}": {reason}')
                 continue
@@ -339,10 +543,10 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
                 continue
             lines.append(text)
             used.update(origin)
-        # Every source line's content must be said by the written lines (merged or split, whatever index the model
-        # listed): a confirmed line is never dropped, and a rewrite never loses a detail of it.
-        missing = {i: unsaid(source[i], lines) for i in range(len(source))}
-        missing = {i: gone for i, gone in missing.items() if gone}
+        # Every source line must be told whole by the written lines (merged or split, whatever index the model listed): a
+        # confirmed line is never dropped, and a rewrite never loses a detail of it or tells it of other work.
+        missing = {i: unsaid(source[i], lines) or ['what it was done for, in one line'] for i in range(len(source))
+                   if not told_whole(source[i], lines)}
         for i, gone in missing.items():
             problems.append(f'source line {i} ("{source[i][:60]}") lost: ' + ', '.join(gone)
                             + '; keep every detail of it in a line')
@@ -365,15 +569,19 @@ def keep_as_written(source, written, avoid=()):
     """Ollama's checked lines, plus every source line they do not fully say, exactly as confirmed. A written line
     that only restates part of a source line kept as written is dropped, so nothing appears twice. One line Ollama
     could not rewrite faithfully never costs the job all its rewritten lines, and no confirmed detail is lost."""
+    from .generate import _near_duplicate, told_again
     written = list(written)
     kept = set()
     for _ in range(len(source) + 1):
-        missing = [i for i, line in enumerate(source) if i not in kept and unsaid(line, written + [source[j] for j in kept])]
+        missing = [i for i, line in enumerate(source) if i not in kept and not told_whole(line, written + [source[j] for j in kept])]
         if not missing:
             break
         for i in missing:
             kept.add(i)
-            written = [line for line in written if unsaid(line, [source[i]])]
+            # Nor a written line that says the same with another word ("Analyzed sign-up drop-off" beside "Studied ..."): the
+            # next round keeps whatever else it told.
+            # A "feature" for the "screen" they typed is still the one piece of work.
+            written = [line for line in written if unsaid(line, [source[i]]) and not _near_duplicate(line, [source[i]]) and not told_again(line, [source[i]])]
     result = [*written, *(source[i] for i in sorted(kept))]
     out = []
     for line in result:
@@ -438,7 +646,19 @@ def own_points(project):
     (open_with_verb). Nothing is added and nothing is dropped."""
     name, stack, details = split_project(project)
     split = [sentence for detail in details for sentence in sentences(detail)]
-    return open_with_verb(join_project(name, stack, split) if split != details else project)
+    return open_with_verb(told_as_work(join_project(name, stack, split) if split != details else project))
+
+
+def told_as_work(project):
+    """``project`` with each detail that names the thing built, or says what users do, told as the work (resume_bot.
+    phrasing); a line the watcher would refuse stays as written."""
+    from .phrasing import as_work, feature_told
+    name, stack, details = split_project(project)
+    out = []
+    for line in details:
+        told = feature_told(line) or as_work(line)
+        out.append(told if told != line and not project_point_problem(name, stack, details, told) else line)
+    return join_project(name, stack, out) if out != details else project
 
 
 def project_detail_losses(name, details, points, stack=()):
@@ -688,8 +908,11 @@ def open_with_verb(project):
 
 
 def project_point_problem(name, stack, details, point):
+    from .phrasing import feature_told
+    if any(point == feature_told(sentence) for detail in details for sentence in sentences(detail)):
+        return ''  # the rules' own wording of what the project's users do
     context = '\n'.join([name, ', '.join(stack), *details])
-    reason = additions(' '.join([name, *details]), point, context)
+    reason = additions('\n'.join([name, *details]), point, context)
     if reason:
         return reason
     from .claims import overstates
@@ -714,7 +937,7 @@ def project_point_problem(name, stack, details, point):
         evidence = [name, *lines]
         # Connecting words ("Employed", "section") carry no detail of their own to borrow.
         gone = [key for key in unsaid(point, evidence) if key not in EXTRA_NEUTRAL_STEMS]
-        return not additions(' '.join(evidence), point, context) and not gone
+        return not additions('\n'.join(evidence), point, context) and not gone
 
     if any(supported([line]) for line in details):
         return ''
@@ -740,7 +963,7 @@ def write_project(project, avoid, role_title, ai, on_progress=None):
     name, stack, details = split_project(project)
     details = [_clean(d) for d in details if _clean(d)]
     if not needs_project_rewrite(project):
-        return project, []  # complete points: they stay as the candidate confirmed them
+        return told_as_work(project), []  # complete points: they stay as the candidate confirmed them
     own = own_points(project)
     if own != project and not needs_project_rewrite(own):
         return own, []  # a paragraph of complete sentences: one point per sentence, no request needed
@@ -1102,6 +1325,42 @@ def write_objective(profile, role_title, brief, ai, on_progress=None):
 # The whole role resume
 # ---------------------------------------------------------------------------------------------------------------
 
+def _sound(job, line):
+    from .language import job_ended, line_problems
+    return not line_problems(line, tense='past' if job_ended(job) else None, kind='work')
+
+
+def plainly(job, line):
+    """``line`` as a complete sentence where the rules can tell it ("Nightly suites in Jenkins" -> "Ran nightly suites in Jenkins."),
+    the same for every model; else as it is, for the model to word."""
+    from .language import job_ended, repair_line
+    if _sound(job, line):
+        return line
+    told = repair_line(line, tense='past' if job_ended(job) else None)
+    return told if _sound(job, told) and not additions(line, told, '\n'.join([job['company'], job['position'], line])) else line
+
+
+def needs_rewrite(job, project_text=()):
+    """Whether a job has a line that is no complete resume line, or that tells what another line or a project tells. 25 of 32
+    rewordings on an unseen set (26 Dec 2026) were of lines with nothing wrong: they added nothing, and some read worse ("with
+    remote state and reviewed plans and reusable modules")."""
+    lines = [_clean(line) for line in job['bullets']]
+    return any(not _sound(job, line) or repeats(line, lines[:index]) or _same_task(line, lines[:index]) or stated_in(line, project_text)
+               for index, line in enumerate(lines))
+
+
+def as_confirmed(job, confirmed, lines):
+    """``lines`` with every confirmed line that was complete as it stood printed as it stood, where one line merely rewords it."""
+    out = list(lines)
+    for line in confirmed:
+        if line in out or not _sound(job, line):
+            continue
+        same = [place for place, item in enumerate(out) if not unsaid(line, [item]) and not unsaid(item, [line])]
+        if len(same) == 1 and out[same[0]] not in confirmed:
+            out[same[0]] = line
+    return out
+
+
 def write_sections(profile, role, role_title, ai, *, objective=None, on_progress=None):
     """Return (profile, report): ``profile`` with every section written by Ollama where its answer passed the
     checks. ``objective``: (rules, check_text) for the Career Objective, or None to keep the current one.
@@ -1123,10 +1382,14 @@ def write_sections(profile, role, role_title, ai, *, objective=None, on_progress
         skip('experience', 'The verified profile has no work experience.')
     project_text = [p for project in out.get('projects') or [] for p in split_project(project)[2]]
     for index, job in enumerate(out['experience']):
-        before = [_clean(line) for line in job['bullets']]
+        before = [plainly(job, _clean(line)) for line in job['bullets']]
+        job['bullets'] = list(before)
+        if before and not needs_rewrite(job, project_text):
+            note(f'experience_{index}', ['every line is complete: printed as confirmed'])
+            continue
         lines, problems = write_experience(job, project_text, role_title, ai, step(f'work lines {index + 1}'))
         if lines and not problems:
-            job['bullets'] = lines
+            job['bullets'] = as_confirmed(job, before, lines)
         note(f'experience_{index}', problems if job['bullets'] else [], bool(job['bullets']))
         as_written = [line for line in job['bullets'] if line in before]
         if as_written and lines and not problems:
@@ -1195,6 +1458,21 @@ DROPPABLE = set('responsible involved worked helped assisted participated handle
 LANGUAGE_REPAIRS = 12  # model requests at most, per resume
 
 
+def restored(source, out):
+    """``out`` with every job and project the publisher's own check (``rewrite_problems``) would refuse told in the verified
+    ``source``'s lines again, and how many: one refused line would stop the whole resume after it was approved."""
+    refused = {tuple(problem.split(':')[0].split()) for problem in rewrite_problems(source, out, preserve_project_details=True)}
+    out = copy.deepcopy(out)
+    places = [(kind, int(index)) for kind, index in (place for place in refused if len(place) == 2)
+              if kind in ('job', 'project') and index.isdigit()]
+    for kind, index in places:
+        if kind == 'job':
+            out['experience'][index]['bullets'] = [_clean(line) for line in source['experience'][index]['bullets']]
+        else:
+            out['projects'][index] = source['projects'][index]
+    return out, len(places)
+
+
 def polish_language(source, out, ai, on_progress=None):
     """The last pass over the written resume before it is checked and approved: every work line and project point is
     repaired where that changes no fact (resume_bot.language: verb forms, one tense per job, lines cut by a PDF wrap
@@ -1204,9 +1482,9 @@ def polish_language(source, out, ai, on_progress=None):
     problems than it found. Every change must also pass the watcher's own check (``rewrite_problems``) against the
     verified ``source``; a change that would not is not made. Returns (profile, report): what was repaired, what the
     model corrected, and the problems left, which the standards report shows."""
-    from .language import FILLER, GENERIC_TAIL, WEAK_OPENER, job_ended, line_problems, repair_lines
-    out = copy.deepcopy(out)
-    report = {'repaired': 0, 'corrected': 0, 'remaining': []}
+    from .language import FILLER, GENERIC_TAIL, WEAK_OPENER, job_ended, line_problems, opened, repair_lines
+    out, refused = restored(source, out)
+    report = {'repaired': 0, 'corrected': 0, 'remaining': [], **({'restored': refused} if refused else {})}
     baseline = set(rewrite_problems(source, out, preserve_project_details=True))
 
     def safe(trial):
@@ -1248,6 +1526,22 @@ def polish_language(source, out, ai, on_progress=None):
             if safe(trial):
                 report['repaired'] += sum(line not in lines for line in fixed) + (len(lines) - len(fixed))
                 out = trial
+            elif len(fixed) == len(lines):
+                # One line that cannot be repaired safely never costs the other lines their repair.
+                kept = list(lines)
+                for position, line in enumerate(fixed):
+                    if line == kept[position]:
+                        continue
+                    trial = copy.deepcopy(out)
+                    put(trial, kind, index, [*kept[:position], line, *kept[position + 1:]])
+                    if safe(trial):
+                        kept[position] = line
+                        report['repaired'] += 1
+                        out = trial
+                    elif opened(kept[position]) != kept[position]:  # as typed, with a capital
+                        kept[position] = opened(kept[position])
+                        out = copy.deepcopy(out)
+                        put(out, kind, index, list(kept))
 
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['line'],
               'properties': {'line': _text(MAX_LINE)}}
@@ -1328,7 +1622,7 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
     """Re-check rewritten ``facts`` against the verified ``sources`` without AI (the watcher's check): every line
     adds nothing to its job's (or project's) own text and keeps its hard facts; education keeps its words; skills
     are the same set. [] when the rewrite is faithful."""
-    from .claims import overstates
+    from .factcheck import unconfirmed
     problems = []
     if len(sources['experience']) != len(facts['experience']):
         return ['the number of jobs changed']
@@ -1338,16 +1632,10 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
         if {k: v for k, v in before.items() if k != 'bullets'} != {k: v for k, v in after.items() if k != 'bullets'}:
             problems.append(f'job {index}: employer, title, dates or location changed')
         source = [_clean(line) for line in before['bullets']]
-        context = '\n'.join([before['company'], before['position'], *source])
+        context = '\n'.join([before['company'], before['position']])
         for line in after['bullets']:
-            if line in source:
-                continue
-            reason = additions(' '.join(source), line, context)
-            if reason:
-                problems.append(f'job {index}: {reason}')
-            helped = overstates(source, line)
-            if helped:
-                problems.append(f'job {index}: "{line[:50]}" claims work the candidate only helped with')
+            if line not in source:
+                problems += [f'job {index}: {claim}' for claim in unconfirmed(line, source, context=context)]
         kept = [line for line in source if not stated_in(line, project_points)]
         lost = coverage(kept, after['bullets'])
         if lost:
@@ -1369,10 +1657,12 @@ def rewrite_problems(sources, facts, *, preserve_project_details=False):
             problems.append(f'project {index}: name or tech stack changed')
         context = '\n'.join([name, ', '.join(stack), *details])
         for point in points:
-            reason = (project_point_problem(name, stack, details, point) if preserve_project_details
-                      else additions(' '.join([name, *details]), point, context))
-            if reason:
-                problems.append(f'project {index}: {reason}')
+            if point in details and not preserve_project_details:
+                continue
+            wording = (lambda text: project_point_problem(name, stack, details, text)) if preserve_project_details else (
+                lambda text: additions('\n'.join([name, *details]), text, context))
+            problems += [f'project {index}: {claim}' for claim in unconfirmed(
+                point, details, context='\n'.join([name, ', '.join(stack)]), wording=wording)]
         lost = [key for key in coverage(details, [*points, ', '.join(stack)])
                 if key not in {stem(w) for w in words(name)}]
         if lost:

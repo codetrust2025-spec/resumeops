@@ -1,0 +1,71 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "API Gateway",
+  "AWS",
+  "Bash",
+  "CloudFormation",
+  "CloudWatch",
+  "DynamoDB",
+  "Git",
+  "IAM",
+  "Jenkins",
+  "Lambda",
+  "Linux",
+  "Nagios",
+  "Networking",
+  "Python",
+  "VMware",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Cloud Engineer",
+   "tools": [
+    "AWS",
+    "CloudFormation",
+    "Lambda",
+    "DynamoDB",
+    "VPC",
+    "IAM",
+    "API Gateway",
+    "Python",
+    "CloudWatch",
+    "Git",
+    "Networking",
+    "Jenkins"
+   ],
+   "lines": [],
+   "did": [
+    "designed serverless claim intake for a pet insurer with API Gateway, Lambda and DynamoDB",
+    "partition keys and expiry times",
+    "CloudFormation stacks with change set reviews",
+    "VPC endpoints and route tables",
+    "IAM roles with least-privilege access",
+    "guided three engineers on stack reviews"
+   ]
+  },
+  {
+   "position": "Systems Engineer",
+   "tools": [
+    "Linux",
+    "Networking",
+    "Bash",
+    "VMware",
+    "AWS",
+    "Nagios"
+   ],
+   "lines": [],
+   "did": [
+    "ran Linux servers for a sugar mill with package updates, user accounts and log rotation",
+    "Nagios checks with alert thresholds",
+    "Bash backup scripts with restore tests",
+    "moved file shares to AWS"
+   ]
+  }
+ ],
+ "projects": {}
+}

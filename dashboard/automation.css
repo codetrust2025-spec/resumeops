@@ -328,6 +328,12 @@ li[data-status=cancelled] .auto-state strong{background:#eef1f6;color:var(--a-mu
 .auto-pick-facts[hidden]{display:none}
 .auto-pick-facts p{margin:0 0 4px}
 .auto-pick-fact-list{display:flex;flex-wrap:wrap;gap:4px 14px}
+.auto-details{border:1px dashed var(--a-line)!important;border-radius:8px;padding:10px!important;margin:0;min-width:0;display:grid;gap:10px}
+.auto-details legend{font-weight:600;padding:0 4px;font-size:.88rem}
+.auto-own-line+.auto-own-line{border-top:1px solid var(--a-line);padding-top:10px}
+.auto-page .auto-own-text{margin:0 0 4px;font-size:.9rem;font-weight:600;color:var(--a-text);overflow-wrap:anywhere}
+.auto-page .auto-details label{display:flex;align-items:center;gap:6px;font-size:.86rem;font-weight:500;min-height:32px}
+.auto-details input[type=checkbox]{margin:0!important;flex:none}
 .auto-picks.auto-picks-confirm-only{border:0!important;padding:0!important}
 .auto-picks.auto-picks-confirm-only:not(:has(label:not([hidden]))){display:none}
 .auto-regenerate{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
@@ -484,6 +490,8 @@ li[data-status=cancelled] .auto-state strong{background:#eef1f6;color:var(--a-mu
 .auto-page .auto-stat-label{color:var(--a-muted);font-size:.84rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .auto-stat-busy{color:#2c63c9}
 .auto-page .auto-status .auto-progress{display:none}
+.auto-held{display:grid;gap:4px;padding:8px 12px;border-left:3px solid var(--a-text);font-size:.88rem;color:var(--a-text)}
+.auto-held > span{overflow-wrap:anywhere}
 .auto-log{font-size:.86rem;color:var(--a-muted)}
 .auto-log summary{cursor:pointer;font-weight:600;color:var(--a-text);list-style:revert}
 .auto-log[open]{display:grid;gap:4px}

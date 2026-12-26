@@ -1,0 +1,36 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Docker",
+  "Git",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bus Punctuality Pipeline": {
+   "stack": "Python, PostgreSQL, SQL",
+   "tools": [
+    "Python",
+    "PostgreSQL",
+    "SQL",
+    "Pandas",
+    "Git",
+    "Docker"
+   ],
+   "details": [],
+   "did": [
+    "downloads a public bus timing feed each day",
+    "cleans it in Pandas",
+    "loads PostgreSQL tables",
+    "SQL views of late buses by route",
+    "runs in Docker"
+   ]
+  }
+ }
+}

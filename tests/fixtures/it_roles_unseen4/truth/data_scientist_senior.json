@@ -1,0 +1,72 @@
+{
+ "role": "Data Scientist",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "Hugging Face",
+  "MLflow",
+  "NLP",
+  "PyTorch",
+  "Python",
+  "R",
+  "SQL",
+  "SageMaker",
+  "Scikit-learn",
+  "Tableau",
+  "spaCy"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Scientist",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "Hugging Face",
+    "AWS",
+    "SageMaker",
+    "SQL",
+    "MLflow",
+    "Git",
+    "Docker",
+    "spaCy"
+   ],
+   "lines": [
+    "Built contract clause classification in PyTorch.",
+    "Deployed the models on SageMaker.",
+    "Reviewed errors with the legal team.",
+    "Led two data scientists."
+   ],
+   "did": [
+    "built contract clause classification with a fine-tuned transformer in PyTorch, text cleaning, tokenisation and a held-out test set",
+    "deployed models on SageMaker with versioned models and input checks",
+    "led two data scientists",
+    "error analysis with the legal team",
+    "experiment tracking in MLflow",
+    "reviewed code"
+   ]
+  },
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "R",
+    "SQL",
+    "Scikit-learn",
+    "Tableau"
+   ],
+   "lines": [
+    "Built driver attrition models in Scikit-learn."
+   ],
+   "did": [
+    "built driver attrition models in Scikit-learn with feature selection and cross-validation",
+    "survey analysis in R with summary statistics",
+    "Tableau dashboards of attrition"
+   ]
+  }
+ ],
+ "projects": {}
+}

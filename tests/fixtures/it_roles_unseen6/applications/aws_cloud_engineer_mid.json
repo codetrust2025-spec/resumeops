@@ -1,0 +1,36 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 5,
+ "full_name": "Xavier Unseen",
+ "email": "unseen6.2.2@example.com",
+ "phone": "+91 90000 60202",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Cloud Engineer",
+   "start": "November 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Moved lab apps to ECS.\nTerraform for VPC and RDS.\nECS deployments through GitHub Actions."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Terraform, ECS, Docker",
+ "certifications": "",
+ "achievements": ""
+}

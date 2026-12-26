@@ -1,0 +1,49 @@
+{
+ "role": "Android Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Coroutines",
+  "Dagger",
+  "Espresso",
+  "Firebase",
+  "Git",
+  "Jenkins",
+  "Kotlin",
+  "MVVM",
+  "Retrofit",
+  "Room"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Coroutines",
+    "Dagger",
+    "Espresso",
+    "Room",
+    "Retrofit",
+    "Git",
+    "Jenkins",
+    "MVVM",
+    "Firebase"
+   ],
+   "lines": [
+    "Built parcel scanning screens in Kotlin.",
+    "Offline scan queue using Room.",
+    "Wrote Espresso tests for the scan flow."
+   ],
+   "did": [
+    "built the parcel scanning screens with camera permission handling and barcode checks",
+    "offline scan queue in Room with retry with backoff",
+    "background uploads with Coroutines",
+    "Dagger modules with scoped dependencies",
+    "Espresso tests of the scan flow",
+    "crash fixes from Firebase reports"
+   ]
+  }
+ ],
+ "projects": {}
+}

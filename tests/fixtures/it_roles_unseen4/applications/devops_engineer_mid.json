@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 5,
+ "full_name": "Ojas Unseen",
+ "email": "unseen4.6.2@example.com",
+ "phone": "+91 90000 80602",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "DevOps Engineer",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Deployed the exam result services to Kubernetes.\nWrote Ansible playbooks for the web servers.\nBuilt pipelines in Azure DevOps.\nHelped developers with Dockerfiles."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kubernetes, Terraform, Azure, Ansible",
+ "certifications": "",
+ "achievements": ""
+}

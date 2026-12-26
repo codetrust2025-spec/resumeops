@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import claim_judge
 from resume_bot.ai_sections import additions, polish_language, rewrite_problems, write_experience
@@ -295,6 +295,20 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(plain_part(self.HELPED), printed)
         self.assertEqual(unsaid(self.HELPED, [printed]), [])
         self.assertEqual(keep_as_written([self.HELPED], [printed]), [printed])
+
+    def test_a_rewrite_that_changes_one_word_does_not_print_beside_its_source(self):
+        # Fifth unseen set: "Analyzed sign-up drop-off ..." beside "Studied sign-up drop-off ...", and no resume was built.
+        from resume_bot.ai_sections import keep_as_written
+        from resume_bot.generate import _near_duplicate
+        source = ['Studied sign-up drop-off for a language course app.', 'Created Looker dashboards for course managers.']
+        lines = keep_as_written(source, ['Analyzed sign-up drop-off for a language course app.', 'Developed Looker dashboards for course managers.'])
+        self.assertEqual(sorted(lines), ['Developed Looker dashboards for course managers.', source[0]])
+        self.assertFalse(any(_near_duplicate(line, lines[:index]) for index, line in enumerate(lines)))
+        # What else the dropped line told is kept.
+        joined = 'Analyzed sign-up drop-off for a language course app and course dashboards.'
+        kept = keep_as_written([source[0], 'Reviewed course dashboards.'], [joined])
+        self.assertIn(source[0], kept)
+        self.assertTrue(any('dashboards' in line for line in kept))
         self.assertTrue(overstates([self.HELPED], 'Set up EC2 instances and S3 buckets for a training environment.'))
 
     def test_helping_a_team_is_worded_as_working_with_it(self):
@@ -302,6 +316,18 @@ class ShownByTheFirstUnseenPeople(unittest.TestCase):
         self.assertEqual(line, 'Collaborated with the team to triage nightly failures.')
         self.assertEqual(line_problems(line, kind='work'), [])
         self.assertTrue(overstates(['Helped the team triage nightly failures.'], 'Triaged nightly failures.'))
+
+    def test_two_true_lines_joined_into_a_claim_about_leading_are_found(self):
+        confirmed = ['Designed the test framework for the pension portal, with Selenium.', 'Led three testers.']
+        self.assertEqual(claim_judge.joined_lead('Led a team of three testers.', confirmed), [])
+        self.assertEqual(claim_judge.joined_lead(confirmed[1], confirmed), [])
+        self.assertIn('framework', claim_judge.joined_lead(
+            'Led three testers in developing the test framework for the pension portal using Selenium.', confirmed))
+
+    def test_a_short_task_the_candidate_only_helped_with_is_not_offered_again(self):
+        from resume_bot.generate import _own_task
+        self.assertTrue(_own_task('Supported IAM access reviews with monthly user lists.', ['Helped with IAM access reviews.']))
+        self.assertFalse(_own_task('Set up CloudWatch alarms for the ticketing servers.', ['Helped with IAM access reviews.']))
 
     def test_guiding_others_is_named_in_any_wording(self):
         from resume_bot.claims import LEADERSHIP, added_facts
@@ -661,6 +687,54 @@ class TheIndependentJudge(unittest.TestCase):
                          ['a bigger part than stated', 'tool Docker', 'a project they never built'])
         self.assertEqual(len(found['offered_false']), 2)
         self.assertEqual([claim.split(' | ')[0] for claim in found['unnamed_false']], ['tool Ansible'])
+
+    def test_other_work_and_guessed_subjects_are_false_where_all_the_work_is_known(self):
+        told = 'Django\nRedis\nbuilt refund pages in Django\nRedis cache with expiry\npytest tests for refunds'
+        for line in ('Cached refund lists in Redis.', 'Wrote pytest cases that cover refunds.', 'Built Django pages for refunds in order to replace a form.'):
+            self.assertEqual(claim_judge.other_work(line, told), [], line)
+        self.assertEqual(claim_judge.other_work('Built Django pages that show customer churn.', told),
+                         ['a subject they never named: customer', 'a subject they never named: churn'])
+        self.assertEqual(claim_judge.other_work('Deployed the Django pages with health checks.', told),
+                         ['work they did not do: monitoring', 'work they did not do: releases'])
+        self.assertEqual(claim_judge.other_work('Created APIs with location services.', 'Kotlin\nlist of donors with search'),
+                         ['work they did not do: requests between systems', 'work they did not do: places on a map'])
+        # What only this person's work could have been about is no more theirs than another tool is (fifth unseen set).
+        for line, told_by in (('Managed user sessions on the refund pages in Django.', 'sessions'),
+                              ('Mentored junior engineers on the Django pages.', 'mentored'),
+                              ('Built a sentiment model for social media posts in Django.', 'social')):
+            self.assertIn('a detail they never told: ' + told_by, claim_judge.other_work(line, told), line)
+        # Every word of the lists is a word: a pattern that is no raw string turns its word ends into backspaces.
+        self.assertFalse([name for name, pattern in claim_judge.KINDS.items() if '\x08' in pattern.pattern])
+        self.assertEqual(claim_judge.other_work('Wrote tests and nightly backups.', 'Kotlin'),
+                         ['work they did not do: testing', 'work they did not do: backups', 'work they did not do: scheduling'])
+
+    def test_a_detail_is_true_only_when_the_work_they_did_says_it(self):
+        told = 'Redis cache with expiry\nfailed jobs retried with backoff\nadded indexes to two tables'
+        for detail in ('expiry times', 'retry with backoff', 'indexed tables'):
+            self.assertTrue(claim_judge.detail_true(detail, told), detail)
+        for detail in ('cache invalidation on updates', 'dead-letter queues', 'shared settings', 'expiry alerts'):
+            self.assertFalse(claim_judge.detail_true(detail, told), detail)
+
+    def test_the_simulated_person_ticks_only_true_details_and_lines(self):
+        import quality_benchmark
+        truth = {'role': 'Python Developer', 'tools': ['Django', 'Redis'], 'projects': {}, 'jobs': [
+            {'position': 'Python Developer', 'tools': ['Django', 'Redis'], 'lines': ['Cached price lists in Redis.'],
+             'did': ['Redis cache with expiry', 'Django pages with form validation']}]}
+        question = {'id': 'experience.0.bullets', 'field': 'bullets', 'entry': 0, 'value': 'Cached price lists in Redis.',
+                    'suggestions': ['Built Django pages with form validation.', 'Built Django pages that show customer churn.'],
+                    'line_details': [{'line': 'Cached price lists in Redis.', 'lead': 'with', 'details': ['key naming rules', 'expiry times']},
+                                     {'line': 'Built server modules in Django.', 'lead': 'with', 'suggested': True,
+                                      'details': ['form validation', 'permission checks']}]}
+        with patch.dict(quality_benchmark.REVIEWER, {'mode': 'person', 'truth': truth, 'own': 'Cached price lists in Redis.'}):
+            jobs = MagicMock()
+            record = quality_benchmark.review(jobs, 'x', {'questions': [question]})
+        self.assertEqual(record['answers'], {'experience.0.bullets': 'Cached price lists in Redis.\nBuilt Django pages with form validation.'})
+        self.assertEqual(jobs.answer.call_args.kwargs['details_confirmed'],
+                         {'experience.0.bullets': {'0': ['expiry times'], '1': ['form validation']}})
+        old = {key: value for key, value in question.items() if key != 'line_details'}  # the version before offered none
+        with patch.dict(quality_benchmark.REVIEWER, {'mode': 'person', 'truth': truth, 'own': 'Cached price lists in Redis.'}):
+            quality_benchmark.review(jobs, 'x', {'questions': [old]})
+        self.assertNotIn('details_confirmed', jobs.answer.call_args.kwargs)
 
 
 if __name__ == '__main__':

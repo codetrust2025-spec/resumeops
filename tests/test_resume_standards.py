@@ -329,7 +329,11 @@ class SparseJobTests(unittest.TestCase):
         self.assertEqual(len(work['suggestions']), 3, 'the drafted additions are offered beside them, unticked')
 
     def test_a_job_described_in_depth_keeps_what_the_candidate_wrote(self):
-        self.assertFalse([q for q in self.questions(self.LINES) if q['field'] == 'bullets'])
+        # No drafted line is added. Its short lines are offered details to tick; untouched, they stay word for word.
+        for work in (q for q in self.questions(self.LINES) if q['field'] == 'bullets'):
+            self.assertFalse(work.get('suggestions'))
+            self.assertEqual(work['value'].split('\n'), self.LINES)
+            self.assertTrue(set(item['line'] for item in work['line_details']) <= set(self.LINES))
 
 
 class ReviewTests(unittest.TestCase):

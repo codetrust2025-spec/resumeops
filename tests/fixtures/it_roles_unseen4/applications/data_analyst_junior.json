@@ -1,0 +1,36 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 2,
+ "full_name": "Nikhil Unseen",
+ "email": "unseen4.3.1@example.com",
+ "phone": "+91 90000 80301",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "MIS Analyst",
+   "start": "May 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built attendance dashboards in Power BI.\nReport preparation in Excel for plant managers.\nWrote SQL queries for headcount reports."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Excel, SQL, Power BI",
+ "certifications": "",
+ "achievements": ""
+}

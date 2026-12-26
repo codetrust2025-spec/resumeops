@@ -1,0 +1,69 @@
+{
+ "role": "Python Backend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "FastAPI",
+  "Flask",
+  "Git",
+  "Kafka",
+  "MySQL",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Staff Engineer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "AWS",
+    "Redis",
+    "Kafka",
+    "Docker",
+    "Pytest",
+    "Git",
+    "Terraform"
+   ],
+   "lines": [
+    "quote engine for a freight broker",
+    "rate card import",
+    "load tests before peak season",
+    "guiding 3 developers"
+   ],
+   "did": [
+    "price quote engine of a freight broker in FastAPI",
+    "rate card import",
+    "quote cache in Redis",
+    "Kafka events for accepted quotes",
+    "load tests before peak season",
+    "design reviews",
+    "guides three developers"
+   ]
+  },
+  {
+   "position": "Software Developer",
+   "tools": [
+    "Python",
+    "Flask",
+    "MySQL"
+   ],
+   "lines": [
+    "attendance APIs & shift reports for a factory"
+   ],
+   "did": [
+    "attendance APIs for a factory in Flask",
+    "shift reports",
+    "device sync over HTTP"
+   ]
+  }
+ ],
+ "projects": {}
+}

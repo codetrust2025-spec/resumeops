@@ -1,0 +1,63 @@
+{
+ "role": "Data Analyst",
+ "years": 8,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Azure",
+  "Azure Data Factory",
+  "DAX",
+  "Excel",
+  "Git",
+  "Power BI",
+  "Python",
+  "SQL",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Python",
+    "Azure",
+    "DAX",
+    "Azure Data Factory",
+    "Git",
+    "Excel"
+   ],
+   "lines": [
+    "fuel theft reports per depot",
+    "access rules per depot in Power BI",
+    "training depot staff on reports",
+    "sensor gap checks in Python"
+   ],
+   "did": [
+    "fuel theft reports for a bus operator in Power BI",
+    "row level access per depot",
+    "Python checks of fuel sensor gaps",
+    "Data Factory loads",
+    "trains depot staff on the reports",
+    "two analysts report to them"
+   ]
+  },
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Excel",
+    "Tableau"
+   ],
+   "lines": [
+    "exam result charts in Tableau"
+   ],
+   "did": [
+    "exam result analysis for a test centre",
+    "Tableau charts",
+    "SQL queries for query requests"
+   ]
+  }
+ ],
+ "projects": {}
+}

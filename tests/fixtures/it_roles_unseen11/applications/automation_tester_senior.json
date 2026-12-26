@@ -1,0 +1,44 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 9,
+ "full_name": "Lakshmi Unseen",
+ "email": "unseen11.1.1@example.com",
+ "phone": "+91 90000 20101",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Test Architect",
+   "start": "March 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "selenium grid on Kubernetes\nAPI pack in REST Assured\nflaky test board in Grafana\ntraining of new testers\ntest approach for trading screens"
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Software Tester",
+   "start": "July 2016",
+   "end": "February 2019",
+   "location": "",
+   "responsibilities": "manual tests for railway catering"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Selenium, REST Assured, Kubernetes",
+ "certifications": "",
+ "achievements": ""
+}

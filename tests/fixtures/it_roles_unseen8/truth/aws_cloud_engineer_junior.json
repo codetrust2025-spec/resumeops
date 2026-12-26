@@ -1,0 +1,47 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Linux",
+  "S3",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Support Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Linux",
+    "EC2",
+    "S3",
+    "IAM",
+    "CloudWatch",
+    "Bash",
+    "Git"
+   ],
+   "lines": [
+    "patch rounds on EC2 servers",
+    "user access requests for new staff",
+    "cleanup of unused volumes with a bash script"
+   ],
+   "did": [
+    "keeps EC2 servers of a ticketing site patched",
+    "IAM groups and roles for new staff",
+    "S3 lifecycle rules",
+    "Terraform variables for test stacks",
+    "Bash script that lists unused volumes",
+    "answers cloud tickets"
+   ]
+  }
+ ],
+ "projects": {}
+}

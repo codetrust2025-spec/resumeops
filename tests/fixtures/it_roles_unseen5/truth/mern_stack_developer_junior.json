@@ -1,0 +1,44 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JavaScript",
+  "MongoDB",
+  "Node.js",
+  "Postman",
+  "REST APIs",
+  "React.js",
+  "Redux"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "Express.js",
+    "Git",
+    "Postman",
+    "Redux",
+    "JavaScript",
+    "REST APIs"
+   ],
+   "lines": [
+    "Built the gym class timetable in React.js.",
+    "Express routes for class bookings."
+   ],
+   "did": [
+    "built the gym class timetable in React.js with loading states and form validation",
+    "Express routes with request validation and error handling",
+    "MongoDB queries with indexed fields",
+    "checked APIs in Postman"
+   ]
+  }
+ ],
+ "projects": {}
+}

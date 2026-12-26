@@ -1,0 +1,69 @@
+{
+ "role": "Android Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Coroutines",
+  "Espresso",
+  "Git",
+  "GitHub Actions",
+  "Hilt",
+  "Java",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit",
+  "Room",
+  "SQLite"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Coroutines",
+    "Jetpack Compose",
+    "Hilt",
+    "Retrofit",
+    "Room",
+    "Git",
+    "GitHub Actions",
+    "Espresso"
+   ],
+   "lines": [
+    "Designed the module structure of the ambulance driver app.",
+    "Guided 2 juniors.",
+    "Moved callbacks to Coroutines."
+   ],
+   "did": [
+    "designed the module structure of the ambulance driver app",
+    "moved callbacks to Coroutines with timeouts",
+    "Compose screens with reusable components",
+    "guided two juniors through code reviews on naming conventions and error handling",
+    "GitHub Actions builds with automated test stages"
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Retrofit",
+    "Git",
+    "Android Studio"
+   ],
+   "lines": [
+    "Built laundry pickup screens in Java."
+   ],
+   "did": [
+    "built laundry pickup screens in Java with form validation",
+    "SQLite storage",
+    "REST calls with Retrofit",
+    "release signing"
+   ]
+  }
+ ],
+ "projects": {}
+}

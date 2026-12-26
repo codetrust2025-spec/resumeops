@@ -1,0 +1,71 @@
+{
+ "role": "Full Stack Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Kafka",
+  "Laravel",
+  "MySQL",
+  "PHP",
+  "PostgreSQL",
+  "React.js",
+  "Spring Boot",
+  "Terraform",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "React.js",
+    "AWS",
+    "PostgreSQL",
+    "Kafka",
+    "Docker",
+    "Terraform",
+    "Git",
+    "JUnit"
+   ],
+   "lines": [
+    "bid engine with Kafka events",
+    "trader screens in React",
+    "postgres tuning before harvest",
+    "hiring and guiding developers",
+    "incident reviews"
+   ],
+   "did": [
+    "grain auction platform",
+    "bid engine in Spring Boot with Kafka events",
+    "React screens for traders",
+    "PostgreSQL tuning before harvest",
+    "hires and guides developers",
+    "incident reviews"
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "MySQL",
+    "jQuery"
+   ],
+   "lines": [
+    "orders and returns for a book shop in Laravel"
+   ],
+   "did": [
+    "orders and returns of a book shop in Laravel",
+    "courier labels"
+   ]
+  }
+ ],
+ "projects": {}
+}

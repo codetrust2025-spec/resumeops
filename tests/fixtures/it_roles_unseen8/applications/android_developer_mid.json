@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 6,
+ "full_name": "Omkar Unseen",
+ "email": "unseen8.0.1@example.com",
+ "phone": "+91 90000 80001",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Senior Android Developer",
+   "start": "March 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Kotlin migration of the loan agent app\ndocument capture with compression before upload\ntest builds for the QA team in Bitrise"
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Android Developer",
+   "start": "August 2019",
+   "end": "February 2021",
+   "location": "",
+   "responsibilities": "meter reading app for field staff"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2020",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, MVVM, Dagger",
+ "certifications": "",
+ "achievements": ""
+}

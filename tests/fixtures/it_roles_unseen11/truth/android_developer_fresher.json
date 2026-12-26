@@ -1,0 +1,38 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Android Studio",
+  "Git",
+  "Java",
+  "SQLite",
+  "XML"
+ ],
+ "jobs": [],
+ "projects": {
+  "Hostel Laundry Slots": {
+   "stack": "Java, SQLite, XML",
+   "tools": [
+    "Java",
+    "SQLite",
+    "XML",
+    "Git",
+    "Android Studio"
+   ],
+   "details": [
+    "pick a free machine and time",
+    "day list for the warden",
+    "reminder ten minutes before the slot"
+   ],
+   "did": [
+    "students pick a washing machine slot",
+    "warden sees the day list",
+    "reminder ten minutes before",
+    "SQLite storage",
+    "simple XML screens"
+   ]
+  }
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "role": "Automation Tester",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Cucumber",
+  "Docker",
+  "Excel",
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Rest Assured",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Senior QA Automation Engineer",
+   "tools": [
+    "Java",
+    "Selenium",
+    "Cucumber",
+    "Jenkins",
+    "SQL",
+    "Rest Assured",
+    "Git",
+    "Docker",
+    "TestNG",
+    "Jira"
+   ],
+   "lines": [
+    "Designed the Cucumber suite for the ferry reservation system.",
+    "Mentored two testers.",
+    "Nightly suites in Jenkins."
+   ],
+   "did": [
+    "designed the Cucumber suite for the ferry reservation system with feature files, step definitions and hooks",
+    "ran suites in Jenkins with nightly triggers and failure notifications",
+    "mentored two testers on step definitions",
+    "Rest Assured API checks with response schema validation",
+    "Selenium Grid in Docker",
+    "reviewed test cases"
+   ]
+  },
+  {
+   "position": "Software Tester",
+   "tools": [
+    "SQL",
+    "Jira",
+    "Selenium",
+    "Java",
+    "Excel"
+   ],
+   "lines": [
+    "Wrote test cases for warehouse returns."
+   ],
+   "did": [
+    "wrote test cases for warehouse returns with boundary values and negative test cases",
+    "checked return totals with SQL queries",
+    "regression testing before releases",
+    "logged defects in Jira"
+   ]
+  }
+ ],
+ "projects": {}
+}

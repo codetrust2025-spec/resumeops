@@ -1,0 +1,36 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 2,
+ "full_name": "Sunil Unseen",
+ "email": "unseen5.9.1@example.com",
+ "phone": "+91 90000 70901",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Full Stack Developer",
+   "start": "April 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built the volunteer roster in React.js.\nExpress APIs for shift swaps.\nHelped with Docker images."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Node.js, React.js, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

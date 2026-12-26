@@ -1,0 +1,45 @@
+{
+ "role": "Full Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "MySQL",
+  "React.js",
+  "Redis",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "React.js",
+    "MySQL",
+    "Redis",
+    "Docker",
+    "JUnit",
+    "Git",
+    "Jenkins"
+   ],
+   "lines": [
+    "Stadium seating plans in React.",
+    "Spring Boot services for seat blocks."
+   ],
+   "did": [
+    "developed stadium seating plans in React with reusable components and loading states",
+    "Spring Boot services with shared exception handling",
+    "MySQL indexed columns",
+    "Redis expiry times",
+    "JUnit tests with mocked dependencies"
+   ]
+  }
+ ],
+ "projects": {}
+}

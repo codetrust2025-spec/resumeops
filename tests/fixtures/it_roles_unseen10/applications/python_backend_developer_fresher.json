@@ -1,0 +1,33 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 0,
+ "full_name": "Zoya Unseen",
+ "email": "unseen10.12.0@example.com",
+ "phone": "+91 90000 11200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Mess Bill Splitter",
+   "stack": "Python, FastAPI, SQLite",
+   "description": "who owes whom after each expense\nsettle up with the fewest payments\ntests for the sums"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, FastAPI, SQLite",
+ "certifications": "",
+ "achievements": ""
+}

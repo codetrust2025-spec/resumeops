@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 9,
+ "full_name": "Uday Unseen",
+ "email": "unseen5.0.3@example.com",
+ "phone": "+91 90000 70003",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Lead Android Developer",
+   "start": "April 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Led a team of 4 on the milk collection app.\nMoved the entry screens to Jetpack Compose."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Android Developer",
+   "start": "June 2016",
+   "end": "March 2021",
+   "location": "",
+   "responsibilities": "Developed hotel housekeeping screens in Java."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Jetpack Compose, CI/CD",
+ "certifications": "",
+ "achievements": ""
+}

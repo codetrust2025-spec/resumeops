@@ -1,0 +1,37 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Bash",
+  "Docker",
+  "Git",
+  "Jenkins",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [],
+ "projects": {
+  "Recipe App Pipeline": {
+   "stack": "Docker, Jenkins",
+   "tools": [
+    "Docker",
+    "Jenkins",
+    "Linux",
+    "Git",
+    "Nginx",
+    "Bash"
+   ],
+   "details": [
+    "Jenkins builds and deploys the recipe app on every push."
+   ],
+   "did": [
+    "Jenkins pipeline that builds, tests and deploys a recipe app on every push",
+    "Docker image with environment variables",
+    "Nginx in front",
+    "rollback script in Bash"
+   ]
+  }
+ }
+}

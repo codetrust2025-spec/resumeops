@@ -1,0 +1,47 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Express.js",
+  "Git",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Redux"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "AWS",
+    "Express.js",
+    "Redux",
+    "Docker",
+    "Git",
+    "Jest"
+   ],
+   "lines": [
+    "vaccine reminders",
+    "x-ray images in S3",
+    "appointment board for vets"
+   ],
+   "did": [
+    "site for pet clinics: appointment board, vaccine reminders, bills",
+    "Node APIs",
+    "Redux",
+    "S3 for x-ray images",
+    "Docker images",
+    "Jest tests"
+   ]
+  }
+ ],
+ "projects": {}
+}

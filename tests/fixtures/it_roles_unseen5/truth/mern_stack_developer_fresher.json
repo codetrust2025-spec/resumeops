@@ -1,0 +1,45 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Express.js",
+  "Git",
+  "JWT",
+  "JavaScript",
+  "MongoDB",
+  "Mongoose",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Carpool Board": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "JavaScript",
+    "Mongoose",
+    "Git",
+    "CSS",
+    "JWT"
+   ],
+   "details": [
+    "Commuters post rides and ask for seats."
+   ],
+   "did": [
+    "commuters post rides and ask for seats",
+    "seat availability checks",
+    "Mongoose schema validation",
+    "Express routes with error handling",
+    "React pages with form validation",
+    "JWT sign-in"
+   ]
+  }
+ }
+}

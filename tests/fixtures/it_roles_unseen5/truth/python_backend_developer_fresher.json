@@ -1,0 +1,35 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Django",
+  "Django REST Framework",
+  "Git",
+  "HTML",
+  "Python",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Chess Club Ladder": {
+   "stack": "Python, Django",
+   "tools": [
+    "Python",
+    "Django",
+    "SQLite",
+    "Git",
+    "HTML",
+    "Django REST Framework"
+   ],
+   "details": [],
+   "did": [
+    "players report results and the ladder is sorted again",
+    "Django models with validation",
+    "admin pages",
+    "REST endpoints with clear status codes"
+   ]
+  }
+ }
+}

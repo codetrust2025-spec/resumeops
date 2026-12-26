@@ -1,0 +1,36 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 2,
+ "full_name": "Farhan Unseen",
+ "email": "unseen11.1.0@example.com",
+ "phone": "+91 90000 20100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "QA Engineer",
+   "start": "May 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "claims and discounts checks\nnightly run in Jenkins"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Selenium, Python, Pytest",
+ "certifications": "",
+ "achievements": ""
+}

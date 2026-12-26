@@ -1,0 +1,36 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 5,
+ "full_name": "Farhan Unseen",
+ "email": "unseen11.0.0@example.com",
+ "phone": "+91 90000 20000",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Android Engineer",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "meter photo upload\nold xml screens moved to Compose"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Compose, Room, Retrofit",
+ "certifications": "",
+ "achievements": ""
+}

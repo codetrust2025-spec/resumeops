@@ -1,0 +1,71 @@
+{
+ "role": "DevOps Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "ArgoCD",
+  "Bash",
+  "Git",
+  "Helm",
+  "Kubernetes",
+  "Linux",
+  "Nagios",
+  "Prometheus",
+  "Python",
+  "Terraform",
+  "VMware",
+  "Vault"
+ ],
+ "jobs": [
+  {
+   "position": "Platform Lead",
+   "tools": [
+    "Kubernetes",
+    "Terraform",
+    "AWS",
+    "Python",
+    "ArgoCD",
+    "Vault",
+    "Prometheus",
+    "Git",
+    "Helm"
+   ],
+   "lines": [
+    "load plan for election night",
+    "cost split per team",
+    "short lived secrets with Vault"
+   ],
+   "did": [
+    "Kubernetes platform for a news site",
+    "Argo CD",
+    "Vault",
+    "election night load plan",
+    "cost split per team",
+    "leads on call",
+    "mentors four",
+    "incident notes"
+   ]
+  },
+  {
+   "position": "System Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Nagios",
+    "VMware"
+   ],
+   "lines": [
+    "patch nights & Nagios checks"
+   ],
+   "did": [
+    "servers of a textile firm",
+    "Nagios checks",
+    "VMware hosts",
+    "patch nights"
+   ]
+  }
+ ],
+ "projects": {}
+}

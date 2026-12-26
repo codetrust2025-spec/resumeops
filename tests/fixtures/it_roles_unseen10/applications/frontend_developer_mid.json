@@ -1,0 +1,36 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 5,
+ "full_name": "Harish Unseen",
+ "email": "unseen10.8.1@example.com",
+ "phone": "+91 90000 10801",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Frontend Engineer",
+   "start": "May 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "visitor desk screens for hospitals\nprint of visitor tags\nshared form controls in Storybook\npage weight cut from 3 MB to 900 KB"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Angular, TypeScript, SCSS, Jest",
+ "certifications": "",
+ "achievements": ""
+}

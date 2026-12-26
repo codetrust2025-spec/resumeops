@@ -1,0 +1,41 @@
+{
+ "role": "DevOps Engineer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Bash",
+  "Docker",
+  "Git",
+  "Grafana",
+  "Jenkins",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Trainee",
+   "tools": [
+    "Docker",
+    "Jenkins",
+    "Linux",
+    "Git",
+    "Bash",
+    "Nginx",
+    "Grafana"
+   ],
+   "lines": [
+    "dockerfiles for 4 internal services",
+    "jenkins job for nightly database dumps",
+    "helped with server patching"
+   ],
+   "did": [
+    "writes Dockerfiles for four internal services",
+    "Jenkins job for nightly database dumps",
+    "Nginx reverse proxy with TLS certificates",
+    "helped the team with server patching"
+   ]
+  }
+ ],
+ "projects": {}
+}

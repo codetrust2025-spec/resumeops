@@ -1,0 +1,44 @@
+{
+ "role": "Java Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "MySQL",
+  "Redis",
+  "SQS",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "AWS",
+    "MySQL",
+    "SQS",
+    "Redis",
+    "Docker",
+    "JUnit",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "refund service of a train food company",
+    "SQS queue for refund requests",
+    "idempotent calls to the bank",
+    "Redis for sessions",
+    "MySQL schema changes",
+    "JUnit and Mockito tests",
+    "on call one week a month"
+   ]
+  }
+ ],
+ "projects": {}
+}

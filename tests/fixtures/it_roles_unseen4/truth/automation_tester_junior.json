@@ -1,0 +1,45 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Jenkins",
+  "Jira",
+  "Postman",
+  "Pytest",
+  "Python",
+  "SQL",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "Python",
+    "Selenium",
+    "Pytest",
+    "Git",
+    "Jira",
+    "Postman",
+    "SQL",
+    "Jenkins"
+   ],
+   "lines": [
+    "Automated loyalty card pages with Selenium.",
+    "Checked card balances with SQL queries.",
+    "Logged defects in Jira."
+   ],
+   "did": [
+    "automated the loyalty card pages with Selenium, page object classes and explicit waits",
+    "data-driven test cases from CSV files",
+    "checked APIs in Postman with status code checks and negative test cases",
+    "logged defects in Jira with steps and screenshots",
+    "ran the regression suite from Jenkins",
+    "checked card balances with SQL queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

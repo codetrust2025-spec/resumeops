@@ -1,0 +1,45 @@
+{
+ "role": "Data Engineer",
+ "years": 6,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Git",
+  "Python",
+  "SQL",
+  "Snowflake",
+  "Spark",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "Snowflake",
+    "dbt",
+    "Airflow",
+    "AWS",
+    "Git",
+    "SQL"
+   ],
+   "lines": [
+    "claims & policy feeds into Snowflake",
+    "masking of patient names",
+    "late file alerts"
+   ],
+   "did": [
+    "claims and policy feeds of a health insurer",
+    "Spark jobs on EMR",
+    "dbt models with tests and docs",
+    "masking of names",
+    "late file alerts",
+    "reload of a bad month"
+   ]
+  }
+ ],
+ "projects": {}
+}

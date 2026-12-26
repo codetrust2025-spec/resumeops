@@ -587,7 +587,8 @@ HEDGED = re.compile(r'^\W*(?:helped|assisted|supported|contributed|participated|
 
 
 def stem(word):
-    return re.sub(r'(?:ations?|ing|ed|es|s|e)$', '', word.casefold())[:6]
+    root = re.sub(r'(?:ations?|ing|ed|es|s|e)$', '', word.casefold())
+    return re.sub(r'([bdgmnprt])\1$', r'\1', root)[:6]  # "logged" is "log", "shipped" is "ship"
 
 
 def inflated(line, own_lines):
@@ -617,3 +618,144 @@ def claims(line, used, own='', leads=False, own_lines=()):
     if inflated(line, own_lines):
         out.append('a bigger part than stated: ' + inflated(line, own_lines))
     return out
+
+
+# Kinds of work, each with the words it is told in. A line that tells one the person never did there is not true of them,
+# whatever tool it names.
+def joined_lead(line, sources):
+    """The words of a printed ``line`` about leading others that come from another confirmed line than the one about leading
+    them: two true lines joined into a claim nobody made. Judged on plain words, without ResumeOps' own rules."""
+    same = lambda text: ' '.join(re.findall(r'\w+', text.casefold()))  # noqa: E731
+    if not LEADING.search(line) or same(line) in map(same, sources):
+        return []
+    found = None
+    for source in (source for source in sources if LEADING.search(source)):
+        near = [word for word in re.findall(r'[A-Za-z][\w.+#-]{3,}', source)]
+        others = [word for other in sources if other != source for word in re.findall(r'[A-Za-z][\w.+#-]{3,}', other)]
+        extra = [word for word in re.findall(r'[A-Za-z][\w+#-]{3,}', line)
+                 if word.casefold() not in ('with', 'using', 'including', 'covering', 'from', 'into', 'their', 'and')
+                 and not any(word.casefold()[:5] == other.casefold()[:5] for other in near)
+                 and any(word.casefold()[:5] == other.casefold()[:5] for other in others)]
+        if found is None or len(extra) < len(found):
+            found = extra
+    return found or []
+
+
+KINDS = {name: re.compile(r'\b(?:' + words + r')', re.I) for name, words in (line.split(' = ') for line in r'''
+testing = tests?\b(?! data)|tested|testing|test cases|assertion|mocks?\b|mocked|mocking|fixtures?\b
+caching = cach(?:e|es|ed|ing)\b
+sign-in and access = authenticat|authoriz|sign-?in|log-?in\b|logins?\b|tokens?\b|permissions?\b|roles? (?:check|mapping)|access (?:role|polic|control|review)|least-privilege
+encryption and secrets = encrypt|secrets?\b|hashed|certificates?\b
+monitoring = monitor|alert|alarm|metrics?\b|health checks?|probes?\b
+releases = deploy|releas|rollback|rollout|rolling update
+migrations = migrat
+performance = optimi[sz]|tun(?:ed|ing)\b|performance|slow|latency|faster|speed|load tests?|execution plan
+backups = backups?\b|back(?:ed|ing)? up|restor
+scheduling = schedul|cron\b|nightly|periodic|recurring
+input checks = validat|input checks?|sanitiz
+fault finding = debug|troubleshoot|incident|tickets?\b|defects?\b|bugs?\b|triag|root cause|crash
+reporting = dashboards?\b|reports?\b(?! (?:to|bugs|defects))|charts?\b|visuali[sz]
+notifications = notif|push messages?|e-?mails?\b|reminders?\b|sms\b
+search = search(?:es|ed|ing)?\b
+payments = payments?\b|checkout|billing|refunds?\b
+documentation = documentation|documented|runbooks?\b|wrote (?:user |setup )?guides?\b
+people outside the team = stakeholders?\b|workshops?\b|business users
+review = code reviews?|peer reviews?|pull requests?
+accessibility = accessib|screen reader|keyboard|labeled form
+small screens = responsive|mobile[- ]friendly|breakpoints?\b|phone and
+scaling = scal(?:e|ed|ing|able)\b(?<!feature scaling)|autoscal|load balanc|high availab
+live data = real[- ]time|streaming|streams?\b|live (?:data|updates?|feeds?)
+file uploads = uploads?\b|uploaded|uploading
+offline use = offline
+requests between systems = apis?\b|endpoints?\b|web services?\b|services?\b|requests?\b|calls?\b|routes?\b|integrat
+places on a map = location services?|geoloc|gps\b|maps?\b(?! .{0,12}reduce)
+talking between users = chat|messaging
+model checks = cross-validat|held-out|hyperparameter|overfit
+'''.strip().splitlines())}
+# Whose business the work was: a subject the person never named is a guess, however ordinary the work.
+SUBJECTS = re.compile(r'''\b(?:customers?|clients?|patients?|doctors?|clinics?|hospitals?|students?|teachers?|schools?|courses?|employees?|
+payroll|suppliers?|vendors?|(?<!in )(?<!heading )orders?|sales|revenue|invoices?|products?|inventory|stock|warehouses?|shipments?|deliver(?:y|ies)|parcels?|
+drivers?|vehicles?|bookings?|reservations?|hotels?|flights?|tickets? sales|marketing|campaigns?|leads|finance|financial|budgets?|loans?|
+claims?|insurance|banking|bank|accounts? receivable|donors?|members?|subscribers?|subscriptions?|recipes?|restaurants?|menus?|movies?|music|
+sensors?|weather|energy|crops?|farmers?|properties|tenants?|e-?commerce|retail|stores? (?:sales|manager)|carts?|churn|demographics?|
+regional|regions?|purchas\w+|transactions?(?! (?:handling|boundar|isolation|block|log)))\b'''.replace('\n', ''), re.I)
+# Words that say nothing about which work was done: a detail is judged by the others.
+VAGUE = set('''with using including covering for and the of in on to by from each every their other separate shared common custom basic
+simple own new more some types settings handling based steps step names name rules rule work use used runs run items item parts part groups
+group values value times time files file data options option reusable saved automated automatic explicit named clear typed frequent regular'''.split())
+
+
+def same_word(word, true):
+    """Whether ``word`` is one of the words of the true text, in any form ("expiry" and "expires", "retry" and "retries")."""
+    # "Lead a team of 4 testers" printed as "Led a team of 4 testers" is the same verb.
+    root = lambda text: re.sub(r'(?:ations?|ings?|ied|ies|ers?|ed|es|y|s|e)$', '',  # noqa: E731
+                               'lead' if text.casefold() == 'led' else text.casefold())
+    mine = root(word)
+    return any(mine == other or min(len(mine), len(other)) >= 4 and (mine.startswith(other) or other.startswith(mine))
+               for other in map(root, true))
+
+
+def detail_done(detail, lines, used=()):
+    """``detail_true`` of one sentence of what the person did: "form validation" is not said by "request validation" in one
+    sentence and "React forms" in another."""
+    return any(detail_true(detail, '\n'.join([line, *used])) for line in lines)
+
+
+def detail_true(detail, told):
+    """Whether what the person did (``told``) says the short ``detail``: every word that says something about the work
+    must be there, and the kind of work itself, not only its words in different places ("input checks" of someone who tried
+    "invalid input cases" and did "status code checks"). Stricter than a person, who would also tick what they forgot to list."""
+    true = re.findall(r'[A-Za-z][\w+#.-]*\b', told.replace('-', ' '))
+    said = [word for word in re.findall(r'[A-Za-z][\w+#.]*\b', detail.replace('-', ' ')) if word.casefold() not in VAGUE]
+    return bool(said) and all(same_word(word, true) for word in said) and not other_work(detail, told)
+
+
+# Words any line of such work uses, which claim nothing of their own beside the words around them.
+GENERAL = VAGUE | set('''out user users store stored storing data database databases information detail details content text input inputs
+output display displayed show showing view views page pages screen screens form forms record records entry entries list lists table tables
+api apis rest restful endpoint endpoints request requests response responses service services microservice microservices backend frontend
+server client side web website site application applications app apps system systems platform module modules component components function
+functions functionality feature features function method methods class classes object objects interface interfaces model models logic
+business code codebase script scripts scripting query queries schema schemas orm crud operation operations process processes processing
+processed task tasks job jobs workflow workflows pipeline pipelines architecture structure design layout layouts styling styles environment
+environments setting setup configuration configurations across between into during before after within multiple various different specific
+manage managed managing management handle handled handling ensure ensuring maintain maintained maintaining enable enabling allow allowing
+support supporting supported provide providing create created creating build built building develop developed developing implement
+implemented implementing integrate integrated integrating integration write wrote writing add added adding use used using set run ran
+running configure configured configuring fetch fetching retrieve retrieval send sending load loading update updates updated updating
+extract extracted transform automate automated automating automation track tracking organize organise prepare prepared combine perform
+performed execute executed apply applied include included efficient efficiently effective effectively consistent consistency consistently
+reliable reliability secure securely smooth correct correctly correctness accurate accuracy integrity proper properly dynamic
+dynamically interactive clean clear complex key core main critical important relevant existing available best practices practice standard
+standards unit library libraries framework engine node core state asynchronous programming apache amazon azure aws google microsoft
+infrastructure resource resources project projects team overall purpose purposes thereby while when where which that via its their them
+through based end results result deployment deployments dependency injection suite suites case cases cover coverage browser trigger triggers
+invoke automatically storage policy policies cluster clusters container containers provision provisioning health issue issues check checks
+validation inserting image images preprocess preprocessing engineering etl source sources host access offers type safety worker workers
+periodic release releases daily changes change version control submission submissions status listing listings entity entities middleware
+ingest ingestion raw fresh log logs logging monitor monitoring labeling labelling focusing focus streamline facilitate exchange
+manipulation order replace prevent incorrect entered being user-friendly friendly rapid repeatable event events role roles server-side modular
+interactions'''.split())
+
+
+def untold(line, told):
+    """The words of ``line`` that say something particular which ``told``, everything the person did there, never says: "user
+    sessions", "social media posts", "Mentored junior engineers" of someone who led a team. A real person would tick some of
+    them for work they forgot to list; this one never does, so what they confirm is true of them."""
+    true = re.findall(r'[A-Za-z][\w+#.-]*\b', told.replace('-', ' '))
+    line = re.sub(r'\.js\b', '', line)
+    for _, _, pattern in _PATTERNS:  # tools are judged by name, in claims()
+        line = pattern.sub(' ', line)
+    said = re.findall(r'[A-Za-z][\w+#]*\b', line.replace('-', ' '))
+    return [word for word in dict.fromkeys(w.casefold() for w in said[1:] + [w for w in said[:1] if LEADING.match(w)])
+            if len(word) > 2 and word not in GENERAL and not same_word(word, true)]
+
+
+def other_work(line, told):
+    """The kinds of work, the business subjects and the particulars ``line`` tells that ``told``, everything the person did
+    there, does not."""
+    out = ['work they did not do: ' + name for name, pattern in KINDS.items() if pattern.search(line) and not pattern.search(told)]
+    true = re.findall(r'[A-Za-z][\w-]*', told)
+    out += ['a subject they never named: ' + word for word in dict.fromkeys(m.group(0).casefold() for m in SUBJECTS.finditer(line))
+            if not same_word(word, true)]
+    return out or ['a detail they never told: ' + word for word in untold(line, told)]

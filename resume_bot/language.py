@@ -31,9 +31,9 @@ IRREGULAR = {
     'put': 'put', 'read': 'read', 'cut': 'cut', 'spin': 'spun', 'split': 'split', 'feed': 'fed', 'fit': 'fit',
     'shut': 'shut', 'spend': 'spent', 'sell': 'sold', 'buy': 'bought', 'understand': 'understood', 'meet': 'met',
     'send': 'sent', 'deal': 'dealt', 'win': 'won', 'bring': 'brought', 'think': 'thought', 'seek': 'sought',
-    'grow': 'grew', 'draw': 'drew', 'show': 'showed', 'speak': 'spoke', 'stand': 'stood', 'do': 'did',
+    'grow': 'grew', 'break': 'broke', 'pay': 'paid', 'hang': 'hung', 'draw': 'drew', 'show': 'showed', 'speak': 'spoke', 'stand': 'stood', 'do': 'did',
     'see': 'saw', 'go': 'went', 'know': 'knew', 'learn': 'learned', 'sped': 'sped', 'speed': 'sped',
-    'outline': 'outlined', 'broadcast': 'broadcast', 'forecast': 'forecast', 'input': 'input', 'output': 'output',
+    'outline': 'outlined', 'setup': 'set up', 'broadcast': 'broadcast', 'forecast': 'forecast', 'input': 'input', 'output': 'output',
     'upset': 'upset', 'withdraw': 'withdrew', 'redo': 'redid', 'overwrite': 'overwrote', 'override': 'overrode',
 }
 PAST_IRREGULAR = set(IRREGULAR.values())
@@ -51,7 +51,7 @@ WRONG_PAST = {
 DOUBLE = {'plan', 'map', 'ship', 'debug', 'log', 'scrap', 'drop', 'stop', 'step', 'tag', 'chat', 'scan', 'prep',
           'flag', 'wrap', 'zip', 'commit', 'submit', 'permit', 'refer', 'transfer', 'control', 'patrol', 'prefer',
           'equip', 'admit', 'omit', 'emit', 'compel', 'propel', 'regret', 'occur', 'recur', 'swap', 'skim', 'trim',
-          'pin', 'grab', 'snap', 'strip', 'dim', 'audit'} - {'audit'}
+          'slim', 'plot', 'format', 'embed', 'bootstrap', 'program', 'crop', 'pop', 'tap', 'cap', 'pin', 'grab', 'snap', 'strip', 'dim', 'audit'} - {'audit'}
 # Action verbs a resume line opens with, in their base form. A line opening with one of these (or its third person)
 # is in the present tense; with its past form, in the past tense.
 BASE_VERBS = set('''
@@ -270,10 +270,35 @@ def _later_verbs(text, form):
         if second and first in BASE_VERBS and second in BASE_VERBS and {first, second} & LATER_VERBS:
             spans += [match.span(1), match.span(2)]
         elif first in LATER_VERBS or (first in BASE_VERBS and re.match(
-                r'\s+(?:the|a|an|its|their|this|these|those|all|each|every|any)\s', text[match.end(1):])) or (
+                r'\s+(?:the|a|an|its|their|this|these|those|all|each|every|any|who|what|which|how|where|when)\s', text[match.end(1):])) or (
                 first == 'present' and re.match(r'\s+(?:findings|results|insights|reports)\b', text[match.end(1):])):
             spans.append(match.span(1))
+    if form == 'present':
+        # Where one item of the list is surely an action, or two can only be read as one, its other items are actions too:
+        # "Analyze sales data, build interactive dashboards, train models, and share insights" was left half in the present.
+        from .phrasing import names_a_thing
+        items = []
+        for match in re.finditer(r',\s*(?:and\s+)?([a-z]+)(?:\s+and\s+([a-z]+))?(?=\s+[\w.])', text):
+            if KEEPS_BASE.search(text[:match.start(1)]):
+                break
+            item = text[match.start(1):]
+            if match.group(1) in BASE_VERBS | LISTED_VERBS and match.group(1) != 'set' \
+                    and not NOUN_OPENING.match(item) and not names_a_thing(item):
+                items.append(match)
+        # After "with", "using" or "including" the items are things unless one can only be an action: "with public and private
+        # subnets, route tables, address translation and security rules" names four things, "with Power BI, build reports,
+        # and share insights" three actions.
+        things = items and re.search(r'\b(?:with|using|including|covering|through|via|such as)\s+[^,]*$', text[:items[0].start()], re.IGNORECASE) \
+            and not any(m.group(1) in LISTED_VERBS | {'build', 'train', 'teach', 'lead', 'run'} for m in items)
+        if spans or not things and len([m for m in items if m.group(1) not in NOT_VERBS_AT_START]) >= 2:
+            for match in items:
+                spans += [match.span(1)] + ([match.span(2)] if match.group(2) in BASE_VERBS else [])
+        spans = sorted(set(spans))
     return spans
+
+
+# Verbs too rare to open a line, seen in lists of actions ("..., preprocess the images, and share insights").
+LISTED_VERBS = {'share', 'preprocess', 'engineer', 'send', 'fetch', 'parse', 'store', 'display', 'prepare', 'pull', 'push', 'raise'}
 
 
 # A noun phrase whose first word could be read as a verb: "Report generation in Power BI", "Test cases for login".
@@ -283,14 +308,15 @@ NOUN_OPENING = re.compile(
     r'model\s+(?:training|evaluation|deployment|tuning|development|building|selection)|support\s+tickets?|design\s+(?:documents?|'
     r'documentation|reviews?|patterns?)|log\s+(?:analysis|monitoring|management|files?)|(?:index|query)\s+(?:tuning|optimi[sz]ation|'
     r'performance)|release\s+(?:management|notes?|planning)|change\s+(?:management|requests?)|code\s+(?:reviews?|quality|coverage)|'
-    r'record\s+keeping|map\s+integration|schedule\s+management|audit\s+(?:logs?|reports?)|access\s+(?:control|management)|'
-    r'track\s+record|build\s+(?:automation|pipelines?|scripts?)\s+(?:for|in|with)|research\s+(?:paper|project)s?)\b', re.IGNORECASE)
+    r'record\s+keeping|map\s+integration|schedule\s+management|audit\s+(?:logs?|reports?)|access\s+(?:controls?|management|reviews?)|'
+    r'track\s+record|help\s?desk|build\s+(?:automation|pipelines?|scripts?)\s+(?:for|in|with)|research\s+(?:paper|project)s?)\b', re.IGNORECASE)
 
 
 def opening_form(text):
     """verb_form of the word ``text`` opens with, None when that word belongs to a noun phrase."""
+    from .phrasing import names_a_thing
     tokens = words(text)
-    return None if not tokens or NOUN_OPENING.match(text) else verb_form(tokens[0])
+    return None if not tokens or NOUN_OPENING.match(text) or names_a_thing(text) else verb_form(tokens[0])
 
 
 def _parallel_participles(text, position):
@@ -326,7 +352,7 @@ def line_problems(line, *, tense=None, kind='work', tools=None):
     if end[-1:] in (',', ';', ':', '-', '&', '/'):
         problems.append('incomplete sentence: ends with "' + end[-1] + '"')
     last = bare[-1] if bare else ''
-    if last in DANGLING and not (len(bare) > 3 and PHRASAL_END.search(' '.join(bare[-2:]))):
+    if last in DANGLING and re.search(re.escape(last) + r'\W*$', text, re.IGNORECASE) and not (len(bare) > 3 and PHRASAL_END.search(' '.join(bare[-2:]))):
         problems.append(f'incomplete sentence: ends with "{last}"')
     elif len(bare) >= 2 and bare[-2] in ARTICLES and ADJECTIVE_END.search(last):
         problems.append(f'incomplete sentence: "{bare[-2]} {last}" names no thing')
@@ -473,10 +499,47 @@ def section_problems(lines, *, kind='work', tense=None):
 # Repairs
 # ---------------------------------------------------------------------------------------------------------------
 
+# "Adds and issues units by blood group", "Creates, edits and deletes notes" / "Adds units and issues them": what an application does.
+IT_DOES = re.compile(r'^\W*([A-Za-z]+s(?:,\s+[a-z]+s)*,?\s+and\s+[a-z]+s)\s+(?!(?:in|on|for|with|to|from|by|of|at|using|and|or)\b)\w')
+IT_ALSO_DOES = re.compile(r'^\W*([A-Za-z]+s)\s+(?!(?:in|on|for|with|to|from|by|of|at|and|or)\b)[^,.;]*?\band\s+'
+                          r'((?:shows|displays|sends|lets|gives|tells|finds|keeps|saves|calculates|creates|generates|suggests|sorts|adds|removes|deletes|updates|converts)'
+                          r'(?=\s+(?!(?:in|on|for|with|to|from|by|of|at|and|or)\b)[\w.])|'
+                          r'[a-z]+s(?=\s+(?:them|it|the|an?|their|its|each|every|all|who|what|which|how|where|when)\b))')
+
+
+def _does(word):
+    """The base of a verb in the third person ("issues", "deletes"), also of one that opens no resume line; else None."""
+    from .phrasing import DOING
+    w = word.casefold()
+    return next((base for cut, add in (('ies', 'y'), ('es', ''), ('s', '')) if w.endswith(cut) and not w.endswith('ss')
+                 for base in [w[:-len(cut)] + add] if base in BASE_VERBS or base in DOING), None)
+
+
+def _told_of_an_application(text):
+    """A line that lists what an application does, with all of its verbs in the past; as it is when one of them is not known ("Added
+    and issues units" is no English); None when it is no such line."""
+    match = IT_DOES.match(text) or IT_ALSO_DOES.match(text)
+    if not match or verb_form(words(text)[0]) != 'present':
+        return None
+    spans = [(match.start(1) + verb.start(), match.start(1) + verb.end()) for verb in re.finditer(r'[A-Za-z]+', match.group(1)) if verb.group(0) != 'and']
+    spans += [match.span(2)] if match.re is IT_ALSO_DOES else []
+    if not all(_does(text[start:end]) for start, end in spans):
+        return text
+    for start, end in reversed(spans):
+        told = past(_does(text[start:end]))
+        text = text[:start] + (told[:1].upper() + told[1:] if text[start].isupper() else told) + text[end:]
+    return text
+
+
+SURE_OBJECT = re.compile(r'\s+(?!(?:and|or|in|with|using|on|for|from|to|via|through|of|at|by|is|are|was|were)\b)[A-Za-z]')
+
+
 def _opening_verbs(text):
     """Spans of the coordinated verbs a line opens with ("Design, develop, and maintain ...")."""
+    from .openings import SURE, does
+    from .phrasing import names_a_thing
     spans = []
-    if NOUN_OPENING.match(text):
+    if NOUN_OPENING.match(text) or names_a_thing(text):
         return spans
     for match in re.finditer(r"[A-Za-z][A-Za-z-]*", text):
         word = match.group(0)
@@ -485,8 +548,12 @@ def _opening_verbs(text):
         gap = text[spans[-1][1]:match.start()] if spans else text[:match.start()]
         if spans and not re.fullmatch(r'\s*(?:,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+|/)\s*', gap):
             break
-        if (spans or not gap.strip()) and (verb_form(word) or (spans and is_past(word))):
-            spans.append((match.start(), match.end()))
+        if (spans or not gap.strip()) and (verb_form(word) or (spans and is_past(word))
+                                           or spans and word.islower() and does(word) and SURE_OBJECT.match(text[match.end():])):
+            spans.append((match.start(), match.end()))  # "Process and store invoices": an everyday verb behind the first one is told too
+        elif spans and re.search(r'\b(?:and|or)\s*$', gap) and verb_form(text[slice(*spans[-1])]) == 'present' and word.islower() \
+                and not SURE.match(text[match.start():]) and SURE_OBJECT.match(text[match.end():]) and not word.endswith(('ing', 's')):
+            return []  # "Create, edit and archive orders" with a verb that is not known: half a list is never told in the past
         else:
             break
     return spans
@@ -498,6 +565,9 @@ def set_tense(line, tense):
     spans = _opening_verbs(line)
     if not spans:
         return line
+    listed = _told_of_an_application(line) if tense == 'past' else None
+    if listed is not None:
+        return listed
     # Only a line that opens in the present is a list of present-tense actions; "Defined clear build, test, and deploy
     # sequences" is not.
     opening = line[slice(*spans[0])]
@@ -508,7 +578,7 @@ def set_tense(line, tense):
     out, position = [], 0
     for start, end in spans:
         word = line[start:end]
-        base = base_of(word) if verb_form(word) == 'present' else None
+        base = base_of(word) if verb_form(word) == 'present' else word if word in LISTED_VERBS or not verb_form(word) and not is_past(word) else None
         if tense == 'past' and base:
             new = past(base)
             new = new[:1].upper() + new[1:] if word[:1].isupper() else new
@@ -543,16 +613,37 @@ def _gerund_to_past(match):
     return past(base).capitalize() + ('\0' if of else '')
 
 
+# "Reviewed pull requests and provides feedback": the later verb is the same person's. Only verbs that are no everyday noun.
+THIRD_PERSON = re.compile(r'(?<=\band\s)(provides|ensures|manages|handles|maintains|creates|develops|configures|implements|integrates|'
+                          r'defines|writes|sends|performs|validates|generates|delivers|collaborates|prepares|conducts|analyzes|'
+                          r'optimizes|automates|documents(?=\s+(?:the|all|each)\b)|verifies|enables|supplies)\b(?=\s+\w)')
+
+
+def _same_subject(text, match):
+    """The verb of ``match`` as the words before it need it: the opening's past, or the plural of "classes that map"."""
+    before, verb = text[:match.start()], match.group(1)
+    base = base_of(verb) or next((form for form in (verb[:-1], verb[:-2], verb[:-3] + 'y') if form in BASE_VERBS), '')
+    clause = re.search(r'\b(?:that|which|who|where|when|how|if|so|what)\s+(\w+)(?!.*\b(?:that|which|who|where|when|how|if|so|what)\s)', before)
+    if not base:
+        return verb
+    if clause:
+        return base if clause.group(1) in BASE_VERBS else verb  # "a page that loads X and sends Y" agrees already
+    return past(base)
+
+
 def repair_line(line, *, tense=None, vocabulary=None, tools=None):
     """``line`` with what can be fixed without changing what it says: wrong verb forms, the tense of its opening verbs
     (``tense``), spacing, a doubled word, technology names in their proper case, a trailing tool list the sentence
     already states, "Completed <doing>" -> "<Did>", a helping part in resume wording ("Assisted with X" -> "Supported
-    X", never "Built X"), a capital first letter and a final period."""
+    X", never "Built X"), a line that names the work or says what users do told as the work (resume_bot.phrasing), a capital
+    first letter and a final period."""
     from .claims import plain_part
-    from .facts_quality import canonical_case
+    from .facts_quality import canonical_case, typed_small
+    from .phrasing import as_work
     text = ' '.join(str(line or '').split())
     if not text:
         return text
+    text = listed_note(text)
     text = re.sub(r'\s+([,;:]|\.(?=\s|$))', r'\1', text)  # never "using .NET" -> "using.NET"
     text = re.sub(r'(?<=[a-z\)])([,;])(?=[A-Za-z])', r'\1 ', text)
     text = re.sub(r'\b([A-Za-z]{2,})\s+\1\b', r'\1', text, flags=re.IGNORECASE) \
@@ -561,8 +652,11 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
                                                 if m.group(0)[0].isupper() else WRONG_PAST[m.group(0).casefold()])
                   if m.group(0).casefold() in WRONG_PAST else m.group(0), text)
     text = re.sub(r'^(?:Completed|Performed|Did)\s+([a-z]+ing)\b', _gerund_to_past, text).replace('\0 of ', ' ')
-    text = plain_part(text)  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
-    text = canonical_case(text, vocabulary)
+    part = plain_part(text)  # "Assisted with X" is still a part of X, in resume wording: "Supported X"
+    if tense == 'past' and part != text and part.split()[0] in ('Support', 'Contribute', 'Collaborate'):
+        part = past(part.split()[0]) + part[len(part.split()[0]):]  # "Help with exam timetables"
+    text = as_work(part)
+    text = re.sub(r'\b(bug) Bash(es)?\b', r'\1 bash\2', typed_small(canonical_case(text, vocabulary)), flags=re.IGNORECASE)  # an hour of finding bugs, not the shell
     text = proper_case(text)
     text = redundant_tail(text, tools)
     if tense:
@@ -576,6 +670,7 @@ def repair_line(line, *, tense=None, vocabulary=None, tools=None):
             and not re.search(
                 r'\b(?:for|by|of|in|on|to|while|before|after|when|without|including)\s+(?:\w+\s+){0,3}$',
                 text[:m.start()], re.I) else m.group(2)), text)
+        text = THIRD_PERSON.sub(lambda m: _same_subject(text, m), text)
     text = text[:1].upper() + text[1:]
     # A final period only for a complete sentence: a line cut after a comma or "and" stays visibly incomplete, so
     # line_problems still finds it (a period would hide the cut).
@@ -608,15 +703,26 @@ def proper_case(text):
     return text
 
 
+def opened(line):
+    """Their own line as a line of a resume: "training of new testers" opens with a capital, "npm scripts" and "iOS builds" stay."""
+    return line[:1].upper() + line[1:] if re.match(r'(?!(?:npm|pytest|kubectl|git|jq|pip)\b)[a-z]+\s', line) else line
+
+
+def listed_note(text):
+    """A note typed as part of a list without its last comma: "login page," -> "login page". A cut sentence keeps it."""
+    return text.rstrip(' ,;') if text[:1].islower() and re.search(r'\w\s*[,;]$', text) and _bare(text.split()[-1].strip(',;')) not in DANGLING else text
+
+
 def join_wrapped(lines):
     """Lines cut where a PDF wrapped them, joined back: a line ending with a comma, "and", "or" or a preposition,
     followed by one that starts in lower case ("..., performing root-cause analysis, and" + "delivering fixes that
-    ...") is one line. Nothing is dropped or added."""
+    ...") is one line. Notes in small letters are lines of their own, also with a comma at the end, and a line that ends with a
+    number is complete ("split of one big module into 9" + "staged rollouts on Play Store"). Nothing is dropped or added."""
     out = []
     for line in lines:
         text = ' '.join(str(line).split())
-        if out and text[:1].islower() and (out[-1].rstrip()[-1:] in ',;-' or
-                                          _bare(words(out[-1])[-1] if words(out[-1]) else '') in DANGLING):
+        last = out[-1].rstrip().split()[-1] if out and out[-1].strip() else ''
+        if out and text[:1].islower() and (last[-1:] in tuple(',;-') and not out[-1].lstrip()[:1].islower() or _bare(last) in DANGLING):
             out[-1] = out[-1].rstrip() + ' ' + text
         else:
             out.append(text)
@@ -658,7 +764,8 @@ def new_defects(line, source='', *, tense=None, kind='work'):
 
 def repair_lines(lines, *, ended=False, kind='work'):
     """A job's lines (or a project's points) repaired: wrapped lines joined, each line repaired, one tense."""
-    lines = join_wrapped(lines)
+    from .phrasing import as_work, feature_told
+    lines = [kind == 'project' and feature_told(line) or as_work(line) for line in join_wrapped(lines)]
     tense = 'past' if kind == 'project' else None  # a project is work done: its points are in the past tense
     if kind == 'work':
         lines, tense = harmonize_tense(lines, ended)

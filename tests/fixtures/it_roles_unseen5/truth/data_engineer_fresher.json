@@ -1,0 +1,37 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Cron",
+  "Git",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "River Level Loader": {
+   "stack": "Python, PostgreSQL",
+   "tools": [
+    "Python",
+    "PostgreSQL",
+    "Pandas",
+    "SQL",
+    "Git",
+    "Cron"
+   ],
+   "details": [
+    "Loads daily river levels into PostgreSQL.",
+    "Duplicate checks before every load."
+   ],
+   "did": [
+    "loads daily river levels from CSV files into PostgreSQL with input checks, duplicate checks and run logs",
+    "tables with primary and foreign keys",
+    "daily schedule with Cron"
+   ]
+  }
+ }
+}

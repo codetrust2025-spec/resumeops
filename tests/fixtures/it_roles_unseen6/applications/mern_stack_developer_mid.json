@@ -1,0 +1,36 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 5,
+ "full_name": "Xavier Unseen",
+ "email": "unseen6.11.2@example.com",
+ "phone": "+91 90000 61102",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "MERN Stack Developer",
+   "start": "November 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Developed the scrap pickup app.\nPickup photos are kept in S3.\nAggregation queries in MongoDB."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "MongoDB, Express.js, React.js, Node.js, AWS",
+ "certifications": "",
+ "achievements": ""
+}

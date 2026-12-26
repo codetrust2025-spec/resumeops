@@ -1,0 +1,80 @@
+{
+ "role": "Java Backend Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "Hibernate",
+  "JSP",
+  "JUnit",
+  "Java",
+  "Kafka",
+  "Kubernetes",
+  "Maven",
+  "Microservices",
+  "MySQL",
+  "PostgreSQL",
+  "SVN",
+  "Spring Boot",
+  "Spring MVC",
+  "Spring Security"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Java Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "AWS",
+    "PostgreSQL",
+    "Kafka",
+    "Spring Security",
+    "Docker",
+    "Kubernetes",
+    "Git",
+    "GitHub Actions",
+    "JUnit",
+    "Microservices"
+   ],
+   "lines": [
+    "Designed the scholarship disbursement services.",
+    "Secured the APIs with Spring Security.",
+    "Consumed bank events from Kafka.",
+    "Reviewed code and design documents."
+   ],
+   "did": [
+    "designed the scholarship disbursement services with idempotent requests and transaction handling",
+    "Kafka consumer groups and message schemas",
+    "Spring Security with token expiry checks and role-based access",
+    "Kubernetes deployments with readiness probes",
+    "no direct reports",
+    "reviewed design documents and code for error handling and security checks"
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Java",
+    "Spring MVC",
+    "Hibernate",
+    "MySQL",
+    "JSP",
+    "SVN",
+    "Maven"
+   ],
+   "lines": [
+    "Developed course timetable modules in Spring MVC.",
+    "Assisted with the MySQL upgrade."
+   ],
+   "did": [
+    "developed course timetable modules in Spring MVC and Hibernate with form validation and transaction handling",
+    "fixed defects after log analysis and retests"
+   ]
+  }
+ ],
+ "projects": {}
+}

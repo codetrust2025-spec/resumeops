@@ -1,0 +1,36 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 1,
+ "full_name": "Wasim Unseen",
+ "email": "unseen6.8.1@example.com",
+ "phone": "+91 90000 60801",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Frontend Developer",
+   "start": "June 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Blood test report page in React."
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, JavaScript, CSS",
+ "certifications": "",
+ "achievements": ""
+}

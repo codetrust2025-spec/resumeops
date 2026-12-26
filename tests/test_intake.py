@@ -313,8 +313,9 @@ class DeskTests(unittest.TestCase):
             row = started_job(self.d, first['candidate'])
             self.assertEqual(row['status'], 'needs_input', (row['stage'], row['error']))
             [job] = [j for j in self.d.jobs.list(OPERATOR) if j['id'] == row['id']]
-            [question] = job['questions']
+            [question] = [q for q in job['questions'] if q['field'] == 'skills']
             self.assertEqual(question['id'], 'skills')
+            self.assertFalse([q for q in job['questions'] if q is not question and q.get('suggestions')])
             self.assertEqual(question['value'], 'HTML, CSS, JavaScript, React.js, Java, Spring Boot, MySQL')
             self.assertTrue(question['suggestions'] and question['suggestion_groups'])
             self.assertEqual(job['certifications'], [])
@@ -328,7 +329,10 @@ class DeskTests(unittest.TestCase):
         self.assertEqual([p.split(' - ')[0] for p in printed['projects']], ['Order Tracker'])
         for skill in ('HTML', 'CSS', 'JavaScript', 'React.js', 'Java', 'Spring Boot', 'MySQL'):
             self.assertIn(skill, printed['skills'])
-        self.assertEqual(len(printed['experience'][0]['bullets']), 3)
+        # Details were offered for these short lines and none was ticked: the lines say what the applicant wrote.
+        self.assertEqual(printed['experience'][0]['bullets'], ['Built Spring Boot REST APIs in Java for the order service.',
+                                                               'Built React.js pages with HTML and CSS for the order screens.',
+                                                               'Wrote MySQL queries for the order reports.'])
 
     def test_process_again_makes_a_new_version_from_the_same_details(self):
         # Seen live: Process again on identical details returned the finished resume ("already prepared"), so a fix

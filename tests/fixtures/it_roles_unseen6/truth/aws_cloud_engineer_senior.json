@@ -1,0 +1,72 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Apache",
+  "Bash",
+  "CloudTrail",
+  "CloudWatch",
+  "EKS",
+  "Git",
+  "Helm",
+  "IAM",
+  "Lambda",
+  "Linux",
+  "MySQL",
+  "Nagios",
+  "Python",
+  "Terraform",
+  "Transit Gateway"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Cloud Engineer",
+   "tools": [
+    "AWS",
+    "EKS",
+    "Terraform",
+    "Python",
+    "Lambda",
+    "Transit Gateway",
+    "IAM",
+    "CloudTrail",
+    "Helm",
+    "CloudWatch",
+    "Git"
+   ],
+   "lines": [
+    "Designed the network for three AWS accounts.",
+    "Runs EKS clusters for the timber auction site."
+   ],
+   "did": [
+    "designed the network for three AWS accounts with Transit Gateway, private subnets and route tables",
+    "EKS clusters with namespace separation and resource limits",
+    "Lambda functions in Python for unused key removal",
+    "reviewed Terraform changes of the team",
+    "CloudTrail access logs"
+   ]
+  },
+  {
+   "position": "Linux Administrator",
+   "tools": [
+    "Linux",
+    "Bash",
+    "Nagios",
+    "Apache",
+    "MySQL"
+   ],
+   "lines": [
+    "Maintenance of Linux servers."
+   ],
+   "did": [
+    "maintained Linux servers with patch windows and log rotation",
+    "Nagios checks",
+    "nightly MySQL backups with restore tests in Bash"
+   ]
+  }
+ ],
+ "projects": {}
+}

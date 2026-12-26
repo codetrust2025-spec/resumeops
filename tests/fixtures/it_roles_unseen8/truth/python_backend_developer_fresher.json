@@ -1,0 +1,39 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Flask",
+  "Git",
+  "Jinja",
+  "Pytest",
+  "Python",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Tool Lending Shelf": {
+   "stack": "Python, Flask, SQLite",
+   "tools": [
+    "Python",
+    "Flask",
+    "SQLite",
+    "Git",
+    "Jinja",
+    "Pytest"
+   ],
+   "details": [
+    "lends tools between neighbours and checks for date clashes"
+   ],
+   "did": [
+    "neighbours list tools they lend",
+    "a borrower asks for dates",
+    "clash check on dates",
+    "Flask routes with Jinja pages",
+    "SQLite tables",
+    "Pytest tests of the date check"
+   ]
+  }
+ }
+}

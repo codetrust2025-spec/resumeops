@@ -1,0 +1,72 @@
+{
+ "role": "Android Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "CI/CD",
+  "Dagger",
+  "Espresso",
+  "Git",
+  "GitHub Actions",
+  "Gradle",
+  "Hilt",
+  "Java",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit",
+  "Room",
+  "SQLite"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Jetpack Compose",
+    "GitHub Actions",
+    "Hilt",
+    "Room",
+    "Git",
+    "Espresso",
+    "Gradle",
+    "CI/CD"
+   ],
+   "lines": [
+    "Led a team of 4 on the milk collection app.",
+    "Moved the entry screens to Jetpack Compose."
+   ],
+   "did": [
+    "led a team of 4 on the milk collection app",
+    "moved screens to Jetpack Compose with reusable composables and screen previews",
+    "reviewed code for naming conventions, error handling and test coverage",
+    "GitHub Actions builds with automated test stages",
+    "release signing",
+    "offline collection entries in Room with sync retries"
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Retrofit",
+    "Git",
+    "Android Studio",
+    "Dagger"
+   ],
+   "lines": [
+    "Developed hotel housekeeping screens in Java."
+   ],
+   "did": [
+    "developed hotel housekeeping screens in Java with input validation",
+    "SQLite storage for room lists",
+    "REST calls with Retrofit",
+    "bug fixes after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

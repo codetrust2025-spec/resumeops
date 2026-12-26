@@ -1,0 +1,40 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Matplotlib",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Scientist",
+   "tools": [
+    "Python",
+    "SQL",
+    "XGBoost",
+    "Pandas",
+    "Scikit-learn",
+    "Git",
+    "Matplotlib"
+   ],
+   "lines": [
+    "Predicted late rent payments with XGBoost.",
+    "Assisted with model reports."
+   ],
+   "did": [
+    "predicted late rent payments with XGBoost, class weighting and cross-validation",
+    "SQL features from payment history",
+    "error analysis with the collections desk",
+    "assisted with model reports"
+   ]
+  }
+ ],
+ "projects": {}
+}

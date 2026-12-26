@@ -1,0 +1,46 @@
+{
+ "role": "Frontend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Angular",
+  "Figma",
+  "Git",
+  "Jest",
+  "RxJS",
+  "SCSS",
+  "Storybook",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Engineer",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "SCSS",
+    "Jest",
+    "RxJS",
+    "Storybook",
+    "Git",
+    "Figma"
+   ],
+   "lines": [
+    "visitor desk screens for hospitals",
+    "print of visitor tags",
+    "shared form controls in Storybook",
+    "page weight cut from 3 MB to 900 KB"
+   ],
+   "did": [
+    "visitor desk screens of a hospital group",
+    "print of visitor tags",
+    "shared form controls",
+    "screen reader fixes",
+    "Jest tests",
+    "page weight cut from 3 MB to 900 KB"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,40 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Axios",
+  "Express.js",
+  "Git",
+  "JWT",
+  "MongoDB",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Flatmate Expense Splitter": {
+   "stack": "React.js, Express.js, MongoDB",
+   "tools": [
+    "React.js",
+    "Express.js",
+    "MongoDB",
+    "Node.js",
+    "JWT",
+    "Git",
+    "Axios"
+   ],
+   "details": [
+    "Splits bills between flatmates and shows who owes whom"
+   ],
+   "did": [
+    "flatmates add a bill and split it by share",
+    "shows who owes whom",
+    "JWT login",
+    "MongoDB collections for bills and members",
+    "validates amounts"
+   ]
+  }
+ }
+}

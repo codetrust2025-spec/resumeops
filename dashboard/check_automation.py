@@ -347,7 +347,11 @@ def check():
                         for entry in entries:
                             # Review the target-role skills and the supplied project's optional details together.
                             if entry['status'] == 'needs_input' and entry['id'] not in answered:
-                                assert [q['id'] for q in entry['questions']] == ['skills', 'projects.0.details'], entry
+                                assert [q['id'] for q in entry['questions'] if q['field'] != 'bullets'] == [
+                                    'skills', 'projects.0.details'], entry
+                                # Short lines of the resume may be offered details in the same review, never other lines.
+                                assert all(q['line_details'] and not q.get('suggestions') for q in entry['questions']
+                                           if q['field'] == 'bullets'), entry
                                 assert not entry['proposals'], entry
                                 request('/api/automation/answer', 'alice', {
                                     'id': entry['id'], 'answers': {q['id']: q['value'] for q in entry['questions']}})

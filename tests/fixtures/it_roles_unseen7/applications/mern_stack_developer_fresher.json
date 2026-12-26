@@ -1,0 +1,33 @@
+{
+ "role": "MERN Stack Developer",
+ "years_of_experience": 0,
+ "full_name": "Zoya Unseen",
+ "email": "unseen7.11.0@example.com",
+ "phone": "+91 90000 71100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Flatmate Expense Splitter",
+   "stack": "React.js, Express.js, MongoDB",
+   "description": "Splits bills between flatmates and shows who owes whom"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "React.js, Node.js, MongoDB, Express.js",
+ "certifications": "",
+ "achievements": ""
+}

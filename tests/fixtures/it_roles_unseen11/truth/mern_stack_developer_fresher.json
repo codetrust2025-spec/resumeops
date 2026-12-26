@@ -1,0 +1,43 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JWT",
+  "Leaflet",
+  "MongoDB",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Street Food Map": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "Leaflet",
+    "JWT",
+    "Git"
+   ],
+   "details": [
+    "map of food stalls near you",
+    "reviews with photos",
+    "admin can hide spam"
+   ],
+   "did": [
+    "map of street food stalls added by users",
+    "Leaflet map",
+    "reviews with photos",
+    "JWT login",
+    "MongoDB location index",
+    "admin hides spam"
+   ]
+  }
+ }
+}

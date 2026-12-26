@@ -1,0 +1,44 @@
+{
+ "role": "DevOps Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "Docker",
+  "EC2",
+  "Git",
+  "GitLab CI/CD",
+  "Linux",
+  "Nginx",
+  "S3"
+ ],
+ "jobs": [
+  {
+   "position": "Junior DevOps Engineer",
+   "tools": [
+    "Docker",
+    "GitLab CI/CD",
+    "AWS",
+    "Linux",
+    "Bash",
+    "EC2",
+    "S3",
+    "Git",
+    "Nginx",
+    "CloudWatch"
+   ],
+   "lines": [],
+   "did": [
+    "maintained GitLab CI/CD pipelines with automated test stages, stored build artifacts and failure notifications",
+    "wrote Dockerfiles with multi-stage builds and environment variables",
+    "Bash scripts for backups with retention rules",
+    "CloudWatch alarms with alert thresholds",
+    "deployed releases to EC2 with rollback steps"
+   ]
+  }
+ ],
+ "projects": {}
+}

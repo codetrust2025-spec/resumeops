@@ -1,0 +1,46 @@
+{
+ "role": ".NET Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET Core",
+  "Angular",
+  "Azure",
+  "Azure DevOps",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "Azure",
+    "Angular",
+    "SQL Server",
+    "Azure DevOps",
+    "xUnit",
+    "Entity Framework Core",
+    "Git"
+   ],
+   "lines": [
+    "Built parking permit APIs in ASP.NET Core.",
+    "Angular forms for permit renewals.",
+    "Fixed slow permit queries."
+   ],
+   "did": [
+    "built parking permit APIs in ASP.NET Core with token expiry checks and request validation",
+    "Angular forms with reactive forms",
+    "xUnit tests with mocked dependencies",
+    "Azure App Service releases through Azure DevOps",
+    "slow query fixes with execution plan reviews"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Java Developer",
+ "years_of_experience": 12,
+ "full_name": "Omkar Unseen",
+ "email": "unseen8.10.1@example.com",
+ "phone": "+91 90000 81001",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Technical Lead",
+   "start": "July 2018",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "split of the ferry reservation system into services\ndesign reviews every sprint"
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Java Developer",
+   "start": "June 2013",
+   "end": "June 2018",
+   "location": "",
+   "responsibilities": "batch jobs for pension payouts\nsupport on release nights"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, Microservices, Kafka",
+ "certifications": "",
+ "achievements": ""
+}

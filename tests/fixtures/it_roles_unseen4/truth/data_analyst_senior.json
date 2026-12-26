@@ -1,0 +1,73 @@
+{
+ "role": "Data Analyst",
+ "years": 8,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Azure DevOps",
+  "DAX",
+  "Excel",
+  "Git",
+  "Pandas",
+  "Power BI",
+  "Python",
+  "SQL",
+  "SQL Server",
+  "SSRS",
+  "Snowflake",
+  "VBA",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Python",
+    "Snowflake",
+    "DAX",
+    "Excel",
+    "dbt",
+    "Git",
+    "Pandas",
+    "Azure DevOps"
+   ],
+   "lines": [
+    "Own the donor retention dashboards in Power BI.",
+    "Wrote dbt models on Snowflake.",
+    "Defined campaign metrics with the fundraising team.",
+    "Mentored one junior analyst."
+   ],
+   "did": [
+    "owns the donor retention dashboards in Power BI with DAX measures, drill-through pages and scheduled refresh",
+    "segment-wise comparisons of donors in Python",
+    "wrote dbt models on Snowflake with schema tests",
+    "metric definitions with the fundraising team",
+    "reviewed analysts' queries and mentored one analyst",
+    "row count checks"
+   ]
+  },
+  {
+   "position": "Reporting Analyst",
+   "tools": [
+    "SQL",
+    "Excel",
+    "SSRS",
+    "SQL Server",
+    "VBA"
+   ],
+   "lines": [
+    "Developed hostel occupancy reports in SSRS.",
+    "Automated Excel files with VBA."
+   ],
+   "did": [
+    "developed SSRS reports of hostel occupancy with date filters and summary tables",
+    "stored procedures in SQL Server with input parameters",
+    "Excel macros",
+    "checked totals against the source"
+   ]
+  }
+ ],
+ "projects": {}
+}

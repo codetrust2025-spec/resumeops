@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 2,
+ "full_name": "Sunil Unseen",
+ "email": "unseen5.6.1@example.com",
+ "phone": "+91 90000 70601",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "DevOps Engineer",
+   "start": "June 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Maintain Jenkins jobs for the payroll releases.\nHelped move apps to Docker.\nWrote Ansible playbooks for web servers."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Jenkins, Docker, Ansible, Linux",
+ "certifications": "",
+ "achievements": ""
+}

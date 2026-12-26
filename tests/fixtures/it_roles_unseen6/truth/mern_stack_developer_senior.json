@@ -1,0 +1,70 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "GitHub Actions",
+  "JavaScript",
+  "Jest",
+  "Kubernetes",
+  "MongoDB",
+  "MySQL",
+  "Node.js",
+  "React.js",
+  "Redis",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Team Lead",
+   "tools": [
+    "Node.js",
+    "React.js",
+    "MongoDB",
+    "Docker",
+    "Kubernetes",
+    "Express.js",
+    "TypeScript",
+    "Redis",
+    "Jest",
+    "GitHub Actions",
+    "Git"
+   ],
+   "lines": [
+    "Lead four developers on the museum ticket platform.",
+    "Kubernetes deployments of Node services."
+   ],
+   "did": [
+    "leads four developers on the museum ticket platform",
+    "designed Node services with paginated queries and indexed fields",
+    "Kubernetes deployments with resource limits",
+    "reviewed pull requests",
+    "GitHub Actions stages"
+   ]
+  },
+  {
+   "position": "Node.js Developer",
+   "tools": [
+    "Node.js",
+    "Express.js",
+    "MySQL",
+    "JavaScript",
+    "Git",
+    "Redis"
+   ],
+   "lines": [
+    "Courier rate APIs in Express."
+   ],
+   "did": [
+    "developed courier rate APIs in Express with request validation",
+    "Redis caching",
+    "MySQL queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

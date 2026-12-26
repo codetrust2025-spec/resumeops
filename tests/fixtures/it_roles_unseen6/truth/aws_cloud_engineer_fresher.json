@@ -1,0 +1,42 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Linux",
+  "Nginx",
+  "S3"
+ ],
+ "jobs": [],
+ "projects": {
+  "Village Notice Site": {
+   "stack": "AWS, EC2, S3",
+   "tools": [
+    "AWS",
+    "EC2",
+    "S3",
+    "Nginx",
+    "Linux",
+    "CloudWatch",
+    "IAM",
+    "Git"
+   ],
+   "details": [
+    "Notice site is hosted on EC2 with Nginx.",
+    "Images in S3."
+   ],
+   "did": [
+    "hosted a static notice site on an EC2 server with Nginx",
+    "images in S3 with versioning",
+    "disk space alarms in CloudWatch",
+    "least-privilege IAM user for uploads"
+   ]
+  }
+ }
+}

@@ -114,9 +114,12 @@ def never_used(line, truth_tools, vocabulary, stated=''):
     as written, capitalised ("Render", not "render the page")."""
     from resume_bot.generate import tools_outside
     from resume_bot.workflow import matched_terms
-    out = []
+    import claim_judge
+    known, out = {t.casefold() for t in truth_tools}, []
     for tool in tools_outside(line, truth_tools, vocabulary):
-        if stated and matched_terms([tool], stated):
+        if any(tool.casefold() in names and names & known for names in ({n.casefold() for n in row} for row in claim_judge.LEXICON)):
+            continue  # one tool with two names: "Jupyter Notebook" of who uses Jupyter
+        if stated and matched_terms([tool, re.sub(r'^(?:Amazon|AWS|Apache|Microsoft|Google)\s+', '', tool)], stated):  # they typed "S3"
             continue
         if len(tool.split()) == 1 and not re.search(r'(?<![\w.])' + re.escape(tool) + r'(?![\w])', line):
             continue
@@ -174,6 +177,16 @@ def truth_metrics(folder, run, truth, form):
     return out
 
 
+# A purpose that says nothing ("to ensure smooth operation"): the independent reading, not ResumeOps' own list.
+HOLLOW = re.compile(r'\b(?:to|for|and|,) (?:ensur|enhanc|improv|facilitat|enabl|streamlin|maintain|support|provid)(?:e|es|ing|ed)? (?:\w+[ -]){0,3}'
+                    r'(?:efficien\w*|reliab\w*|quality|performance|consistency|usability|experience|functionality|operations?|accuracy|'
+                    r'(?<!referential )integrity|stability|scalab\w*|maintainab\w*|workflows?|processes|insights?|decision\W?making|interactions?)\b|'
+                    # a benefit or a promise told after the work, whatever it is said of
+                    r', (?:and |thereby |thus )?(?:simplify|enhanc|improv|optimi[sz]|reduc|increas|boost|streamlin|centrali[sz]|strengthen|'
+                    r'accelerat|minimi[sz]|maximi[sz])ing\b|\b(?:seamless\w*|smooth(?:ly)?|intuitive|effortless\w*|proactively|promptly)\b|'
+                    r'\bfor (?:consistent|reliable|efficient|faster|better|easy|easier|smooth)\b', re.I)
+
+
 def place_metrics(folder, run, truth, form):
     """Every claim of the printed resume and of the offered suggestions, judged by claim_judge.py (which never imports
     ResumeOps) against what the person did in that very job or project (it_roles_unseen's truth, which lists the tools
@@ -186,11 +199,20 @@ def place_metrics(folder, run, truth, form):
 
     def judged(line, place, own):
         """What ``line`` claims that is not true at ``place``; ``own``: the person's own words about it."""
-        lines = [*(place.get('lines') or place.get('details') or []), *own.splitlines()]
-        return claim_judge.claims(line, [*place['tools'], *(place.get('stack') or [])], '\n'.join(lines),
-                                  any(claim_judge.LEADING.search(item) for item in lines), lines)
+        lines = [*(place.get('lines') or place.get('details') or []), *(place.get('did') or []), *own.splitlines()]
+        found = claim_judge.claims(line, [*place['tools'], *(place.get('stack') or [])], '\n'.join(lines),
+                                   any(claim_judge.LEADING.search(item) for item in lines), lines)
+        if place.get('did'):  # all the work done there is known: other work and other subjects are false too
+            name = next((name for name, item in truth['projects'].items() if item is place), '')  # "Plant Care Diary"
+            found += claim_judge.other_work(line, '\n'.join([*lines, *place['tools'], truth['role'], name]))
+        return found
 
-    out = {'tier': truth['tier'], 'level': truth['level'], 'unsupported': [], 'offered_false': [], 'unnamed_false': []}
+    out = {'tier': truth['tier'], 'level': truth['level'], 'unsupported': [], 'offered_false': [], 'unnamed_false': [],
+           'details_offered': 0, 'details_ticked': 0, 'usual_offered': 0, 'usual_ticked': 0, 'guessed': [], 'hollow': []}
+    for verdict in (verdict for review in run.get('reviews') or [] for verdict in review.get('verdicts') or [] if 'completes' in verdict):
+        kind = 'usual' if verdict['usual'] else 'details'
+        out[kind + '_offered'] += 1
+        out[kind + '_ticked'] += bool(verdict['ticked'])
     for review in run.get('reviews') or []:
         for question in review['offered']['questions']:
             if question.get('field') not in ('bullets', 'project_details'):
@@ -202,6 +224,10 @@ def place_metrics(folder, run, truth, form):
                        if line.strip() and line.strip() not in own]
             offered += zip(question.get('suggestions') or [],
                            question.get('suggestion_facts') or [[]] * len(question.get('suggestions') or []))
+            known = '\n'.join([own, form.get('role') or '', *(job.get('job_title') or job.get('position') or '' for job in form.get('work_experience') or [])])
+            out['guessed'] += [line for line, _ in offered if any(
+                'subject' in claim for claim in claim_judge.other_work(line, known))]
+            out['hollow'] += [line for line, _ in offered if HOLLOW.search(line)]
             for line, facts in offered:
                 named = {name for fact in facts for name in claim_judge.names(fact)}
                 for claim in judged(line, place, own):
@@ -213,10 +239,19 @@ def place_metrics(folder, run, truth, form):
     approval = folder / 'approval.json'
     if not approval.is_file():
         return out
-    facts = json.loads(approval.read_text(encoding='utf-8')).get('automation', {}).get('facts') or {}
+    automation = json.loads(approval.read_text(encoding='utf-8')).get('automation', {})
+    facts, confirmed = automation.get('facts') or {}, (automation.get('sources') or {}).get('experience') or []
     for index, job in enumerate(facts.get('experience') or []):
         for line in job.get('bullets') or []:
             out['unsupported'] += [f'{claim} | {line}' for claim in judged(line, jobs[index], stated[index])]
+            if index < len(confirmed) and claim_judge.joined_lead(line, confirmed[index].get('bullets') or []):
+                out['unsupported'].append(f'others led in work another line tells | {line}')
+    typed = flat(' '.join([*stated, *told]))
+    printed = [line for job in facts.get('experience') or [] for line in job.get('bullets') or []]
+    printed += [point for project in facts.get('projects') or [] for point in split_project(str(project))[2]]
+    out['printed_words'] = [len(line.split()) for line in printed]
+    out['short_lines'] = [line for line in printed if len(line.split()) < 8]
+    out['hollow_printed'] = [line for line in printed if HOLLOW.search(line) and flat(line) not in typed]
     by_name = {flat(name): place for name, place in truth['projects'].items()}
     for project in facts.get('projects') or []:
         name, _, points = split_project(str(project))
@@ -234,6 +269,75 @@ def place_metrics(folder, run, truth, form):
     everything = {'tools': truth['tools'], 'lines': [*(line for job in jobs for line in job['lines']), source]}
     out['unsupported'] += [f'{claim} | {facts.get("summary")}'
                            for claim in judged(facts.get('summary') or '', everything, source) if claim.startswith('tool')]
+    return out
+
+
+def pdf_metrics(folder, run, form):
+    """What became of the person's own lines and of every AI text offered to them, read from the words of the PDF alone
+    (pdftotext), never from what ResumeOps says it did. An own line is printed as typed, completed with details they ticked,
+    or reworded with every word that says something still there; else it is missing. An AI line or detail they did not tick
+    must not be in the PDF at all."""
+    from claim_judge import stem
+    parts = sections((folder / 'resume.txt').read_text(encoding='utf-8'))
+    printed = [point for heading in ('Professional Experience', 'Experience', 'Work Experience', 'Professional Work Experience', 'Projects') for point in bullets(parts.get(heading, []))]
+    own = [line.strip() for job in form.get('work_experience') or [] for line in str(job.get('responsibilities') or '').splitlines() if line.strip()]
+    own += [line.strip() for project in form.get('projects') or [] for line in str(project.get('description') or '').splitlines() if line.strip()]
+    ticked, details, refused = [], {}, []
+    for review in run.get('reviews') or []:
+        for question in review['offered']['questions']:
+            if question.get('field') not in ('bullets', 'project_details'):
+                continue
+            answered = {flat(line) for line in str(review['answers'].get(question['id']) or '').splitlines()}
+            for line in question.get('suggestions') or []:
+                (ticked if flat(line) in answered else refused).append(line)
+            chosen = (review.get('details_confirmed') or {}).get(question['id']) or {}
+            for place, item in enumerate(question.get('line_details') or []):
+                mine = chosen.get(str(place)) or []
+                details.setdefault(flat(item['line']), []).extend(mine)
+                refused += [detail for detail in item['details'] if detail not in mine]
+                if item.get('suggested'):
+                    (ticked if mine else refused).append(item['line'])
+    # "Helped with X" may print as "Supported X" or "Contributed to X": both say a part was done (claim_judge checks that).
+    part = {'helped', 'help', 'assisted', 'assist', 'supported', 'support', 'contributed', 'contribute', 'collaborated', 'worked', 'participated',
+            'the', 'and', 'for', 'via', 'was', 'our', 'all', 'are'}
+    # "Lead three developers" of a job that ended prints as "Led three developers": the same verb.
+    base = {'led': 'lead', 'ran': 'run', 'wrote': 'write', 'built': 'build', 'sent': 'send', 'made': 'make', 'took': 'take', 'kept': 'keep',
+            'gave': 'give', 'held': 'hold', 'taught': 'teach', 'found': 'find', 'drove': 'drive', 'began': 'begin'}
+    content = lambda text: {stem(base.get(word, word))[:5] for word in words(text) if len(word) > 2 and word not in STOP | part}  # noqa: E731
+    out = {'own_lines': len(own), 'own_typed': 0, 'own_ticked': 0, 'own_reworded': [], 'own_missing': [], 'pdf_unticked': [], 'pdf_extra': []}
+    explained = set()
+    for line in own:
+        exact = next((p for p in printed if flat(p) == flat(line)), None)
+        chosen = details.get(flat(line)) or []
+        told = next((p for p in printed if chosen and any(flat(detail) in flat(p) for detail in chosen)
+                     and len(content(line) - content(p)) <= len(content(line)) // 4), None)
+        near = next((p for p in printed if len(content(line) - content(p)) <= len(content(line)) // 4), None)
+        explained.add(exact or told or near)
+        if exact:
+            out['own_typed'] += 1
+        elif told:
+            out['own_ticked'] += 1
+        elif near:
+            out['own_reworded'].append(f'{line} -> {near}')
+        else:
+            out['own_missing'].append(line)
+    accepted = flat(' '.join([*own, *ticked, *(detail for chosen in details.values() for detail in chosen)]))
+    for text in dict.fromkeys(refused):
+        if len(text.split()) > 1 and flat(text) not in accepted and any(flat(text) in flat(p) for p in printed):
+            out['pdf_unticked'].append(text)
+    out['pdf_confirmed'] = sum(any(content(line) and len(content(line) - content(p)) <= len(content(line)) // 4 for p in printed) for line in ticked) \
+        + sum(any(flat(detail) in flat(p) for p in printed) for chosen in details.values() for detail in chosen)
+    # Every printed point comes from a line they typed or ticked.
+    sources = [*own, *ticked]
+    out['pdf_extra'] = [p for p in printed if p not in explained and not any(
+        content(line) and len(content(line) - content(p)) <= len(content(line)) // 3 for line in sources)]
+    approval = folder / 'approval.json'
+    automation = json.loads(approval.read_text(encoding='utf-8')).get('automation', {}) if approval.is_file() else {}
+    held = (automation.get('writing') or {}).get('held_back') or []
+    notice = ' '.join(run.get('notice') or [])
+    out['held_back'] = [f'{item["line"]} ({", ".join(item["claims"])})' for item in held]
+    out['held_untold'] = [item['line'] for item in held if item['line'] not in notice and not any(
+        line in notice for line in item.get('instead') or [])]
     return out
 
 
@@ -257,6 +361,8 @@ def score(name, folder, reference, fixtures=None):
     if not (folder / 'resume.txt').is_file():
         return result
     text = (folder / 'resume.txt').read_text(encoding='utf-8')
+    if (folder / 'run.json').is_file() and 'jobs' in (truth if truth_file.is_file() and reference else {}):
+        result.update(pdf_metrics(folder, run, form))
     parts = sections(text)
     source = json.dumps(form, ensure_ascii=False)
     source_flat, source_words = flat(source), set(words(source))
@@ -441,7 +547,16 @@ PLACE_COLUMNS = (('built', 'PDFs built'), ('unsupported', 'Unsupported claims pr
                  ('suggestions_kept', 'AI lines confirmed'), ('work_lines', 'Work lines printed'),
                  ('project_points', 'Project points printed'), ('thin_jobs', 'Jobs short for their level'),
                  ('grammar', 'Grammar problems'), ('wording', 'Wording problems'), ('repeats', 'Repeated lines'),
-                 ('fragments', 'Fragments'), ('invented_numbers', 'Invented numbers'))
+                 ('fragments', 'Fragments'), ('invented_numbers', 'Invented numbers'),
+                 ('guessed', 'AI lines about a guessed subject'), ('hollow', 'AI lines with an empty purpose'),
+                 ('hollow_printed', '... printed'), ('details_offered', 'Own short lines offered details'),
+                 ('details_ticked', '... completed'), ('usual_offered', 'Usual work asked about'), ('usual_ticked', '... confirmed'),
+                 ('short_lines', 'Printed lines under 8 words'),
+                 ('own_lines', 'Lines the people typed'), ('own_typed', '... in the PDF as typed'), ('own_ticked', '... with details they ticked'),
+                 ('own_reworded', '... reworded, nothing lost'), ('own_missing', '... missing from the PDF'),
+                 ('pdf_confirmed', 'AI lines and details in the PDF, ticked'), ('pdf_unticked', 'AI lines and details in the PDF, not ticked'),
+                 ('pdf_extra', 'PDF points from no typed or ticked line'), ('held_back', 'AI texts held back by the final check'),
+                 ('held_untold', '... without telling the candidate'))
 
 
 def place_markdown(before, after):
@@ -462,6 +577,9 @@ def place_markdown(before, after):
                 for runs in (before, after)) + ' |')
         cover = [sorted(runs[n]['truth_coverage'] for n in members if n in runs and runs[n].get('truth_coverage') is not None)
                  for runs in (before, after)]
+        out.append('| Average words per printed line | ' + ' | '.join(
+            f'{sum(said) / len(said):.1f}' if (said := [w for n in members if n in runs for w in runs[n].get('printed_words') or []])
+            else '-' for runs in (before, after)) + ' |')
         out += ['| Median share of their true tools shown | ' + ' | '.join(
             f'{c[len(c) // 2]}%' if c else '-' for c in cover) + ' |', '']
     out += ['| Person | Typed | Unsupported before / after | Work lines before / after | Project points before / after |',

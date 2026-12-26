@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 9,
+ "full_name": "Pari Unseen",
+ "email": "unseen4.4.3@example.com",
+ "phone": "+91 90000 80403",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior Data Engineer",
+   "start": "September 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Designed the policy data warehouse in Redshift.\nReviewed pull requests of four engineers."
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "ETL Developer",
+   "start": "May 2016",
+   "end": "August 2020",
+   "location": "",
+   "responsibilities": "Developed Informatica mappings for address data."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, AWS Glue, Redshift, Airflow",
+ "certifications": "",
+ "achievements": ""
+}

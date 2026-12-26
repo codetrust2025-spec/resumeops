@@ -1,0 +1,34 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "CSS",
+  "Git",
+  "JavaScript",
+  "Jest",
+  "Vue.js",
+  "Vuex"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "Vue.js",
+    "JavaScript",
+    "CSS",
+    "Vuex",
+    "Git",
+    "Jest"
+   ],
+   "lines": [],
+   "did": [
+    "seat choice and payment pages of a cinema site in Vue",
+    "fixes layout on small phones",
+    "Jest tests of price sums"
+   ]
+  }
+ ],
+ "projects": {}
+}

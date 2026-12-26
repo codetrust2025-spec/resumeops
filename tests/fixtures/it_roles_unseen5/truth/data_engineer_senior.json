@@ -1,0 +1,62 @@
+{
+ "role": "Data Engineer",
+ "years": 12,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Git",
+  "Kafka",
+  "Oracle",
+  "Python",
+  "SQL",
+  "Snowflake",
+  "Talend",
+  "Terraform",
+  "Unix",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Data Engineer",
+   "tools": [
+    "Snowflake",
+    "Airflow",
+    "dbt",
+    "Python",
+    "Kafka",
+    "AWS",
+    "Terraform",
+    "Git",
+    "SQL"
+   ],
+   "lines": [],
+   "did": [
+    "designed the freight data warehouse in Snowflake with fact and dimension tables",
+    "dbt models with schema tests and incremental models",
+    "Airflow workflows with task dependencies, retry settings and failure alerts",
+    "Kafka events with message schemas",
+    "reviewed pull requests",
+    "led six engineers"
+   ]
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "Talend",
+    "Oracle",
+    "SQL",
+    "Unix",
+    "Python"
+   ],
+   "lines": [],
+   "did": [
+    "developed Talend jobs for pension payments with column mappings, reject files and row count checks",
+    "Oracle procedures with error handling",
+    "Unix schedules"
+   ]
+  }
+ ],
+ "projects": {}
+}

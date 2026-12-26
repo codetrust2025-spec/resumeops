@@ -1,0 +1,33 @@
+{
+ "role": "Data Scientist",
+ "years_of_experience": 0,
+ "full_name": "Zoya Unseen",
+ "email": "unseen10.5.0@example.com",
+ "phone": "+91 90000 10500",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Complaint Sorter",
+   "stack": "Python, Scikit-learn, NLTK",
+   "description": "sorts society complaints into four types"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Scikit-learn, NLTK",
+ "certifications": "",
+ "achievements": ""
+}

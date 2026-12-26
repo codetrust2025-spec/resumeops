@@ -1,0 +1,36 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 2,
+ "full_name": "Zoya Unseen",
+ "email": "unseen7.4.0@example.com",
+ "phone": "+91 90000 70400",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Associate Data Engineer",
+   "start": "July 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "loading clinic visit files from S3 into Redshift\nairflow schedule with retries\nrewrote 2 python scripts which failed on empty files"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, SQL, Airflow, AWS",
+ "certifications": "",
+ "achievements": ""
+}

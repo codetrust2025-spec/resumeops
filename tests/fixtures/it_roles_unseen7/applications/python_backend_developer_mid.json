@@ -1,0 +1,36 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 6,
+ "full_name": "Zoya Unseen",
+ "email": "unseen7.12.0@example.com",
+ "phone": "+91 90000 71200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Backend Engineer",
+   "start": "February 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "invoice matching service for a textile exporter\nnightly celery tasks for exports to S3\ncode walkthroughs for two new joiners"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2020",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Django, Celery, PostgreSQL",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,68 @@
+{
+ "role": ".NET Developer",
+ "years": 12,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  ".NET Core",
+  "ASP.NET MVC",
+  "Angular",
+  "Azure",
+  "Azure Service Bus",
+  "C#",
+  "Docker",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server",
+  "jQuery",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Solution Lead",
+   "tools": [
+    "C#",
+    ".NET Core",
+    "Azure",
+    "SQL Server",
+    "Angular",
+    "Azure Service Bus",
+    "Docker",
+    "Entity Framework Core",
+    "Git",
+    "xUnit"
+   ],
+   "lines": [
+    "Breaking the warehouse monolith into 6 services",
+    "service bus messages between services",
+    "code reviews for a team of 8"
+   ],
+   "did": [
+    "broke a warehouse monolith into six .NET Core services",
+    "Service Bus messages between them with dead-letter handling",
+    "code reviews for a team of eight",
+    "Azure App Service slots for releases",
+    "SQL query tuning with execution plans"
+   ]
+  },
+  {
+   "position": ".NET Developer",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    "SQL Server",
+    "jQuery"
+   ],
+   "lines": [
+    "ASP.NET MVC screens for gate passes",
+    "stored procedures behind the shift reports"
+   ],
+   "did": [
+    "ASP.NET MVC screens for gate passes",
+    "stored procedures for shift reports",
+    "jQuery form checks"
+   ]
+  }
+ ],
+ "projects": {}
+}

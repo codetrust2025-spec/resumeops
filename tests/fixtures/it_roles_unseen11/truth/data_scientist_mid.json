@@ -1,0 +1,46 @@
+{
+ "role": "Data Scientist",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "FastAPI",
+  "Git",
+  "MLflow",
+  "NumPy",
+  "OpenCV",
+  "PyTorch",
+  "Python"
+ ],
+ "jobs": [
+  {
+   "position": "Computer Vision Engineer",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "OpenCV",
+    "Docker",
+    "FastAPI",
+    "Git",
+    "MLflow",
+    "NumPy"
+   ],
+   "lines": [
+    "crack detection on tile photos",
+    "label checks by two people",
+    "runs logged in MLflow",
+    "false alarm reviews with the floor team"
+   ],
+   "did": [
+    "finds cracks in tile photos on a factory line",
+    "labels with two people",
+    "training in PyTorch",
+    "MLflow runs",
+    "FastAPI endpoint",
+    "false alarm review with the floor team"
+   ]
+  }
+ ],
+ "projects": {}
+}

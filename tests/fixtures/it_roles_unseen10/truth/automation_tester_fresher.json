@@ -1,0 +1,35 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "HTML",
+  "Java",
+  "Maven",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [],
+ "projects": {
+  "Train Ticket Page Tests": {
+   "stack": "Selenium, Java, TestNG",
+   "tools": [
+    "Selenium",
+    "Java",
+    "TestNG",
+    "Git",
+    "Maven",
+    "HTML"
+   ],
+   "details": [],
+   "did": [
+    "tests of a practice ticket site: search, seat choice, wrong card numbers",
+    "page objects",
+    "TestNG groups",
+    "HTML report"
+   ]
+  }
+ }
+}

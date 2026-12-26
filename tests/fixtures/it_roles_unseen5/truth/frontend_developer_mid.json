@@ -1,0 +1,46 @@
+{
+ "role": "Frontend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Cypress",
+  "Git",
+  "JavaScript",
+  "Jest",
+  "REST APIs",
+  "SCSS",
+  "Vue.js",
+  "Vuex",
+  "Webpack"
+ ],
+ "jobs": [
+  {
+   "position": "UI Developer",
+   "tools": [
+    "Vue.js",
+    "JavaScript",
+    "SCSS",
+    "Cypress",
+    "Git",
+    "Vuex",
+    "Webpack",
+    "REST APIs",
+    "Jest"
+   ],
+   "lines": [
+    "Choir event calendar in Vue.js.",
+    "Worked with designers on page layouts.",
+    "Tested the booking flow with Cypress."
+   ],
+   "did": [
+    "built the choir event calendar in Vue.js with reusable components, lazy-loaded pages and form validation",
+    "SCSS variables and responsive breakpoints",
+    "Cypress tests of the booking flow",
+    "worked with designers on spacing and colours",
+    "Webpack bundle splitting"
+   ]
+  }
+ ],
+ "projects": {}
+}

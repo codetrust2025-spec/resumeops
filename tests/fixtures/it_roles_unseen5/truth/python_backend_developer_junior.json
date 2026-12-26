@@ -1,0 +1,45 @@
+{
+ "role": "Python Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Celery",
+  "Django",
+  "Django REST Framework",
+  "Git",
+  "MySQL",
+  "Pytest",
+  "Python",
+  "REST APIs",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL",
+    "Django REST Framework",
+    "Git",
+    "Pytest",
+    "Celery",
+    "Redis",
+    "REST APIs"
+   ],
+   "lines": [
+    "Built donation receipt APIs in Django.",
+    "Assisted with Celery tasks for emails.",
+    "unit tests in Pytest"
+   ],
+   "did": [
+    "built donation receipt APIs in Django with request validation and pagination",
+    "MySQL model relationships",
+    "assisted with Celery tasks for emails",
+    "Pytest tests with shared test data"
+   ]
+  }
+ ],
+ "projects": {}
+}

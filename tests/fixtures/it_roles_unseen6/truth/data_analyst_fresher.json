@@ -1,0 +1,35 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "Pandas",
+  "Python"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bus Delay Study": {
+   "stack": "Python, Pandas",
+   "tools": [
+    "Python",
+    "Pandas",
+    "Matplotlib",
+    "Excel",
+    "Jupyter Notebook"
+   ],
+   "details": [
+    "Charts of bus delay by route."
+   ],
+   "did": [
+    "cleaned bus arrival records with missing value handling",
+    "delay by route and hour",
+    "bar charts with labelled axes in Matplotlib",
+    "summary table in Excel"
+   ]
+  }
+ }
+}

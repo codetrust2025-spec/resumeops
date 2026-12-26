@@ -1,0 +1,41 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "DynamoDB",
+  "EventBridge",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Python",
+  "SNS"
+ ],
+ "jobs": [],
+ "projects": {
+  "Rain Alert Service": {
+   "stack": "AWS, Lambda, Python",
+   "tools": [
+    "AWS",
+    "Lambda",
+    "Python",
+    "SNS",
+    "DynamoDB",
+    "EventBridge",
+    "IAM",
+    "Git"
+   ],
+   "details": [
+    "Texts farmers when heavy rain is forecast"
+   ],
+   "did": [
+    "a scheduled Lambda reads a public rain forecast and texts farmers through SNS",
+    "phone numbers in DynamoDB",
+    "failed calls are retried",
+    "least-privilege role for the function"
+   ]
+  }
+ }
+}

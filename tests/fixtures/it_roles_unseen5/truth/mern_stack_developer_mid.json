@@ -1,0 +1,45 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "Jest",
+  "MongoDB",
+  "Node.js",
+  "REST APIs",
+  "React.js",
+  "Redis",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack JavaScript Developer",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "TypeScript",
+    "Redis",
+    "Docker",
+    "Git",
+    "Jest",
+    "REST APIs"
+   ],
+   "lines": [],
+   "did": [
+    "built the wedding hall enquiry system with Express routes, request validation and rate limits",
+    "MongoDB aggregation queries and indexed fields",
+    "React pages with reusable components and lazy-loaded pages",
+    "Redis caching with expiry times",
+    "Jest tests with mocked dependencies",
+    "Docker images"
+   ]
+  }
+ ],
+ "projects": {}
+}

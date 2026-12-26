@@ -1,0 +1,69 @@
+{
+ "role": "Frontend Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Git",
+  "GitHub Actions",
+  "GraphQL",
+  "HTML",
+  "JavaScript",
+  "Jest",
+  "Next.js",
+  "PHP",
+  "React.js",
+  "Storybook",
+  "Tailwind CSS",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Frontend Engineer",
+   "tools": [
+    "React.js",
+    "Next.js",
+    "TypeScript",
+    "GraphQL",
+    "Jest",
+    "Storybook",
+    "Git",
+    "GitHub Actions",
+    "Tailwind CSS"
+   ],
+   "lines": [
+    "Planned the auction house site in Next.js.",
+    "Guided two developers."
+   ],
+   "did": [
+    "planned the auction house site in Next.js with server-side rendering, image size limits and route-based code splitting",
+    "GraphQL queries with pagination",
+    "Storybook components with keyboard navigation and screen reader labels",
+    "reviewed pull requests",
+    "guided two developers"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "JavaScript",
+    "jQuery",
+    "HTML",
+    "CSS",
+    "PHP",
+    "Git"
+   ],
+   "lines": [
+    "Developed dental clinic pages in jQuery."
+   ],
+   "did": [
+    "developed dental clinic pages in jQuery with form validation and error messages",
+    "CSS with responsive breakpoints",
+    "small PHP forms"
+   ]
+  }
+ ],
+ "projects": {}
+}

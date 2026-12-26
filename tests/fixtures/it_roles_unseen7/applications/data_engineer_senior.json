@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 11,
+ "full_name": "Arjit Unseen",
+ "email": "unseen7.4.1@example.com",
+ "phone": "+91 90000 70401",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Principal Data Engineer",
+   "start": "April 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "toll plaza event pipeline from Kafka to Snowflake\ndbt models & tests"
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Data Warehouse Developer",
+   "start": "May 2014",
+   "end": "March 2019",
+   "location": "",
+   "responsibilities": "Informatica workflows for policy renewals"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2015",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Spark, Scala, Kafka, Snowflake, dbt",
+ "certifications": "",
+ "achievements": ""
+}

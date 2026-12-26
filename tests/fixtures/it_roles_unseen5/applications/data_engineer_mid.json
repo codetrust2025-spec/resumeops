@@ -1,0 +1,36 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 5,
+ "full_name": "Tara Unseen",
+ "email": "unseen5.4.2@example.com",
+ "phone": "+91 90000 70402",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Azure Data Engineer",
+   "start": "June 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Loaded dairy delivery data with Data Factory.\nDatabricks notebooks in PySpark.\nReleased jobs with Azure DevOps."
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Azure Data Factory, Databricks, PySpark, SQL",
+ "certifications": "",
+ "achievements": ""
+}

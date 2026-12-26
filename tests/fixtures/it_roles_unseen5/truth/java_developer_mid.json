@@ -1,0 +1,50 @@
+{
+ "role": "Java Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "Microservices",
+  "Mockito",
+  "PostgreSQL",
+  "Redis",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "PostgreSQL",
+    "Docker",
+    "JUnit",
+    "Mockito",
+    "Jenkins",
+    "Git",
+    "Redis",
+    "Microservices"
+   ],
+   "lines": [
+    "Developed toll refund services in Spring Boot.",
+    "Refund events in Kafka.",
+    "Unit tests with Mockito."
+   ],
+   "did": [
+    "developed toll refund services in Spring Boot with request validation and shared exception handling",
+    "Kafka consumers with retry handling and message schemas",
+    "PostgreSQL indexes after execution plan reviews",
+    "Mockito tests",
+    "Redis caching with expiry times"
+   ]
+  }
+ ],
+ "projects": {}
+}

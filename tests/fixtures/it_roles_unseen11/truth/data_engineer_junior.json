@@ -1,0 +1,39 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Azure Data Factory",
+  "Azure SQL",
+  "Databricks",
+  "Git",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Azure Data Factory",
+    "Azure SQL",
+    "Databricks",
+    "Git"
+   ],
+   "lines": [
+    "daily file copies from 60 petrol pumps",
+    "row counts after each load"
+   ],
+   "did": [
+    "copies of sales files from 60 petrol pumps by Data Factory",
+    "Databricks notebooks for clean up",
+    "row counts",
+    "mails on failed copies",
+    "documentation of columns"
+   ]
+  }
+ ],
+ "projects": {}
+}

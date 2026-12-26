@@ -1,0 +1,45 @@
+{
+ "role": "Automation Tester",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "Jenkins",
+  "Jira",
+  "Playwright",
+  "Postman",
+  "SQL",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Senior QA Engineer",
+   "tools": [
+    "Playwright",
+    "TypeScript",
+    "Postman",
+    "Jenkins",
+    "SQL",
+    "Docker",
+    "Git",
+    "Jira"
+   ],
+   "lines": [
+    "renewal journeys in Playwright",
+    "test data reset before each run",
+    "run time down from 50 to 18 minutes",
+    "bug triage with product owners"
+   ],
+   "did": [
+    "tests of an insurance renewal portal in Playwright",
+    "reset of test data by SQL before each run",
+    "Jenkins job on every merge",
+    "cut run time from 50 to 18 minutes by parallel runs",
+    "bug triage with product people"
+   ]
+  }
+ ],
+ "projects": {}
+}

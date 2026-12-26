@@ -1,0 +1,40 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Cypress",
+  "Git",
+  "GitHub Actions",
+  "JavaScript",
+  "Jira",
+  "Postman"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "Cypress",
+    "JavaScript",
+    "Postman",
+    "Git",
+    "Jira",
+    "GitHub Actions"
+   ],
+   "lines": [
+    "booking and cancellation tests in Cypress",
+    "payment API collection in Postman",
+    "bug reports with steps & videos"
+   ],
+   "did": [
+    "Cypress tests of a hostel booking site",
+    "Postman collections for payment APIs",
+    "bug reports with steps and videos",
+    "suite runs in GitHub Actions at night",
+    "mocked payment failures"
+   ]
+  }
+ ],
+ "projects": {}
+}

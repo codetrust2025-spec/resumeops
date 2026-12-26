@@ -1,0 +1,70 @@
+{
+ "role": "Full Stack Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "JavaScript",
+  "Jenkins",
+  "Oracle",
+  "PostgreSQL",
+  "React.js",
+  "Redis",
+  "Spring Boot",
+  "Struts"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "React.js",
+    "AWS",
+    "PostgreSQL",
+    "Redis",
+    "Docker",
+    "Jenkins",
+    "Git",
+    "JUnit"
+   ],
+   "lines": [
+    "vendor payout portal",
+    "redis locks for payout runs",
+    "interviewing candidates"
+   ],
+   "did": [
+    "owns the vendor payout portal end to end",
+    "Spring Boot APIs with idempotency keys",
+    "React approval screens with role checks",
+    "Redis locks for payout runs",
+    "interviews candidates",
+    "Jenkins stages for tests and image builds"
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Java",
+    "Struts",
+    "Oracle",
+    "JavaScript"
+   ],
+   "lines": [
+    "duty roster screens in Struts",
+    "fixing production defects"
+   ],
+   "did": [
+    "screens for duty rosters in Struts",
+    "Oracle queries",
+    "fixed production defects"
+   ]
+  }
+ ],
+ "projects": {}
+}

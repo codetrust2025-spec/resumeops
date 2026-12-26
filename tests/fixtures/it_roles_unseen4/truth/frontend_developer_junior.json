@@ -1,0 +1,45 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "CSS",
+  "Figma",
+  "Git",
+  "HTML",
+  "Jest",
+  "REST APIs",
+  "React.js",
+  "Redux",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "CSS",
+    "HTML",
+    "Git",
+    "Jest",
+    "Figma",
+    "Redux",
+    "REST APIs"
+   ],
+   "lines": [
+    "Built insurance quote forms in React.js.",
+    "Helped with accessibility fixes."
+   ],
+   "did": [
+    "built insurance quote forms in React.js with form validation, error messages and loading states",
+    "Redux with selectors and async actions",
+    "Jest tests with mocked dependencies",
+    "matched Figma designs with responsive breakpoints",
+    "helped fix accessibility problems with keyboard navigation and screen reader labels"
+   ]
+  }
+ ],
+ "projects": {}
+}

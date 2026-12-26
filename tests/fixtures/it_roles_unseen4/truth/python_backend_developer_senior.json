@@ -1,0 +1,76 @@
+{
+ "role": "Python Backend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "GitLab CI/CD",
+  "Kafka",
+  "Linux",
+  "Microservices",
+  "MySQL",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Python Engineer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "AWS",
+    "Kafka",
+    "PostgreSQL",
+    "Docker",
+    "Terraform",
+    "Git",
+    "Pytest",
+    "Redis",
+    "GitLab CI/CD",
+    "Microservices"
+   ],
+   "lines": [
+    "Designed the crop insurance services in FastAPI.",
+    "Consumed claim events from Kafka."
+   ],
+   "did": [
+    "designed the crop insurance services in FastAPI with request validation and token expiry checks",
+    "Kafka consumers with consumer groups, retry handling and message schemas",
+    "PostgreSQL indexes after execution plan reviews",
+    "Terraform with remote state",
+    "reviewed code for error handling and test coverage",
+    "GitLab CI/CD pipelines",
+    "design documents"
+   ]
+  },
+  {
+   "position": "Software Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL",
+    "Linux",
+    "Git",
+    "Celery"
+   ],
+   "lines": [
+    "Developed Django modules for gym memberships."
+   ],
+   "did": [
+    "developed Django modules for gym memberships with form validation, admin pages and model relationships",
+    "Celery tasks for renewal emails with scheduled runs",
+    "fixed bugs after log analysis"
+   ]
+  }
+ ],
+ "projects": {}
+}

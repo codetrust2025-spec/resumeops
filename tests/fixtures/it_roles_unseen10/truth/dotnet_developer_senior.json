@@ -1,0 +1,67 @@
+{
+ "role": ".NET Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  ".NET",
+  "Azure",
+  "Azure DevOps",
+  "C#",
+  "Docker",
+  "Git",
+  "Microservices",
+  "Redis",
+  "SQL Server",
+  "Service Bus",
+  "WPF",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Technical Lead",
+   "tools": [
+    "C#",
+    ".NET",
+    "Azure",
+    "Service Bus",
+    "SQL Server",
+    "Docker",
+    "Redis",
+    "Azure DevOps",
+    "Git",
+    "xUnit"
+   ],
+   "lines": [
+    "claims handling services in .NET",
+    "move away from one big web app",
+    "leading a team of 6"
+   ],
+   "did": [
+    "claims handling platform of an insurer in .NET services",
+    "Service Bus messages",
+    "move from a single web app",
+    "API versioning",
+    "design and code reviews",
+    "leads six"
+   ]
+  },
+  {
+   "position": "Software Developer",
+   "tools": [
+    "C#",
+    "WPF",
+    "SQL Server"
+   ],
+   "lines": [
+    "billing desktop tool for clinics"
+   ],
+   "did": [
+    "billing desktop tool for clinics in WPF",
+    "print layouts",
+    "SQL Server backups"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,48 @@
+{
+ "role": ".NET Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET Core",
+  "Azure",
+  "Azure DevOps",
+  "C#",
+  "Entity Framework",
+  "Git",
+  "SQL Server",
+  "SignalR",
+  "xUnit"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Azure",
+    "Entity Framework",
+    "xUnit",
+    "Azure DevOps",
+    "Git",
+    "SignalR"
+   ],
+   "lines": [
+    "token queue for a passport office",
+    "hall display with SignalR",
+    "waiting time reports from SQL Server",
+    "release steps in Azure DevOps"
+   ],
+   "did": [
+    "token queue system of a passport office",
+    "ASP.NET Core APIs",
+    "SignalR for the hall display",
+    "SQL Server reports of waiting time",
+    "xUnit tests",
+    "Azure release steps"
+   ]
+  }
+ ],
+ "projects": {}
+}

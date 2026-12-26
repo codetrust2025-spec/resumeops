@@ -1,0 +1,44 @@
+{
+ "role": "Full Stack Developer",
+ "years_of_experience": 9,
+ "full_name": "Arjit Unseen",
+ "email": "unseen7.9.1@example.com",
+ "phone": "+91 90000 70901",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Lead Engineer",
+   "start": "May 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "vendor payout portal\nredis locks for payout runs"
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Software Engineer",
+   "start": "June 2016",
+   "end": "April 2019",
+   "location": "",
+   "responsibilities": "duty roster screens in Struts\nfixing production defects"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Spring Boot, React.js, AWS",
+ "certifications": "",
+ "achievements": ""
+}

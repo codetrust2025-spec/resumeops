@@ -1,0 +1,66 @@
+{
+ "role": "Automation Tester",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Cucumber",
+  "Excel",
+  "Git",
+  "HP ALM",
+  "JMeter",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Maven",
+  "SQL",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "QA Lead",
+   "tools": [
+    "Java",
+    "Selenium",
+    "Cucumber",
+    "SQL",
+    "Jenkins",
+    "Git",
+    "Jira",
+    "JMeter",
+    "Maven"
+   ],
+   "lines": [
+    "Designed the test framework for the pension portal.",
+    "Led three testers."
+   ],
+   "did": [
+    "designed the test framework for the pension portal with page object classes and reusable step definitions",
+    "led three testers and reviewed their test cases",
+    "load tests in JMeter with ramp-up settings and response time assertions",
+    "regression suite in Jenkins",
+    "test plans with expected results"
+   ]
+  },
+  {
+   "position": "Test Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "SQL",
+    "HP ALM",
+    "Excel"
+   ],
+   "lines": [
+    "Wrote test cases for leave and payroll screens."
+   ],
+   "did": [
+    "wrote and ran test cases for leave and payroll screens with boundary values and expected results",
+    "checked payroll totals with SQL queries",
+    "retests after fixes",
+    "defect reports"
+   ]
+  }
+ ],
+ "projects": {}
+}

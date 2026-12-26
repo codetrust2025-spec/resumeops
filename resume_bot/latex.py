@@ -7,7 +7,7 @@ import re
 
 # Characters of a project's title and tech stack that fit on the heading's line beside each other.
 STACK_BESIDE_TITLE = 85
-LIST_MARKER = re.compile(r'^\s*(?:[-*\u2022\u2023\u25aa\u25cf\u2013\u00b7]|\d+[.)])\s+')
+LIST_MARKER = re.compile(r'^\s*(?:[-*\u2022\u2023\u25aa\u25cf\u2013\u00b7\u2713\u2714\u27a4\u25ba\u25b6\u2192\u25e6\u25cb\u25a0]|[-=]>|>>+|[a-h]\)|\d+[.)])\s+')
 PREAMBLE = r'''\documentclass[10pt,a4paper]{article}
 \usepackage[margin=1.45cm,top=1.25cm,bottom=1.3cm]{geometry}
 \usepackage[T1]{fontenc}
