@@ -1,0 +1,38 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JWT",
+  "MongoDB",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Society Maintenance App": {
+   "stack": "React.js, Node.js, MongoDB",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "Express.js",
+    "JWT",
+    "Git"
+   ],
+   "details": [
+    "dues for each flat",
+    "notice board"
+   ],
+   "did": [
+    "flat owners see their dues and pay",
+    "the committee posts notices",
+    "JWT login",
+    "a monthly dues job"
+   ]
+  }
+ }
+}

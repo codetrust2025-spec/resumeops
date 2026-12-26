@@ -1,0 +1,33 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 0,
+ "full_name": "Ishaan Unseen",
+ "email": "unseen12.2.0@example.com",
+ "phone": "+91 90000 30200",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Photo Contest Site",
+   "stack": "AWS, Python, Lambda",
+   "description": "uploads to s3 with presigned urls\nvotes in dynamodb\none vote per email"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "AWS, Linux, Python",
+ "certifications": "",
+ "achievements": ""
+}

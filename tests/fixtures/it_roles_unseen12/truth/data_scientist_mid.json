@@ -1,0 +1,38 @@
+{
+ "role": "Data Scientist",
+ "years": 6,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Docker",
+  "FastAPI",
+  "MLflow",
+  "PyTorch",
+  "Python"
+ ],
+ "jobs": [
+  {
+   "position": "ML Engineer",
+   "tools": [
+    "Python",
+    "PyTorch",
+    "Docker",
+    "FastAPI",
+    "MLflow",
+    "AWS"
+   ],
+   "lines": [
+    "parcel damage model",
+    "fastapi service"
+   ],
+   "did": [
+    "damage detection on parcel photos for a courier",
+    "training in PyTorch",
+    "FastAPI service in Docker",
+    "MLflow runs"
+   ]
+  }
+ ],
+ "projects": {}
+}

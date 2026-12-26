@@ -1,0 +1,42 @@
+{
+ "role": "Data Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Azure Data Lake Storage",
+  "Databricks",
+  "Git",
+  "Python",
+  "SQL",
+  "Spark"
+ ],
+ "jobs": [
+  {
+   "position": "Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "Databricks",
+    "Azure Data Lake Storage",
+    "SQL",
+    "Git"
+   ],
+   "lines": [
+    "claim files from banks into adls",
+    "spark jobs in databricks",
+    "dedupe of farmer ids",
+    "quality checks on claim rows",
+    "backfills"
+   ],
+   "did": [
+    "pipelines of a crop insurance firm: claim files from banks into ADLS",
+    "Spark jobs in Databricks",
+    "de-duplication of farmer IDs",
+    "quality checks on claim rows",
+    "backfills"
+   ]
+  }
+ ],
+ "projects": {}
+}

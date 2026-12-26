@@ -1,0 +1,43 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Cloudinary",
+  "Express.js",
+  "Git",
+  "JWT",
+  "MongoDB",
+  "Mongoose",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Tuition Finder": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "Mongoose",
+    "JWT",
+    "Git",
+    "Cloudinary"
+   ],
+   "details": [
+    "search tutors by subject and area",
+    "tutor profiles with photos",
+    "reviews from parents"
+   ],
+   "did": [
+    "parents search tutors by subject and area",
+    "tutor profiles with photos",
+    "JWT login",
+    "reviews from parents"
+   ]
+  }
+ }
+}

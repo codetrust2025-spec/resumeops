@@ -1,0 +1,41 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ASP.NET Core",
+  "C#",
+  "CSS",
+  "Entity Framework Core",
+  "Git",
+  "HTML",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Clinic Token System": {
+   "stack": "C#, ASP.NET Core, SQL Server",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Entity Framework Core",
+    "HTML",
+    "CSS",
+    "Git"
+   ],
+   "details": [
+    "token number for patients",
+    "doctor screen calls next",
+    "daily token reset"
+   ],
+   "did": [
+    "patients get a token number",
+    "the doctor screen calls the next token",
+    "daily token reset",
+    "EF Core models"
+   ]
+  }
+ }
+}

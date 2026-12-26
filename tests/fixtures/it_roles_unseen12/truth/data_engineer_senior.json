@@ -1,0 +1,62 @@
+{
+ "role": "Data Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "EMR",
+  "Git",
+  "Kafka",
+  "Python",
+  "SQL Server",
+  "SSIS",
+  "SSRS",
+  "Spark",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Engineer",
+   "tools": [
+    "Python",
+    "Kafka",
+    "Spark",
+    "AWS",
+    "EMR",
+    "Airflow",
+    "Terraform",
+    "Git"
+   ],
+   "lines": [
+    "ride events in kafka",
+    "spark on emr",
+    "leading 4 engineers"
+   ],
+   "did": [
+    "streaming for an e-scooter fleet: ride events in Kafka",
+    "Spark on EMR",
+    "Airflow schedules",
+    "Terraform",
+    "leads 4 engineers"
+   ]
+  },
+  {
+   "position": "BI Developer",
+   "tools": [
+    "SQL Server",
+    "SSIS",
+    "SSRS"
+   ],
+   "lines": [
+    "ssis loads",
+    "ssrs reports"
+   ],
+   "did": [
+    "SSIS loads and SSRS reports for a pharma distributor"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,65 @@
+{
+ "role": "DevOps Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Ant",
+  "Argo CD",
+  "Git",
+  "Jenkins",
+  "Kubernetes",
+  "Linux",
+  "Prometheus",
+  "Python",
+  "Shell",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Principal SRE",
+   "tools": [
+    "Kubernetes",
+    "AWS",
+    "Terraform",
+    "Argo CD",
+    "Prometheus",
+    "Python",
+    "Git"
+   ],
+   "lines": [
+    "slos for the price feed",
+    "argo cd rollouts",
+    "incident reviews",
+    "runbooks for on call",
+    "leading 6 engineers"
+   ],
+   "did": [
+    "SRE for a stock exchange price feed: SLOs",
+    "Argo CD rollouts",
+    "incident reviews",
+    "runbooks for on-call",
+    "leads 6 engineers"
+   ]
+  },
+  {
+   "position": "Build Engineer",
+   "tools": [
+    "Jenkins",
+    "Ant",
+    "Linux",
+    "Shell"
+   ],
+   "lines": [
+    "jenkins jobs for nightly builds"
+   ],
+   "did": [
+    "nightly builds of a telecom billing product",
+    "Jenkins jobs",
+    "shell scripts"
+   ]
+  }
+ ],
+ "projects": {}
+}

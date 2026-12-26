@@ -1,0 +1,55 @@
+{
+ "role": ".NET Developer",
+ "years": 10,
+ "level": "senior",
+ "tier": "minimal",
+ "tools": [
+  ".NET 8",
+  "ASP.NET MVC",
+  "Azure",
+  "C#",
+  "Docker",
+  "Microservices",
+  "RabbitMQ",
+  "SQL Server"
+ ],
+ "jobs": [
+  {
+   "position": "Technical Lead",
+   "tools": [
+    "C#",
+    ".NET 8",
+    "Azure",
+    "Microservices",
+    "SQL Server",
+    "RabbitMQ",
+    "Docker"
+   ],
+   "lines": [
+    "claims microservices",
+    "rabbitmq messages"
+   ],
+   "did": [
+    "claims platform of a health insurer split into microservices",
+    "RabbitMQ messages",
+    "Azure deployments",
+    "leads 5 developers"
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "C#",
+    "ASP.NET MVC",
+    "SQL Server"
+   ],
+   "lines": [
+    "back office screens"
+   ],
+   "did": [
+    "hotel booking back office in ASP.NET MVC"
+   ]
+  }
+ ],
+ "projects": {}
+}

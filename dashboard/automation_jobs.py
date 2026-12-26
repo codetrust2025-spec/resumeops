@@ -336,6 +336,45 @@ def submission(payload):
 PROJECT_THIN = 3
 
 
+def final_objective(profile, shown, sources, record, label, years, how, emphasis=None):
+    """(profile, how) with the Career Objective the watcher will accept of the lines the resume prints (``shown``, the approval's
+    facts): it was written before the wording step, from the candidate's notes. One that no longer holds, or the role-wide one
+    used when the model's sentences failed, is told again from the printed lines where they tell it (resume_bot.objective.choose,
+    no model request), under the same final fact check; else the role-wide one."""
+    from resume_bot import factcheck
+    from resume_bot.objective import accepted, choose, role_wide
+    from resume_bot.profile import validate_profile
+    evidence = validate_profile(shown)
+    summary = profile.get('summary') or ''
+    if how != 'composed' and summary and accepted(summary, evidence, label, years):
+        return profile, how
+    told, _ = choose({}, evidence, label, years)
+    if told:
+        trial = {**profile, 'summary': told}
+        try:
+            factcheck.seal(trial, sources, record, label)
+            return trial, 'facts'
+        except factcheck.Unconfirmed:
+            pass
+    if summary and accepted(summary, evidence, label, years):
+        return profile, how
+    return {**profile, 'summary': role_wide(evidence, label, years, emphasis)}, 'composed'
+
+
+def with_readings(profile, read):
+    """A copy of ``profile`` with its work lines and project points told by their readings (``read``: {note: reading})."""
+    from resume_bot.ai_sections import join_project, split_project
+    from resume_bot.readings import applied
+    if not read:
+        return profile
+    profile = json.loads(json.dumps(profile))
+    for entry in profile.get('experience') or []:
+        entry['bullets'] = applied(entry['bullets'], read)
+    profile['projects'] = [join_project(name, stack, applied(points, read)) if stack or points else name
+                           for name, stack, points in map(split_project, profile.get('projects') or [])]
+    return profile
+
+
 class AutomationJobs:
     def __init__(self, workspace):
         self.workspace = workspace
@@ -616,6 +655,7 @@ class AutomationJobs:
                 job['proposals'] = ([] if (waiting.get('facts') or {}).get('projects') else with_added_tools(
                     waiting.get('proposals', []), waiting.get('draft') or waiting.get('facts')))
                 job['certifications'] = waiting.get('certification_options', [])
+                job['note_readings'] = waiting.get('note_readings', [])
             jobs.append(job)
         return jobs
 
@@ -866,13 +906,14 @@ class AutomationJobs:
         return {'bullets': [line for job in facts['experience'] if not drafted(job) for line in job['bullets']]}
 
     @staticmethod
-    def _draft_question(facts, index, lines, label, carry=(), grounded=False, details=()):
+    def _draft_question(facts, index, lines, label, carry=(), grounded=False, details=(), asked=()):
         """The work question for one job. The box holds exactly the candidate's own lines (or nothing); every AI line
         is an unticked suggestion beside it, with the facts it adds to that job (resume_bot.claims.reviewable), and is
         printed only when ticked. The candidate's lines about another field's work (``carry``) are not shown beside the
         drafts: they stay in the stored facts for other roles and are never printed on this role's resume.
         ``grounded``: a candidate's application, reviewed by the operator on the candidate's behalf.
         ``details``: for the candidate's own short lines, details to tick one by one (resume_bot.detail.as_offered).
+        ``asked``: the notes the review's readings group already asks about (resume_bot.readings), never asked twice.
 
         No line is ever pre-filled. Seen in a benchmark (13 Dec 2026): pre-filled drafts confirmed with one Continue
         printed "Configured EC2 instances with Auto Scaling groups for load balancing" for an intern whose application
@@ -903,7 +944,9 @@ class AutomationJobs:
         # One optional clarification, inside the existing edit box. Never create a review stop.
         from resume_bot.language import opening_form
         from resume_bot.phrasing import as_work
-        unclear = next((line for line in own if 1 <= len(line.split()) <= 9 and not opening_form(as_work(line))), None)
+        asked = {' '.join(str(note).split()) for note in asked}
+        unclear = next((line for line in own if 1 <= len(line.split()) <= 9 and not opening_form(as_work(line))
+                        and ' '.join(line.split()) not in asked), None)
         if unclear:
             topic = unclear[:80] + ('...' if len(unclear) > 80 else '')
             explanation = f'Optional: what did {who} do for "{topic}", and how? Edit that line above.'
@@ -941,7 +984,8 @@ class AutomationJobs:
             if offered and ('bullets', index) in place:
                 place['bullets', index].update(line_details=offered, drafted=True)
             elif offered:
-                questions.append(cls._draft_question(facts, index, None, label, grounded=grounded, details=offered))
+                questions.append(cls._draft_question(facts, index, None, label, grounded=grounded, details=offered,
+                                                     asked=() if grounded else tuple(checkpoints.get('readings') or {})))
         for index, own in projects.items():
             offered = as_offered(details, own)
             if offered and ('project_details', index) in place:
@@ -1254,14 +1298,16 @@ class AutomationJobs:
         return new_id
 
     def answer(self, owner, identifier, answers, decisions=None, certifications=None, skills_confirmed=False,
-               facts_confirmed=None, details_confirmed=None):
+               facts_confirmed=None, details_confirmed=None, readings_chosen=None):
         """Apply the candidate's answers to a job that needs input, then continue it where it stopped. When the
         same review also holds project suggestions, their decisions come with the answers (one confirmation).
         ``skills_confirmed``: the reviewer confirmed that the candidate has actually used every added skill.
         ``facts_confirmed``: {question id: [facts the candidate confirmed by name]}, the tools, numbers and leadership a
         ticked AI line states beyond the candidate's own details (resume_bot.claims).
         ``details_confirmed``: {question id: {position in its ``line_details``: [details]}}, the details the candidate ticked for
-        their own short lines (resume_bot.detail)."""
+        their own short lines (resume_bot.detail).
+        ``readings_chosen``: {note: the reading the candidate chose for it, or '' to keep the note as typed}
+        (resume_bot.readings); a note left out keeps the reading used without asking, if it has one."""
         from resume_bot.automation import AnswerError, added_skills, apply_answers
         from resume_bot.claims import line_facts, reviewable
 
@@ -1300,6 +1346,14 @@ class AutomationJobs:
             else:
                 draft = checkpoints.pop('draft')
                 questions = [reviewable(question, draft) for question in checkpoints.pop('questions')]
+                offered = {item['note']: item for item in checkpoints.pop('note_readings', None) or []}
+                chosen = readings_chosen if isinstance(readings_chosen, dict) else {}
+                for note, pick in chosen.items():
+                    if note not in offered or not isinstance(pick, str) or pick and pick not in offered[note]['readings']:
+                        raise AnswerError('That reading of your note was not offered. Reload the page and choose again.',
+                                          'readings')
+                if 'readings' in checkpoints:  # asked once: a later review never asks about the readings again
+                    checkpoints['readings_chosen'] = dict(chosen)
                 from resume_bot.factcheck import confirmations
                 ticked = {}  # question id -> the confirmed lines that came from an AI suggestion
                 detailed = {}  # a candidate's line with the details they ticked -> their line as they wrote it
@@ -1375,6 +1429,10 @@ class AutomationJobs:
                 if detailed:
                     confirmed.append(f'Details confirmed for the candidate\'s own lines ({len(detailed)}): '
                                      + '; '.join(list(detailed.values())[:4]) + ('...' if len(detailed) > 4 else ''))
+                picked = [pick for pick in chosen.values() if pick]
+                if picked:
+                    confirmed.append(f'Readings chosen for the candidate\'s short notes ({len(picked)}): '
+                                     + '; '.join(picked[:4]) + ('...' if len(picked) > 4 else ''))
                 if added:
                     confirmed.append("Added with your confirmation of use, not in the candidate's own details "
                                      f'({len(added)}): ' + ', '.join(added[:12]) + ('...' if len(added) > 12 else '')
@@ -1565,6 +1623,7 @@ class AutomationJobs:
                                          SKILL_SUGGESTIONS)
         from resume_bot.workflow import ROLES
         from resume_bot.workflow import matched_terms
+        from resume_bot.standards import SPECIFIC_WORDS
         from resume_bot.cancellation import check
         from resume_bot.execution import skip, stage
         from resume_bot.facts_quality import normalize_facts
@@ -1759,19 +1818,37 @@ class AutomationJobs:
                                   and (not same_field(entry['position'], label)
                                        or 2 * sum(bool(other_field_tools(line, tools, target)) for line in entry['bullets'])
                                        > len(entry['bullets'])))
+            for_role = lambda entry: [line for line in entry['bullets'] if not other_field_tools(line, tools, target)]
+            # How the candidate's short notes read as lines (resume_bot.readings): the model reads, the code accepts only the note
+            # with its verb; a note that can mean different work is asked about. Read once for the resume, for every model.
+            readings = checkpoints.get('readings')
+            if readings is None:
+                from resume_bot.readings import needs_reading, read_notes
+                places = {line: entry['position'] or entry.get('company') or '' for entry in facts['experience'] for line in entry['bullets']}
+                places.update({line: split_project(project)[0] for project in supplied_projects for line in split_project(project)[2]})
+                notes = [line for line in places if needs_reading(line)]
+                if notes:
+                    stage('draft')
+                    progress(27, 'Reading your notes as resume lines')
+                readings = checkpoint('readings', read_notes(notes, label, model, places=places, on_progress=draft_progress)
+                                      if notes else {})
+            from resume_bot.readings import applied, chosen_readings, stands_for_work
+            read = chosen_readings(readings, checkpoints.get('readings_chosen'))
+            # Only lines that tell a piece of work, as they will read, count towards a job's depth: four notes of four words
+            # never stand for a job, however many there are (resume_bot.readings.stands_for_work).
+            specific = lambda lines: [line for line in applied(lines, read) if stands_for_work(line, SPECIFIC_WORDS)]
             # A technical job whose own lines for the role cover less than half of the lines it is drafted to (about
             # eight for the current job, seven for the one before, fewer for older ones) gets drafted additions for
             # the candidate to confirm: two stated lines never stand for a whole job. Jobs with substantial own
             # content keep exactly what the candidate wrote.
-            sparse = lambda index, entry: (technical_job(entry['position']) and 2 * len(
-                [line for line in entry['bullets'] if not other_field_tools(line, tools, target)])
+            sparse = lambda index, entry: (technical_job(entry['position']) and 2 * len(specific(
+                [line for line in entry['bullets'] if not other_field_tools(line, tools, target)]))
                 < draft_lines(index, entry['position'], job_level(index, entry['position'], years)))
             # Wherever something is reviewed anyway, a job with fewer own lines than its level needs gets additions too, and
             # short lines get details to tick (resume_bot.detail): 38 of 65 jobs on an unseen set (25 Dec 2026) said too
             # little. A resume that needs no review is never stopped for either.
-            for_role = lambda entry: [line for line in entry['bullets'] if not other_field_tools(line, tools, target)]
             few = lambda index, entry: (technical_job(entry['position']) and bool(entry['bullets'])
-                                        and len(for_role(entry)) < minimum_lines(index, entry['position'], years))
+                                        and len(specific(for_role(entry))) < minimum_lines(index, entry['position'], years))
             # Every upload gets this, including one that states only employers and dates (a candidate form): the
             # AI drafts the work and skills for the selected role and the candidate confirms them once. A resume
             # asks about sparse work and skills. Projects come from candidate evidence or explicit confirmation.
@@ -1791,7 +1868,13 @@ class AutomationJobs:
                        and checkpoints.get('skills_reviewed') != label)
             questions = []
             work = {}
-            reviewed = missing or need_skills or breadth or not checkpoints.get('project_details_reviewed') and any(
+            # A note that can mean different work is a question worth a review, for the candidate only: an operator preparing
+            # an application cannot know which act a note meant, so there only the readings used without asking print.
+            current = {line for entry in facts['experience'] for line in entry['bullets']} | {
+                line for project in supplied_projects for line in split_project(project)[2]}
+            asking = not grounded and 'readings_chosen' not in checkpoints and any(
+                entry.get('ask') and note in current for note, entry in readings.items())
+            reviewed = missing or need_skills or breadth or asking or not checkpoints.get('project_details_reviewed') and any(
                 len(split_project(project)[2]) < PROJECT_THIN for project in supplied_projects)
             if reviewed and not checkpoints.get('drafts_reviewed'):
                 missing = [index for index, entry in enumerate(facts['experience']) if index in missing or few(index, entry)]
@@ -1807,7 +1890,8 @@ class AutomationJobs:
                 # drafts to review (asking it again with nothing new would be an unnecessary question).
                 questions = [self._draft_question(facts, index, work.get(index), label,
                                                   [line for line in facts['experience'][index]['bullets']
-                                                   if other_field_tools(line, tools, target)], grounded)
+                                                   if other_field_tools(line, tools, target)], grounded,
+                                                  asked=() if grounded else tuple(readings))
                              for index in missing if not facts['experience'][index]['bullets'] or work.get(index)]
                 if need_skills or breadth:
                     # The box holds only the candidate's own skills. AI suggestions arrive unticked beside it and
@@ -1873,7 +1957,7 @@ class AutomationJobs:
                         question['suggestions'] = offered
                         question['suggestions_legend'] = 'AI-suggested project details (tick only work actually done)'
                     questions.append(reviewable(question, facts))
-            if questions:
+            if questions or asking:
                 questions = self._with_line_details(facts, questions, for_role, label, checkpoints, lambda lines: checkpoint(
                     'line_details', draft_line_details(facts, lines, label, model, draft_progress)), grounded, target, years)
                 proposals = []
@@ -1889,6 +1973,15 @@ class AutomationJobs:
                             avoid=[*(line for entry in facts['experience'] for line in entry['bullets']),
                                    *(line for lines in work.values() for line in lines)], grounded=False))
                 checkpoints.update(draft=facts, questions=questions)
+                # Every note with a reading, in one group: the ones used without asking (to keep the candidate's own words
+                # instead) and the ones to choose. Nothing in it is required: a note left alone prints as typed.
+                places = {line: entry['position'] or entry.get('company') or '' for entry in facts['experience']
+                          for line in entry['bullets']}
+                places.update({line: split_project(project)[0] for project in supplied_projects
+                               for line in split_project(project)[2]})
+                checkpoints['note_readings'] = [] if grounded else [
+                    {'note': note, 'place': places.get(note, ''), 'readings': entry['readings'], 'use': entry.get('use') or ''}
+                    for note, entry in readings.items() if note in places]
                 if proposals:
                     checkpoints['proposals'] = proposals
                 offer_certifications(facts)
@@ -1912,9 +2005,11 @@ class AutomationJobs:
                          if has(field, False) and not (field == 'skills' and stated)]
                 offered = any(q['field'] == 'skills' and not q.get('drafted') and q.get('value') and q.get('suggestions')
                               for q in questions)
+                choose = sum(bool(item['readings'] and not item['use']) for item in checkpoints['note_readings'])
                 message = ' '.join(filter(None, [
                     f'AI drafted {" and ".join(drafted)} for {label}. Keep only what is true for you and edit anything.'
                     if drafted else '', 'Add ' + ' and '.join(asked) + '.' if asked else '',
+                    (f'Choose how {choose} of your short notes should read, or keep your own words.' if choose else ''),
                     'Add any details you can verify for your projects.' if any(
                         q['field'] == 'project_details' and not q.get('suggestions') for q in questions) else '',
                     'Tick any other skills you have used.' if offered else '', 'Then confirm once.']))
@@ -1929,12 +2024,20 @@ class AutomationJobs:
                 self._update(db, key, 'role=COALESCE(role,?)', (intelligence['label'],))
             # Tailor work and skills to the selected role. Every candidate project remains available to the resume.
             presented, left_out = present_for_role(facts, target, label, origin['bullets'], keep_own=grounded)
-            tailored = checkpoints.get('broad_objective_tailored')
-            if tailored is None or Counter(tailored[0].get('projects') or []) != Counter(supplied_projects):
+            # The candidate's notes as they read (resume_bot.readings): the reading used without asking, unless they kept their
+            # words, or the one they chose. Read before the tailoring, so the Career Objective tells the work as it reads. The
+            # final fact check verifies each reading against its note again.
+            read = chosen_readings(readings, checkpoints.get('readings_chosen'))
+            if grounded:
+                read = {note: reading for note, reading in read.items() if readings[note].get('use') == reading}
+            presented = with_readings(presented, read)
+            tailored = checkpoints.get('objective_tailored')
+            if tailored is None or Counter(tailored[0].get('projects') or []) != Counter(
+                    with_readings({'experience': [], 'projects': supplied_projects}, read)['projects']):
                 checkpoints.pop('ai_sections', None)
                 profile, how = tailor_role(presented, label, years, intelligence, model,
                                            ranking_progress, summary_progress)
-                tailored = checkpoint('broad_objective_tailored', [profile, how])
+                tailored = checkpoint('objective_tailored', [profile, how])
             profile, how = tailored
             progress(55, 'Role-based summary, skills and evidence order prepared')
             if offer_projects:
@@ -1984,7 +2087,10 @@ class AutomationJobs:
             # AI text whose claims were never confirmed stops here, before anything is written from it, and the candidate
             # is told. Every later step is judged by the same record, last of all right before the PDF (resume_bot.factcheck).
             from resume_bot import factcheck
-            record = factcheck.record_of(facts, origin, own_text, confirmed_skills, confirmed)
+            record = factcheck.record_of(facts, origin, own_text, confirmed_skills, confirmed, read={
+                reading: {'note': note, 'chosen': note in (checkpoints.get('readings_chosen') or {}), 'role': label}
+                for note, reading in read.items()})
+            record['years'] = years  # stated by the candidate: "with 5 years of experience" in the objective
             profile, held_back = factcheck.confirmed_only(profile, record)
             extra = work_skills(profile, target)
             confirmed_skills += [s for s in extra if unsupported_skills([s], own_text)
@@ -2007,7 +2113,8 @@ class AutomationJobs:
             written = checkpoints.get('ai_sections')
             if written is None:
                 progress(58, 'AI resume writing: every section with Ollama')
-                # Keep the checked objective from tailor_role. Do not ask a second model for free prose.
+                # The Career Objective was written for the person in tailor_role (resume_bot.objective, approval 11), under
+                # its own check. Do not ask a second model for free prose: write_sections leaves it as it is.
                 written = checkpoint('ai_sections', list(write_sections(
                     profile, ROLES.get(intelligence['role'], {}), label, model, objective=None,
                     on_progress=lambda part, metrics: progress(60, f'AI resume writing: {part}'))))
@@ -2015,6 +2122,11 @@ class AutomationJobs:
             record['skills'] = list(confirmed_skills)
             profile, sources, reworded = factcheck.settle(profile, sources, record, label)
             held_back += reworded
+            if not profile.get('summary'):
+                # A Career Objective the final check held back: the approved role-wide one, never none.
+                from resume_bot.objective import role_wide
+                profile = {**profile, 'summary': role_wide(profile, label, years, intelligence.get('jd_strengths'))}
+                how = 'composed'
             failed = ''
             try:
                 factcheck.seal(profile, sources, record, label)
@@ -2033,6 +2145,8 @@ class AutomationJobs:
                            'experience': [dict(job) for job in profile['experience']],
                            **({'projects': list(profile['projects'])} if profile.get('projects') else {}),
                            'education': [dict(entry) for entry in profile['education']]}
+            profile, how = final_objective(profile, shown_facts, sources, record, label, years, how,
+                                           intelligence.get('jd_strengths'))
             skip('certifications', 'No document evidence to check. Any credentials were candidate-attested.')
             stage('ai_verify')
             problems = content_problems(profile, label)
@@ -2053,7 +2167,7 @@ class AutomationJobs:
             approval = {'operation': job['id'], 'approved_by': job['owner'], 'claims': claims, 'ai_model': model.model,
                         'project_names': [split_project(p)[0] for p in packet['profile'].get('projects', [])],
                         'market_sources': intelligence['sources'],
-                        'automation': {'v': 10, 'record': record, 'consent': request['consent'], 'submission_sha256': job['id'],
+                        'automation': {'v': 11, 'record': record, 'consent': request['consent'], 'submission_sha256': job['id'],
                                        'source_kind': source_kind,
                                        'source_sha256': hashlib.sha256(
                                            (source if isinstance(source, str) else

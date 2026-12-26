@@ -1,0 +1,39 @@
+{
+ "role": ".NET Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET Core",
+  "Azure DevOps",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [
+  {
+   "position": ".NET Developer",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Entity Framework Core",
+    "Git",
+    "Azure DevOps"
+   ],
+   "lines": [
+    "fee receipts as pdf",
+    "late fee rules",
+    "parent login",
+    "stored procedures for fee reports"
+   ],
+   "did": [
+    "school fee portal: fee receipts as PDF, late fee rules, parent login",
+    "stored procedures for fee reports",
+    "bug fixes from support"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Data Scientist",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "Jupyter Notebook",
+  "Keras",
+  "NumPy",
+  "OpenCV",
+  "Python",
+  "Streamlit",
+  "TensorFlow"
+ ],
+ "jobs": [],
+ "projects": {
+  "Leaf Disease Spotter": {
+   "stack": "Python, TensorFlow",
+   "tools": [
+    "Python",
+    "TensorFlow",
+    "Keras",
+    "OpenCV",
+    "NumPy",
+    "Jupyter Notebook",
+    "Git",
+    "Streamlit"
+   ],
+   "details": [
+    "tomato leaf photos by disease",
+    "image augmentation",
+    "transfer learning from mobilenet"
+   ],
+   "did": [
+    "classified tomato leaf photos by disease",
+    "image augmentation",
+    "transfer learning from MobileNet",
+    "confusion matrix review",
+    "a small Streamlit page"
+   ]
+  }
+ }
+}

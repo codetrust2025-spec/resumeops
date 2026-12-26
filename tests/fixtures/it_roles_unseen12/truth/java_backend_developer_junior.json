@@ -1,0 +1,35 @@
+{
+ "role": "Java Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "JUnit",
+  "Java",
+  "PostgreSQL",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "JUnit",
+    "Git"
+   ],
+   "lines": [
+    "leave apis",
+    "attendance service"
+   ],
+   "did": [
+    "leave and attendance service of a call centre",
+    "Spring Boot APIs",
+    "JUnit tests"
+   ]
+  }
+ ],
+ "projects": {}
+}

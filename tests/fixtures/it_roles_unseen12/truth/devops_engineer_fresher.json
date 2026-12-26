@@ -1,0 +1,43 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Bash",
+  "Docker",
+  "EC2",
+  "Git",
+  "GitHub Actions",
+  "Linux",
+  "Nginx"
+ ],
+ "jobs": [],
+ "projects": {
+  "Blog Deploy Pipeline": {
+   "stack": "Docker, GitHub Actions, AWS",
+   "tools": [
+    "Docker",
+    "GitHub Actions",
+    "AWS",
+    "Nginx",
+    "Linux",
+    "Bash",
+    "Git",
+    "EC2"
+   ],
+   "details": [
+    "github actions build and push",
+    "deploy to ec2"
+   ],
+   "did": [
+    "put a static blog in a container",
+    "GitHub Actions build and push",
+    "deploy to EC2 over SSH",
+    "Nginx config",
+    "HTTPS with certbot"
+   ]
+  }
+ }
+}

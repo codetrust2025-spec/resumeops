@@ -1,0 +1,64 @@
+{
+ "role": "Android Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Android SDK",
+  "Coroutines",
+  "Firebase",
+  "Git",
+  "Gradle",
+  "Hilt",
+  "Java",
+  "Jetpack Compose",
+  "Kotlin",
+  "Play Console",
+  "SQLite"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Gradle",
+    "Hilt",
+    "Coroutines",
+    "Firebase",
+    "Git",
+    "Play Console"
+   ],
+   "lines": [
+    "qr tickets and card top-up",
+    "route planner screen",
+    "staged rollouts",
+    "module split of the app",
+    "guiding 4 developers"
+   ],
+   "did": [
+    "metro rail ticketing app: QR tickets, smart card top-up, route planner",
+    "staged rollouts in Play Console",
+    "split the app into modules for faster builds",
+    "guides 4 developers"
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Android SDK"
+   ],
+   "lines": [
+    "policy lookup screens"
+   ],
+   "did": [
+    "insurance agent app in Java",
+    "policy lookups",
+    "SQLite cache of policies"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,54 @@
+{
+ "role": "Data Analyst",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "DAX",
+  "Excel",
+  "Power BI",
+  "Python",
+  "SQL",
+  "VBA"
+ ],
+ "jobs": [
+  {
+   "position": "Business Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Excel",
+    "DAX",
+    "Python"
+   ],
+   "lines": [
+    "lead to install time by region",
+    "regional heads reports",
+    "sql views for sales"
+   ],
+   "did": [
+    "sales numbers of a solar installer",
+    "Power BI reports for regional heads",
+    "lead to install time by region",
+    "SQL views",
+    "monthly review deck"
+   ]
+  },
+  {
+   "position": "MIS Executive",
+   "tools": [
+    "Excel",
+    "VBA"
+   ],
+   "lines": [
+    "daily mis sheets",
+    "vba to merge branch sheets"
+   ],
+   "did": [
+    "daily MIS sheets in Excel for a courier firm",
+    "VBA to merge branch sheets"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,37 @@
+{
+ "role": "Python Backend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Flask",
+  "Git",
+  "Postman",
+  "Python",
+  "SQLAlchemy",
+  "SQLite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Ration Shop Queue": {
+   "stack": "Python, Flask, SQLite",
+   "tools": [
+    "Python",
+    "Flask",
+    "SQLite",
+    "SQLAlchemy",
+    "Git",
+    "Postman"
+   ],
+   "details": [
+    "queue slot by sms",
+    "slot limit per hour"
+   ],
+   "did": [
+    "card holders take a queue slot by SMS",
+    "Flask APIs",
+    "slot limits per hour"
+   ]
+  }
+ }
+}

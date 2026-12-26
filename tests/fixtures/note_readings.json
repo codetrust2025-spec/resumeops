@@ -1,0 +1,623 @@
+{
+ "about": "Readings qwen2.5:7b gave on 26 Dec 2026 for 86 short notes of the spent unseen sets 6-11 (fictional people), kept after resume_bot.readings.faithful. tests/test_readings.py checks which of them are used without asking.",
+ "notes": [
+  {
+   "role": "Data Analyst",
+   "note": "query requests from operations heads",
+   "readings": [
+    "Processed query requests from operations heads."
+   ]
+  },
+  {
+   "role": "Data Analyst",
+   "note": "short notes for branch heads",
+   "readings": [
+    "Drafted short notes for branch heads."
+   ]
+  },
+  {
+   "role": "Data Analyst",
+   "note": "delay by hour and stop",
+   "readings": [
+    "Analyzed delay by hour and stop."
+   ]
+  },
+  {
+   "role": "Data Analyst",
+   "note": "member renewals by branch",
+   "readings": [
+    "Tracked member renewals by branch."
+   ]
+  },
+  {
+   "role": "Data Analyst",
+   "note": "access rules per depot in Power BI",
+   "readings": [
+    "Set access rules per depot in Power BI."
+   ]
+  },
+  {
+   "role": "Data Analyst",
+   "note": "trainer hours vs classes held",
+   "readings": [
+    "Compared trainer hours with classes held."
+   ]
+  },
+  {
+   "role": "Data Analyst",
+   "note": "Six weeks of canteen food waste data, cleaned in Power Query",
+   "readings": [
+    "Cleaned six weeks of canteen food waste data in Power Query."
+   ]
+  },
+  {
+   "role": "Full Stack Developer",
+   "note": "fee receipts by mail",
+   "readings": [
+    "Processed fee receipts by mail."
+   ]
+  },
+  {
+   "role": "Full Stack Developer",
+   "note": "redis locks for payout runs",
+   "readings": [
+    "Implemented redis locks for payout runs."
+   ]
+  },
+  {
+   "role": "Full Stack Developer",
+   "note": "Owners post lost pets and finders message them.",
+   "readings": [
+    "Enabled owners to post lost pets and finders to message them."
+   ]
+  },
+  {
+   "role": "Full Stack Developer",
+   "note": "deposit refunds",
+   "readings": [
+    "Processed deposit refunds."
+   ]
+  },
+  {
+   "role": "Full Stack Developer",
+   "note": "orders and returns for a book shop in Laravel",
+   "readings": [
+    "Managed orders and returns for a book shop in Laravel."
+   ]
+  },
+  {
+   "role": "Full Stack Developer",
+   "note": "slot booking for a driving school",
+   "readings": [
+    "Developed slot booking for a driving school."
+   ]
+  },
+  {
+   "role": "Full Stack Developer",
+   "note": "incident reviews",
+   "readings": [
+    "Conducted incident reviews."
+   ]
+  },
+  {
+   "role": ".NET Developer",
+   "note": "sales on credit with a due list",
+   "readings": [
+    "Monitored sales on credit with a due list."
+   ]
+  },
+  {
+   "role": ".NET Developer",
+   "note": "claims handling services in .NET",
+   "readings": [
+    "Developed claims handling services in .NET."
+   ]
+  },
+  {
+   "role": ".NET Developer",
+   "note": "hall display with SignalR",
+   "readings": [
+    "Created hall displays with SignalR."
+   ]
+  },
+  {
+   "role": ".NET Developer",
+   "note": "waiting time reports from SQL Server",
+   "readings": [
+    "Generated waiting time reports from SQL Server."
+   ]
+  },
+  {
+   "role": ".NET Developer",
+   "note": "release steps in Azure DevOps",
+   "readings": [
+    "Defined release steps in Azure DevOps."
+   ]
+  },
+  {
+   "role": ".NET Developer",
+   "note": "service centre screens in React",
+   "readings": [
+    "Designed service centre screens in React."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "label checks by two people",
+   "readings": [
+    "Performed label checks by two people."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "SHAP notes for sales heads",
+   "readings": [
+    "Provided SHAP notes for sales heads."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "price test design",
+   "readings": [
+    "Designed price test."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "weekly review of wrong grades",
+   "readings": [
+    "Conducted weekly reviews of wrong grades."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "weekly retrain in Airflow",
+   "readings": [
+    "Retrained weekly in Airflow."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "false alarm reviews with the floor team",
+   "readings": [
+    "Reviewed false alarms with the floor team."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "milk demand forecast by route",
+   "readings": [
+    "Forecasted milk demand by route."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "monthly score file for the rent team",
+   "readings": [
+    "Generated monthly score file for the rent team."
+   ]
+  },
+  {
+   "role": "Data Scientist",
+   "note": "feature notes for the clinic team",
+   "readings": [
+    "Provided feature notes for the clinic team."
+   ]
+  },
+  {
+   "role": "Data Engineer",
+   "note": "airflow schedule with retries",
+   "readings": [
+    "Scheduled airflow with retries."
+   ]
+  },
+  {
+   "role": "Data Engineer",
+   "note": "replay of lost events",
+   "readings": [
+    "Replayed lost events."
+   ]
+  },
+  {
+   "role": "Data Engineer",
+   "note": "row counts after each load",
+   "readings": [
+    "Recorded row counts after each load."
+   ]
+  },
+  {
+   "role": "Data Engineer",
+   "note": "batch pipelines for pharmacy sales",
+   "readings": [
+    "Created batch pipelines for pharmacy sales."
+   ]
+  },
+  {
+   "role": "Data Engineer",
+   "note": "claims & policy feeds into Snowflake",
+   "readings": [
+    "Loaded claims and policy feeds into Snowflake."
+   ]
+  },
+  {
+   "role": "Data Engineer",
+   "note": "dbt models & tests",
+   "readings": [
+    "Developed dbt models and tests."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "Cart and login tests for a demo store",
+   "readings": [
+    "Conducted cart and login tests for a demo store."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "renewal journeys in Playwright",
+   "readings": [
+    "Executed renewal journeys in Playwright."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "flaky test board in Grafana",
+   "readings": [
+    "Monitored flaky test board in Grafana."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "API pack in REST Assured",
+   "readings": [
+    "Developed API pack in REST Assured."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "device farm runs with Appium",
+   "readings": [
+    "Scheduled device farm runs with Appium."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "claims and discounts checks",
+   "readings": [
+    "Verified claims and discounts checks."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "Regression pack for the land records system",
+   "readings": [
+    "Created regression pack for the land records system."
+   ]
+  },
+  {
+   "role": "Automation Tester",
+   "note": "test approach for trading screens",
+   "readings": [
+    "Defined test approach for trading screens."
+   ]
+  },
+  {
+   "role": "MERN Stack Developer",
+   "note": "tour package pages in Vue",
+   "readings": [
+    "Developed tour package pages in Vue."
+   ]
+  },
+  {
+   "role": "MERN Stack Developer",
+   "note": "live bids on the auction site",
+   "readings": [
+    "Monitored live bids on the auction site."
+   ]
+  },
+  {
+   "role": "MERN Stack Developer",
+   "note": "order board with live status",
+   "readings": [
+    "Maintained order board with live status."
+   ]
+  },
+  {
+   "role": "MERN Stack Developer",
+   "note": "monthly bills per office",
+   "readings": [
+    "Generated monthly bills per office."
+   ]
+  },
+  {
+   "role": "MERN Stack Developer",
+   "note": "clash warnings on the rota",
+   "readings": [
+    "Provided clash warnings on the rota."
+   ]
+  },
+  {
+   "role": "Android Developer",
+   "note": "offline entries that sync later",
+   "readings": [
+    "Implemented offline entries that sync later."
+   ]
+  },
+  {
+   "role": "Android Developer",
+   "note": "skip a day screen for milk customers",
+   "readings": [
+    "Designed skip a day screen for milk customers."
+   ]
+  },
+  {
+   "role": "Android Developer",
+   "note": "reminder ten minutes before the slot",
+   "readings": [
+    "Set reminder ten minutes before the slot."
+   ]
+  },
+  {
+   "role": "Android Developer",
+   "note": "document capture with compression before upload",
+   "readings": [
+    "Developed document capture with compression before upload."
+   ]
+  },
+  {
+   "role": "Android Developer",
+   "note": "attendance by photo for tea garden workers",
+   "readings": [
+    "Captured attendance by photo for tea garden workers."
+   ]
+  },
+  {
+   "role": "Android Developer",
+   "note": "test builds for the QA team in Bitrise",
+   "readings": [
+    "Created test builds for the QA team in Bitrise."
+   ]
+  },
+  {
+   "role": "DevOps Engineer",
+   "note": "images built by GitHub Actions",
+   "readings": [
+    "Built images with GitHub Actions."
+   ]
+  },
+  {
+   "role": "DevOps Engineer",
+   "note": "disk and heat graphs in Grafana",
+   "readings": [
+    "Generated disk and heat graphs in Grafana."
+   ]
+  },
+  {
+   "role": "AWS Cloud Engineer",
+   "note": "branch links & firewalls for a bank",
+   "readings": [
+    "Configured branch links and firewalls for a bank."
+   ]
+  },
+  {
+   "role": "AWS Cloud Engineer",
+   "note": "guardrails for new accounts",
+   "readings": [
+    "Implemented guardrails for new accounts."
+   ]
+  },
+  {
+   "role": "AWS Cloud Engineer",
+   "note": "resource tags across accounts",
+   "readings": [
+    "Applied resource tags across accounts."
+   ]
+  },
+  {
+   "role": "AWS Cloud Engineer",
+   "note": "stopping test servers at night with Lambda",
+   "readings": [
+    "Automated stopping of test servers at night with Lambda."
+   ]
+  },
+  {
+   "role": "AWS Cloud Engineer",
+   "note": "user access requests for new staff",
+   "readings": [
+    "Processed user access requests for new staff."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "shorter batch windows on Oracle",
+   "readings": [
+    "Reduced shorter batch windows on Oracle."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "nominee change requests",
+   "readings": [
+    "Processed nominee change requests."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "pension letters in PDF",
+   "readings": [
+    "Generated pension letters in PDF."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "cheque clearing flow with Kafka",
+   "readings": [
+    "Designed cheque clearing flow with Kafka."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "seat holds in Redis for ten minutes",
+   "readings": [
+    "Managed seat holds in Redis for ten minutes."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "seat change events over Kafka",
+   "readings": [
+    "Monitored seat change events over Kafka."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "audits with the risk team",
+   "readings": [
+    "Conducted audits with the risk team."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "deposit screens in Struts",
+   "readings": [
+    "Developed deposit screens in Struts."
+   ]
+  },
+  {
+   "role": "Java Developer",
+   "note": "load runs before festivals",
+   "readings": [
+    "Scheduled load runs before festivals."
+   ]
+  },
+  {
+   "role": "Frontend Developer",
+   "note": "search and profile pages for a matrimony site",
+   "readings": [
+    "Designed search and profile pages for a matrimony site."
+   ]
+  },
+  {
+   "role": "Frontend Developer",
+   "note": "build time from 9 to 3 minutes",
+   "readings": [
+    "Reduced build time from 9 to 3 minutes."
+   ]
+  },
+  {
+   "role": "Frontend Developer",
+   "note": "pick up time chooser",
+   "readings": [
+    "Implemented pick up time chooser."
+   ]
+  },
+  {
+   "role": "Frontend Developer",
+   "note": "print of visitor tags",
+   "readings": [
+    "Generated print of visitor tags."
+   ]
+  },
+  {
+   "role": "Frontend Developer",
+   "note": "seat picker for bus booking site",
+   "readings": [
+    "Developed seat picker for a bus booking site."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "address checks against the town list",
+   "readings": [
+    "Performed address checks against the town list."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "nearest ambulance lookup",
+   "readings": [
+    "Provided nearest ambulance lookup."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "csv for the accounts team",
+   "readings": [
+    "Created CSV for the accounts team."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "status change mails from a background task",
+   "readings": [
+    "Sent status change mails from a background task."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "attendance APIs & shift reports for a factory",
+   "readings": [
+    "Developed attendance APIs & shift reports for a factory."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "settle up with the fewest payments",
+   "readings": [
+    "Processed settle up with the fewest payments."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "permit renewals with reminders",
+   "readings": [
+    "Managed permit renewals with reminders."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "who owes whom after each expense",
+   "readings": [
+    "Calculated who owes whom after each expense."
+   ]
+  },
+  {
+   "role": "Python Backend Developer",
+   "note": "late fine mails with Celery",
+   "readings": [
+    "Sent late fine mails with Celery."
+   ]
+  }
+ ],
+ "used_without_asking": [
+  "Analyzed delay by hour and stop.",
+  "Built images with GitHub Actions.",
+  "Cleaned six weeks of canteen food waste data in Power Query.",
+  "Compared trainer hours with classes held.",
+  "Configured branch links and firewalls for a bank.",
+  "Created CSV for the accounts team.",
+  "Created hall displays with SignalR.",
+  "Created regression pack for the land records system.",
+  "Designed price test.",
+  "Developed API pack in REST Assured.",
+  "Developed attendance APIs & shift reports for a factory.",
+  "Developed dbt models and tests.",
+  "Developed document capture with compression before upload.",
+  "Developed seat picker for a bus booking site.",
+  "Developed slot booking for a driving school.",
+  "Forecasted milk demand by route.",
+  "Generated disk and heat graphs in Grafana.",
+  "Generated monthly bills per office.",
+  "Generated monthly score file for the rent team.",
+  "Generated pension letters in PDF.",
+  "Implemented guardrails for new accounts.",
+  "Implemented offline entries that sync later.",
+  "Implemented pick up time chooser.",
+  "Implemented redis locks for payout runs."
+ ],
+ "refused_since": [
+  "Reviewed with photos.",
+  "Posted a lost pet with a photo and area."
+ ]
+}

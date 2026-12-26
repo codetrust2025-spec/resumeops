@@ -1,0 +1,53 @@
+{
+ "role": "Full Stack Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Angular",
+  "Docker",
+  "Git",
+  "Java",
+  "JavaScript",
+  "MySQL",
+  "PHP",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Angular",
+    "MySQL",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "bin suggestions for new stock",
+    "pick lists for packers",
+    "angular screens for supervisors",
+    "excel export of slots"
+   ],
+   "did": [
+    "warehouse slotting app for an online seller: bin suggestions for new stock, pick lists for packers, Angular screens for supervisors, Spring APIs, Excel export of slots"
+   ]
+  },
+  {
+   "position": "Junior Developer",
+   "tools": [
+    "PHP",
+    "MySQL",
+    "JavaScript"
+   ],
+   "lines": [
+    "php admin pages"
+   ],
+   "did": [
+    "PHP admin pages for a coaching centre"
+   ]
+  }
+ ],
+ "projects": {}
+}

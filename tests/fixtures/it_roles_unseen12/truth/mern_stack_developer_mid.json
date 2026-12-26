@@ -1,0 +1,37 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Docker",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "AWS",
+    "TypeScript",
+    "Docker"
+   ],
+   "lines": [
+    "driver shifts",
+    "fuel claims"
+   ],
+   "did": [
+    "fleet app for a cab company: driver shifts, trip logs, fuel claims",
+    "TypeScript",
+    "Docker images on AWS"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -77,11 +77,12 @@ def unconfirmed(line, said, *, own=None, text='', context='', confirmed=(), word
 # What the candidate stated and confirmed
 # ---------------------------------------------------------------------------------------------------------------
 
-def record_of(facts, origin, text, skills=(), built=()):
+def record_of(facts, origin, text, skills=(), built=(), read=None):
     """What the candidate stated and what they confirmed, kept with the approval. ``facts``: their stored facts. ``origin``:
     the lines they wrote (``bullets``), the AI lines they ticked (``confirmed_lines``) with the facts confirmed by name
     (``confirmed_facts``), their lines with ticked details (``detailed``) and what was offered but not ticked (``unticked``).
-    ``skills``: skills confirmed as used. ``built``: the suggested projects they said they built."""
+    ``skills``: skills confirmed as used. ``built``: the suggested projects they said they built. ``read``: {a reading of
+    one of their notes: {'note', 'chosen' (by them, else used without asking), 'role'}} (``resume_bot.readings``)."""
     from .claims import without_points
     origin = origin or {}
     wrote = {_same(line) for line in origin.get('bullets') or []}
@@ -99,7 +100,8 @@ def record_of(facts, origin, text, skills=(), built=()):
                          if project not in built],
             'built': list(built), 'ticked': {line: list(known.get(line) or []) for line in ticked}, 'detailed': detailed,
             'unticked': list(origin.get('unticked') or []), 'text': text, 'skills': list(skills),
-            'own_skills': [skill for skill in facts.get('skills') or [] if skill.casefold() not in added]}
+            'own_skills': [skill for skill in facts.get('skills') or [] if skill.casefold() not in added],
+            **({'read': {reading: dict(entry) for reading, entry in read.items()}} if read else {})}
 
 
 def own_record(profile):
@@ -150,6 +152,17 @@ class _Place:
         self.ticked = {_same(line): facts for line, facts in record['ticked'].items()}
         self.detailed = {_same(line): source for line, source in record['detailed'].items()}
         self.wrote = {_same(line) for line in own}
+        # A reading of one of their own notes stands for the note it reads, only while it is that note with its verb.
+        self.read = {_same(line): entry for line, entry in (record.get('read') or {}).items()
+                     if _same(entry.get('note')) in self.wrote}
+
+    def reading(self, line):
+        """The note ``line`` reads, when it is a faithful reading of it (``resume_bot.readings.faithful``), else None."""
+        from .readings import faithful
+        entry = self.read.get(_same(line))
+        if entry and not faithful(entry['note'], line, plain_only=not entry.get('chosen'), role_title=entry.get('role') or ''):
+            return entry['note']
+        return None
 
     def names(self, lines):
         return [fact for line in lines for fact in self.ticked.get(_same(line), [])]
@@ -160,6 +173,8 @@ class _Place:
         key = _same(line)
         if key in self.wrote:
             return []
+        if key in self.read:
+            return [] if self.reading(line) else [f'"{line[:50]}" says more or other than the note "{self.read[key]["note"]}"']
         if key not in self.ticked and not self.built and key in {_same(item) for item in self.record['unticked']}:
             return [NEVER_TICKED]
         own = [*self.own, *([self.detailed[key]] if self.detailed.get(key) else [])]
@@ -178,7 +193,8 @@ class _Place:
         if any(_same(line) == _same(item) for item in said):
             return self.source(line)
         out = unconfirmed(line, said, own=[*self.own, *(self.detailed[_same(item)] for item in said
-                                                        if self.detailed.get(_same(item)))],
+                                                        if self.detailed.get(_same(item))),
+                                           *(item for item in said if self.reading(item))],
                           text='\n'.join([self.record['text'], *said]) if self.built else self.record['text'],
                           context=self.context, wording=self.wording, confirmed=self.names(said))
         known = ' '.join(' '.join([*said, *self.own]).casefold().split())
@@ -227,7 +243,8 @@ def _own_only(place, lines):
     out = []
     for line in lines:
         key = _same(line)
-        own = line if key in place.wrote else place.detailed.get(key)
+        own = line if key in place.wrote or place.reading(line) else place.detailed.get(key) or (
+            place.read[key]['note'] if key in place.read else None)
         if own and own not in out:
             out.append(own)
     return out
@@ -271,7 +288,8 @@ def confirmed_only(profile, record):
             judge = place()
             claims = [judge.source(line) for line in lines]
             # Their own line, completed with ticked details, stands as they wrote it when the completed line does not pass.
-            own = [judge.detailed.get(_same(line)) if found else None for line, found in zip(lines, claims)]
+            own = [(judge.detailed.get(_same(line)) or (judge.read[_same(line)]['note'] if _same(line) in judge.read else None))
+                   if found else None for line, found in zip(lines, claims)]
             kept = [mine or line for line, found, mine in zip(lines, claims, own) if mine or not found]
             held += [_held(where, line, found, [mine] if mine else None) for line, found, mine in zip(lines, claims, own) if found]
         except Exception:  # fail closed: nothing of the AI's prints where its claims could not be judged
@@ -362,8 +380,16 @@ def settle(profile, sources, record, title=''):
 
 
 def _stated(profile, sources, record, title):
+    # Their education is theirs to state too: "I hold a B.Tech in Information Technology" in a Career Objective.
+    education = [' '.join(str(entry.get(key) or '') for key in ('degree', 'details')) for entry in sources.get('education') or []]
+    # So are the years of experience they gave: "with 5 years of experience".
+    try:
+        count = float(record.get('years') or 0)
+    except (TypeError, ValueError):
+        count = 0
+    years = [f'{int(count) if count.is_integer() else count} years'] if count > 0 else []
     return '\n'.join([record['text'], title, *(profile.get('skills') or []), str(sources.get('summary') or ''),
-                      str(sources.get('headline') or '')])
+                      str(sources.get('headline') or ''), *education, *years])
 
 
 def _free_text(profile, sources, key, stated):

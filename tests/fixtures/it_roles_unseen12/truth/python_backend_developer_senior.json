@@ -1,0 +1,55 @@
+{
+ "role": "Python Backend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Django",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "Kafka",
+  "MySQL",
+  "PostgreSQL",
+  "Python"
+ ],
+ "jobs": [
+  {
+   "position": "Engineering Lead",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "Kafka",
+    "AWS",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "scan events from hubs",
+    "eta service",
+    "partner apis"
+   ],
+   "did": [
+    "courier tracking platform: scan events from hubs, ETA service, partner APIs",
+    "guides 3 developers"
+   ]
+  },
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL"
+   ],
+   "lines": [
+    "crm pages for leads"
+   ],
+   "did": [
+    "Django CRM of a car dealer: lead pages"
+   ]
+  }
+ ],
+ "projects": {}
+}

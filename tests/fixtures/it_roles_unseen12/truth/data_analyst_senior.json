@@ -1,0 +1,55 @@
+{
+ "role": "Data Analyst",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Excel",
+  "Git",
+  "Python",
+  "R",
+  "SQL",
+  "Snowflake",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Analytics Manager",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Python",
+    "Snowflake",
+    "Git"
+   ],
+   "lines": [
+    "basket size views in tableau",
+    "a/b test reads for offers",
+    "metric glossary",
+    "guiding 2 analysts"
+   ],
+   "did": [
+    "pricing analysis for an online grocer",
+    "Tableau views of basket size",
+    "reads of A/B tests on offers",
+    "a metric glossary",
+    "guides 2 analysts"
+   ]
+  },
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Excel",
+    "R"
+   ],
+   "lines": [
+    "churn lists in r"
+   ],
+   "did": [
+    "churn lists of a broadband firm in R"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,36 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "Pandas",
+    "SQL",
+    "Git"
+   ],
+   "lines": [
+    "default scores for farm loans",
+    "monthly model checks",
+    "notes for credit officers"
+   ],
+   "did": [
+    "default scores for a farm lender: features from repayment history",
+    "model checks each month",
+    "notes for credit officers"
+   ]
+  }
+ ],
+ "projects": {}
+}

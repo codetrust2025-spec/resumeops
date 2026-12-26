@@ -1,0 +1,33 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 0,
+ "full_name": "Ishaan Unseen",
+ "email": "unseen12.1.0@example.com",
+ "phone": "+91 90000 30100",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Cinema Booking Checks",
+   "stack": "Python, Selenium, Pytest",
+   "description": "seat selection checks\nsold seat cases"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Python, Selenium, Pytest",
+ "certifications": "",
+ "achievements": ""
+}

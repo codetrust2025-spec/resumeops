@@ -605,9 +605,10 @@ def title_problems(headline, title, skills):
 
 
 # A role's skills list shorter than this is reviewed once against the role's catalog (catalog_skill_suggestions),
-# with at most SKILL_SUGGESTIONS unticked suggestions.
+# with at most SKILL_SUGGESTIONS unticked suggestions: the AI's suggestions from the candidate's own work first, then the
+# catalog's categories in turn, so two dozen boxes span the role (36 asked more than a candidate reads).
 SKILL_BREADTH = 10
-SKILL_SUGGESTIONS = 36
+SKILL_SUGGESTIONS = 24
 SUPPORT_CATEGORY = re.compile(r'\b(?:version control|collaboration|development tools|ai-powered)\b', re.IGNORECASE)
 
 
@@ -834,16 +835,26 @@ def _gerund(line):
     words = line.split()
     if len(words) < 4:
         return None
-    first = words[0].casefold()
-    if first in ING:
-        verb = ING[first]
-    elif first.endswith('ied') and len(first) > 4:
-        verb = first[:-3] + 'ying'
-    elif first.endswith('ed') and len(first) > 4:
-        verb = first[:-2] + 'ing'  # configured -> configuring, created -> creating, modelled -> modelling
-    else:
+    verb = _ing(words[0])
+    if not verb:
         return None
+    # "Developed and maintained X" -> "developing and maintaining X": the second verb is told in the same form.
+    if len(words) > 3 and words[1].casefold() == 'and' and _ing(words[2]):
+        return ' '.join([verb, 'and', _ing(words[2]), *words[3:]])
     return ' '.join([verb, *words[1:]])
+
+
+def _ing(word):
+    """'built' -> 'building', 'configured' -> 'configuring', 'modelled' -> 'modelling'; None for a word that is no
+    past-tense verb."""
+    word = word.casefold()
+    if word in ING:
+        return ING[word]
+    if word.endswith('ied') and len(word) > 4:
+        return word[:-3] + 'ying'
+    if word.endswith('ed') and len(word) > 4:
+        return word[:-2] + 'ing'
+    return None
 
 
 def _work_sentence(lines, keywords, opening='Recent work includes'):
@@ -1776,8 +1787,9 @@ LEVEL_SCOPE = {
 # Guiding others needs no "mentored": "Reviewed junior developers' code", "Trained new analysts" say it too. A current
 # job is told in the present: "leads" counts as what the person does ("Leads incident follow-up", "and leads the team"),
 # not as the noun ("sales leads", "imported contacts and leads into Salesforce") nor in "leads to".
-LEADING = re.compile(r'\bjunior\s+(?:\w+\s+)?(?:developer|engineer|analyst|tester|scientist|colleague|member|staff|team)\w*|'
-                     r'\b(?:guid(?:ed?|es|ing)|(?:train|onboard)(?:s|ed|ing)?)\s+(?:(?:the|a|new|other|two|three|our)\s+)*(?:team|developer|engineer|analyst|'
+# "a junior Android Developer" is the person's own level, never leading: "guided a junior developer" is (26 Dec 2026).
+LEADING = re.compile(r'(?<!\ba )(?<!\ban )(?<!\bA )(?<!\bAn )\bjunior\s+(?:\w+\s+)?(?:developer|engineer|analyst|tester|scientist|colleague|member|staff|team)\w*|'
+                     r'\b(?:guid(?:ed?|es|ing)|(?:train|onboard)(?:s|ed|ing)?)\s+(?:(?:the|a|new|other|two|three|four|five|six|our|junior|\d+)\s+)*(?:team|developer|engineer|analyst|'
                      r'tester|scientist|colleague|member|staff|hire|joiner|intern|peer)\w*|'
                      r'\b(?:led|lead(?:ing)?|mentor\w*|coach\w*|supervis\w*|manage[ds]? (?:a |the )?(?:team|engineers)|'
                      r'spearhead\w*|architected|headed|onboarded (?:new|junior))\b|'

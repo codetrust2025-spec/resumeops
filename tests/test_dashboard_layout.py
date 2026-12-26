@@ -719,6 +719,38 @@ class DashboardLayoutTests(unittest.TestCase):
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
         page.close()
 
+    def test_note_readings_are_one_optional_group_and_only_changes_are_sent(self):
+        """The candidate's short notes as lines (resume_bot.readings), in one group: a reading used without asking is
+        preselected beside "Keep my words"; a note to choose starts on "Keep my words". Only what differs is sent."""
+        from playwright.sync_api import expect
+        jobs = fake_jobs(2)
+        jobs[0].update(stage='Review AI drafts for Data Analyst', role='Data Analyst', error='Then confirm once.', questions=[],
+                       note_readings=[
+                           {'note': 'seat picker for bus booking site', 'place': 'UI Developer',
+                            'readings': ['Developed a seat picker for a bus booking site.'],
+                            'use': 'Developed a seat picker for a bus booking site.'},
+                           {'note': 'release nights', 'place': 'Support Engineer',
+                            'readings': ['Supported release nights.', 'Ran release nights.'], 'use': ''}])
+        page = self.open(jobs=jobs, viewport={'width': 390, 'height': 844})
+        row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        group = row.get_by_role('group', name='Your short notes as resume lines (optional)')
+        expect(group).to_be_visible()
+        self.assertTrue(group.get_by_label('Developed a seat picker for a bus booking site.').is_checked())
+        notes = group.locator('.auto-reading')
+        self.assertTrue(notes.nth(1).get_by_label('Keep my words').is_checked(), 'nothing is chosen for the candidate')
+        with page.expect_request('**/api/automation/answer'):
+            row.get_by_role('button', name='Continue').click()
+        self.assertNotIn('readings_chosen', self.posts[-1], 'the defaults need no answer')
+        notes.nth(0).get_by_label('Keep my words').check()
+        notes.nth(1).get_by_label('Ran release nights.').check()
+        with page.expect_request('**/api/automation/answer'):
+            row.get_by_role('button', name='Continue').click()
+        self.assertEqual(self.posts[-1]['readings_chosen'], {'seat picker for bus booking site': '',
+                                                             'release nights': 'Ran release nights.'})
+        self.assertEqual(self.posts[-1]['answers'], {})
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        page.close()
+
     def test_details_are_added_to_an_own_line_only_when_ticked(self):
         """The candidate's own short lines are shown with details to tick: none is ticked in advance, the line shows how it
         will read (the very sentence the server composes), and only the ticked details are sent. The box is not changed."""

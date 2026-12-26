@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 2,
+ "full_name": "Meera Unseen",
+ "email": "unseen12.7.1@example.com",
+ "phone": "+91 90000 30701",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": ".NET Developer",
+   "start": "July 2024",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "fee receipts as pdf\nlate fee rules\nparent login\nstored procedures for fee reports"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2024",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, SQL Server",
+ "certifications": "",
+ "achievements": ""
+}

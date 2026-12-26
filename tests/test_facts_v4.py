@@ -390,7 +390,7 @@ class SummaryAttributionTests(unittest.TestCase):
             text, how = write_summary(self.PROFILE, 'DevOps Engineer', 7, ['Kubernetes'], Writer())
         self.assertEqual(how, 'composed')
         self.assertNotIn('Transitioned', text)
-        self.assertTrue(re.match(r'I am .*DevOps Engineer.* focused on ', text), text)
+        self.assertTrue(re.match(r'I am .*DevOps Engineer', text), text)  # written for the person (resume_bot.objective) or the role-wide one
 
     def test_a_character_from_the_facts_is_allowed_in_a_composed_summary(self):
         # Production: a skill with an em dash was copied into the composed summary, and the builder's

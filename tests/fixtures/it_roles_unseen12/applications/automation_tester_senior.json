@@ -1,0 +1,44 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 10,
+ "full_name": "Tanvi Unseen",
+ "email": "unseen12.1.2@example.com",
+ "phone": "+91 90000 30102",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "QA Lead",
+   "start": "February 2022",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "release sign off\nplaywright suite for orders"
+  },
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Senior Test Engineer",
+   "start": "June 2014",
+   "end": "September 2020",
+   "location": "",
+   "responsibilities": "qtp scripts moved to selenium\nsql checks of teller data"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Java, Playwright, Rest Assured, Jenkins",
+ "certifications": "",
+ "achievements": ""
+}

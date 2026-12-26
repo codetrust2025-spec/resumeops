@@ -112,12 +112,14 @@ def active_stage():
 
 
 def ai_retry(reason):
+    """An AI answer was refused and is asked again; a job cancelled meanwhile stops here, before the next request."""
     active = active_stage()
     if active:
         execution, row = active
         row['ai_retries'] = row.get('ai_retries', 0) + 1
         row['ai_retry_reason'] = reason
         execution.publish()
+        cancellation.check()
 
 
 def total(row, key, value):

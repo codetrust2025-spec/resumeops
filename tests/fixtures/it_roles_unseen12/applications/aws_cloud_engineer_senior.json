@@ -1,0 +1,44 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years_of_experience": 12,
+ "full_name": "Tanvi Unseen",
+ "email": "unseen12.2.2@example.com",
+ "phone": "+91 90000 30202",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Cloud Architect",
+   "start": "April 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "account per hospital unit\nterraform modules for vpcs"
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "System Engineer",
+   "start": "July 2013",
+   "end": "March 2019",
+   "location": "",
+   "responsibilities": "vmware host upkeep"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2014",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "AWS, Terraform, EKS, Python",
+ "certifications": "",
+ "achievements": ""
+}

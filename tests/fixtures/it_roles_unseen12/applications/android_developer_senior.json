@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 9,
+ "full_name": "Tanvi Unseen",
+ "email": "unseen12.0.2@example.com",
+ "phone": "+91 90000 30002",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Lead Android Engineer",
+   "start": "January 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "qr tickets and card top-up\nroute planner screen\nstaged rollouts\nmodule split of the app\nguiding 4 developers"
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Android Developer",
+   "start": "May 2015",
+   "end": "June 2019",
+   "location": "",
+   "responsibilities": "policy lookup screens"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kotlin, Java, Jetpack Compose, Gradle",
+ "certifications": "",
+ "achievements": ""
+}

@@ -1,0 +1,58 @@
+{
+ "role": "Frontend Developer",
+ "years": 8,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Bootstrap",
+  "CSS",
+  "Git",
+  "HTML",
+  "Jest",
+  "Next.js",
+  "React.js",
+  "Storybook",
+  "TypeScript",
+  "jQuery"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Frontend Engineer",
+   "tools": [
+    "React.js",
+    "TypeScript",
+    "Next.js",
+    "Jest",
+    "Storybook",
+    "Git"
+   ],
+   "lines": [
+    "profile builder",
+    "search filters for shifts",
+    "accessibility fixes"
+   ],
+   "did": [
+    "job portal for nurses: profile builder, search filters for shifts",
+    "Storybook kit",
+    "accessibility fixes",
+    "mentors two developers"
+   ]
+  },
+  {
+   "position": "UI Developer",
+   "tools": [
+    "HTML",
+    "CSS",
+    "jQuery",
+    "Bootstrap"
+   ],
+   "lines": [
+    "landing pages"
+   ],
+   "did": [
+    "landing pages of a travel agency"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,62 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 12,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EKS",
+  "Git",
+  "IAM",
+  "Linux",
+  "Python",
+  "Terraform",
+  "VMware",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Architect",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "EKS",
+    "Python",
+    "IAM",
+    "VPC",
+    "CloudWatch",
+    "Git"
+   ],
+   "lines": [
+    "account per hospital unit",
+    "terraform modules for vpcs",
+    "eks for lab systems"
+   ],
+   "did": [
+    "landing zone for a hospital group: one account per hospital unit",
+    "Terraform modules for VPCs",
+    "EKS for lab systems",
+    "cost reviews",
+    "reviews of the team's designs"
+   ]
+  },
+  {
+   "position": "System Engineer",
+   "tools": [
+    "VMware",
+    "Linux",
+    "Bash"
+   ],
+   "lines": [
+    "vmware host upkeep"
+   ],
+   "did": [
+    "VMware hosts of a textile mill",
+    "Linux patching"
+   ]
+  }
+ ],
+ "projects": {}
+}

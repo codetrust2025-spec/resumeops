@@ -1,0 +1,63 @@
+{
+ "role": "Java Backend Developer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Git",
+  "Hibernate",
+  "Java",
+  "Kafka",
+  "Kubernetes",
+  "Oracle",
+  "PostgreSQL",
+  "Redis",
+  "Spring",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "AWS",
+    "PostgreSQL",
+    "Redis",
+    "Kubernetes",
+    "Git"
+   ],
+   "lines": [
+    "upi callback handling",
+    "retry with idempotency keys",
+    "nightly reconciliation",
+    "design reviews",
+    "leading 5 engineers"
+   ],
+   "did": [
+    "payment switch of a co-operative bank: UPI callbacks, retries with idempotency keys, nightly reconciliation",
+    "Kafka",
+    "design reviews",
+    "leads 5 engineers"
+   ]
+  },
+  {
+   "position": "Java Developer",
+   "tools": [
+    "Java",
+    "Spring",
+    "Oracle",
+    "Hibernate"
+   ],
+   "lines": [
+    "policy admin services"
+   ],
+   "did": [
+    "policy administration backend of an insurer"
+   ]
+  }
+ ],
+ "projects": {}
+}

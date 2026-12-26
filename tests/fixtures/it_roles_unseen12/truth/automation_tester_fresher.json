@@ -1,0 +1,40 @@
+{
+ "role": "Automation Tester",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ChromeDriver",
+  "Git",
+  "Page Object Model",
+  "Pytest",
+  "Python",
+  "Selenium"
+ ],
+ "jobs": [],
+ "projects": {
+  "Cinema Booking Checks": {
+   "stack": "Python, Selenium, Pytest",
+   "tools": [
+    "Python",
+    "Selenium",
+    "Pytest",
+    "Git",
+    "ChromeDriver",
+    "Page Object Model"
+   ],
+   "details": [
+    "seat selection checks",
+    "sold seat cases",
+    "html report of runs"
+   ],
+   "did": [
+    "automated seat selection and booking checks on a demo cinema site",
+    "page objects",
+    "explicit waits",
+    "negative cases for sold seats",
+    "an HTML report of each run"
+   ]
+  }
+ }
+}

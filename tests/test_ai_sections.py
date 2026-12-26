@@ -68,6 +68,15 @@ class Experience(unittest.TestCase):
         self.assertEqual(sorted(lines), sorted(JOB['bullets']), 'every confirmed line, verbatim where not rewritten')
         self.assertTrue(ai.prompts[1].startswith('IMPORTANT: YOUR PREVIOUS ANSWER WAS REJECTED'))
 
+    def test_a_note_the_rules_read_is_told_once_whatever_verb_the_model_gives_it(self):
+        # Printed on an unseen candidate's resume (26 Dec 2026): "Implemented Argo CD rollouts." and "Carried out argo cd rollouts.".
+        job = {**JOB, 'position': 'Principal SRE', 'bullets': ['Carried out argo cd rollouts.', 'Conducted incident reviews.']}
+        both = {'lines': [{'text': 'Implemented Argo CD rollouts.', 'from': [0]}, {'text': 'Carried out argo cd rollouts.', 'from': [0]},
+                          {'text': 'Conducted incident reviews.', 'from': [1]}]}
+        lines, problems = write_experience(job, [], 'DevOps Engineer', Scripted(both, both, both))
+        self.assertEqual(problems, [])
+        self.assertEqual(len([line for line in lines if 'rollouts' in line.casefold()]), 1, lines)
+
     def test_leading_others_is_never_joined_with_another_line(self):
         # Printed on an unseen candidate's resume (26 Dec 2026): each half was true, the whole was never said.
         job = {**JOB, 'position': 'QA Lead', 'bullets': ['Designed the test framework for the pension portal, with Selenium.', 'Led three testers.']}
