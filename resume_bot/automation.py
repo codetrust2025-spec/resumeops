@@ -748,7 +748,8 @@ def framing(profile, title, terms):
 def tailor_role(facts, title, years, intelligence, ai, ranking_progress=None, summary_progress=None):
     """V3 role tailoring of verified facts: evidence ranking, the role title as headline, a checked
     summary, and the candidate's own skills ordered and grouped for the role. Returns (profile, how)."""
-    from .generate import relevant_skills, resume_title, skill_groups, write_summary
+    from . import objective
+    from .generate import relevant_skills, resume_title, skill_groups
     from .workflow import ROLES
 
     from .execution import stage
@@ -757,8 +758,8 @@ def tailor_role(facts, title, years, intelligence, ai, ranking_progress=None, su
     profile = tailor_facts(facts, title, years, intelligence, ai, ranking_progress)
     stage('summary')
     profile['headline'] = title
-    summary, how = write_summary(profile, title, years, intelligence['terms'], ai, summary_progress,
-                                 emphasis=intelligence.get('jd_strengths'))
+    # Written for this person from what the resume states (resume_bot.objective); the role-wide one only when no answer passes.
+    summary, how = objective.write(profile, title, years, ai, summary_progress, emphasis=intelligence.get('jd_strengths'))
     profile['summary'] = summary
     profile['skills'] = relevant_skills(profile, intelligence['terms'])
     if profile['skills']:
@@ -778,7 +779,10 @@ def _verified_role_resume(profile, target, evidence, version):
 
     title, years = role_name(target), target.get('experience_years')
     summary = profile.get('summary', '')
-    if version in (9, 10):  # sections written by Ollama; the Career Objective is the approved role-wide template
+    if version == 11:  # a Career Objective written for the person, or the role-wide one when none passed (resume_bot.objective)
+        from .objective import accepted
+        problems = [] if accepted(summary, evidence, title, years) else ['Career Objective']
+    elif version in (9, 10):  # sections written by Ollama; the Career Objective is the approved role-wide template
         problems = broad_objective_problems(summary, evidence, title, 'first')
     elif version in (7, 8):  # written by Ollama; checked by the same rules, never matched to a template
         problems = objective_problems(summary, evidence, title, 'first')
@@ -827,23 +831,23 @@ def verified_automation(profile, target, approval):
     except (KeyError, ValueError):
         return False
     version = proof.get('v')
-    if version in (7, 8, 9, 10):
+    if version in (7, 8, 9, 10, 11):
         # Ollama-written sections: every rewritten line must add nothing to, and lose nothing of, its sources.
         from .ai_sections import rewrite_problems
         try:
             sources = validate_profile(proof['sources'])
         except (KeyError, ValueError):
             return False
-        if version in (8, 9, 10):
+        if version in (8, 9, 10, 11):
             supplied, confirmed = proof.get('supplied_projects'), proof.get('confirmed_projects')
             if (not isinstance(supplied, list) or not isinstance(confirmed, list)
                     or any(not isinstance(p, str) for p in supplied + confirmed)
                     or (supplied and confirmed)
                     or Counter(sources.get('projects') or []) != Counter(supplied or confirmed)):
                 return False
-        if rewrite_problems(sources, evidence, preserve_project_details=version in (8, 9, 10)):
+        if rewrite_problems(sources, evidence, preserve_project_details=version in (8, 9, 10, 11)):
             return False
-    if version in (3, 4, 5, 6, 7, 8, 9, 10):
+    if version in (3, 4, 5, 6, 7, 8, 9, 10, 11):
         return _verified_role_resume(profile, target, evidence, version)
     # A separate watcher process checks that the submitted profile is exactly the
     # evidence, allowing only ranking and deterministic career-objective framing.

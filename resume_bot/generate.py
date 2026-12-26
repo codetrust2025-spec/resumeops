@@ -605,9 +605,10 @@ def title_problems(headline, title, skills):
 
 
 # A role's skills list shorter than this is reviewed once against the role's catalog (catalog_skill_suggestions),
-# with at most SKILL_SUGGESTIONS unticked suggestions.
+# with at most SKILL_SUGGESTIONS unticked suggestions: the AI's suggestions from the candidate's own work first, then the
+# catalog's categories in turn, so two dozen boxes span the role (36 asked more than a candidate reads).
 SKILL_BREADTH = 10
-SKILL_SUGGESTIONS = 36
+SKILL_SUGGESTIONS = 24
 SUPPORT_CATEGORY = re.compile(r'\b(?:version control|collaboration|development tools|ai-powered)\b', re.IGNORECASE)
 
 

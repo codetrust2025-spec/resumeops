@@ -712,6 +712,47 @@ function certificationChoices(job) {
   return box;
 }
 
+// The candidate's short notes as resume lines (resume_bot.readings), in one optional group. A reading used without asking
+// is preselected, with "Keep my words" beside it; a note that can mean different work starts on "Keep my words", and the
+// candidate picks the reading that says what they did. Each reading is the note with its verb and nothing more.
+function noteReadings(job) {
+  const items = (job.note_readings || []).filter(item => (item.readings || []).length);
+  if (!items.length) return null;
+  const box = element('fieldset');
+  box.className = 'auto-readings';
+  box.append(element('legend', 'Your short notes as resume lines (optional)'));
+  const hint = element('span', 'Each reading keeps every word of your note and adds only a verb. Pick the one that says '
+    + 'what you did, or keep your own words.');
+  hint.className = 'field-hint';
+  box.append(hint);
+  items.forEach((item, index) => {
+    const group = element('div');
+    group.className = 'auto-reading';
+    group.dataset.note = item.note;
+    group.dataset.use = item.use || '';
+    group.append(element('strong', item.note + (item.place ? ' (' + item.place + ')' : '')));
+    for (const [value, text] of [...item.readings.map(reading => [reading, reading]), ['', 'Keep my words']]) {
+      const option = element('label'); const radio = element('input');
+      radio.type = 'radio'; radio.name = 'reading-' + index; radio.value = value;
+      radio.checked = value === (item.use || '');
+      option.append(radio, ' ' + text); group.append(option);
+    }
+    box.append(group);
+  });
+  return box;
+}
+
+// {note: chosen reading, or '' to keep the note}: only where the choice differs from what prints without one.
+function chosenReadings(form) {
+  const out = {};
+  for (const group of form.querySelectorAll('.auto-reading')) {
+    const picked = group.querySelector('input[type=radio]:checked');
+    const value = picked ? picked.value : (group.dataset.use || '');
+    if (value !== (group.dataset.use || '')) out[group.dataset.note] = value;
+  }
+  return out;
+}
+
 // AI skill suggestions for the role: unticked, so a skill reaches the resume only when the candidate ticks a tool
 // they have used (pre-filled suggestions were confirmed with one click). Ticked ones join the skills box on confirm.
 // A skills question without suggestions still gets the box's confirmation, for skills typed beyond the candidate's own.
@@ -1146,7 +1187,7 @@ function showCurrent(jobs) {
   // Tracked for the page's state only (no banner): the resume's card shows the same stage, progress and message.
   if (job.status === 'needs_input') progress('Needs your input', null,
     (job.questions || []).some(question => question.drafted) ? 'Review the drafts in My Resumes.'
-      : (job.questions || []).length ? 'Answer the questions in My Resumes.'
+      : (job.questions || []).length || (job.note_readings || []).length ? 'Answer the questions in My Resumes.'
         : 'Review the suggested projects in My Resumes.', false);
   else if (job.status === 'blocked') progress('Stopped', null, 'See My Resumes for the reason.', false);
   else if (job.status === 'cancelled') progress('Cancelled', null, cancelledText(job), false);
@@ -1191,6 +1232,8 @@ function answerForm(job) {
     const picks = skillSuggestions(question, field);
     if (picks) box.append(picks);
   }
+  const readings = noteReadings(job);
+  if (readings) box.append(readings);
   const cards = (job.proposals || []).length ? proposalCards(job) : [];
   box.append(...cards);
   const certs = certificationChoices(job);
@@ -1204,7 +1247,7 @@ function answerForm(job) {
     clearFieldErrors(box);
     const fields = [...box.querySelectorAll('input, textarea')]
       .filter(field => !field.closest('.auto-proposal') && !field.closest('.auto-certs') && !field.closest('.auto-picks')
-        && !field.closest('.auto-details'));
+        && !field.closest('.auto-details') && !field.closest('.auto-readings'));
     const unconfirmed = unconfirmedSkills(box);
     if (unconfirmed) {
       fieldError(unconfirmed.confirmed, 'Confirm that the candidate has actually used every selected or added '
@@ -1215,6 +1258,7 @@ function answerForm(job) {
     const ticked = tickedAnswers(box);
     const facts = confirmedFacts(box);
     const details = confirmedDetails(box);
+    const read = chosenReadings(box);
     const empty = fields.find(field => field.required && !field.value.trim());
     if (empty) { fieldError(empty, 'Enter this detail to continue.'); return; }
     const decisions = cards.length ? projectDecisions(cards) : undefined;
@@ -1231,12 +1275,14 @@ function answerForm(job) {
           ...(decisions ? {decisions} : {}), ...(certifications ? {certifications} : {}),
           ...(confirmedSkills ? {skills_confirmed: true} : {}),
           ...(Object.keys(facts).length ? {facts_confirmed: facts} : {}),
-          ...(Object.keys(details).length ? {details_confirmed: details} : {})})});
+          ...(Object.keys(details).length ? {details_confirmed: details} : {}),
+          ...(Object.keys(read).length ? {readings_chosen: read} : {})})});
       const result = await response.json();
       if (!response.ok) {
         const card = /^project\.(\d+)$/.exec(result.field || '');
         const target = card ? cards[Number(card[1])]?.querySelector('[name=bullets]')
           : result.field === 'certifications' ? box.querySelector('[name=other_certifications]')
+          : result.field === 'readings' ? box.querySelector('.auto-readings input')
           : result.field && fields.find(field => field.name === result.field);
         fieldError(target || submit, result.error || 'Could not save your answers.');
         return;
@@ -1892,7 +1938,7 @@ function jobItem(job, expanded) {
     } else {
       state.append(pill('Needs your input'));
     }
-    body.append((job.questions || []).length ? answerForm(job) : proposalsForm(job));  // drafts and projects: one card
+    body.append((job.questions || []).length || (job.note_readings || []).length ? answerForm(job) : proposalsForm(job));  // drafts and projects: one card
   } else if (job.status === 'blocked') {
     state.append(pill('Needs attention'));
     if (job.stage === 'Waiting for Overleaf sign-in') {

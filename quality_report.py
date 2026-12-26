@@ -6,9 +6,12 @@
 The checks read the printed resume (pdftotext) and the application only, so they judge the code under test from
 outside: skills, numbers and tools the application never states; contribution words the resume lost; fragments and
 bullets another bullet already states; an education line whose specialization restates its degree; institution
-acronyms printed in lower or title case; vague objective wording. One reference check comes from the code itself: the
-objective must be the approved role-wide template (AGENTS.md, ``broad_objective_problems``), and a project point must
-not tie a tool to a task the text does not (``unlinked_tools``), both from the --reference checkout.
+acronyms printed in lower or title case; vague objective wording. Reference checks come from the code itself: whether the
+objective is the old role-wide template (``broad_objective_problems``) or one written for the person that passes
+``resume_bot.objective.problems`` (AGENTS.md, from 26 Dec 2026), and whether a project point ties a tool to a task the text
+does not (``unlinked_tools``), all from the --reference checkout. From the review the run answered: the boxes offered
+(suggested lines, details, facts by name, skills, projects), the readings of short notes used and asked about, and the
+answers the simulated candidate gave (``burden``).
 
 With fixtures that have a ground truth (tests/fixtures/it_roles_truth: one fictional person, everything they really
 did, and an application that gives only part of it), the printed resume is also judged against the person:
@@ -449,6 +452,17 @@ pages data user users system systems service services support daily weekly code 
                                                for title in (form['role'], headline) if title)
         except Exception as error:  # noqa: BLE001
             result['objective_template'] = f'unchecked: {error}'
+        result['objective_words'] = len(objective.split())
+        try:
+            from resume_bot.objective import problems as objective_problems
+            truth = json.loads(truth_file.read_text(encoding='utf-8')) if truth_file.is_file() else {}
+            title = form['role']
+            result['objective_personal'] = objective_problems(objective, profile, title, truth.get('years', 0)) or True
+        except ImportError:
+            result['objective_personal'] = 'unchecked: no resume_bot.objective'
+        except Exception as error:  # noqa: BLE001
+            result['objective_personal'] = f'unchecked: {error}'
+    result.update(burden(run))
     if reference:
         from resume_bot.ai_sections import unlinked_tools
         unlinked = []
@@ -467,6 +481,31 @@ pages data user users system systems service services support daily weekly code 
                     unlinked.append(f'{point} [{", ".join(tools)}]')
         result['unlinked_tools'] = unlinked
     return result
+
+
+def burden(run):
+    """What the review asked of the candidate: {'reviews', 'boxes' (checkboxes offered), 'choices' (notes whose reading was
+    asked about), 'readings_used' (read without asking), 'answers' (boxes ticked and readings chosen by the simulated person)}."""
+    reviews = run.get('reviews') or []
+    boxes = choices = used = answers = 0
+    for review in reviews:
+        offered = review.get('offered') or {}
+        for question in offered.get('questions') or []:
+            boxes += len(question.get('suggestions') or [])
+            boxes += sum(len(item.get('details') or []) for item in question.get('line_details') or [])
+            boxes += len(question.get('confirm_facts') or [])
+        boxes += len(offered.get('proposals') or [])
+        for item in review.get('note_readings') or []:
+            if item.get('use'):
+                used += 1
+            elif item.get('readings'):
+                choices += 1
+        for verdict in review.get('verdicts') or []:
+            answers += bool(verdict.get('ticked')) if 'skill' in verdict or 'details' in verdict else 0
+            answers += bool(verdict.get('chosen'))
+            answers += 'line' in verdict and not verdict.get('own') and not verdict.get('refused')
+        answers += sum(len(facts) for facts in (review.get('facts_confirmed') or {}).values())
+    return {'reviews': len(reviews), 'boxes': boxes, 'choices': choices, 'readings_used': used, 'answers': answers}
 
 
 COLUMNS = (('built', 'PDF built'), ('pages', 'one page'), ('unsupported_skills', 'unstated skills'),

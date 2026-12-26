@@ -195,7 +195,7 @@ def _process(source, original_source, output_root, *, ai, polish_enabled, overle
             if not verified_automation(original, target, approval):
                 raise BuildError('Automated resume differs from the attested or source-verified facts.')
         polish_enabled = False
-    career_objective = bool(approval and (approval.get('automation') or {}).get('v') in (4, 5, 6, 7, 8, 9, 10))
+    career_objective = bool(approval and (approval.get('automation') or {}).get('v') in (4, 5, 6, 7, 8, 9, 10, 11))
     layout = {'complete_sections': complete_sections}
     if career_objective:
         layout['career_objective'] = True
@@ -412,7 +412,7 @@ def _final_check(original, profile, target, approval, years=None):
     title = role_name(target) if target else ''
     proof = (approval or {}).get('automation') or {}
     try:
-        if proof.get('v') == 10:
+        if proof.get('v') in (10, 11):
             return factcheck.seal(profile, proof.get('sources') or {}, proof.get('record'), title)
         if proof.get('sources'):  # approved before the record was kept: judged by the lines approved then
             return factcheck.seal(profile, proof['sources'], factcheck.own_record(proof['sources']), title)

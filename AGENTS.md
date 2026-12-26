@@ -69,7 +69,11 @@ after a Windows reset.
 
 - Never delete or rewrite candidate data, restore a backup, start processing an application, or change Cloudflare
   Access or Turnstile settings without the operator's explicit approval.
-- AI drafts name only the candidate's own technologies and claim no results; the Career Objective follows the
-  approved role-wide template (`broad_objective_problems`).
+- AI drafts name only the candidate's own technologies and claim no results. The Career Objective is written for the
+  person (`resume_bot/objective.py`, approval version 11): first person, 40-55 words, the role by name, in words of their
+  own work, with no tool, employer, number but their years, result or leading of others their resume does not state;
+  the role-wide template (`broad_objective_problems`) is only its fallback when no answer passes. A reading of a
+  candidate's short note (`resume_bot/readings.py`) adds only a verb, and only a verb that says a thing was made is used
+  without asking.
 - Write scripts that contain regular expressions to a file and run the file: passing them through a shell heredoc can
   turn `\b` into a backspace character.

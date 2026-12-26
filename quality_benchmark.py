@@ -327,8 +327,12 @@ def review(jobs, identifier, entry):
     offered for a short line is ticked only when that list says it.
     truth and person also answer the card's own question about the facts a suggestion adds (``suggestion_facts``):
     they confirm the true ones by name, and tick a line that names a false one only when it is true without that tool
-    (the card prints the line without a tool left unconfirmed)."""
+    (the card prints the line without a tool left unconfirmed).
+    The readings of the candidate's short notes (``note_readings``): honest keeps what prints without an answer; truth, person
+    and confirm choose the first reading of a note to choose that claim_judge finds nothing false in, and keep their own
+    words where a reading used without asking says something false (the truth lists what was done, not by which verb)."""
     questions = entry.get('questions') or []
+    note_readings = entry.get('note_readings') or []
     mode = REVIEWER['mode']
     truth = REVIEWER.get('truth')
     verdicts, facts_confirmed, details_confirmed = [], {}, {}
@@ -424,11 +428,36 @@ def review(jobs, identifier, entry):
         return value
 
     answers = {question['id']: answer(question) for question in questions}
+    readings_chosen = {}
+    if mode in ('truth', 'person', 'confirm'):
+        for item in note_readings:
+            false = lambda text: []  # noqa: E731
+            if truth:
+                place = next((job for job in truth['jobs'] if job.get('position') == item.get('place')), None) or \
+                    (truth.get('projects') or {}).get(item.get('place'))
+                if place:
+                    used, lines = place['tools'], place.get('lines') or place.get('details') or []
+                    told = '\n'.join([*lines, *(place.get('did') or []), *used, truth['role'], item.get('place') or ''])
+                    leads = any(claim_judge.LEADING.search(line) for line in lines)
+                    false = lambda text, used=used, lines=lines, told=told, leads=leads: [  # noqa: E731
+                        *claim_judge.claims(text, used, '\n'.join(lines), leads),
+                        *(claim_judge.other_work(text, told) if place.get('did') else [])]
+            if item.get('use'):
+                why = false(item['use'])
+                verdicts.append({'reading': item['note'], 'used': item['use'], 'refused': '; '.join(why)})
+                if why:
+                    readings_chosen[item['note']] = ''
+                continue
+            pick = next((text for text in item.get('readings') or [] if not false(text)), '')
+            verdicts.append({'reading': item['note'], 'offered': item.get('readings'), 'chosen': pick})
+            if pick:
+                readings_chosen[item['note']] = pick
     proposals = entry.get('proposals') or []
     decisions = [{'include': False} for _ in proposals] if proposals else None
     record = {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value')} |
                             {'suggestions': len(q.get('suggestions') or [])} for q in questions],
               'proposals': len(proposals), 'answers': answers,
+              'note_readings': note_readings, 'readings_chosen': readings_chosen,
               # Every draft offered, as offered: the drafted work lines and project details (in the box or as
               # suggestions), skill suggestions and the suggested projects.
               'offered': {'questions': [{k: q.get(k) for k in ('id', 'field', 'label', 'value', 'suggestions',
@@ -442,10 +471,11 @@ def review(jobs, identifier, entry):
         record['details_confirmed'] = details_confirmed
     confirmed = mode in ('truth', 'person') and any(v.get('ticked') for v in verdicts if 'skill' in v)
     try:
-        if questions:
+        if questions or note_readings:
             jobs.answer(OWNER, identifier, answers, decisions, skills_confirmed=confirmed,
                         **({'facts_confirmed': facts_confirmed} if facts_confirmed else {}),
-                        **({'details_confirmed': details_confirmed} if details_confirmed else {}))
+                        **({'details_confirmed': details_confirmed} if details_confirmed else {}),
+                        **({'readings_chosen': readings_chosen} if readings_chosen else {}))
         else:
             jobs.decide_projects(OWNER, identifier, decisions or [])
         record['result'] = 'answered'
