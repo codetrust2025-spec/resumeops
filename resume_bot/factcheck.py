@@ -380,8 +380,10 @@ def settle(profile, sources, record, title=''):
 
 
 def _stated(profile, sources, record, title):
+    # Their education is theirs to state too: "I hold a B.Tech in Information Technology" in a Career Objective.
+    education = [' '.join(str(entry.get(key) or '') for key in ('degree', 'details')) for entry in sources.get('education') or []]
     return '\n'.join([record['text'], title, *(profile.get('skills') or []), str(sources.get('summary') or ''),
-                      str(sources.get('headline') or '')])
+                      str(sources.get('headline') or ''), *education])
 
 
 def _free_text(profile, sources, key, stated):

@@ -8,8 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from resume_bot import factcheck
-from resume_bot.automation import CONSENT_VERSION, AnswerError
-from resume_bot.readings import applied, chosen_readings, faithful, needs_reading, read_notes, shape, stands_for_work
+from resume_bot.automation import CONSENT_VERSION, AnswerError, verified_automation
+from resume_bot.readings import (applied, chosen_readings, faithful, needs_reading, read_notes, shape, stands_for_work,
+                                 unread)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
@@ -151,11 +152,26 @@ class TheFinalCheck(unittest.TestCase):
         place = factcheck._Place(record, record['jobs'][0])
         self.assertEqual(factcheck._own_only(place, [reading]), [self.NOTE])
 
+    def test_the_watcher_tells_a_faithful_reading_by_its_note(self):
+        """What the candidate typed, for the watcher's comparison with their supplied projects: only faithful readings."""
+        role = 'Frontend Developer'
+        read = {'Developed a seat picker for a bus booking site.': {'note': self.NOTE, 'chosen': False, 'role': role},
+                'Designed a seat picker for a bus booking site.': {'note': self.NOTE, 'chosen': False, 'role': role},
+                'Developed a seat picker for a bus booking site in React.': {'note': self.NOTE, 'chosen': True, 'role': role}}
+        self.assertEqual(unread(list(read) + ['Cached price lists in Redis.'], read), [
+            self.NOTE, 'Designed a seat picker for a bus booking site.',
+            'Developed a seat picker for a bus booking site in React.', 'Cached price lists in Redis.'])
+        self.assertEqual(unread(['Designed a seat picker for a bus booking site.'],
+                                {'Designed a seat picker for a bus booking site.': {'note': self.NOTE, 'chosen': True}}),
+                         [self.NOTE], 'a verb the candidate chose')
+        self.assertEqual(unread(['x'], None), ['x'])
+
 
 class OnTheReviewCard(unittest.TestCase):
     """The whole way: the card shows the readings, the chosen ones print, and the record lets the watcher check them again."""
     MODEL = {'seat picker for bus booking site': (['Developed a seat picker for a bus booking site.'], True),
-             'incident reviews': (['Conducted incident reviews.', 'Attended incident reviews.'], False)}
+             'incident reviews': (['Conducted incident reviews.', 'Attended incident reviews.'], False),
+             'fare calculator for city buses': (['Developed a fare calculator for city buses.'], True)}
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -180,7 +196,8 @@ class OnTheReviewCard(unittest.TestCase):
                                  'end': 'Present', 'responsibilities': 'seat picker for bus booking site\nincident reviews\n'
                                                                        'Cached price lists in Redis.'}],
             'education': [{'degree': 'B.E. Computer Engineering', 'university': 'Example Institute (fictional)',
-                           'graduation_year': '2019'}]}})
+                           'graduation_year': '2019'}],
+            'projects': [{'name': 'Bus Fares', 'stack': 'Python, Django', 'description': 'fare calculator for city buses'}]}})
 
     def test_the_chosen_readings_print_and_are_recorded(self):
         identifier = self.submit()
@@ -189,7 +206,11 @@ class OnTheReviewCard(unittest.TestCase):
         self.assertEqual({item['note']: (item['readings'], item['use']) for item in job['note_readings']}, {
             'seat picker for bus booking site': (['Developed a seat picker for a bus booking site.'],
                                                        'Developed a seat picker for a bus booking site.'),
-            'incident reviews': (['Conducted incident reviews.', 'Attended incident reviews.'], '')})
+            'incident reviews': (['Conducted incident reviews.', 'Attended incident reviews.'], ''),
+            'fare calculator for city buses': (['Developed a fare calculator for city buses.'],
+                                               'Developed a fare calculator for city buses.')})
+        self.assertEqual({item['note']: item['place'] for item in job['note_readings']}['fare calculator for city buses'],
+                         'Bus Fares')
         self.assertIn('Choose how 1 of your short notes should read', job['error'])
         answers = {q['id']: q['value'] for q in job['questions']}
         with self.assertRaises(AnswerError):
@@ -205,6 +226,17 @@ class OnTheReviewCard(unittest.TestCase):
         self.assertEqual(record['read']['Attended incident reviews.'], {'note': 'incident reviews', 'chosen': True,
                                                                         'role': 'Python Backend Developer'})
         self.assertFalse(record['read']['Developed a seat picker for a bus booking site.']['chosen'])
+        self.assertEqual(packet['profile']['projects'], ['Bus Fares - Tech stack: Python, Django | Developed a fare calculator for city buses.'])
+        self.assertEqual(approval['automation']['supplied_projects'], ['Bus Fares - Tech stack: Python, Django | fare calculator for city buses'])
+        self.assertTrue(verified_automation(packet['profile'], packet['target'], approval), "the watcher's check passes")
+        # A reading the record does not hold, or one that says more than its note, is not the candidate's project.
+        for changed in ('Developed a fare calculator for city buses in 3 cities.', 'Designed a fare calculator for city buses.'):
+            forged = json.loads(json.dumps(approval))
+            for holder in (forged['automation']['sources'], forged['automation']['facts']):
+                holder['projects'] = [p.replace('Developed a fare calculator for city buses.', changed) for p in holder['projects']]
+            forged['automation']['record']['read'][changed] = forged['automation']['record']['read'].pop('Developed a fare calculator for city buses.')
+            profile = {**packet['profile'], 'projects': forged['automation']['facts']['projects']}
+            self.assertFalse(verified_automation(profile, packet['target'], forged), changed)
 
     def test_keeping_their_words_prints_the_notes(self):
         identifier = self.submit()
@@ -215,6 +247,7 @@ class OnTheReviewCard(unittest.TestCase):
         packet = json.loads(self.prepare(identifier).call_args[0][0])
         self.assertEqual(sorted(packet['profile']['experience'][0]['bullets']),
                          sorted(['Seat picker for bus booking site', 'Incident reviews', 'Cached price lists in Redis.']))
+        self.assertEqual(packet['profile']['projects'], ['Bus Fares - Tech stack: Python, Django | Developed a fare calculator for city buses.'])
 
 
 class RecordedAnswers(unittest.TestCase):

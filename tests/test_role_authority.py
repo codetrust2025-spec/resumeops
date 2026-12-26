@@ -161,7 +161,7 @@ class AcceptanceCases(unittest.TestCase):
         profile = packet['profile']
         from resume_bot.generate import title_problems
         self.assertEqual(title_problems(profile['headline'], 'GCP Data Engineer', profile['skills']), [])
-        self.assertTrue(re.match(r'I am .*GCP Data Engineer.* focused on ', profile['summary']), profile['summary'])
+        self.assertTrue(re.match(r'I am .*GCP Data Engineer', profile['summary']), profile['summary'])  # written for the person (resume_bot.objective) or the role-wide one
         self.assertNotIn('years', profile['summary'])
         self.assertNotIn('B.Tech', profile['summary'])
         self.assertEqual(profile['experience'][0]['bullets'], GCP_DRAFTS[:5])
@@ -204,7 +204,7 @@ class AcceptanceCases(unittest.TestCase):
         self.assertEqual((work['value'], work['suggestions']), ('', JAVA_DRAFTS[:5]))
 
         profile = packet['profile']
-        self.assertTrue(re.match(r'I am .*Java Backend Developer.* focused on ', profile['summary']), profile['summary'])
+        self.assertTrue(re.match(r'I am .*Java Backend Developer', profile['summary']), profile['summary'])  # written for the person (resume_bot.objective) or the role-wide one
         self.assertEqual(profile['experience'][0]['bullets'], JAVA_DRAFTS[:5])
         narrative = self.printed({**profile, 'projects': []})
         for other in ('BigQuery', 'Dataflow', 'Pub/Sub', 'Cloud Composer', 'Airflow', 'Python', 'GCP'):

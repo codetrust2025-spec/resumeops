@@ -228,7 +228,7 @@ class ReviewAndResumeTests(unittest.TestCase):
         self.assertEqual(profile['experience'][0]['start'], 'July 2023')
         project_lines = sum(len(p.split(' | ')) - 1 for p in profile.get('projects', []))
         self.assertLessEqual(project_lines, len(bullets), 'projects never outweigh the experience')
-        self.assertTrue(re.match(r'I am .*GCP Data Engineer.* focused on ', profile['summary']), profile['summary'])
+        self.assertTrue(re.match(r'I am .*GCP Data Engineer', profile['summary']), profile['summary'])  # written for the person (resume_bot.objective) or the role-wide one
         self.assertNotIn('Frontend', profile['summary'], 'the selected role leads; no previous title')
         self.assertNotIn('B.Tech', profile['summary'])
         printed = json.dumps({k: profile[k] for k in ('summary', 'skills', 'experience', 'projects')})

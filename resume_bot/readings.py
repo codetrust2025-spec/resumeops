@@ -351,6 +351,20 @@ def applied(lines, chosen):
     return [by_note.get(' '.join(str(line).split()), line) for line in lines]
 
 
+def unread(lines, read):
+    """``lines`` with each reading told by its note again, while it is a faithful reading of that note (the final fact check's
+    test): what the candidate typed. ``read``: the final check's record of them, {reading: {'note', 'chosen', 'role'}}."""
+    out = []
+    for line in lines:
+        entry = (read or {}).get(line) if isinstance(read, dict) else None
+        note = entry.get('note') if isinstance(entry, dict) else None
+        if isinstance(note, str) and not faithful(note, line, plain_only=not entry.get('chosen'), role_title=entry.get('role') or ''):
+            out.append(note)
+        else:
+            out.append(line)
+    return out
+
+
 def chosen_readings(readings, answers=None):
     """{note: reading} to print: the readings used without asking unless the candidate kept their words, and the ones they chose.
     ``answers``: {note: the reading they chose, or '' to keep the note as typed}; a reading never offered is ignored."""

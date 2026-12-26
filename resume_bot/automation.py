@@ -840,10 +840,19 @@ def verified_automation(profile, target, approval):
             return False
         if version in (8, 9, 10, 11):
             supplied, confirmed = proof.get('supplied_projects'), proof.get('confirmed_projects')
+            projects = sources.get('projects') or []
+            if version == 11:
+                # A project point that reads one of the candidate's notes (resume_bot.readings) is that note, while it is a
+                # faithful reading of it; the final fact check holds each reading to the same test.
+                from .ai_sections import join_project, split_project
+                from .readings import unread
+                read = (proof.get('record') or {}).get('read') if isinstance(proof.get('record'), dict) else None
+                projects = [join_project(name, stack, unread(points, read)) if stack or points else name
+                            for name, stack, points in map(split_project, projects)]
             if (not isinstance(supplied, list) or not isinstance(confirmed, list)
                     or any(not isinstance(p, str) for p in supplied + confirmed)
                     or (supplied and confirmed)
-                    or Counter(sources.get('projects') or []) != Counter(supplied or confirmed)):
+                    or Counter(projects) != Counter(supplied or confirmed)):
                 return False
         if rewrite_problems(sources, evidence, preserve_project_details=version in (8, 9, 10, 11)):
             return False

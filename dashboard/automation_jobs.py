@@ -336,6 +336,20 @@ def submission(payload):
 PROJECT_THIN = 3
 
 
+def with_readings(profile, read):
+    """A copy of ``profile`` with its work lines and project points told by their readings (``read``: {note: reading})."""
+    from resume_bot.ai_sections import join_project, split_project
+    from resume_bot.readings import applied
+    if not read:
+        return profile
+    profile = json.loads(json.dumps(profile))
+    for entry in profile.get('experience') or []:
+        entry['bullets'] = applied(entry['bullets'], read)
+    profile['projects'] = [join_project(name, stack, applied(points, read)) if stack or points else name
+                           for name, stack, points in map(split_project, profile.get('projects') or [])]
+    return profile
+
+
 class AutomationJobs:
     def __init__(self, workspace):
         self.workspace = workspace
@@ -1973,25 +1987,21 @@ class AutomationJobs:
                 self._update(db, key, 'role=COALESCE(role,?)', (intelligence['label'],))
             # Tailor work and skills to the selected role. Every candidate project remains available to the resume.
             presented, left_out = present_for_role(facts, target, label, origin['bullets'], keep_own=grounded)
+            # The candidate's notes as they read (resume_bot.readings): the reading used without asking, unless they kept their
+            # words, or the one they chose. Read before the tailoring, so the Career Objective tells the work as it reads. The
+            # final fact check verifies each reading against its note again.
+            read = chosen_readings(readings, checkpoints.get('readings_chosen'))
+            if grounded:
+                read = {note: reading for note, reading in read.items() if readings[note].get('use') == reading}
+            presented = with_readings(presented, read)
             tailored = checkpoints.get('objective_tailored')
-            if tailored is None or Counter(tailored[0].get('projects') or []) != Counter(supplied_projects):
+            if tailored is None or Counter(tailored[0].get('projects') or []) != Counter(
+                    with_readings({'experience': [], 'projects': supplied_projects}, read)['projects']):
                 checkpoints.pop('ai_sections', None)
                 profile, how = tailor_role(presented, label, years, intelligence, model,
                                            ranking_progress, summary_progress)
                 tailored = checkpoint('objective_tailored', [profile, how])
             profile, how = tailored
-            # The candidate's notes as they read (resume_bot.readings): the reading used without asking, unless they kept their
-            # words, or the one they chose. The final fact check verifies each against its note again.
-            read = chosen_readings(readings, checkpoints.get('readings_chosen'))
-            if grounded:
-                read = {note: reading for note, reading in read.items() if readings[note].get('use') == reading}
-            if read:
-                from resume_bot.ai_sections import join_project
-                profile = json.loads(json.dumps(profile))
-                for entry in profile['experience']:
-                    entry['bullets'] = applied(entry['bullets'], read)
-                profile['projects'] = [join_project(name, stack, applied(points, read)) if stack or points else name
-                                       for name, stack, points in map(split_project, profile.get('projects') or [])]
             progress(55, 'Role-based summary, skills and evidence order prepared')
             if offer_projects:
                 proposals = checkpoints.get('proposals_made')
@@ -2074,6 +2084,11 @@ class AutomationJobs:
             record['skills'] = list(confirmed_skills)
             profile, sources, reworded = factcheck.settle(profile, sources, record, label)
             held_back += reworded
+            if not profile.get('summary'):
+                # A Career Objective the final check held back: the approved role-wide one, never none.
+                from resume_bot.objective import role_wide
+                profile = {**profile, 'summary': role_wide(profile, label, years, intelligence.get('jd_strengths'))}
+                how = 'composed'
             failed = ''
             try:
                 factcheck.seal(profile, sources, record, label)
