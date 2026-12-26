@@ -116,7 +116,7 @@ def never_used(line, truth_tools, vocabulary, stated=''):
     from resume_bot.workflow import matched_terms
     out = []
     for tool in tools_outside(line, truth_tools, vocabulary):
-        if stated and matched_terms([tool], stated):
+        if stated and matched_terms([tool, re.sub(r'^(?:Amazon|AWS|Apache|Microsoft|Google)\s+', '', tool)], stated):  # they typed "S3"
             continue
         if len(tool.split()) == 1 and not re.search(r'(?<![\w.])' + re.escape(tool) + r'(?![\w])', line):
             continue

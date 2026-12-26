@@ -279,7 +279,7 @@ def doing_base(word):
 
 
 # Everyday verbs the action list has no reason to know.
-EVERYDAY = set('''answer pair watch call follow print sell scan file count enter book fill raise close solve send reply attend take make keep give hold meet
+EVERYDAY = set('''break bring choose pay put speed spend submit study show batch slim grant hand post mail text answer pair watch call follow print sell scan file count enter book fill raise close solve send reply attend take make keep give hold meet
 draw sketch shadow coach host store fetch cache group crop trim filter search limit format recognise recognize trace agree clear play match approve refresh switch cluster transfer balance sign sample rotate decode encode zip print paint wash photograph convert compare tutor translate label collect chase order pack ship clean mark grade crop merge
 rename resize sort copy move add remove delete replace open handle look care share'''.split())
 WITH_PEOPLE = set('pair work collaborate coordinate communicate experiment interact partner consult sync meet liaise deal'.split())

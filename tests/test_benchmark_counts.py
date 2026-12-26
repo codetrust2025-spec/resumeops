@@ -82,6 +82,13 @@ class TheSimulatedPersonAndTheCounters(unittest.TestCase):
         self.assertEqual(claim_judge.stem('Logged'), claim_judge.stem('Log'))
         self.assertNotEqual(claim_judge.stem('Logged'), claim_judge.stem('Login'))
 
+    def test_a_short_name_they_typed_and_carried_out_are_no_false_claims(self):
+        import quality_report
+        vocabulary = quality_report.catalog_tools()
+        self.assertEqual(quality_report.never_used('Created nightly Celery tasks for exports to S3.', ['Celery'], vocabulary, 'nightly celery tasks for exports to S3'), [])
+        self.assertIn('Amazon S3', quality_report.never_used('Created nightly Celery tasks for exports to S3.', ['Celery'], vocabulary, 'nightly celery tasks for exports'))
+        self.assertEqual(claim_judge.untold('Carried out code reviews for a team of 8.', 'reviews code of a team of 8'), [])
+
 
 if __name__ == '__main__':
     unittest.main()

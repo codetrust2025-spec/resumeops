@@ -31,7 +31,7 @@ IRREGULAR = {
     'put': 'put', 'read': 'read', 'cut': 'cut', 'spin': 'spun', 'split': 'split', 'feed': 'fed', 'fit': 'fit',
     'shut': 'shut', 'spend': 'spent', 'sell': 'sold', 'buy': 'bought', 'understand': 'understood', 'meet': 'met',
     'send': 'sent', 'deal': 'dealt', 'win': 'won', 'bring': 'brought', 'think': 'thought', 'seek': 'sought',
-    'grow': 'grew', 'draw': 'drew', 'show': 'showed', 'speak': 'spoke', 'stand': 'stood', 'do': 'did',
+    'grow': 'grew', 'break': 'broke', 'pay': 'paid', 'hang': 'hung', 'draw': 'drew', 'show': 'showed', 'speak': 'spoke', 'stand': 'stood', 'do': 'did',
     'see': 'saw', 'go': 'went', 'know': 'knew', 'learn': 'learned', 'sped': 'sped', 'speed': 'sped',
     'outline': 'outlined', 'setup': 'set up', 'broadcast': 'broadcast', 'forecast': 'forecast', 'input': 'input', 'output': 'output',
     'upset': 'upset', 'withdraw': 'withdrew', 'redo': 'redid', 'overwrite': 'overwrote', 'override': 'overrode',
@@ -51,7 +51,7 @@ WRONG_PAST = {
 DOUBLE = {'plan', 'map', 'ship', 'debug', 'log', 'scrap', 'drop', 'stop', 'step', 'tag', 'chat', 'scan', 'prep',
           'flag', 'wrap', 'zip', 'commit', 'submit', 'permit', 'refer', 'transfer', 'control', 'patrol', 'prefer',
           'equip', 'admit', 'omit', 'emit', 'compel', 'propel', 'regret', 'occur', 'recur', 'swap', 'skim', 'trim',
-          'plot', 'format', 'embed', 'bootstrap', 'program', 'crop', 'pop', 'tap', 'cap', 'pin', 'grab', 'snap', 'strip', 'dim', 'audit'} - {'audit'}
+          'slim', 'plot', 'format', 'embed', 'bootstrap', 'program', 'crop', 'pop', 'tap', 'cap', 'pin', 'grab', 'snap', 'strip', 'dim', 'audit'} - {'audit'}
 # Action verbs a resume line opens with, in their base form. A line opening with one of these (or its third person)
 # is in the present tense; with its past form, in the past tense.
 BASE_VERBS = set('''

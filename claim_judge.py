@@ -711,7 +711,7 @@ def detail_true(detail, told):
 
 
 # Words any line of such work uses, which claim nothing of their own beside the words around them.
-GENERAL = VAGUE | set('''user users store stored storing data database databases information detail details content text input inputs
+GENERAL = VAGUE | set('''out user users store stored storing data database databases information detail details content text input inputs
 output display displayed show showing view views page pages screen screens form forms record records entry entries list lists table tables
 api apis rest restful endpoint endpoints request requests response responses service services microservice microservices backend frontend
 server client side web website site application applications app apps system systems platform module modules component components function
