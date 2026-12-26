@@ -262,13 +262,13 @@ class OnTheReviewCard(unittest.TestCase):
         questions = self.jobs.list(OWNER, identifier)[0]['questions']
         work = next(q for q in questions if q['field'] == 'bullets')
         usual = [(place, item) for place, item in enumerate(work['line_details']) if item.get('suggested')]
-        self.assertEqual([item['line'] for _, item in usual], ['Wrote data and automation scripts in Python.'],
+        self.assertEqual([item['line'] for _, item in usual], ['Wrote scripts in Python.'],
                          'Django and Redis are told in their own lines, and no unlisted tool is asked about')
         self.jobs.answer(OWNER, identifier, {q['id']: q['value'] for q in questions},
                          details_confirmed={work['id']: {str(usual[0][0]): ['input checks', 'run logs']}})
         enqueue = self.prepare(identifier)
         packet, approval = json.loads(enqueue.call_args[0][0]), enqueue.call_args.kwargs['approval']
-        told = 'Wrote data and automation scripts in Python, with input checks and run logs.'
+        told = 'Wrote scripts in Python, with input checks and run logs.'
         self.assertEqual(sorted(packet['profile']['experience'][0]['bullets']),
                          sorted(['Built refund APIs in Django.', 'Cached price lists in Redis.', told]))
         claim = next(claim for claim in approval['claims'] if claim['text'] == told)

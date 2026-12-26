@@ -2,9 +2,12 @@
 
 A small model asked for a data analyst's work writes "customer demographics for marketing campaigns", repeats itself, or
 names only the tool; five requests did not change that (Dec 2026). Here each entry is one ordinary piece of work, said
-without a subject, a result, a number or a second tool, and the details people do it with. The candidate ticks the details
-that are true; the line is printed with exactly those ("Wrote SQL queries for reports and data checks, using joins and date
-filters."), and not at all when none is ticked. Only tools the candidate listed are asked about.
+without a subject, a purpose, a result, a number or a second tool, and the details people do it with. The candidate ticks the details
+that are true; the line is printed with exactly those ("Wrote queries in SQL, using joins and date filters."), and not at all when none
+is ticked. Only tools the candidate listed are asked about.
+
+The line itself claims as little as the tool does: people who wrote SQL with window functions refused "queries in SQL for reports and
+data checks", because nobody had asked about the reports (the sixth unseen set, 26 Dec 2026).
 
 Every entry passes the checks an AI line passes (tests/test_substance.py)."""
 import re
@@ -39,7 +42,7 @@ Wrote unit tests in xUnit | with | shared fixtures | inline test data | mocked r
 Logged and retested defects in Jira | with | steps to reproduce | expected results | logs | screenshots | severity levels
 Set up servers on EC2 | with | launch templates | security groups | system patches | start and stop schedules
 Set up file storage in S3 | with | bucket policies | versioning | encryption | lifecycle rules
-Wrote access roles and policies in IAM | with | least-privilege actions | key rotation | service roles | access reviews
+Wrote access policies in IAM | with | least-privilege actions | key rotation | service roles | access reviews
 Set up private networks in VPC | with | public and private subnets | route tables | security groups | network access rules
 Wrote serverless functions in Lambda | with | file upload triggers | scheduled runs | timeout settings | failed event queues
 Wrote infrastructure templates in CloudFormation | with | stack parameters | stack outputs | change set reviews | nested stacks
@@ -50,9 +53,9 @@ Ran container workloads on EKS | with | node groups | team namespaces | role map
 Set up request routes in API Gateway | with | request validation | throttling limits | access logs | stage settings
 Set up web apps on Azure | with | deployment slots | application settings | managed identities | diagnostic logs
 Wrote serverless jobs in Azure Functions | with | timer triggers | queue triggers | retry settings | structured logs
-Built release pipelines in Azure DevOps | with | separate test stages | approval steps | variable groups | published test results
-Wrote image builds in Docker | with | multi-stage builds | pinned base images | health checks | non-root users
-Wrote service manifests for Kubernetes | with | readiness probes | resource limits | config maps | rolling updates
+Built pipelines in Azure DevOps | with | separate test stages | approval steps | variable groups | published test results
+Built Docker images | with | multi-stage builds | pinned base images | version tags | health checks | non-root users
+Ran services on Kubernetes | with | readiness probes | resource limits | config maps | rolling updates
 Built pipelines in Jenkins | with | automated test stages | stored credentials | failure messages | shared steps
 Wrote infrastructure modules in Terraform | with | remote state | environment variables files | reviewed plans | reusable modules
 Automated server setup with Ansible | using | reusable roles | host lists | check runs | encrypted variables
@@ -60,45 +63,45 @@ Packaged the services as Helm charts | with | environment values files | chart v
 Set up service monitoring in Prometheus | with | scrape targets | alert rules | recording rules | service labels
 Built monitoring dashboards in Grafana | covering | request rate | error rate | latency | disk space
 Built pull request checks in GitHub Actions | with | linting | automated tests | cached dependencies | stored secrets
-Built build and release pipelines in GitLab CI/CD | with | cached dependencies | parallel test jobs | manual release steps | protected variables
+Built pipelines in GitLab CI/CD | with | automated test stages | stored build artifacts | manual release steps | cached dependencies
 Set up application sync in Argo CD | with | health checks | drift alerts | sync waves | manual rollbacks
-Looked after servers on Linux | including | user access | package updates | log rotation | disk checks | service restarts
+Maintained servers on Linux | including | user access | package updates | log rotation | disk checks | service restarts
 Wrote maintenance scripts in Bash | for | backups | log clean-up | health checks | scheduled runs
 Set up Nginx in front of the services | with | certificates | request limits | caching headers | health checks
 Maintained release branches in Git | with | pull request reviews | merge conflict fixes | release tags | branch rules
-Wrote queries in SQL for reports and data checks | using | joins | aggregations | window functions | date filters
-Built workbooks in Excel for recurring reports | with | lookups | pivot tables | data validation | conditional formatting
-Built report pages in Power BI | with | calculated measures | slicers | drill-through pages | scheduled refresh
+Wrote queries in SQL | using | joins | aggregations | window functions | date filters
+Built workbooks in Excel | with | lookup formulas | pivot tables | data validation | conditional formatting
+Built reports in Power BI | with | calculated measures | slicers | drill-through pages | scheduled refresh
 Built dashboards in Tableau | with | calculated fields | parameters | filter actions | scheduled extracts
 Built report pages in Looker Studio | with | blended sources | calculated fields | date controls | shared filters
 Defined reporting models in Looker | with | dimensions | measures | field descriptions | access filters
-Wrote data and automation scripts in Python | with | input checks | error handling | run logs | command-line options
-Cleaned source files in Pandas | covering | missing values | duplicate rows | date formats | column types
+Wrote scripts in Python | with | input checks | error handling | run logs | command-line options
+Cleaned data in Pandas | covering | missing values | duplicate rows | date formats | column types
 Wrote numeric code in NumPy | using | array operations | masking | scaling | random seeds
 Plotted source data in Matplotlib | covering | distributions | trends over time | outliers | group comparisons
 Wrote analysis scripts in R | covering | data cleaning | summary statistics | hypothesis tests | charts
-Built transformation jobs in PySpark | with | explicit schemas | partitioned output | broadcast joins | row count checks
-Built batch jobs in Apache Spark | with | explicit schemas | partitioned output | cached tables | row count checks
-Built scheduled workflows in Airflow | with | task dependencies | retry settings | failure alerts | backfills
-Set up message producers and consumers in Kafka | with | keyed messages | consumer groups | offset handling | failed message topics
+Built data jobs in PySpark | with | explicit schemas | partitioned output | broadcast joins | row count checks
+Built data jobs in Apache Spark | with | explicit schemas | partitioned output | cached tables | row count checks
+Built workflows in Airflow | with | task dependencies | retry settings | failure alerts | backfills
+Sent and read messages through Kafka | with | message keys | consumer groups | message schemas | retry handling | failed message topics
 Designed tables in Hive | with | date partitions | column file formats | external tables | bucketed columns
 Arranged file storage in Hadoop | with | date folders | file formats | retention rules | arrival checks
 Loaded source files into Snowflake | using | staged files | merge statements | scheduled tasks | access roles
 Built data models in dbt | with | staging layers | key tests | documented columns | incremental loads
 Built reporting tables in BigQuery | with | partitioned tables | clustered columns | scheduled queries | row count checks
-Built data jobs in Databricks | with | layered tables | merge statements | job schedules | notebook parameters
+Built data jobs in Databricks | with | incremental loads | schema checks | merge statements | job schedules | layered tables
 Designed tables in Redshift | with | distribution keys | sort keys | bulk loads | table maintenance
-Built copy pipelines in Azure Data Factory | with | pipeline parameters | incremental loads | scheduled triggers | failure alerts
-Trained models in scikit-learn | with | feature scaling | category encoding | cross-validation | held-out test data
-Trained tree models in XGBoost | with | early stopping | cross-validation | parameter tuning | feature importance reviews
+Built pipelines in Azure Data Factory | with | pipeline parameters | incremental loads | scheduled triggers | failure alerts
+Trained models in scikit-learn | with | cross-validation | held-out test data | feature scaling | category encoding | class weighting
+Trained models in XGBoost | with | cross-validation | feature selection | class weighting | early stopping | parameter tuning
 Trained neural networks in TensorFlow | with | validation splits | early stopping | saved checkpoints | data augmentation
 Trained neural networks in PyTorch | with | custom data loaders | validation splits | saved checkpoints | learning rate schedules
 Tracked model runs in MLflow | with | logged parameters | logged metrics | saved model files | registered versions
 Explored source data in Jupyter | covering | distributions | missing values | outliers | column relationships
-Wrote service classes in C# | with | interfaces | asynchronous calls | input checks | logged exceptions
+Wrote classes in C# | with | interfaces | asynchronous calls | input checks | logged exceptions
 Built service endpoints in ASP.NET Core | with | model validation | token authentication | paging | shared error handling
 Mapped database tables with Entity Framework Core | using | schema migrations | table relationships | no-tracking reads | paged queries
-Wrote stored procedures and views in SQL Server | with | parameterized input | indexed columns | execution plan reviews | transaction handling
+Wrote stored procedures in SQL Server | with | parameterized input | indexed columns | execution plan reviews | transaction handling
 Wrote data queries in LINQ | with | joins | grouping | paging | projections
 Built web pages in Blazor | with | reusable components | form validation | loading states | route parameters
 Pushed status changes to open pages with SignalR | using | message groups | automatic reconnects | connection checks | typed hubs
@@ -115,18 +118,18 @@ Built page components in Vue.js | with | component props | emitted events | form
 Styled the pages with Tailwind CSS | using | a shared theme | phone breakpoints | reusable classes | dark mode
 Built page layouts with Bootstrap | using | grid columns | styled forms | modal dialogs | validation messages
 Built a query layer in GraphQL | with | typed schemas | mutations | paged lists | batched reads
-Built backend services in Node.js | with | route handlers | request logging | environment settings | asynchronous error handling
+Built backend services in Node.js | with | request validation | paging | shared error handling | request logging | environment settings
 Built server routes in Express.js | with | input validation | token checks | paging | shared error handling
-Designed document collections in MongoDB | with | indexed fields | embedded documents | referenced documents | aggregation queries
+Created collections in MongoDB | with | indexed fields | embedded documents | referenced documents | aggregation queries
 Defined data schemas in Mongoose | with | field validation | document references | indexed fields | timestamps
-Designed database tables in MySQL | with | foreign keys | indexed columns | execution plan reviews | transaction handling
-Designed database tables in PostgreSQL | with | foreign keys | indexed columns | check constraints | execution plan reviews
-Wrote queries and stored procedures in Oracle | with | bind variables | exception handling | indexed columns | scheduled jobs
-Cached frequent lookups in Redis | with | expiry times | cache invalidation on updates | key naming rules | fallback to the database
+Created database tables in MySQL | with | foreign keys | indexed columns | execution plan reviews | transaction handling
+Created database tables in PostgreSQL | with | foreign keys | indexed columns | check constraints | versioned migrations
+Wrote queries in Oracle | with | bind variables | exception handling | indexed columns | scheduled jobs
+Set up caching in Redis | with | expiry times | cache invalidation on updates | key naming rules | fallback to the database
 Sent background messages through RabbitMQ | with | message acknowledgements | retry limits | dead-letter queues | durable queues
 Wrote server pages in PHP | with | prepared statements | form validation | session checks | error logging
 Built server modules in Laravel | with | form requests | database migrations | queued jobs | access policies
-Wrote service classes in Java | with | input checks | custom exceptions | interfaces | request logging
+Wrote classes in Java | with | input checks | custom exceptions | interfaces | request logging
 Built service endpoints in Spring Boot | with | request validation | paging | shared exception handling | layered services
 Secured the endpoints with Spring Security | using | token filters | role checks | hashed passwords | session settings
 Mapped database tables with Hibernate | using | lazy relationships | fetch joins | paging | second-level caching
