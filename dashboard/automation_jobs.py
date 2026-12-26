@@ -336,6 +336,31 @@ def submission(payload):
 PROJECT_THIN = 3
 
 
+def final_objective(profile, shown, sources, record, label, years, how, emphasis=None):
+    """(profile, how) with the Career Objective the watcher will accept of the lines the resume prints (``shown``, the approval's
+    facts): it was written before the wording step, from the candidate's notes. One that no longer holds, or the role-wide one
+    used when the model's sentences failed, is told again from the printed lines where they tell it (resume_bot.objective.choose,
+    no model request), under the same final fact check; else the role-wide one."""
+    from resume_bot import factcheck
+    from resume_bot.objective import accepted, choose, role_wide
+    from resume_bot.profile import validate_profile
+    evidence = validate_profile(shown)
+    summary = profile.get('summary') or ''
+    if how != 'composed' and summary and accepted(summary, evidence, label, years):
+        return profile, how
+    told, _ = choose({}, evidence, label, years)
+    if told:
+        trial = {**profile, 'summary': told}
+        try:
+            factcheck.seal(trial, sources, record, label)
+            return trial, 'facts'
+        except factcheck.Unconfirmed:
+            pass
+    if summary and accepted(summary, evidence, label, years):
+        return profile, how
+    return {**profile, 'summary': role_wide(evidence, label, years, emphasis)}, 'composed'
+
+
 def with_readings(profile, read):
     """A copy of ``profile`` with its work lines and project points told by their readings (``read``: {note: reading})."""
     from resume_bot.ai_sections import join_project, split_project
@@ -2065,6 +2090,7 @@ class AutomationJobs:
             record = factcheck.record_of(facts, origin, own_text, confirmed_skills, confirmed, read={
                 reading: {'note': note, 'chosen': note in (checkpoints.get('readings_chosen') or {}), 'role': label}
                 for note, reading in read.items()})
+            record['years'] = years  # stated by the candidate: "with 5 years of experience" in the objective
             profile, held_back = factcheck.confirmed_only(profile, record)
             extra = work_skills(profile, target)
             confirmed_skills += [s for s in extra if unsupported_skills([s], own_text)
@@ -2119,6 +2145,8 @@ class AutomationJobs:
                            'experience': [dict(job) for job in profile['experience']],
                            **({'projects': list(profile['projects'])} if profile.get('projects') else {}),
                            'education': [dict(entry) for entry in profile['education']]}
+            profile, how = final_objective(profile, shown_facts, sources, record, label, years, how,
+                                           intelligence.get('jd_strengths'))
             skip('certifications', 'No document evidence to check. Any credentials were candidate-attested.')
             stage('ai_verify')
             problems = content_problems(profile, label)

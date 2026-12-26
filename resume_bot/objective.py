@@ -62,18 +62,28 @@ def TOOLS():
 
 def _title_fits(title, role_title):
     """A job title may be told in the objective: the tools it names are the role's own ("Python" for a Python Backend
-    Developer)."""
-    from .generate import matched_terms
-    return all(matched_terms([tool], role_title) for tool in matched_terms(TOOLS(), title))
+    Developer) and it is of the role's own field (resume_bot.generate._families), or of none known. A title of another
+    field is another field's word on the role's resume (role authority): the person is "a professional" then, as in the
+    role-wide objective ("I am a professional with three years of experience", not "I am a Frontend Developer" on a GCP
+    Data Engineer resume)."""
+    from .generate import _families, matched_terms
+    if not all(matched_terms([tool], role_title) for tool in matched_terms(TOOLS(), title)):
+        return False
+    held, sought = _families(title), _families(role_title)
+    return not held or not sought or bool(held & sought) or 'software' in held
 
 
 def own_work(profile):
-    """What the person told of their work, as text: their job lines and titles, their projects' points (not their names)."""
+    """What the person told of their work, as text: their job lines and titles, their projects' points (not their names). A
+    note is told as the rules word it (resume_bot.phrasing.as_work: "basket size views in Tableau" -> "Created basket size
+    views in Tableau."), as the wording step will print it: the objective is written before that step."""
     from .ai_sections import split_project
-    lines = [line for job in profile.get('experience') or [] for line in [job.get('position') or '', *(job.get('bullets') or [])]]
+    from .phrasing import as_work
+    told = lambda lines: [as_work(line) for line in lines]  # noqa: E731
+    lines = [line for job in profile.get('experience') or [] for line in [job.get('position') or '', *told(job.get('bullets') or [])]]
     for project in profile.get('projects') or []:
         name, _, points = split_project(project)
-        lines += [*points, name]  # the name tells what it was about ("Bus Pass Wallet"); it is never printed as a name
+        lines += [*told(points), name]  # the name tells what it was about ("Bus Pass Wallet"); it is never printed as a name
     return [line for line in lines if line]
 
 
@@ -103,21 +113,35 @@ def brief(profile, role_title, years, emphasis=None):
             'priorities_from_job_description': list(emphasis or [])[:2]}
 
 
-TOOL_TAIL = re.compile(r',?\s+(?:in|with|using|on|via|through|into|from|for|to|and)\s+(?:(?!,).)*$', re.IGNORECASE)
+# Where a phrase's parts begin: "building a feature | for offline save | using Room | for milk collection entries".
+PART = re.compile(r',?\s+(?=(?:in|with|using|on|via|through|into|from|for|to|across|under|by)\s)', re.IGNORECASE)
+
+
+def without_tools(phrase, tools):
+    """``phrase`` without the parts that name a tool, each part with the word that attaches it ("building a feature for
+    offline save and sync using Room for milk collection entries" -> "building a feature for offline save and sync for milk
+    collection entries"); None when the work itself is told by its tool ("creating Helm charts for booking services")."""
+    from .generate import matched_terms
+    if not phrase:
+        return None
+    starts = [0, *(match.start() for match in PART.finditer(phrase)), len(phrase)]
+    parts = [phrase[a:b] for a, b in zip(starts, starts[1:]) if phrase[a:b].strip(' ,')]
+    if not parts or matched_terms(tools, parts[0]):
+        return None
+    kept = [parts[0], *(part for part in parts[1:] if not matched_terms(tools, part))]
+    return re.sub(r'\s+', ' ', ' '.join(part.strip(' ,') for part in kept)).strip()
 
 
 def work_phrases(profile, limit=4):
     """Their own work lines as "-ing" phrases with no tool name or number ("preparing daily delivery sheets for branch
-    managers"): what an objective may tell of their work, in their own words. A tool at a line's end is cut with the words that
-    attach it ("developing product pages in Next.js" -> "developing product pages"); a line that needs its tool is left out."""
-    from .generate import _gerund, matched_terms
-    tools = TOOLS()
+    managers"): what an objective may tell of their work, in their own words. A tool is cut with the words that attach it
+    ("developing product pages in Next.js" -> "developing product pages"), and so is a technology of their Technical Skills
+    ("running jobs in databricks"); a line that needs its tool is left out."""
+    from .generate import _gerund
+    tools = [*TOOLS(), *(profile.get('skills') or [])]
     out = []
     for line in [line for line in own_work(profile) if line not in {job.get('position') for job in profile.get('experience') or []}]:
-        phrase = _gerund(line)
-        while phrase and matched_terms(tools, phrase):
-            shorter = TOOL_TAIL.sub('', phrase)
-            phrase = shorter if shorter != phrase else None
+        phrase = without_tools(_gerund(line), tools)
         # "hiring and guided developers": a second verb keeps its past tense, so such a line is left out.
         if not phrase or re.search(r'\d', phrase) or not 3 <= len(phrase.split()) <= 12 \
                 or re.search(r'\band\s+[a-z]{3,}ed\b', phrase, re.IGNORECASE):
@@ -176,6 +200,11 @@ def problems(text, profile, role_title, years):
     tools = matched_terms(TOOLS(), titles)
     if tools:
         out.append('name no tools or technologies (they are in Technical Skills): ' + ', '.join(tools[:4]))
+    other = next((job['position'] for job in profile.get('experience') or [] if job.get('position')
+                  and not _title_fits(job['position'], role_title)
+                  and re.search(r'\b' + re.escape(job['position']) + r'\b', text, re.IGNORECASE)), '')
+    if other:
+        out.append(f'name no title of another field ("{other}"): call yourself a professional')
     names = [job.get('company') or '' for job in profile.get('experience') or []]
     names += [entry.get('institution') or '' for entry in profile.get('education') or []]
     names += [project.split(' - ', 1)[0] for project in profile.get('projects') or []]

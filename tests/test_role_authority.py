@@ -162,8 +162,8 @@ class AcceptanceCases(unittest.TestCase):
         from resume_bot.generate import title_problems
         self.assertEqual(title_problems(profile['headline'], 'GCP Data Engineer', profile['skills']), [])
         self.assertTrue(re.match(r'I am .*GCP Data Engineer', profile['summary']), profile['summary'])  # written for the person (resume_bot.objective) or the role-wide one
-        self.assertNotIn('years', profile['summary'])
-        self.assertNotIn('B.Tech', profile['summary'])
+        # Their years are told only as what they were (a Frontend Developer), never as years in the role they seek.
+        self.assertNotRegex(profile['summary'], r'GCP Data Engineer with \w+ years')
         self.assertEqual(profile['experience'][0]['bullets'], GCP_DRAFTS[:5])
         narrative = self.printed(profile)
         for other in ('Frontend', 'React', 'Redux', 'TypeScript', 'JavaScript', 'HTML', 'CSS', 'Jest', 'Material UI',

@@ -382,8 +382,14 @@ def settle(profile, sources, record, title=''):
 def _stated(profile, sources, record, title):
     # Their education is theirs to state too: "I hold a B.Tech in Information Technology" in a Career Objective.
     education = [' '.join(str(entry.get(key) or '') for key in ('degree', 'details')) for entry in sources.get('education') or []]
+    # So are the years of experience they gave: "with 5 years of experience".
+    try:
+        count = float(record.get('years') or 0)
+    except (TypeError, ValueError):
+        count = 0
+    years = [f'{int(count) if count.is_integer() else count} years'] if count > 0 else []
     return '\n'.join([record['text'], title, *(profile.get('skills') or []), str(sources.get('summary') or ''),
-                      str(sources.get('headline') or ''), *education])
+                      str(sources.get('headline') or ''), *education, *years])
 
 
 def _free_text(profile, sources, key, stated):

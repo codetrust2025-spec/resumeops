@@ -52,6 +52,22 @@ class DepthTests(unittest.TestCase):
             self.assertFalse(unconfirmed(before, [before]))
         self.assertTrue(unconfirmed('Built payment services.', ['Helped build payment services.']))
 
+    def test_a_held_line_never_holds_the_rest_of_its_job_to_typed_words(self):
+        # The watcher's check (rewrite_problems) refused every reworded line of a job with a document's name or a qualified
+        # note in it, so the whole job printed as typed ("argo cd rollouts" beside "Runbooks for on call").
+        from resume_bot.ai_sections import rewrite_problems
+        typed = ['runbooks for on call', 'argo cd rollouts', 'Did not deploy the billing changes.']
+        source = {'experience': [dict(position='Site Reliability Engineer', company='Example', start='2021', end='Present',
+                                      bullets=typed)], 'projects': []}
+
+        def problems(lines):
+            out = {'experience': [{**source['experience'][0], 'bullets': lines}], 'projects': []}
+            return rewrite_problems(source, out, preserve_project_details=True)
+        self.assertEqual(problems(['runbooks for on call', 'Carried out argo cd rollouts.', typed[2]]), [])
+        for claim in (['Wrote runbooks for on call.', 'Carried out argo cd rollouts.', typed[2]],
+                      ['runbooks for on call', 'Carried out argo cd rollouts.', 'Deployed the billing changes.']):
+            self.assertTrue(problems(claim), claim)
+
     def test_goals_follow_work_without_copying_it(self):
         def evidence(line):
             return {'experience': [dict(position='Software Engineer', company='Fictional Studio', bullets=[line])],

@@ -181,7 +181,10 @@ class TheWriting(unittest.TestCase):
             'Developed product pages in Next.js, with reusable components.', 'Built Kafka consumers for orders.',
             'Cut build time from 9 to 3 minutes.', 'Hired and guided developers for the app team.',
             'Prepared daily delivery sheets for branch managers.']}]})
-        self.assertEqual(work_phrases(profile), ['developing product pages', 'preparing daily delivery sheets for branch managers'])
+        # Only the tool's own words go ("in Next.js"); a second verb is told in the same form ("hiring and guiding").
+        self.assertEqual(work_phrases(profile), ['developing product pages with reusable components',
+                                                 'hiring and guiding developers for the app team',
+                                                 'preparing daily delivery sheets for branch managers'])
 
     def test_the_sentences_are_joined_and_checked_as_one_paragraph(self):
         self.assertEqual(paragraph(sentences(FRESH)), FRESH)
@@ -202,3 +205,84 @@ class TheWriting(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class OnThePrintedLines(unittest.TestCase):
+    """The objective is written before the wording step; the watcher checks it against the lines the resume prints."""
+
+    def setUp(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'dashboard'))
+        from automation_jobs import final_objective
+        from resume_bot import factcheck
+        from resume_bot.automation import skill_evidence
+        self.final = final_objective
+        self.record = lambda facts: {**factcheck.record_of(facts, {'bullets': []}, skill_evidence(facts)), 'years': 5}
+
+    def test_a_note_is_told_as_the_rules_word_it(self):
+        notes = validate_profile({**ANALYST, 'experience': [{**ANALYST['experience'][0], 'bullets': [
+            'daily delivery sheets for branch managers', 'failed deliveries by route each week']}]})
+        self.assertIn('preparing daily delivery sheets for branch managers', work_phrases(notes))
+
+    def test_the_role_wide_objective_gives_way_to_one_told_from_the_printed_lines(self):
+        printed = {**ANALYST, 'summary': 'I am an MIS Executive focused on dependable reporting.'}
+        profile, how = self.final(printed, ANALYST, ANALYST, self.record(ANALYST), 'Data Analyst', 5, 'composed')
+        self.assertEqual(how, 'facts')
+        self.assertTrue(profile['summary'].startswith('I am an MIS Executive with five years of experience.'), profile['summary'])
+        self.assertTrue(accepted(profile['summary'], ANALYST, 'Data Analyst', 5))
+
+    def test_an_objective_that_still_holds_is_kept_and_one_that_does_not_is_replaced(self):
+        written = ('I am an MIS Executive with five years of experience. I prepare daily delivery sheets for branch managers and '
+                   'compare failed deliveries by route each week. I seek a Data Analyst role where I can turn this weekly route '
+                   'comparison into analysis for delivery teams.')
+        self.assertTrue(accepted(written, ANALYST, 'Data Analyst', 5))
+        profile, how = self.final({**ANALYST, 'summary': written}, ANALYST, ANALYST, self.record(ANALYST), 'Data Analyst', 5, 'ai')
+        self.assertEqual((profile['summary'], how), (written, 'ai'))
+        # One the watcher would refuse of the printed lines (leading others they do not state) is told again from them.
+        refused = written.replace('and compare failed deliveries', 'and guided two analysts who compare failed deliveries')
+        self.assertFalse(accepted(refused, ANALYST, 'Data Analyst', 5))
+        profile, how = self.final({**ANALYST, 'summary': refused}, ANALYST, ANALYST, self.record(ANALYST), 'Data Analyst', 5, 'ai')
+        self.assertEqual(how, 'facts')
+        self.assertTrue(accepted(profile['summary'], ANALYST, 'Data Analyst', 5))
+
+    def test_only_a_tools_own_words_are_cut_from_the_work_told(self):
+        from resume_bot.objective import without_tools
+        tools = ['Room', 'TestNG', 'Helm', 'Databricks']
+        self.assertEqual(without_tools('building a feature for offline save and sync using Room for milk collection entries', tools),
+                         'building a feature for offline save and sync for milk collection entries')
+        self.assertEqual(without_tools('grouping the test suites in TestNG, with regression groups', tools),
+                         'grouping the test suites with regression groups')
+        self.assertIsNone(without_tools('creating Helm charts for booking services', tools))
+        self.assertEqual(without_tools('running spark jobs in databricks', tools), 'running spark jobs')
+        notes = validate_profile({**ANALYST, 'skills': ['Excel', 'Room'], 'experience': [{**ANALYST['experience'][0], 'bullets': [
+            'Built a feature for offline save and sync using Room for collection entries.',
+            'Prepared and checked daily delivery sheets for branch managers.']}]})
+        self.assertEqual(work_phrases(notes), ['building a feature for offline save and sync for collection entries',
+                                               'preparing and checking daily delivery sheets for branch managers'])
+
+    def test_the_years_they_gave_are_stated_and_their_own_level_is_not_leading(self):
+        from resume_bot import factcheck
+        from resume_bot.generate import LEADING
+        text = ('I am a junior MIS Executive with 5 years of experience. My work includes preparing daily delivery sheets and '
+                'comparing failed deliveries by route. I am seeking a Data Analyst role where I can build on this work.')
+        factcheck.seal({**ANALYST, 'summary': text}, ANALYST, self.record(ANALYST), 'Data Analyst')
+        with self.assertRaises(factcheck.Unconfirmed):
+            factcheck.seal({**ANALYST, 'summary': text.replace('5 years', '7 years')}, ANALYST, self.record(ANALYST), 'Data Analyst')
+        self.assertFalse(LEADING.search('I am a junior Android Developer.'))
+        self.assertTrue(LEADING.search('Guided a junior developer through code reviews.'))
+        self.assertTrue(LEADING.search('Mentored junior developers.'))
+        self.assertTrue(LEADING.search('Guided 2 analysts.'), 'a number of people led is still leading')
+        self.assertFalse(LEADING.search('Trained 3 models on leaf photos.'))
+
+    def test_a_title_of_another_field_is_never_told_on_the_roles_resume(self):
+        frontend = validate_profile({**ANALYST, 'experience': [{**ANALYST['experience'][0], 'position': 'Frontend Developer',
+                                                                'bullets': ['Built streaming pipelines for click events.',
+                                                                            'Published simulated clickstream events for tests.']}]})
+        told = from_facts(frontend, 'GCP Data Engineer', 3)
+        self.assertTrue(told['who_i_am'].startswith('I am a professional with three years of experience'), told)
+        text = ('I am a Frontend Developer with three years of experience. My work includes building streaming pipelines and '
+                'publishing simulated clickstream events. I am seeking a GCP Data Engineer role where I can build on this work.')
+        self.assertIn('name no title of another field ("Frontend Developer"): call yourself a professional',
+                      problems(text, frontend, 'GCP Data Engineer', 3))
+        self.assertTrue(from_facts(ANALYST, 'Data Analyst', 5)['who_i_am'].startswith('I am an MIS Executive'))

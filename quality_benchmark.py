@@ -19,6 +19,8 @@ incomplete and detailed give the same people with less or more of their work sta
 in run.json ("offered"), so the drafts can be judged as well as the PDF. Each run gets its own throwaway
 workspace: no MongoDB, no Overleaf upload, nothing in production's inbox or databases. Ollama requests wait in the
 same GPU queue as production's (RESUMEOPS_GPU_GATE), so a benchmark never competes with a candidate's job.
+--source account submits each application as a signed-in candidate's own request instead: the review is the candidate's,
+with what is offered only to them (the readings of their short notes, recommended certifications).
 
 Writes <out>/<name>/run.json (timings, Ollama requests and their answers, the job's notices) beside the PDF and its
 text. Evaluate with quality_report.py.
@@ -58,10 +60,14 @@ def main():
     parser.add_argument('--tool-path', action='append', default=[], help='folder with pdflatex / pdftotext')
     parser.add_argument('--fixtures', default='it_roles', help='folder of tests/fixtures with the applications')
     parser.add_argument('--reviewer', choices=('honest', 'confirm', 'truth', 'person'), default='honest')
+    parser.add_argument('--source', choices=('intake', 'account'), default='intake',
+                        help='intake: the operator starts the application (Candidates > Start processing) and reviews it on '
+                             "the candidate's behalf; account: the candidate's own request, reviewed by the candidate")
     args = parser.parse_args()
     global FIXTURES
     FIXTURES = FIXTURES.parent / args.fixtures
     REVIEWER['mode'] = args.reviewer
+    REVIEWER['source'] = args.source
     code = args.code.resolve()
     sys.path[:0] = [str(code), str(code / 'dashboard')]
     os.environ['PATH'] = os.pathsep.join([*args.tool_path, os.environ.get('PATH', '')])
@@ -190,7 +196,10 @@ def build_one(code, form, model, folder, calls, root):
     request = submission({'consent': CONSENT_VERSION, 'role': form['role'], 'candidate': form})
     started = time.monotonic()
     with closing(jobs.connection()) as db, db:
-        identifier = jobs.insert(db, OWNER, request, INTAKE_SOURCE, form['full_name'], 'benchmark', per_owner=False)
+        if REVIEWER.get('source') == 'account':  # as AutomationJobs.enqueue inserts a signed-in candidate's request
+            identifier = jobs.insert(db, OWNER, request, per_owner=False)
+        else:
+            identifier = jobs.insert(db, OWNER, request, INTAKE_SOURCE, form['full_name'], 'benchmark', per_owner=False)
     jobs.start()
     jobs.wake.set()
     reviews, waited = [], 0.0

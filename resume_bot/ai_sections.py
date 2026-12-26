@@ -203,10 +203,19 @@ def _qualified_change(source, rewrite):
     if any(key(line) == key(rewrite) for line in lines):
         return False
     # Multi-line checks may include independent, unqualified work. Require its own support.
-    clean = [line for line in lines if not QUALIFIED.search(line) and not document_topic(line)]
-    if len(clean) == len(lines):
+    held = [line for line in lines if QUALIFIED.search(line) or document_topic(line)]
+    clean = [line for line in lines if line not in held]
+    if not held:
         return False
-    return not clean or not any(stated_in(rewrite, [line]) for line in clean)
+    if not clean:
+        return True
+    if any(stated_in(rewrite, [line]) for line in clean):
+        return False
+    # A rewrite of the job's other lines changes no qualified statement: only one that tells more than half of a held line
+    # does ("Wrote runbooks for on call" of "runbooks for on call"). Holding every line of a job with a document's name to its
+    # typed words printed "argo cd rollouts" beside "Runbooks for on call" (26 Dec 2026).
+    told = _content(rewrite)
+    return any(2 * len(_content(line) & told) > len(_content(line)) for line in held)
 
 
 def additions(source, rewrite, context):
