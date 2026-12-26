@@ -160,10 +160,15 @@ TECHNIQUES = [(re.compile(pattern, re.IGNORECASE), [part.strip() for part in det
 COVERING = re.compile(r'^\W*(?:(?:wrote|write|added|add|automated?|created?|prepared?|ran|run|executed?|designed?|developed?|maintain(?:ed)?|'
                       r'built)\b(?:\s+(?!(?:for|in|on|of|to|with|using|and|that)\b)[\w.+#/-]+){0,5}?\s+(?:tests|test (?:cases|plans?|scripts?)|'
                       r'checks|scenarios|runbooks?|guides?|documentation|notes|specifications?|manuals?|notebooks?)\b|documented?|'
-                      r'tested|test|mentor\w*|coach\w*|led|lead|taught|defined?|'
+                      r'tested|test|led|lead|taught|defined?|'
                       r'train(?:ed)?\s+(?:(?:the|new|junior|two|three|four)\s+)*(?:teams?|staff|users|developers|engineers|analysts|testers|interns|'
                       r'joiners))\b', re.IGNORECASE)
 CHECKING = re.compile(r'^\W*(?:review(?:ed)?|check(?:ed)?|audit(?:ed)?|inspect(?:ed)?)\b', re.IGNORECASE)
+# People are helped through something: "Guided 2 juniors, through code reviews".
+THROUGH = re.compile(r'^\W*(?:guid(?:e|ed)|mentor\w*|coach\w*)\b', re.IGNORECASE)
+# What was put in place has parts, it did not use them: "Hosted the notice site on EC2 with Nginx, including disk space alarms".
+IN_PLACE = re.compile(r'^\W*(?:hosted|set up|moved|deployed|released|carried out|loaded|ran|migrated|configured|maintained|monitored|'
+                      r'secured|managed)\b', re.IGNORECASE)
 USING = re.compile(r'^\W*(?:fix\w*|resolv\w*|debug\w*|troubleshoot\w*|troubleshot|investigat\w*|tun(?:e|ed)|optimi[sz]\w*|analy[sz]\w*|'
                    r'diagnos\w*)\b', re.IGNORECASE)
 
@@ -171,6 +176,8 @@ USING = re.compile(r'^\W*(?:fix\w*|resolv\w*|debug\w*|troubleshoot\w*|troublesho
 def lead(line):
     """The word that joins the details to ``line``: "Wrote tests ..., covering", "Supported the move ..., including"."""
     from .claims import PARTIAL
+    if THROUGH.search(line) and not re.search(r'\bthrough\b', line, re.IGNORECASE):
+        return 'through'
     if PARTIAL.search(line):
         return 'including'
     if COVERING.search(line):
@@ -178,6 +185,8 @@ def lead(line):
     if CHECKING.search(line):
         return 'checking'
     has = lambda word: re.search(r'\b' + word + r'\b', line, re.IGNORECASE)  # noqa: E731
+    if has('with') and IN_PLACE.search(line):
+        return 'including'
     order = ['using', 'with', 'including'] if USING.search(line) or has('with') else ['with', 'using', 'including']
     return next(word for word in order if not has(word))
 
@@ -188,7 +197,8 @@ def with_details(line, details, joined=None):
     if not details:
         return line
     listed = details[0] if len(details) == 1 else ', '.join(details[:-1]) + ' and ' + details[-1]
-    return f"{' '.join(line.split()).rstrip('. ')}, {joined or lead(line)} {listed}."
+    joined = joined or lead(line)
+    return f"{' '.join(line.split()).rstrip('. ')}{' ' if joined == 'through' else ', '}{joined} {listed}."
 
 
 # Words that say nothing a recruiter could ask about, or claim a quality or a result.
@@ -361,13 +371,21 @@ def draft_line_details(profile, lines, role_title, ai, on_progress=None):
     return offered
 
 
+ACT_ON = re.compile(r'(partitioning|indexing|caching|batching|scheduling|filtering|sorting|pooling|sharding|throttling|masking|versioning|tagging|'
+                    r'mocking|parsing|validating|handling|monitoring|logging)\s+([a-z]{3,}s)', re.IGNORECASE)
+
+
 def tidy(raw):
     """A proposed detail as the noun phrase it should be: no opening "with" or "implementing", no closing punctuation, a
     small first letter unless it is a name."""
-    from .phrasing import _lower_first
+    from .phrasing import _lower_first, _singular
     detail = ' '.join(str(raw).split()).strip(' .;:,"\'') if isinstance(raw, str) else ''
-    while OPENING.match(detail):
+    acts = ACT_ON.fullmatch(detail)
+    while not acts and OPENING.match(detail):
         detail = OPENING.sub('', detail, count=1)
+        acts = ACT_ON.fullmatch(detail)
+    if acts:  # "partitioning tables" -> "table partitioning": what follows "with" or "using" is a thing
+        detail = f'{_singular(acts.group(2).casefold())} ' + {'validating': 'validation'}.get(acts.group(1).casefold(), acts.group(1).casefold())
     return _lower_first(detail) if detail else ''
 
 

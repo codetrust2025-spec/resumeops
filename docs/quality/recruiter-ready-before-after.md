@@ -526,9 +526,8 @@ The set on which the nine flags were found. An earlier build of this branch (`3d
   (`broad_objective_problems`), so the objective still reads the same for every candidate of a role ("I am a
   professional seeking a DevOps Engineer role focused on dependable infrastructure..."). Making it specific to the
   candidate's level and work conflicts with that rule; it was left as it is.
-- **Only the local default model was benchmarked** (qwen2.5:7b). The cloud models were
-  not run, to spend no free daily quota without approval. Every new check runs on the model's answers, not only in
-  the prompts, so it applies to every local and cloud model the same way; how much each model gains is not measured.
+- **Not every model was run live on the final code.** "Every configured model" above says which were, which are covered by
+  their recorded answers only, and why.
 - **A suggestion can be technically loose without naming a wrong tool** ("Created APIs using PySpark"). The candidate reads
   and ticks each line.
 - **The language checks are rules, not a grammar model.** They cover the defect classes of V1-V10 and the baseline
@@ -546,16 +545,16 @@ The set on which the nine flags were found. An earlier build of this branch (`3d
 - **What counts as a fact is a tool, a product name, a number, a way of working or leading others.** The rest of a line
   (the kind of task, the team it was for) is visible in the line and confirmed by ticking it. A product written in
   lower case that the catalog does not know would not be named.
-- **Only the third unseen set is unseen.** The 13 people and the first two sets of 52 each showed defects that were then
+- **Which sets are unseen.** The 13 people and the first, second, fourth and fifth sets of 52 each showed defects that were then
   fixed, so they are development sets now. The second set's first complete run printed one claim its counters missed (row H).
-  The third set was written and committed before any run on it, and no product code changed after its results were read. Its
-  author knew the code, so it includes the kinds of wording that had failed before.
+  The third set was committed before any run on it and no product code changed after its results were read until pull request
+  182; the sixth was committed before any run on it. The author of the sets knew the code, and wrote the details the card
+  offers too, so the people's true work and the offered details use similar words.
 - **Every AI line of the third set was also read by hand.** One line is a matter of judgement: "Reviewed and provided feedback on
   team members' designs and code" (a Solution Architect with 13 years). Reviewing colleagues' work is not counted as leading
   others, so the card shows it as an ordinary suggestion.
-- **Small wording flaws seen in the third set, not fixed here:** "Report charts in Matplotlib" became "Reported charts in
-  Matplotlib"; "Assisted with load failures" became "Supported load failures"; "Assist with server moves" kept its present tense;
-  senior suggestions often share phrases such as "Set up monitoring and incident follow-up".
+- **Senior suggestions often share phrases** such as "Set up monitoring and incident follow-up". (The other small wording flaws of
+  the third set are fixed: row N.)
 - **The simulated person and the report share one judge** (`claim_judge.py`), so a tool that judge does not know would be
   missed by both. ResumeOps' own catalogue is a second check on what is printed. "Not named on the card" does not depend on the person ticking honestly: it counts every false claim of
   every suggestion that the card failed to point out.

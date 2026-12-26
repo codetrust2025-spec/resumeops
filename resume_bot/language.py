@@ -352,7 +352,7 @@ def line_problems(line, *, tense=None, kind='work', tools=None):
     if end[-1:] in (',', ';', ':', '-', '&', '/'):
         problems.append('incomplete sentence: ends with "' + end[-1] + '"')
     last = bare[-1] if bare else ''
-    if last in DANGLING and not (len(bare) > 3 and PHRASAL_END.search(' '.join(bare[-2:]))):
+    if last in DANGLING and re.search(re.escape(last) + r'\W*$', text, re.IGNORECASE) and not (len(bare) > 3 and PHRASAL_END.search(' '.join(bare[-2:]))):
         problems.append(f'incomplete sentence: ends with "{last}"')
     elif len(bare) >= 2 and bare[-2] in ARTICLES and ADJECTIVE_END.search(last):
         problems.append(f'incomplete sentence: "{bare[-2]} {last}" names no thing')
@@ -499,6 +499,36 @@ def section_problems(lines, *, kind='work', tense=None):
 # Repairs
 # ---------------------------------------------------------------------------------------------------------------
 
+# "Adds and issues units by blood group", "Creates, edits and deletes notes" / "Adds units and issues them": what an application does.
+IT_DOES = re.compile(r'^\W*([A-Za-z]+s(?:,\s+[a-z]+s)*,?\s+and\s+[a-z]+s)\s+(?!(?:in|on|for|with|to|from|by|of|at|using|and|or)\b)\w')
+IT_ALSO_DOES = re.compile(r'^\W*([A-Za-z]+s)\s+(?!(?:in|on|for|with|to|from|by|of|at|and|or)\b)[^,.;]*?\band\s+([a-z]+s)(?=\s+(?:them|it|the|an?|their|its|each|every|'
+                          r'all)\b)')
+
+
+def _does(word):
+    """The base of a verb in the third person ("issues", "deletes"), also of one that opens no resume line; else None."""
+    from .phrasing import DOING
+    w = word.casefold()
+    return next((base for cut, add in (('ies', 'y'), ('es', ''), ('s', '')) if w.endswith(cut) and not w.endswith('ss')
+                 for base in [w[:-len(cut)] + add] if base in BASE_VERBS or base in DOING), None)
+
+
+def _told_of_an_application(text):
+    """A line that lists what an application does, with all of its verbs in the past; as it is when one of them is not known ("Added
+    and issues units" is no English); None when it is no such line."""
+    match = IT_DOES.match(text) or IT_ALSO_DOES.match(text)
+    if not match or verb_form(words(text)[0]) != 'present':
+        return None
+    spans = [(match.start(1) + verb.start(), match.start(1) + verb.end()) for verb in re.finditer(r'[A-Za-z]+', match.group(1)) if verb.group(0) != 'and']
+    spans += [match.span(2)] if match.re is IT_ALSO_DOES else []
+    if not all(_does(text[start:end]) for start, end in spans):
+        return text
+    for start, end in reversed(spans):
+        told = past(_does(text[start:end]))
+        text = text[:start] + (told[:1].upper() + told[1:] if text[start].isupper() else told) + text[end:]
+    return text
+
+
 def _opening_verbs(text):
     """Spans of the coordinated verbs a line opens with ("Design, develop, and maintain ...")."""
     from .phrasing import names_a_thing
@@ -525,6 +555,9 @@ def set_tense(line, tense):
     spans = _opening_verbs(line)
     if not spans:
         return line
+    listed = _told_of_an_application(line) if tense == 'past' else None
+    if listed is not None:
+        return listed
     # Only a line that opens in the present is a list of present-tense actions; "Defined clear build, test, and deploy
     # sequences" is not.
     opening = line[slice(*spans[0])]
@@ -706,8 +739,8 @@ def new_defects(line, source='', *, tense=None, kind='work'):
 
 def repair_lines(lines, *, ended=False, kind='work'):
     """A job's lines (or a project's points) repaired: wrapped lines joined, each line repaired, one tense."""
-    from .phrasing import as_work
-    lines = [as_work(line) for line in join_wrapped(lines)]
+    from .phrasing import as_work, feature_told
+    lines = [kind == 'project' and feature_told(line) or as_work(line) for line in join_wrapped(lines)]
     tense = 'past' if kind == 'project' else None  # a project is work done: its points are in the past tense
     if kind == 'work':
         lines, tense = harmonize_tense(lines, ended)

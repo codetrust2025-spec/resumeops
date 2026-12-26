@@ -352,5 +352,26 @@ class TheWholeJob(unittest.TestCase):
         self.assertNotIn('expiry times', kept['unticked'])
 
 
+class AVerbIsNeutralItsNounIsNot(unittest.TestCase):
+    """"Reviewed" may open a reworded line; "code reviews" in a line that never spoke of them is a claim (26 Dec 2026)."""
+
+    def test_an_act_named_beside_the_work_must_be_said(self):
+        for line, own in (('Guided 2 juniors through code reviews.', 'Guided 2 juniors.'),
+                          ('Guided 2 juniors, with code reviews.', 'Guided 2 juniors.'),
+                          ('Built APIs in Java, reviewing code.', 'Built APIs in Java.'),
+                          ('Built APIs in Java, with documentation.', 'Built APIs in Java.'),
+                          ('Built APIs in Java, with testing.', 'Built APIs in Java.'),
+                          ('Built APIs in Java, with updates.', 'Built APIs in Java.'),
+                          ('Built APIs in Java, with background processes.', 'Built APIs in Java.')):
+            self.assertTrue(unconfirmed(line, [own]), line)
+
+    def test_what_was_said_in_another_form_still_passes(self):
+        for line, own in (('Reviewed code for 2 juniors.', 'Code reviews for 2 juniors.'),
+                          ('Wrote documentation for the payment APIs.', 'Documented the payment APIs.'),
+                          ('Tested the checkout page.', 'Testing of the checkout page.'),
+                          ('Performed testing of the checkout page.', 'Tested the checkout page.')):
+            self.assertEqual(unconfirmed(line, [own]), [], line)
+
+
 if __name__ == '__main__':
     unittest.main()

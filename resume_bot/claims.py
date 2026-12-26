@@ -378,7 +378,8 @@ PARTIAL = re.compile(r'^\W*(?:(?:i\s+)?(?:was\s+)?(?:help(?:ed|ing)|assist(?:ed|
                      + _PRESENT_PART + r'|work(?:ed|ing)? with|work(?:ed|ing)? on(?!\s+\w+ing\b))\b', re.IGNORECASE)
 STILL_PARTIAL = re.compile(r'(?:^|(?<=[.!?;]\s))\W*' + _PRESENT_PART + r'\b|'
                            r'\b(?:(?:help|assist|support)(?:ed|ing)|contribut\w+|participat\w+|collaborat\w+|involved|shadowed|'
-                           r'observed|worked (?:on|with)|part of|alongside|jointly)\b', re.IGNORECASE | re.MULTILINE)
+                           r'observed|worked (?:on|with)|part of|alongside|jointly|provided (?:[\w-]+ ){0,3}support)\b|'
+                           r'(?:^|(?<=[.!?;]\s))\W*work(?:s|ing)? (?:on|with)\b', re.IGNORECASE | re.MULTILINE)
 # The source itself says help, assist or support: only then may its rewrite. The source may be all the lines of a job, so a
 # line that opens with "Assist with" counts wherever it stands among them.
 HELPED = re.compile(r'(?:^|(?<=[.!?;]\s))\W*(?:i\s+|was\s+)*(?:help|assist|support)|\b(?:help|assist|support)(?:ed|ing)\b',

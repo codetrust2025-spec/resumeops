@@ -19,6 +19,7 @@ sources and the rewritten facts without AI, so a rewritten resume is never rende
 import copy
 import json
 import re
+from functools import lru_cache
 
 from .claims import HELP_OPENING, HELPED, STILL_PARTIAL
 from .facts_quality import acronym_case, acronym_problems, degree_case, deliberate_case
@@ -79,6 +80,10 @@ EXTRA_NEUTRAL = set('during after before between under over throughout process p
                     'functionalities module modules section sections capability'.split())
 # Words a project contribution may be reworded without: connectives and generic work verbs.
 NEUTRAL_STEMS = {stem(w) for w in NEUTRAL}
+# Neutral as the verb a line opens with ("Reviewed", "Tested", "Supported"), a claim of its own as the name of an act or a thing: "Guided
+# 2 juniors" does not say "Guided 2 juniors through code reviews", nor "Built APIs in Java" "with documentation".
+NAMED_ACTS = set('''review reviews reviewing test tests testing documentation documenting update updates updating support builds background
+worker workers prototype'''.split())
 EXTRA_NEUTRAL_STEMS = {stem(w) for w in EXTRA_NEUTRAL}
 
 # Past-tense action verbs that do not end in -ed: a project point opens with one of these or with an -ed verb.
@@ -123,7 +128,7 @@ def _other_work(source, rewrite):
     """The opening of ``rewrite`` when it turns a noun of the source into another act: "Port traffic dashboards" (of a harbour) told
     as "Ported traffic dashboards", "Kubernetes deployments for the gates" (to Kubernetes) as "Deployed Kubernetes"; else ''."""
     from .language import base_of, is_past
-    from .phrasing import names_a_thing
+    from .phrasing import OF_IT, names_a_thing
     opening = re.match(r'\W*([A-Za-z]+)\s+([\w.+#/-]+)', rewrite)
     if not opening or not is_past(opening.group(1)):
         return ''
@@ -131,7 +136,7 @@ def _other_work(source, rewrite):
     near = stem(verb)[:5]
     for line in source.splitlines():
         first = (words(line) or [''])[0]
-        if stem(first)[:5] == near and not is_past(first) and names_a_thing(line):
+        if stem(first)[:5] == near and not is_past(first) and names_a_thing(line) and not OF_IT.match(line):
             return f'{verb} {thing}'
     # Only a product: "Report generation" is "Generated reports", but a tool's deployments are deployments made with it.
     if near in ('deplo', 'relea', 'autom', 'test', 'sched', 'monit', 'build', 'ran') and tokens(f'Used {thing}')[-1][1]:
@@ -173,7 +178,7 @@ def additions(source, rewrite, context):
     allowed |= {_singular(key) for key in allowed}
     allowed |= {stem(part) for w in words(source) for part in ACTIONS.get(w.casefold(), '').split()}  # "migration": "Migrated"
     neutral = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}
-    for word, term in tokens(rewrite):
+    for place, (word, term) in enumerate(tokens(rewrite)):
         key = stem(word)
         if key not in allowed and _singular(key) in allowed:
             key = _singular(key)
@@ -185,7 +190,7 @@ def additions(source, rewrite, context):
             return (f'"{word}" is not in the source lines this line is written from' if key in allowed
                     else f'adds a term not in the candidate facts: "{word}"')
         # The same word family in another form ("validation" -> "Validated", "provisioning" -> "Provisioned").
-        if key not in allowed and key not in neutral and not (
+        if key not in allowed and (key not in neutral or word.lower() in NAMED_ACTS and place) and not (
                 not term and len(key) >= 5 and any(len(a) >= 5 and a[:5] == key[:5] for a in allowed)):
             return f'adds wording not supported by the source: "{word}"'
     return ''
@@ -199,7 +204,7 @@ def borrowed(source, rewrite, context):
     near = {key[:5] for key in own}
     neutral = {stem(w) for w in NEUTRAL | EXTRA_NEUTRAL}
     others = {key[:5] for key in _content(context)}
-    return [word for word, term in tokens(rewrite) if not term and len(word) > 3 and stem(word) not in neutral
+    return [word for word, term in tokens(rewrite) if not term and len(word) > 3 and (stem(word) not in neutral or word.lower() in NAMED_ACTS)
             and stem(word)[:5] not in near and _singular(stem(word))[:5] not in near and stem(word)[:5] in others]
 
 
@@ -277,11 +282,20 @@ def stated_in(line, others):
     return any(not unsaid(line, [other]) and not coverage([line], [other]) for other in others)
 
 
+@lru_cache(maxsize=4096)
+def _own_wordings(line):
+    """``line`` as the rules word it, whatever the tense of its job ("Maintenance of Linux servers" -> "Maintained Linux servers")."""
+    from .claims import plain_part
+    from .language import repair_line
+    from .phrasing import as_work
+    return tuple({as_work(plain_part(line)), repair_line(line, tense='past')} - {line})
+
+
 def told_whole(line, lines):
     """``lines`` say all of ``line`` as one statement: one of them does, or those that say nothing else do together (a long line
     split in two). Its words scattered over other lines are not it: "Kubernetes deployments for ticket gate services, with
     resource limits" is not told by a line on the deployments, one on the gate services and one on resource limits."""
-    if stated_in(line, lines):
+    if stated_in(line, lines) or any(stated_in(told, lines) for told in _own_wordings(line)):
         return True
     parts = [other for other in lines if not unsaid(other, [line])]
     return bool(parts) and not unsaid(line, parts) and not coverage([line], parts)
@@ -533,11 +547,11 @@ def own_points(project):
 def told_as_work(project):
     """``project`` with each detail that names the thing built, or says what users do, told as the work (resume_bot.
     phrasing); a line the watcher would refuse stays as written."""
-    from .phrasing import as_work
+    from .phrasing import as_work, feature_told
     name, stack, details = split_project(project)
     out = []
     for line in details:
-        told = as_work(line)
+        told = feature_told(line) or as_work(line)
         out.append(told if told != line and not project_point_problem(name, stack, details, told) else line)
     return join_project(name, stack, out) if out != details else project
 
@@ -789,6 +803,9 @@ def open_with_verb(project):
 
 
 def project_point_problem(name, stack, details, point):
+    from .phrasing import feature_told
+    if any(point == feature_told(sentence) for detail in details for sentence in sentences(detail)):
+        return ''  # the rules' own wording of what the project's users do
     context = '\n'.join([name, ', '.join(stack), *details])
     reason = additions('\n'.join([name, *details]), point, context)
     if reason:

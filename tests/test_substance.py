@@ -78,6 +78,9 @@ class EmptyPurposes(unittest.TestCase):
                          'Integrated Kafka topics for real-time sensor events.')
         self.assertEqual(without_live_claim('Built an API for retrieval in a real-time application.', []),
                          'Built an API for retrieval in an application.')
+        for text in ('real-time', 'real time'):  # was "data in using Python scripts"
+            self.assertEqual(without_live_claim(f'Processed library loan data in {text} using Python scripts.', []),
+                             'Processed library loan data using Python scripts.')
 
 
 class LinesThatSayNothing(unittest.TestCase):

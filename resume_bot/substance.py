@@ -294,7 +294,8 @@ SUBJECTS = {name: re.compile(r'\b(?:' + words + r')\b', re.IGNORECASE) for name,
 
 
 _IMAGES = re.compile(r'\b(?:docker|container|base|application|service)\s+images?\b', re.IGNORECASE)
-_LIVE = re.compile(r'\s*\bin\s+real[- ]time(?=[,.;]|$)|\breal[- ]time\s+(?=\w)', re.IGNORECASE)
+_LIVE = re.compile(r'\s*\bin\s+real[- ]time(?=[,.;]|$|\s+(?:using|with|via|through|by|from|to|for|on|across|and|as|at|when|while|into)\b)|'
+                   r'\breal[- ]time\s+(?=\w)', re.IGNORECASE)
 _STREAMS = re.compile(r'\b(?:real[- ]time|stream\w*|kafka|kinesis|pub/sub|flink|web\s?sockets?|socket\.io|signalr|event\s+hubs?|live|push\s+notifications?)\b',
                       re.IGNORECASE)
 
@@ -302,7 +303,7 @@ _STREAMS = re.compile(r'\b(?:real[- ]time|stream\w*|kafka|kinesis|pub/sub|flink|
 def without_live_claim(line, stated):
     """``line`` without "real-time", unless the candidate works with streams or says so: "displaying real-time data from
     MongoDB" claims more than a page that reads a database."""
-    if not _LIVE.search(line) or _STREAMS.search(line.replace('real-time', '').replace('Real-time', '')) \
+    if not _LIVE.search(line) or _STREAMS.search(re.sub(r'\breal[- ]time\b', '', line, flags=re.IGNORECASE)) \
             or _STREAMS.search(' '.join(str(item) for item in stated)):
         return line
     told = ' '.join(_LIVE.sub('', line).split())

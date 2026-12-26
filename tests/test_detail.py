@@ -69,6 +69,21 @@ class TheSentence(unittest.TestCase):
         self.assertEqual(known_details('Worked with designers on page layouts.'), [], 'what was discussed is no list of what was built')
         self.assertEqual(known_details('Collaborated with designers on page layouts.'), [])
 
+    def test_the_joining_word_fits_the_work(self):
+        from resume_bot.detail import tidy
+        for line, detail, told in (
+                ('Guided 2 juniors.', 'code reviews', 'Guided 2 juniors through code reviews.'),
+                ('Mentored three analysts.', 'pair programming', 'Mentored three analysts through pair programming.'),
+                ('Hosted the notice site on EC2 with Nginx.', 'disk space alarms',
+                 'Hosted the notice site on EC2 with Nginx, including disk space alarms.'),
+                ('Predicted late rent payments with XGBoost.', 'cross-validation', 'Predicted late rent payments with XGBoost, using cross-validation.'),
+                ('Tuned 2 slow jobs.', tidy('partitioning tables'), 'Tuned 2 slow jobs, using table partitioning.')):
+            self.assertEqual(with_details(line, [detail]), told)
+            self.assertEqual(line_problems(told, tense='past'), [], told)
+        for raw, tidied in (('handling errors', 'error handling'), ('loading states', 'loading states'), ('validating inputs', 'input validation'),
+                            ('rolling updates', 'rolling updates'), ('missing values', 'missing values')):
+            self.assertEqual(tidy(raw), tidied)
+
     def test_only_short_complete_lines_are_offered_details(self):
         long = 'Built payment status screens in React.js that show each transfer with its bank reference and retry state.'
         self.assertEqual(short_lines([CACHED, long, 'Java, Spring', 'Users save trips. The map shows them.']), [CACHED])

@@ -1,5 +1,7 @@
 """A line that names the work, or says what users do, is told as the work itself: the same for every model."""
+import json
 import unittest
+from pathlib import Path
 
 from resume_bot.ai_sections import additions, borrowed, polish_language, rewrite_problems, write_experience
 from resume_bot.claims import overstates, plain_part
@@ -200,9 +202,9 @@ class PlainNotes(unittest.TestCase):
         from resume_bot.phrasing import as_work
         for line, told in (
                 ('Port traffic dashboards in Power BI.', 'Created port traffic dashboards in Power BI.'),
-                ('Kubernetes deployments for ticket gate services.', 'Handled Kubernetes deployments for ticket gate services.'),
+                ('Kubernetes deployments for ticket gate services.', 'Carried out Kubernetes deployments for ticket gate services.'),
                 ('Nightly suites in Jenkins.', 'Ran nightly suites in Jenkins.'),
-                ('Refund events in Kafka.', 'Handled refund events in Kafka.'),
+                ('Refund events in Kafka.', 'Implemented refund events in Kafka.'),
                 ('Alerts in Grafana for failed logins.', 'Set up alerts in Grafana for failed logins.'),
                 ('Redis cache for menu prices.', 'Set up a Redis cache for menu prices.'),
                 ('Express routes for class bookings.', 'Developed Express routes for class bookings.'),
@@ -252,6 +254,79 @@ class ListsOfThings(unittest.TestCase):
         self.assertEqual(repair_line(line, tense='past'), line)
         self.assertEqual(repair_line('Analyze sales data with Power BI, build reports, and share insights.', tense='past'),
                          'Analyzed sales data with Power BI, built reports, and shared insights.')
+
+
+class NotesOfEveryKind(unittest.TestCase):
+    """Notes read in the sixth unseen set and some five hundred others: each is told once, in its own meaning, or left as typed."""
+
+    def test_the_notes_read_in_the_sixth_unseen_set(self):
+        for line, told in (
+                ('API tests in Rest Assured.', 'Wrote API tests in Rest Assured.'),  # was "Developed an api that tests in Rest Assured."
+                ('Model served with FastAPI.', 'Served the model with FastAPI.'),  # was "Modeled served with FastAPI."
+                ('Regression checks before releases.', 'Ran regression checks before releases.'),
+                ('Releases with Argo CD.', 'Carried out releases with Argo CD.'),
+                ('Images in S3.', 'Stored images in S3.'),
+                ('Terraform for VPC and RDS.', 'Used Terraform for VPC and RDS.'),
+                ('Azure Functions read messages from Service Bus.', 'Used Azure Functions to read messages from Service Bus.'),
+                ('Agree metric definitions with the finance team.', 'Agreed metric definitions with the finance team.'),
+                ('Laravel modules for school bus passes.', 'Developed Laravel modules for school bus passes.'),
+                ('Take backups of the database.', 'Took backups of the database.'),
+                ('Interview of candidates.', 'Interviewed candidates.')):
+            self.assertEqual(repair_line(line, tense='past'), told)
+
+    def test_every_note_is_told_once_and_the_final_check_knows_it(self):
+        from resume_bot.ai_sections import told_whole
+        from resume_bot.factcheck import unconfirmed
+        notes = json.loads((Path(__file__).parent / 'fixtures' / 'short_notes.json').read_text(encoding='utf-8'))
+        self.assertGreater(len(notes['told']), 400)
+        for line, told in notes['told'].items():
+            with self.subTest(line):
+                self.assertEqual(repair_line(line, tense='past'), told)
+                self.assertEqual(repair_line(told, tense='past'), told, 'told once')
+                self.assertEqual(unconfirmed(told, [line]), [])
+                self.assertTrue(told_whole(line, [told]), 'nothing of the note is lost')
+                self.assertEqual([p for p in line_problems(told, tense='past') if 'fragment' in p or 'tense' in p or 'incomplete' in p], [])
+
+    def test_what_an_application_does_is_told_in_one_tense(self):
+        for line, told in (('Adds and issues units by blood group.', 'Added and issued units by blood group.'),  # was "Added and issues"
+                           ('Creates, edits and deletes notes.', 'Created, edited and deleted notes.'),
+                           ('Adds units and issues them.', 'Added units and issued them.'),
+                           ('Tracks and reports daily expenses.', 'Tracked and reported daily expenses.'),
+                           ('Adds and frobs units.', 'Adds and frobs units.')):  # one verb is not known: nothing is left half done
+            self.assertEqual(repair_line(line, tense='past'), told)
+            self.assertEqual(repair_lines([line], kind='project'), [told])
+            self.assertEqual(repair_lines([line], ended=True), [told])
+
+    def test_a_sentence_about_a_thing_does_not_open_with_a_verb(self):
+        for line, told in (('Reports are reviewed by the lead.', 'Reports are reviewed by the lead.'),  # was "Reported are reviewed"
+                           ('Builds and tests run in Jenkins.', 'Builds and tests run in Jenkins.'),  # was "Built and tested run"
+                           ('Shared components are documented in Storybook.', 'Documented shared components in Storybook.'),
+                           ('Unit tests are written in JUnit.', 'Wrote unit tests in JUnit.'),
+                           ('Ensured backups were running every night.', 'Ensured backups were running every night.'),
+                           ('Fixed bugs that were reported by users.', 'Fixed bugs that were reported by users.')):
+            self.assertEqual(repair_line(line, tense='past'), told)
+
+    def test_a_note_that_could_mean_several_things_stays_as_typed(self):
+        notes = json.loads((Path(__file__).parent / 'fixtures' / 'short_notes.json').read_text(encoding='utf-8'))
+        for line in notes['as_typed']:
+            with self.subTest(line):
+                self.assertEqual(repair_line(line, tense='past'), line)
+
+    def test_what_the_users_of_a_project_do_is_not_told_as_the_work(self):
+        from resume_bot.ai_sections import project_point_problem
+        from resume_bot.phrasing import feature_told
+        line, told = 'Add a bird sighting with place and date.', 'Enabled users to add a bird sighting with place and date.'
+        self.assertEqual(repair_lines([line], kind='project'), [told])
+        self.assertEqual(project_point_problem('Bird Watch Log', ['Kotlin'], [line], told), '')
+        self.assertNotIn(told, repair_lines([line], kind='work'), 'of a job it is the work itself')
+        for line in ('Add a search bar.', 'Add a login page.', 'Submit a report every week.', 'Added a bird sighting.'):
+            self.assertIsNone(feature_told(line))
+
+    def test_the_same_work_in_other_words_only_is_another_act(self):
+        from resume_bot.factcheck import unconfirmed
+        self.assertTrue(unconfirmed('Provided support to end users.', ['Wrote the user guide.']))
+        self.assertTrue(unconfirmed('Developed payment APIs.', ['Working on payment APIs.']))
+        self.assertTrue(unconfirmed('Interviewed candidates.', ['Interview preparation site in React.']))
 
 
 if __name__ == '__main__':
