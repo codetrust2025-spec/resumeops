@@ -1,0 +1,48 @@
+{
+ "role": "Java Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "JUnit",
+  "Java",
+  "Jenkins",
+  "Kafka",
+  "PostgreSQL",
+  "Redis",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "Docker",
+    "PostgreSQL",
+    "Redis",
+    "JUnit",
+    "Jenkins",
+    "Git"
+   ],
+   "lines": [
+    "seat holds in Redis for ten minutes",
+    "seat change events over Kafka",
+    "load runs before festivals",
+    "code reviews for two juniors"
+   ],
+   "did": [
+    "seat and coach service of a bus company",
+    "Kafka seat events",
+    "Redis holds for ten minutes",
+    "clash checks",
+    "load runs before festivals",
+    "reviews for two juniors"
+   ]
+  }
+ ],
+ "projects": {}
+}

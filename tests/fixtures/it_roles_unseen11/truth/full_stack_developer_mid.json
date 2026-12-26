@@ -1,0 +1,47 @@
+{
+ "role": "Full Stack Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Celery",
+  "Django",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "Vue.js",
+    "PostgreSQL",
+    "Celery",
+    "Redis",
+    "Docker",
+    "Git",
+    "Pytest"
+   ],
+   "lines": [
+    "rental calendar without double bookings",
+    "deposit refunds",
+    "damage photos on return"
+   ],
+   "did": [
+    "equipment rental site: search by date, deposit refunds, damage photos",
+    "Django APIs",
+    "Vue pages",
+    "Celery mails",
+    "PostgreSQL date range checks",
+    "Pytest"
+   ]
+  }
+ ],
+ "projects": {}
+}

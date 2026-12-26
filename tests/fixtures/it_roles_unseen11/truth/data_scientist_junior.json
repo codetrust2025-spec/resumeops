@@ -1,0 +1,36 @@
+{
+ "role": "Data Scientist",
+ "years": 2,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Jupyter",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Scikit-learn"
+ ],
+ "jobs": [
+  {
+   "position": "Junior Data Scientist",
+   "tools": [
+    "Python",
+    "Scikit-learn",
+    "SQL",
+    "Pandas",
+    "Jupyter",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "late payment scores for a school fee firm",
+    "SQL pulls",
+    "features on past delays",
+    "logistic regression",
+    "weekly file for the calls team"
+   ]
+  }
+ ],
+ "projects": {}
+}

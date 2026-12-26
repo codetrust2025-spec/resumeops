@@ -1,0 +1,36 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "DynamoDB",
+  "Git",
+  "Lambda",
+  "Linux",
+  "Python",
+  "S3"
+ ],
+ "jobs": [],
+ "projects": {
+  "Lost and Found Board": {
+   "stack": "AWS, Python, Lambda",
+   "tools": [
+    "AWS",
+    "Python",
+    "Lambda",
+    "S3",
+    "DynamoDB",
+    "Git"
+   ],
+   "details": [],
+   "did": [
+    "college lost and found page on S3",
+    "Lambda API in Python",
+    "DynamoDB items with expiry",
+    "photo upload"
+   ]
+  }
+ }
+}

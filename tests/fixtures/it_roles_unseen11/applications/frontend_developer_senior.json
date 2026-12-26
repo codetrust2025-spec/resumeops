@@ -1,0 +1,44 @@
+{
+ "role": "Frontend Developer",
+ "years_of_experience": 9,
+ "full_name": "Lakshmi Unseen",
+ "email": "unseen11.8.1@example.com",
+ "phone": "+91 90000 20801",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Frontend Lead",
+   "start": "March 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "room planner in React\nproduct pages in Next.js\nshared component kit for 3 teams\nbuild time from 9 to 3 minutes\nguiding four developers"
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Web Developer",
+   "start": "June 2016",
+   "end": "February 2019",
+   "location": "",
+   "responsibilities": "pages for wedding planners"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "React.js, TypeScript, Next.js, Webpack",
+ "certifications": "",
+ "achievements": ""
+}

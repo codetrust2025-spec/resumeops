@@ -1,0 +1,71 @@
+{
+ "role": "Data Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "EMR",
+  "Git",
+  "Glue",
+  "Informatica",
+  "Kafka",
+  "Oracle",
+  "Python",
+  "SQL",
+  "Scala",
+  "Spark",
+  "Terraform",
+  "Unix"
+ ],
+ "jobs": [
+  {
+   "position": "Data Platform Lead",
+   "tools": [
+    "Scala",
+    "Spark",
+    "Kafka",
+    "AWS",
+    "EMR",
+    "Glue",
+    "Terraform",
+    "Airflow",
+    "Git",
+    "Python"
+   ],
+   "lines": [
+    "toll events from Kafka to S3",
+    "replay after outages",
+    "cluster sizing for holiday traffic",
+    "masking rules for number plates",
+    "leading 5 engineers"
+   ],
+   "did": [
+    "platform for a toll road operator: toll events from Kafka to S3 in Spark",
+    "Glue catalog",
+    "replay after outages",
+    "cluster sizing",
+    "rules for private data",
+    "leads five engineers"
+   ]
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "Informatica",
+    "Oracle",
+    "SQL",
+    "Unix"
+   ],
+   "lines": [
+    "informatica maps for ledgers"
+   ],
+   "did": [
+    "Informatica maps for a bank ledger",
+    "Unix wrapper scripts"
+   ]
+  }
+ ],
+ "projects": {}
+}

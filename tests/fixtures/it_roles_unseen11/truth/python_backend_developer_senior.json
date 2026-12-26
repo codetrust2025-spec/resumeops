@@ -1,0 +1,69 @@
+{
+ "role": "Python Backend Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Celery",
+  "Django",
+  "Docker",
+  "FastAPI",
+  "Git",
+  "Kafka",
+  "MySQL",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "Redis",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Backend Engineer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "Kafka",
+    "AWS",
+    "PostgreSQL",
+    "Redis",
+    "Docker",
+    "Terraform",
+    "Git",
+    "Pytest"
+   ],
+   "lines": [
+    "nearest ambulance lookup",
+    "failover drills every quarter",
+    "split of trip tables by month"
+   ],
+   "did": [
+    "ambulance dispatch backend",
+    "FastAPI services",
+    "Kafka position events",
+    "nearest vehicle query",
+    "PostgreSQL partitions by month",
+    "failover drills",
+    "leads four"
+   ]
+  },
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "MySQL",
+    "Celery"
+   ],
+   "lines": [
+    "late fine mails with Celery"
+   ],
+   "did": [
+    "library site of a city in Django",
+    "fine mails with Celery"
+   ]
+  }
+ ],
+ "projects": {}
+}

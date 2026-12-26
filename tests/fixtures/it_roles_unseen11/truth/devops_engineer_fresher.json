@@ -1,0 +1,42 @@
+{
+ "role": "DevOps Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "Grafana",
+  "Linux",
+  "Nginx",
+  "Prometheus"
+ ],
+ "jobs": [],
+ "projects": {
+  "Home Lab Status": {
+   "stack": "Docker, GitHub Actions, Linux",
+   "tools": [
+    "Docker",
+    "GitHub Actions",
+    "Linux",
+    "Prometheus",
+    "Grafana",
+    "Nginx",
+    "Git"
+   ],
+   "details": [
+    "images built by GitHub Actions",
+    "disk and heat graphs in Grafana",
+    "backup restore test"
+   ],
+   "did": [
+    "small server at home with Docker",
+    "GitHub Actions builds images",
+    "Prometheus and Grafana for disk and heat",
+    "Nginx in front",
+    "restore test of backups"
+   ]
+  }
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "role": "Data Analyst",
+ "years_of_experience": 10,
+ "full_name": "Lakshmi Unseen",
+ "email": "unseen11.3.1@example.com",
+ "phone": "+91 90000 20301",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Orchid Systems (fictional)",
+   "position": "Principal Analyst",
+   "start": "January 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "paint demand forecasts in R\ndealer workbooks in Tableau"
+  },
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Reporting Analyst",
+   "start": "July 2015",
+   "end": "December 2018",
+   "location": "",
+   "responsibilities": "late delivery lists"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech",
+   "specialization": "Information Technology",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "SQL, Tableau, R, Snowflake",
+ "certifications": "",
+ "achievements": ""
+}

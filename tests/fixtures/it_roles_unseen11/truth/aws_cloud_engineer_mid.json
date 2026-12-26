@@ -1,0 +1,52 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 6,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "CloudFormation",
+  "CloudWatch",
+  "EC2",
+  "Git",
+  "IAM",
+  "Linux",
+  "Python",
+  "RDS",
+  "S3"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "CloudFormation",
+    "Python",
+    "Linux",
+    "EC2",
+    "RDS",
+    "S3",
+    "CloudWatch",
+    "IAM",
+    "Git"
+   ],
+   "lines": [
+    "lab report images in S3 with lifecycle rules",
+    "RDS restores tested each quarter",
+    "new lab sites by CloudFormation",
+    "access reviews twice a year",
+    "monthly cost talks with finance"
+   ],
+   "did": [
+    "runs AWS for a chain of diagnostic labs",
+    "report images in S3 with lifecycle to Glacier",
+    "RDS restores tested each quarter",
+    "CloudFormation for lab sites",
+    "access reviews",
+    "cost talks with finance",
+    "on call"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,43 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Axios",
+  "Figma",
+  "Git",
+  "JavaScript",
+  "Pinia",
+  "SCSS",
+  "Vite",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "Vue.js",
+    "JavaScript",
+    "SCSS",
+    "Pinia",
+    "Vite",
+    "Git",
+    "Figma",
+    "Axios"
+   ],
+   "lines": [
+    "snack menu and basket pages",
+    "pick up time chooser"
+   ],
+   "did": [
+    "cinema snack order pages in Vue: menu, basket, pick up time",
+    "Pinia store",
+    "loading and error views",
+    "small phone layout",
+    "Axios calls"
+   ]
+  }
+ ],
+ "projects": {}
+}

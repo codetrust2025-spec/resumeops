@@ -1,0 +1,60 @@
+{
+ "role": "Data Analyst",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Excel",
+  "Git",
+  "Python",
+  "R",
+  "SQL",
+  "Snowflake",
+  "Tableau",
+  "VBA",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "R",
+    "Snowflake",
+    "dbt",
+    "Git",
+    "Python"
+   ],
+   "lines": [
+    "paint demand forecasts in R",
+    "dealer workbooks in Tableau",
+    "one list of metric definitions"
+   ],
+   "did": [
+    "pricing and stock analysis for a paint maker",
+    "Tableau workbooks for dealers",
+    "R forecasts of paint demand",
+    "metric definitions",
+    "guides 3 analysts",
+    "dealer survey"
+   ]
+  },
+  {
+   "position": "Reporting Analyst",
+   "tools": [
+    "Excel",
+    "SQL",
+    "VBA"
+   ],
+   "lines": [
+    "late delivery lists"
+   ],
+   "did": [
+    "monthly reports of a courier firm with Excel macros",
+    "late delivery lists"
+   ]
+  }
+ ],
+ "projects": {}
+}

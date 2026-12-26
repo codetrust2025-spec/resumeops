@@ -1,0 +1,33 @@
+{
+ "role": "Android Developer",
+ "years_of_experience": 0,
+ "full_name": "Lakshmi Unseen",
+ "email": "unseen11.0.1@example.com",
+ "phone": "+91 90000 20001",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Hostel Laundry Slots",
+   "stack": "Java, SQLite, XML",
+   "description": "pick a free machine and time\nday list for the warden\nreminder ten minutes before the slot"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Java, SQLite, XML",
+ "certifications": "",
+ "achievements": ""
+}

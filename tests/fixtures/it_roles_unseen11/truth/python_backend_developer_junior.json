@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Flask",
+  "Git",
+  "PostgreSQL",
+  "Pytest",
+  "Python",
+  "SQLAlchemy"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Flask",
+    "PostgreSQL",
+    "SQLAlchemy",
+    "Pytest",
+    "Git",
+    "Docker"
+   ],
+   "lines": [
+    "APIs for cutting & packing counts",
+    "barcode scan endpoint",
+    "csv for the accounts team",
+    "small fixes in old scripts"
+   ],
+   "did": [
+    "stock counts for a uniform maker: Flask APIs for cutting, stitching and packing",
+    "SQLAlchemy",
+    "barcode scan endpoint",
+    "Pytest",
+    "CSV out for accounts",
+    "small fixes in old scripts"
+   ]
+  }
+ ],
+ "projects": {}
+}

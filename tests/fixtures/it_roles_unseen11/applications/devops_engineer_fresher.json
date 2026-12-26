@@ -1,0 +1,33 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 0,
+ "full_name": "Farhan Unseen",
+ "email": "unseen11.6.0@example.com",
+ "phone": "+91 90000 20600",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Home Lab Status",
+   "stack": "Docker, GitHub Actions, Linux",
+   "description": "images built by GitHub Actions\ndisk and heat graphs in Grafana\nbackup restore test"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "Docker, GitHub Actions, Linux",
+ "certifications": "",
+ "achievements": ""
+}

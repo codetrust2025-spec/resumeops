@@ -1,0 +1,40 @@
+{
+ "role": "Data Analyst",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "DAX",
+  "Excel",
+  "Power BI",
+  "Python",
+  "SQL",
+  "SharePoint"
+ ],
+ "jobs": [
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Excel",
+    "Python",
+    "SharePoint",
+    "DAX"
+   ],
+   "lines": [
+    "member renewals by branch",
+    "trainer hours vs classes held",
+    "double entries removed from member lists",
+    "short notes for branch heads"
+   ],
+   "did": [
+    "numbers for a gym chain: member renewals, trainer hours, class attendance",
+    "Power BI pages per branch",
+    "removal of double entries",
+    "short notes for branch heads"
+   ]
+  }
+ ],
+ "projects": {}
+}

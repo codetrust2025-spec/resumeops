@@ -1,0 +1,41 @@
+{
+ "role": "Java Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Hibernate",
+  "JUnit",
+  "Java",
+  "Maven",
+  "MySQL",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Software Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "Hibernate",
+    "JUnit",
+    "Git",
+    "Maven"
+   ],
+   "lines": [
+    "nominee change requests",
+    "pension letters in PDF"
+   ],
+   "did": [
+    "parts of a pension system: nominee changes, life certificate by video, letters in PDF",
+    "Spring Boot APIs",
+    "Hibernate",
+    "JUnit",
+    "fixes from the help desk"
+   ]
+  }
+ ],
+ "projects": {}
+}

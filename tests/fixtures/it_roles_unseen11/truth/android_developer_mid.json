@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Compose",
+  "Firebase",
+  "Git",
+  "Hilt",
+  "Jetpack Compose",
+  "Kotlin",
+  "Retrofit",
+  "Room",
+  "WorkManager"
+ ],
+ "jobs": [
+  {
+   "position": "Android Engineer",
+   "tools": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Room",
+    "Retrofit",
+    "Hilt",
+    "WorkManager",
+    "Git",
+    "Firebase"
+   ],
+   "lines": [
+    "meter photo upload",
+    "old xml screens moved to Compose",
+    "late uploads with WorkManager"
+   ],
+   "did": [
+    "electricity bill app for a state board: meter photo upload, bill history, complaint form, pay through UPI",
+    "moved old XML screens to Compose",
+    "WorkManager for late uploads",
+    "Crashlytics checks each morning"
+   ]
+  }
+ ],
+ "projects": {}
+}

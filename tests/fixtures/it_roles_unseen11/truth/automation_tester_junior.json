@@ -1,0 +1,41 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Git",
+  "Jenkins",
+  "Jira",
+  "Postman",
+  "Pytest",
+  "Python",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "Selenium",
+    "Python",
+    "Pytest",
+    "Postman",
+    "Jenkins",
+    "Git",
+    "Jira"
+   ],
+   "lines": [
+    "claims and discounts checks",
+    "nightly run in Jenkins"
+   ],
+   "did": [
+    "checks of a hospital billing site: claims, discounts, receipts",
+    "Pytest with fixtures",
+    "Jenkins run every night",
+    "bug notes with screenshots",
+    "helped the manual testers"
+   ]
+  }
+ ],
+ "projects": {}
+}

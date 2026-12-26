@@ -1,0 +1,67 @@
+{
+ "role": "Automation Tester",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "Grafana",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Kubernetes",
+  "Manual Testing",
+  "REST Assured",
+  "SQL",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Test Architect",
+   "tools": [
+    "Java",
+    "Selenium",
+    "REST Assured",
+    "Kubernetes",
+    "Jenkins",
+    "Docker",
+    "Git",
+    "TestNG",
+    "Grafana"
+   ],
+   "lines": [
+    "selenium grid on Kubernetes",
+    "API pack in REST Assured",
+    "flaky test board in Grafana",
+    "training of new testers",
+    "test approach for trading screens"
+   ],
+   "did": [
+    "test approach for a stock broking firm",
+    "Selenium grid on Kubernetes",
+    "API pack in REST Assured",
+    "flaky test board in Grafana",
+    "hiring talks",
+    "training of new testers"
+   ]
+  },
+  {
+   "position": "Software Tester",
+   "tools": [
+    "Manual Testing",
+    "SQL",
+    "Jira"
+   ],
+   "lines": [
+    "manual tests for railway catering"
+   ],
+   "did": [
+    "manual tests of a railway catering site",
+    "SQL checks of orders"
+   ]
+  }
+ ],
+ "projects": {}
+}
