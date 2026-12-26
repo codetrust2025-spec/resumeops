@@ -46,7 +46,7 @@ def unconfirmed(line, said, *, own=None, text='', context='', confirmed=(), word
     ``text``: everything else the candidate stated (skills, titles, other jobs). ``confirmed``: the facts confirmed by name.
     ``new``: a suggested line, judged only by the facts it adds; any other line must also say nothing its sources do not
     (``wording``: that rule for a project point; default: the rule for a job line, with ``context``)."""
-    from .ai_sections import additions, lead_joined
+    from .ai_sections import additions, lead_joined, tied
     if any(_same(line) == _same(item) for item in (said if own is None else own)):
         return []
     work = said if own is None else own
@@ -61,6 +61,10 @@ def unconfirmed(line, said, *, own=None, text='', context='', confirmed=(), word
         joined = lead_joined(said, line)
         if joined:
             out.append(f'"{line[:50]}" says others were led in what another line tells ("{joined}")')
+        else:
+            joined = tied(said, line)
+            if joined:
+                out.append(f'"{line[:50]}" ties "{joined}" to work another line does not connect it with')
     stated = '\n'.join([text, context, *work])
     for fact in added_facts(line, stated, work):
         if fact == WHOLE and not new or fact.casefold() in named:

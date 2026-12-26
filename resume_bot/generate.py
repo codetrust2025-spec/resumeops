@@ -2237,8 +2237,8 @@ def without_generic_tail(line):
 def trimmed_draft(line, stated=()):
     """An AI line without a generic closing clause, without a purpose that says nothing ("for data access") and without
     "real-time" where the candidate (``stated``) works with no streams. What is judged is what the candidate would see."""
-    from .substance import without_empty_purpose, without_live_claim
-    return without_live_claim(without_empty_purpose(without_generic_tail(line)), stated)
+    from .substance import without_empty_adverb, without_empty_purpose, without_live_claim
+    return without_live_claim(without_empty_adverb(without_empty_purpose(without_generic_tail(line)), stated), stated)
 
 
 def draft_weakness(line):

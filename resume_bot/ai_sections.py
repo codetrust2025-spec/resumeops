@@ -232,6 +232,22 @@ def lead_joined(sources, line):
     return taken
 
 
+def tied(sources, line):
+    """The word ``line`` takes from another confirmed line than the one it tells, or ''. Two true lines make a third claim here too:
+    "Prepared daily attendance reports for 12 warehouses." and "Merged files with VBA macros." do not say the reports were prepared with
+    VBA macros. A line that says everything of both is a merge, and passes."""
+    near = {source: {key[:5] for key in _content(source)} for source in dict.fromkeys(sources)}
+    mine = {key[:5] for key in _content(' '.join(line.split()[1:]))}  # the opening verb is judged as the act it tells
+    if not mine or len(near) < 2:
+        return ''
+    best = max(near, key=lambda source: (len(mine & near[source]), -len(near[source])))
+    rest = mine - near[best]
+    others = [source for source in near if source != best and rest & near[source]]
+    merged = set().union(*(near[source] for source in others if told_whole(source, [line])), set())
+    taken = (rest - merged) & set().union(*(near[source] for source in others), set())
+    return next((word for word in words(line) if stem(word)[:5] in taken), '')
+
+
 def _hard_facts(text):
     """Technologies, names and numbers a line states: what a rewrite may never lose."""
     return ({stem(w) for w, term in tokens(text) if term} - TITLE_WORDS) | {'#' + n for n in numbers(text)}
@@ -427,7 +443,7 @@ def write_experience(job, avoid, role_title, ai, on_progress=None):
                 taken and 'uses words of another source line: ' + ', '.join(taken)) or '; '.join(
                 new_defects(text, ' '.join(source[i] for i in origin), tense=tense)) or (
                 helped and f'the source only helped with this ("{helped[:60]}"): open with Supported or Contributed to') or (
-                (apart([source[i] for i in origin]) or lead_joined(source, text))
+                (apart([source[i] for i in origin]) or lead_joined(source, text) or tied(source, text))
                 and 'joins separate tasks in one line: write one line for each')
             if reason:
                 problems.append(f'"{text[:70]}": {reason}')

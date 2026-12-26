@@ -300,6 +300,20 @@ _STREAMS = re.compile(r'\b(?:real[- ]time|stream\w*|kafka|kinesis|pub/sub|flink|
                       re.IGNORECASE)
 
 
+_HOW_WELL = re.compile(r'\s+(?:(?:and\s+)?(?:securely|efficiently|effectively|seamlessly|smoothly|promptly|properly|successfully|reliably|easily|'
+                       r'accurately|consistently|quickly|correctly))+(?=\s*(?:[,.;]|$))', re.IGNORECASE)
+
+
+def without_empty_adverb(line, stated=()):
+    """``line`` without a closing "securely" or "efficiently" the candidate (``stated``) never spoke of: "Implemented the data model to
+    store poll data securely" claims a security nobody told."""
+    match = _HOW_WELL.search(line)
+    if not match or any(match.group(0).split()[-1].casefold()[:6] in str(item).casefold() for item in stated):
+        return line
+    told = _HOW_WELL.sub('', line)
+    return told if len(told.split()) >= 5 else line
+
+
 def without_live_claim(line, stated):
     """``line`` without "real-time", unless the candidate works with streams or says so: "displaying real-time data from
     MongoDB" claims more than a page that reads a database."""

@@ -373,5 +373,30 @@ class AVerbIsNeutralItsNounIsNot(unittest.TestCase):
             self.assertEqual(unconfirmed(line, [own]), [], line)
 
 
+class TwoTrueLinesMakeNoThird(unittest.TestCase):
+    """Facts of two confirmed lines told as one piece of work (26 Dec 2026): each was confirmed, that they belong together was not."""
+    SAID = ['Prepared daily attendance reports for 12 warehouses.', 'Merged files with VBA macros.',
+            'Spring Boot services for seat blocks.', 'Wrote service classes in Java, with custom exceptions.']
+
+    def test_a_detail_of_another_line_is_refused(self):
+        for line in ('Prepared daily attendance reports for 12 warehouses using VBA macros.',
+                     'Developed Spring Boot services for seat blocks with custom exceptions.'):
+            self.assertTrue(any('ties' in claim for claim in unconfirmed(line, self.SAID)), line)
+
+    def test_each_line_and_a_true_merge_pass(self):
+        for line in ('Prepared attendance reports for 12 warehouses daily.', 'Developed Spring Boot services for seat blocks.',
+                     'Prepared daily attendance reports for 12 warehouses and merged files with VBA macros.'):
+            self.assertEqual(unconfirmed(line, self.SAID), [], line)
+
+    def test_the_final_step_puts_the_confirmed_line_back(self):
+        sources = resume(self.SAID)
+        written = resume(['Prepared daily attendance reports for 12 warehouses using VBA macros.', *self.SAID[1:]])
+        kept = factcheck.own_record(sources)
+        settled, _, held = factcheck.settle(written, sources, kept)
+        self.assertCountEqual(settled['experience'][0]['bullets'], self.SAID)
+        self.assertTrue(held, 'and it is told')
+        self.assertTrue(factcheck.claims_left(written, sources, kept), 'the last check refuses it for every model')
+
+
 if __name__ == '__main__':
     unittest.main()

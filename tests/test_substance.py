@@ -83,6 +83,15 @@ class EmptyPurposes(unittest.TestCase):
                              'Processed library loan data using Python scripts.')
 
 
+class HowWellNobodyToldUs(unittest.TestCase):
+    def test_a_closing_adverb_goes_unless_the_candidate_said_it(self):
+        from resume_bot.generate import trimmed_draft
+        line = 'Implemented the MongoDB data model to store and manage poll data securely.'
+        self.assertEqual(trimmed_draft(line), 'Implemented the MongoDB data model to store and manage poll data.')
+        self.assertEqual(trimmed_draft(line, ['Stored the votes securely.']), line)
+        self.assertEqual(trimmed_draft('Stored the exam papers and tokens separately.'), 'Stored the exam papers and tokens separately.')
+
+
 class LinesThatSayNothing(unittest.TestCase):
     def test_a_line_that_names_only_a_tool_or_a_stock_phrase_is_refused(self):
         tools = named_tools()
