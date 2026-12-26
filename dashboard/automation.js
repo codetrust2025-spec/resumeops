@@ -257,6 +257,8 @@ function clearFieldErrors(scope) {
 }
 
 function fieldError(control, message) {
+  const group = control.closest('details.auto-optional');
+  if (group) group.open = true;
   const host = control.closest('label') || control.closest('details') || control;
   host.parentElement.querySelectorAll(':scope > .field-error').forEach(note => {
     if (note.previousElementSibling === host) note.remove();
@@ -1165,11 +1167,31 @@ function stageText(job) {
 // Work lines and skills arrive with AI suggestions for the selected role: each unticked, and the box optional.
 const DRAFTED = new Set(['bullets', 'skills', 'project_details']);
 
+// Long forms show one short review per subject. Only an explicit tick can add an offered fact.
+// Keep the original controls in the form, including the server's line positions and fact checks.
+function reviewGroup(title, content) {
+  const group = element('details');
+  group.className = 'auto-optional';
+  const summary = element('summary');
+  const refresh = () => {
+    const count = content.querySelectorAll('input[name=line_detail]:checked, input[name=line_suggestion]:checked, input[name=skill_suggestion]:checked').length;
+    summary.textContent = title + (count ? ' (' + count + ' selected)' : ' (optional)');
+  };
+  group.append(summary, content);
+  content.addEventListener('change', refresh);
+  content.addEventListener('click', () => queueMicrotask(refresh));
+  refresh();
+  return group;
+}
+
 function answerForm(job) {
   const box = element('form');
   box.className = 'auto-answer';
   box.noValidate = true;
   box.append(element('p', job.error || 'Confirm the missing details.'));
+  const optionCount = (job.questions || []).reduce((total, q) =>
+    total + (q.suggestions || []).length + (q.line_details || []).reduce((n, line) => n + line.details.length, 0), 0);
+  const compact = optionCount > 8;
   for (const question of job.questions || []) {
     const label = element('label', question.label);
     if (question.drafted) label.classList.add('auto-drafted');
@@ -1187,9 +1209,13 @@ function answerForm(job) {
     hint.className = 'field-hint';
     label.append(field, hint);
     box.append(label);
-    for (const details of [lineDetails(question, false), lineDetails(question, true)]) if (details) box.append(details);
+    for (const suggested of [false, true]) {
+      const details = lineDetails(question, suggested);
+      if (details) box.append(compact ? reviewGroup(suggested ? 'Other tasks' : 'How did you do this work?', details) : details);
+    }
     const picks = skillSuggestions(question, field);
-    if (picks) box.append(picks);
+    if (picks) box.append(compact && question.suggestions?.length
+      ? reviewGroup(picks.lines ? 'Additional work' : 'Additional skills', picks) : picks);
   }
   const cards = (job.proposals || []).length ? proposalCards(job) : [];
   box.append(...cards);

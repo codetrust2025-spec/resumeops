@@ -900,6 +900,13 @@ class AutomationJobs:
         elif details:
             explanation = (f'{whose[:1].upper()}{whose[1:]} own lines are in the box. Below them, tick the details that are true '
                            'of that work: only ticked details are added.')
+        # One optional clarification, inside the existing edit box. Never create a review stop.
+        from resume_bot.language import opening_form
+        from resume_bot.phrasing import as_work
+        unclear = next((line for line in own if 1 <= len(line.split()) <= 9 and not opening_form(as_work(line))), None)
+        if unclear:
+            topic = unclear[:80] + ('...' if len(unclear) > 80 else '')
+            explanation = f'Optional: what did {who} do for "{topic}", and how? Edit that line above.'
         question = {'id': f'experience.{index}.bullets', 'section': 'experience', 'entry': index, 'field': 'bullets',
                     'drafted': bool(suggested or details), 'value': '\n'.join(own),
                     'label': title + (' (AI draft)' if suggested else ''), 'explanation': explanation}
@@ -2000,9 +2007,7 @@ class AutomationJobs:
             written = checkpoints.get('ai_sections')
             if written is None:
                 progress(58, 'AI resume writing: every section with Ollama')
-                # The Career Objective stays the approved role-wide template (broad_objective_problems): Ollama chose
-                # only its two priorities (tailor_role). Free-text objectives (approval v7, v8) drifted into filler
-                # such as "so that it meets all needs", so write_sections leaves the objective as it is.
+                # Keep the checked objective from tailor_role. Do not ask a second model for free prose.
                 written = checkpoint('ai_sections', list(write_sections(
                     profile, ROLES.get(intelligence['role'], {}), label, model, objective=None,
                     on_progress=lambda part, metrics: progress(60, f'AI resume writing: {part}'))))

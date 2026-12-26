@@ -865,11 +865,52 @@ def _doing_line(text):
     return told + ' ' + after
 
 
+def document_topic(line):
+    """A document can be read, edited, reviewed or authored. A title alone says none of these."""
+    text = line.strip(' .')
+    head = re.split(r'\s+(?:in|for|on|with|by|about|to|from|of|that|every)\s+', text, maxsplit=1, flags=re.I)[0]
+    if not re.fullmatch(r"(?:[\w.+/#-]+\s+){0,6}(?:checklists?|notes?|guides?|manuals?|specifications?|"
+                        r"runbooks?|playbooks?|templates?|agendas?|documents?)", head, re.I):
+        return False
+    first = head.split()[0].casefold()
+    return not (first in {'i', 'we', 'wrote', 'built', 'made', 'kept', 'read', 'sent', 'help', 'reviewed',
+                          'write', 'create', 'update', 'edit', 'maintain', 'maintained', 'prepare', 'use',
+                          'creating', 'writing', 'editing', 'updating', 'reviewing', 'indexing'}
+                or first.endswith('ed'))
+
+
+# A short note can state the object, method and purpose in a single line.
+# Only explicit connectors count. Never attach an adjacent skill or another line.
+def structured_note(text):
+    parts = re.split(r'\s*;\s*', text.rstrip('.'))
+    if not 2 <= len(parts) <= 3:
+        return text
+    main = parts[0]
+    if not re.fullmatch(r'(?:Wrote|Built|Tested|Checked|Validated|Created|Updated|Reviewed|Compared|'
+                        r'Fixed|Tracked|Prepared|Verified|Analyzed|Developed|Implemented|Processed|'
+                        r'Configured|Documented|Investigated|Supported|Helped) [\w #+./-]+', main, re.I):
+        return text
+    details = {}
+    for part in parts[1:]:
+        pair = re.fullmatch(r'(using|with|for|to|including|before|after):\s+([\w #+./-]+)', part, re.I)
+        if not pair or not pair[2].strip() or re.search(r'\b(?:not|never|possibly|maybe|pending|planned)\b', part, re.I):
+            return text
+        key = pair[1].lower()
+        if key in details or key in ('using', 'with') and set(details) & {'using', 'with'}:
+            return text
+        details[key] = pair[2]
+    return main[:1].upper() + main[1:] + ''.join((', ' if k == 'including' else ' ') + k + ' ' + v
+                                                for k, v in details.items()) + '.'
+
+
 def as_work(line):
     """``line`` as a statement of the work done (see the module), or unchanged. Idempotent; a line that already opens with an
     action verb is never touched."""
     from .language import NOUN_OPENING, listed_note, opening_form, words
     text = listed_note(' '.join(str(line or '').split()))
+    if document_topic(text):
+        return text
+    text = structured_note(text)
     if len(words(text)) < 2:
         return text
     if not (NOUN_OPENING.match(text) or names_a_thing(text)) and opening_form(text) is not None:

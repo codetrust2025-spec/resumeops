@@ -838,6 +838,10 @@ class DashboardLayoutTests(unittest.TestCase):
                                    'suggestions': names, 'suggestion_groups': groups}])
         page = self.open(jobs=jobs, viewport={'width': 390, 'height': 500})
         row = page.locator('#auto-job-list > li[data-status="needs_input"]')
+        disclosure = row.locator('.auto-optional summary')
+        expect(disclosure).to_have_text('Additional skills (optional)')
+        expect(row.locator('.auto-picks')).to_be_hidden()
+        disclosure.click()
         picks = row.locator('.auto-picks')
         boxes = picks.locator('input[name=skill_suggestion]')
         count = picks.locator('.auto-pick-count')
@@ -851,6 +855,7 @@ class DashboardLayoutTests(unittest.TestCase):
                          'the last category starts outside the visible area')
         picks.get_by_role('button', name='Select all', exact=True).click()
         expect(count).to_have_text('36 of 36 selected')
+        expect(disclosure).to_have_text('Additional skills (36 selected)')
         self.assertTrue(all(boxes.nth(i).is_checked() for i in range(36)), 'every category, in view or not')
         expect(confirmed).to_be_visible()
         expect(confirmed).not_to_be_checked()   # selecting is not confirming
