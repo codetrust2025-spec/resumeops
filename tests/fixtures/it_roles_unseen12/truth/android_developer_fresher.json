@@ -1,0 +1,40 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Android Studio",
+  "Firebase",
+  "Firebase Authentication",
+  "Git",
+  "Jetpack Compose",
+  "Kotlin"
+ ],
+ "jobs": [],
+ "projects": {
+  "Bus Pass Wallet": {
+   "stack": "Kotlin, Firebase",
+   "tools": [
+    "Kotlin",
+    "Firebase",
+    "Android Studio",
+    "Jetpack Compose",
+    "Git",
+    "Firebase Authentication"
+   ],
+   "details": [
+    "pass shown as qr code",
+    "expiry reminder",
+    "phone otp login"
+   ],
+   "did": [
+    "students keep a monthly bus pass as a QR code",
+    "phone OTP sign in with Firebase Authentication",
+    "reminder before the pass expires",
+    "Compose screens",
+    "an offline copy of the pass"
+   ]
+  }
+ }
+}

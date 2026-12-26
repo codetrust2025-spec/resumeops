@@ -1,0 +1,56 @@
+{
+ "role": "Python Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Celery",
+  "Django",
+  "Docker",
+  "Flask",
+  "Git",
+  "MySQL",
+  "PostgreSQL",
+  "Python",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "Celery",
+    "Redis",
+    "PostgreSQL",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "meter reading uploads",
+    "bill runs in celery",
+    "payment webhooks",
+    "redis cache for bill lookups"
+   ],
+   "did": [
+    "billing of a water utility: meter reading uploads, bill runs with Celery, payment webhooks, Redis cache for bill lookups",
+    "on call"
+   ]
+  },
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "Flask",
+    "MySQL"
+   ],
+   "lines": [
+    "ferry booking apis"
+   ],
+   "did": [
+    "Flask APIs of a ferry booking site"
+   ]
+  }
+ ],
+ "projects": {}
+}

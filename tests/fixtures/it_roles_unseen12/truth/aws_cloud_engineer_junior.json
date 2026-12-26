@@ -1,0 +1,38 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "Bash",
+  "CloudWatch",
+  "EC2",
+  "IAM",
+  "Linux"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Support Associate",
+   "tools": [
+    "AWS",
+    "EC2",
+    "Linux",
+    "CloudWatch",
+    "IAM",
+    "Bash"
+   ],
+   "lines": [
+    "ec2 patching",
+    "cloudwatch alarms"
+   ],
+   "did": [
+    "patching EC2 servers of a travel agency",
+    "CloudWatch alarms",
+    "IAM user requests",
+    "disk clean-ups"
+   ]
+  }
+ ],
+ "projects": {}
+}

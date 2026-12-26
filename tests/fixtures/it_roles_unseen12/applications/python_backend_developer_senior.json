@@ -1,0 +1,44 @@
+{
+ "role": "Python Backend Developer",
+ "years_of_experience": 9,
+ "full_name": "Tanvi Unseen",
+ "email": "unseen12.12.2@example.com",
+ "phone": "+91 90000 31202",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Engineering Lead",
+   "start": "March 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "scan events from hubs\neta service"
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Software Engineer",
+   "start": "June 2017",
+   "end": "February 2019",
+   "location": "",
+   "responsibilities": "crm pages for leads"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2017",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, FastAPI, PostgreSQL, Kafka",
+ "certifications": "",
+ "achievements": ""
+}

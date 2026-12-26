@@ -1,0 +1,39 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Express.js",
+  "Git",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Redux"
+ ],
+ "jobs": [
+  {
+   "position": "MERN Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "Express.js",
+    "MongoDB",
+    "Redux",
+    "Git"
+   ],
+   "lines": [
+    "order status page",
+    "redux store for cart",
+    "status sms"
+   ],
+   "did": [
+    "order tracking for a bakery chain",
+    "Redux store for the cart",
+    "Node APIs",
+    "status SMS to customers"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,45 @@
+{
+ "role": "DevOps Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "Git",
+  "Grafana",
+  "Helm",
+  "Jenkins",
+  "Kubernetes",
+  "Prometheus",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Kubernetes",
+    "Helm",
+    "Jenkins",
+    "AWS",
+    "Terraform",
+    "Prometheus",
+    "Grafana",
+    "Git"
+   ],
+   "lines": [
+    "helm charts for booking services",
+    "release nights",
+    "prometheus alerts"
+   ],
+   "did": [
+    "clusters for a cinema chain booking site",
+    "Helm charts",
+    "Jenkins pipelines",
+    "Prometheus alerts",
+    "release nights",
+    "node upgrades"
+   ]
+  }
+ ],
+ "projects": {}
+}

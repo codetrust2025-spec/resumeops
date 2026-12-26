@@ -1,0 +1,44 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 10,
+ "full_name": "Tanvi Unseen",
+ "email": "unseen12.7.2@example.com",
+ "phone": "+91 90000 30702",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Technical Lead",
+   "start": "August 2018",
+   "end": "Present",
+   "location": "",
+   "responsibilities": ""
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Software Engineer",
+   "start": "June 2015",
+   "end": "July 2018",
+   "location": "",
+   "responsibilities": ""
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, .NET 8, Azure, Microservices",
+ "certifications": "",
+ "achievements": ""
+}

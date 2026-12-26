@@ -1,0 +1,41 @@
+{
+ "role": "Data Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Git",
+  "Pandas",
+  "PostgreSQL",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Train Delay Pipeline": {
+   "stack": "Python, Airflow, PostgreSQL",
+   "tools": [
+    "Python",
+    "Airflow",
+    "PostgreSQL",
+    "Docker",
+    "SQL",
+    "Pandas",
+    "Git"
+   ],
+   "details": [
+    "airflow dag every 15 minutes",
+    "delay summary per station",
+    "postgres tables for runs"
+   ],
+   "did": [
+    "pulled train running status from an open feed every 15 minutes",
+    "Airflow DAG with retries",
+    "PostgreSQL tables",
+    "delay summary per station"
+   ]
+  }
+ }
+}

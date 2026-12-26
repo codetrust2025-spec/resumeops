@@ -1,0 +1,39 @@
+{
+ "role": "Frontend Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "CSS",
+  "Git",
+  "HTML",
+  "JavaScript",
+  "React.js",
+  "Vite"
+ ],
+ "jobs": [],
+ "projects": {
+  "Recipe Cost Calculator": {
+   "stack": "React.js, JavaScript, CSS",
+   "tools": [
+    "React.js",
+    "JavaScript",
+    "CSS",
+    "HTML",
+    "Vite",
+    "Git"
+   ],
+   "details": [
+    "cost per serving",
+    "saved recipes",
+    "works on phones"
+   ],
+   "did": [
+    "home cooks enter ingredients and prices",
+    "cost per serving",
+    "saved recipes in localStorage",
+    "responsive layout for phones"
+   ]
+  }
+ }
+}

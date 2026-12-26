@@ -1,0 +1,64 @@
+{
+ "role": "Automation Tester",
+ "years": 10,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Playwright",
+  "QTP",
+  "Rest Assured",
+  "SQL",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "QA Lead",
+   "tools": [
+    "Java",
+    "Playwright",
+    "Rest Assured",
+    "Jenkins",
+    "Docker",
+    "Git",
+    "Jira"
+   ],
+   "lines": [
+    "release sign off",
+    "playwright suite for orders",
+    "contract checks for stock api",
+    "leading 3 testers"
+   ],
+   "did": [
+    "test plans for a pharmacy chain app",
+    "Playwright suite for orders",
+    "contract checks of the stock API in Rest Assured",
+    "release sign-off",
+    "leads 3 testers"
+   ]
+  },
+  {
+   "position": "Senior Test Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "SQL",
+    "QTP"
+   ],
+   "lines": [
+    "qtp scripts moved to selenium",
+    "sql checks of teller data"
+   ],
+   "did": [
+    "bank teller screens",
+    "moved QTP scripts to Selenium",
+    "SQL checks of teller data"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,38 @@
+{
+ "role": "Full Stack Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Django",
+  "Docker",
+  "Git",
+  "PostgreSQL",
+  "Python",
+  "React.js"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "Python",
+    "Django",
+    "React.js",
+    "PostgreSQL",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "qr check in at gate",
+    "checkout page",
+    "django apis for tickets"
+   ],
+   "did": [
+    "ticketing site for college fests: Django APIs",
+    "React checkout page",
+    "QR check-in at the gate"
+   ]
+  }
+ ],
+ "projects": {}
+}

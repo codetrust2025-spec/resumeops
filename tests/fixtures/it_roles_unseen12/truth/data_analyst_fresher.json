@@ -1,0 +1,37 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Excel",
+  "Jupyter Notebook",
+  "Matplotlib",
+  "Pandas",
+  "Python",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Tea Estate Yield Study": {
+   "stack": "Python, Pandas",
+   "tools": [
+    "Python",
+    "Pandas",
+    "Excel",
+    "Matplotlib",
+    "Jupyter Notebook"
+   ],
+   "details": [
+    "yield per section",
+    "rainfall vs yield charts"
+   ],
+   "did": [
+    "cleaned plucking records of a tea estate",
+    "yield per section per month",
+    "rainfall against yield charts",
+    "notes for the manager"
+   ]
+  }
+ }
+}

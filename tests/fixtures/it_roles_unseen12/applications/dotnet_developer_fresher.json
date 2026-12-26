@@ -1,0 +1,33 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 0,
+ "full_name": "Ishaan Unseen",
+ "email": "unseen12.7.0@example.com",
+ "phone": "+91 90000 30700",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Clinic Token System",
+   "stack": "C#, ASP.NET Core, SQL Server",
+   "description": "token number for patients\ndoctor screen calls next"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, SQL Server",
+ "certifications": "",
+ "achievements": ""
+}
