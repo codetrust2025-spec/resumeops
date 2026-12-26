@@ -1,0 +1,34 @@
+{
+ "role": "Data Analyst",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "Excel",
+  "Power BI",
+  "Power Query",
+  "SQL"
+ ],
+ "jobs": [],
+ "projects": {
+  "Canteen Waste Report": {
+   "stack": "Excel, Power BI",
+   "tools": [
+    "Excel",
+    "Power BI",
+    "SQL",
+    "Power Query"
+   ],
+   "details": [
+    "Six weeks of canteen food waste data, cleaned in Power Query",
+    "Bar charts by meal & weekday"
+   ],
+   "did": [
+    "weighed food waste for six weeks in a college canteen",
+    "cleaned the sheet in Power Query",
+    "bar charts by meal and weekday in Power BI",
+    "slicer for the week"
+   ]
+  }
+ }
+}

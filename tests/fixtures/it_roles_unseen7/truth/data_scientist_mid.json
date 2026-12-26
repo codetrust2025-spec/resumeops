@@ -1,0 +1,47 @@
+{
+ "role": "Data Scientist",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "FastAPI",
+  "Git",
+  "LightGBM",
+  "MLflow",
+  "Pandas",
+  "Python",
+  "SQL",
+  "scikit-learn"
+ ],
+ "jobs": [
+  {
+   "position": "Data Scientist",
+   "tools": [
+    "Python",
+    "scikit-learn",
+    "SQL",
+    "MLflow",
+    "Pandas",
+    "LightGBM",
+    "Docker",
+    "FastAPI",
+    "Git"
+   ],
+   "lines": [
+    "scoring model for loan top-up offers",
+    "monthly drift checks on model inputs",
+    "explained model results to the credit team"
+   ],
+   "did": [
+    "scores loan top-up offers with a LightGBM model",
+    "feature tables in SQL",
+    "experiment tracking in MLflow",
+    "model explained to the credit team with SHAP plots",
+    "monthly drift checks",
+    "serves scores through FastAPI"
+   ]
+  }
+ ],
+ "projects": {}
+}

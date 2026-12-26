@@ -1,0 +1,43 @@
+{
+ "role": "Data Engineer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Airflow",
+  "Git",
+  "Glue",
+  "Python",
+  "Redshift",
+  "S3",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Associate Data Engineer",
+   "tools": [
+    "Python",
+    "SQL",
+    "Airflow",
+    "AWS",
+    "S3",
+    "Glue",
+    "Redshift",
+    "Git"
+   ],
+   "lines": [
+    "loading clinic visit files from S3 into Redshift",
+    "airflow schedule with retries",
+    "rewrote 2 python scripts which failed on empty files"
+   ],
+   "did": [
+    "loads clinic visit files from S3 to Redshift with Glue jobs",
+    "Airflow schedule with retries and failure mails",
+    "row count checks",
+    "rewrote two Python scripts that failed on empty files"
+   ]
+  }
+ ],
+ "projects": {}
+}

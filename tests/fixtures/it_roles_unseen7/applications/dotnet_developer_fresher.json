@@ -1,0 +1,33 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 0,
+ "full_name": "Zoya Unseen",
+ "email": "unseen7.7.0@example.com",
+ "phone": "+91 90000 70700",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2026",
+   "cgpa": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Tuition Attendance Register",
+   "stack": "C#, ASP.NET Core",
+   "description": "Teachers mark attendance and parents get a monthly summary"
+  }
+ ],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, SQL Server",
+ "certifications": "",
+ "achievements": ""
+}

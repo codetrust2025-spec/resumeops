@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 1,
+ "full_name": "Zoya Unseen",
+ "email": "unseen7.6.0@example.com",
+ "phone": "+91 90000 70600",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "DevOps Trainee",
+   "start": "September 2025",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "dockerfiles for 4 internal services\njenkins job for nightly database dumps"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2025",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Docker, Jenkins, Linux, Git",
+ "certifications": "",
+ "achievements": ""
+}

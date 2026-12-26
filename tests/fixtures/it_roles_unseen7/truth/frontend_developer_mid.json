@@ -1,0 +1,42 @@
+{
+ "role": "Frontend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Angular",
+  "Git",
+  "Jasmine",
+  "NgRx",
+  "RxJS",
+  "SCSS",
+  "Storybook",
+  "TypeScript"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer - UI",
+   "tools": [
+    "Angular",
+    "TypeScript",
+    "RxJS",
+    "SCSS",
+    "NgRx",
+    "Jasmine",
+    "Git",
+    "Storybook"
+   ],
+   "lines": [
+    "claims intake wizard with step guards",
+    "shared table component used by 3 teams"
+   ],
+   "did": [
+    "claims intake wizard in Angular with reactive forms and step guards",
+    "shared table component used by three teams",
+    "RxJS streams with retry",
+    "Storybook pages for shared components"
+   ]
+  }
+ ],
+ "projects": {}
+}

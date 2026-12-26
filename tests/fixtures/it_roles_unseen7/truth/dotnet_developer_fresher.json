@@ -1,0 +1,37 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "ASP.NET Core",
+  "Bootstrap",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Tuition Attendance Register": {
+   "stack": "C#, ASP.NET Core",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Entity Framework Core",
+    "Bootstrap",
+    "Git"
+   ],
+   "details": [
+    "Teachers mark attendance and parents get a monthly summary"
+   ],
+   "did": [
+    "teachers mark attendance for a batch",
+    "parents get a monthly summary by email",
+    "SQL Server tables with foreign keys",
+    "login with roles"
+   ]
+  }
+ }
+}

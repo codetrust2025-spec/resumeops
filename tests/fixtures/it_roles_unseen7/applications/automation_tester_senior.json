@@ -1,0 +1,44 @@
+{
+ "role": "Automation Tester",
+ "years_of_experience": 10,
+ "full_name": "Arjit Unseen",
+ "email": "unseen7.1.1@example.com",
+ "phone": "+91 90000 70101",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "Test Automation Lead",
+   "start": "March 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Moved 300 selenium cases to Playwright\nTraining five manual testers in TypeScript.\nPipeline runs with trace files for failed cases."
+  },
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Senior QA Analyst",
+   "start": "June 2015",
+   "end": "February 2020",
+   "location": "",
+   "responsibilities": "Regression pack for the land records system\ntook part in requirement reviews"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.E",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Playwright, TypeScript, Selenium, Azure DevOps",
+ "certifications": "",
+ "achievements": ""
+}

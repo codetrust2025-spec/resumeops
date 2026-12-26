@@ -1,0 +1,69 @@
+{
+ "role": "Data Engineer",
+ "years": 11,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Airflow",
+  "Docker",
+  "Git",
+  "Informatica",
+  "Kafka",
+  "Oracle",
+  "PL/SQL",
+  "Python",
+  "Scala",
+  "Snowflake",
+  "Spark",
+  "Terraform",
+  "Unix",
+  "dbt"
+ ],
+ "jobs": [
+  {
+   "position": "Principal Data Engineer",
+   "tools": [
+    "Spark",
+    "Scala",
+    "Kafka",
+    "Snowflake",
+    "dbt",
+    "Airflow",
+    "Python",
+    "Docker",
+    "Git",
+    "Terraform"
+   ],
+   "lines": [
+    "toll plaza event pipeline from Kafka to Snowflake",
+    "dbt models & tests",
+    "guiding four engineers"
+   ],
+   "did": [
+    "designed the toll plaza event pipeline from Kafka to Snowflake with Spark structured streaming and checkpointing",
+    "dbt models with tests",
+    "guides four engineers",
+    "schema checks on incoming events",
+    "backfills after outages"
+   ]
+  },
+  {
+   "position": "Data Warehouse Developer",
+   "tools": [
+    "Informatica",
+    "Oracle",
+    "PL/SQL",
+    "Unix"
+   ],
+   "lines": [
+    "Informatica workflows for policy renewals"
+   ],
+   "did": [
+    "Informatica workflows for policy renewals",
+    "PL/SQL packages",
+    "index tuning on fact tables"
+   ]
+  }
+ ],
+ "projects": {}
+}

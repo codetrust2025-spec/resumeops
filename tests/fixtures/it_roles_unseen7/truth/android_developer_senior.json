@@ -1,0 +1,67 @@
+{
+ "role": "Android Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Coroutines",
+  "Espresso",
+  "Git",
+  "Hilt",
+  "Java",
+  "Jenkins",
+  "Kotlin",
+  "Retrofit",
+  "Room",
+  "SQLite",
+  "WorkManager"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Room",
+    "Hilt",
+    "Retrofit",
+    "WorkManager",
+    "Coroutines",
+    "Git",
+    "Jenkins",
+    "Espresso"
+   ],
+   "lines": [
+    "offline trip sheets for tanker drivers",
+    "Leading three developers",
+    "split app into feature modules"
+   ],
+   "did": [
+    "leads three developers on a tanker delivery app",
+    "offline trip sheets in Room with sync by WorkManager and retry with backoff",
+    "split the app into feature modules",
+    "Hilt modules",
+    "Espresso tests of the delivery flow",
+    "reviews merge requests"
+   ]
+  },
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Java",
+    "SQLite",
+    "Retrofit",
+    "Git"
+   ],
+   "lines": [
+    "outlet billing app with bluetooth printer support"
+   ],
+   "did": [
+    "made the outlet billing app in Java with a Bluetooth printer",
+    "local storage in SQLite",
+    "login with token refresh"
+   ]
+  }
+ ],
+ "projects": {}
+}
