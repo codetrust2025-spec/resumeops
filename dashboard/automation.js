@@ -723,8 +723,7 @@ function noteReadings(job) {
   const box = element('fieldset');
   box.className = 'auto-readings';
   box.append(element('legend', 'Your short notes as resume lines (optional)'));
-  const hint = element('span', 'Each reading keeps every word of your note and adds only a verb. Pick the one that says '
-    + 'what you did, or keep your own words.');
+  const hint = element('span', 'Pick the one that says what you did.');
   hint.className = 'field-hint';
   box.append(hint);
   items.forEach((item, index) => {
@@ -829,8 +828,8 @@ function lineDetails(question, suggested) {
   const box = element('fieldset');
   box.className = 'auto-details';
   box.question = question.id;
-  box.append(element('legend', suggested ? 'Usual work with these tools (tick what was really done; a line is added only when something is ticked)'
-    : 'Add details to what is already written (tick only what is true)'));
+  box.append(element('legend', suggested ? 'Usual work with these tools (tick only what was really done)'
+    : 'Add details (tick only what is true)'));
   offered.forEach(([item, position]) => {
     const part = element('div');
     part.className = 'auto-own-line';
@@ -879,8 +878,7 @@ function factConfirmation(box, question) {
   area.className = 'auto-pick-facts';
   area.setAttribute('role', 'group');
   const needed = new Set(question.confirm_facts || []);
-  const title = element('p', 'Not in the candidate\u2019s details. Tick only what they actually used or did in this work; '
-    + 'a tool left unticked is left out of the line:');
+  const title = element('p', 'Not in the candidate\u2019s details. Tick only what is true of this work:');
   title.className = 'field-hint';
   title.id = 'facts-' + (++pickNotes);
   area.setAttribute('aria-labelledby', title.id);

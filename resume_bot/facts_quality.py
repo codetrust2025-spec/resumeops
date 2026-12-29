@@ -137,9 +137,17 @@ _SMALL_TYPED = re.compile(r'(?<![\w./@#`-])(?:(xml|sql|json|csv|pdf|html|css|htt
                           r'gst|upi|api|ui|ux|cdn|gps|rfid|ocr|nfc|orm|jpa|jdbc|ec2|s3|rds)(s?)|(ios)|(selenium))(?![\w@/-]|\.\w)')
 
 
+# Names no vocabulary lists, or only in another form, that are never ordinary words. Letter case only: nothing here states a tool.
+_NAMES_TYPED = {'argo cd': 'Argo CD', 'google analytics': 'Google Analytics', 'ci/cd': 'CI/CD', 'dag': 'DAG', 'dags': 'DAGs',
+                'vm': 'VM', 'vms': 'VMs', 'slo': 'SLO', 'slos': 'SLOs', 'adls': 'ADLS', 'eks': 'EKS', 'gcp': 'GCP'}
+_NAME_TYPED = re.compile(r'(?<![\w./@#`-])(?:' + '|'.join(sorted(map(re.escape, _NAMES_TYPED), key=len, reverse=True))
+                         + r')(?![\w@/-]|\.\w)')
+
+
 def typed_small(text):
     """``text`` with such names as they are written: "old XML screens", "API docs". A file name ("load.sql") stays."""
-    return _SMALL_TYPED.sub(lambda m: 'iOS' if m.group(3) else 'Selenium' if m.group(4) else m.group(1).upper() + m.group(2), str(text or ''))
+    text = _NAME_TYPED.sub(lambda m: _NAMES_TYPED[m.group(0)], str(text or ''))
+    return _SMALL_TYPED.sub(lambda m: 'iOS' if m.group(3) else 'Selenium' if m.group(4) else m.group(1).upper() + m.group(2), text)
 
 
 def acronym_case(text):
@@ -267,7 +275,7 @@ def normalize_facts(facts):
             job['location'] = re.sub(r'^\s*[\[(]\s*(.*?)\s*[\])]\s*$', r'\1', job['location'])
         # Lines a PDF wrapped are one line again ("..., performing root-cause analysis, and" + "delivering fixes ...").
         from .language import join_wrapped, proper_case
-        job['bullets'] = [proper_case(canonical_case(line, tools)) for line in join_wrapped(
+        job['bullets'] = [proper_case(typed_small(canonical_case(line, tools))) for line in join_wrapped(
             [line for line in job.get('bullets') or [] if not is_placeholder(line)])]
         experience.append(job)
     projects = []
@@ -276,7 +284,7 @@ def normalize_facts(facts):
         if is_placeholder(name):
             continue
         stack = split_skills(stack, vocabulary)
-        parts = [canonical_case(part, tools) for part in parts if part and not is_placeholder(part)]
+        parts = [typed_small(canonical_case(part, tools)) for part in parts if part and not is_placeholder(part)]
         projects.append(_join_project(name, stack, parts))
     if 'projects' in facts:
         facts['projects'] = projects
