@@ -8,7 +8,7 @@ from resume_bot.factcheck import confirmed_only, record_of, seal, settle
 from resume_bot.facts_quality import normalize_facts, typed_small
 from resume_bot.claims import added_facts
 from resume_bot.language import repair_line
-from resume_bot.objective import accepted, choose, problems
+from resume_bot.objective import accepted, choose, problems, work_phrases
 from resume_bot.phrasing import as_work
 
 NOTE = 'helm charts for booking services'
@@ -110,6 +110,7 @@ class NamesTypedSmall(unittest.TestCase):
     def test_rest_is_written_in_capitals_only_as_an_api_style(self):
         self.assertEqual(typed_small('Developed a rest api for slot booking.'), 'Developed a REST API for slot booking.')
         self.assertEqual(typed_small('Tested the rest of the screens'), 'Tested the rest of the screens')
+        self.assertEqual(work_phrases(resume(['Developed a REST API for slot booking.'], skills=['Java'])), ['developing a REST API for slot booking'])
 
     def test_an_objective_never_names_a_product_typed_in_small_letters(self):
         person = resume(['Created google analytics reports for site visits.', 'Developed a returns page for store managers.',
