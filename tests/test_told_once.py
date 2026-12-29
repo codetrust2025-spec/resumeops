@@ -9,6 +9,7 @@ from resume_bot.facts_quality import normalize_facts, typed_small
 from resume_bot.claims import added_facts
 from resume_bot.language import repair_line
 from resume_bot.objective import accepted, choose, problems
+from resume_bot.phrasing import as_work
 
 NOTE = 'helm charts for booking services'
 OTHER = 'Tuned cluster autoscaling for sale days.'
@@ -79,6 +80,12 @@ class NamesTypedSmall(unittest.TestCase):
         self.assertEqual(repair_line('argo cd rollouts'), 'Carried out Argo CD rollouts.')
         for same in ('vm.max_map_count', 'src/dags/load.py', 'cargo cd', 'render the page', 'my-vm'):
             self.assertEqual(typed_small(same), same)
+
+    def test_a_move_from_one_thing_to_another_is_not_what_a_tool_was_used_for(self):
+        for note in ('WPF to web move.', 'MySQL to cloud migration.'):
+            self.assertEqual(as_work(note), note)
+        for note in ('Jenkins to build the app.', 'Bash to scan the port.', 'Jenkins to run migration scripts.'):
+            self.assertEqual(as_work(note), 'Used ' + note)
 
     def test_react_is_the_library_only_where_a_tool_is_named(self):
         self.assertEqual(typed_small('Implemented case search in react.'), 'Implemented case search in React.')
