@@ -56,8 +56,9 @@ def _content(text):
 
 
 def TOOLS():
+    from .facts_quality import PRODUCTS
     from .generate import named_tools
-    return [*named_tools(), 'AWS', 'Azure', 'GCP', 'React', 'Node', 'Express', 'MERN', 'MEAN']
+    return [*named_tools(), *PRODUCTS, 'AWS', 'Azure', 'GCP', 'React', 'Node', 'Express', 'MERN', 'MEAN']
 
 
 def _title_fits(title, role_title):
@@ -365,12 +366,14 @@ def _sentences(answer):
     if not any(answer.get(key) for key in PARTS):
         whole = ' '.join(str(answer.get('objective') or '').split())
         return {'objective': whole} if whole else {}
-    return {key: _sentence(answer.get(key), key) for key in PARTS if _sentence(answer.get(key), key)}
+    from .facts_quality import typed_small
+    return {key: typed_small(_sentence(answer.get(key), key)) for key in PARTS if _sentence(answer.get(key), key)}
 
 
 def from_facts(profile, role_title, years):
     """{part: sentence} told only from the person's facts: their title and years (or degree), their own work lines and the
     role they seek. A stand-in for a model sentence that did not pass, never shown unless the paragraph passes ``problems``."""
+    from .facts_quality import typed_small
     from .generate import _degree_phrase, article
     out = {}
     jobs = profile.get('experience') or []
@@ -391,7 +394,7 @@ def from_facts(profile, role_title, years):
     phrases = work_phrases(profile)
     if phrases:
         told = ' and '.join(phrases[:2]) if len(phrases) > 1 and len(' '.join(phrases[:2]).split()) <= 20 else phrases[0]
-        out['my_work'] = f'My {"project " if not jobs else ""}work includes {told}.'
+        out['my_work'] = typed_small(f'My {"project " if not jobs else ""}work includes {told}.')  # "an api", "csv upload"
     out['what_i_seek'] = f'I am seeking {article(role_title)} {role_title} role where I can build on this work.'
     return out
 

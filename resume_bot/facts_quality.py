@@ -137,9 +137,21 @@ _SMALL_TYPED = re.compile(r'(?<![\w./@#`-])(?:(xml|sql|json|csv|pdf|html|css|htt
                           r'gst|upi|api|ui|ux|cdn|gps|rfid|ocr|nfc|orm|jpa|jdbc|ec2|s3|rds)(s?)|(ios)|(selenium))(?![\w@/-]|\.\w)')
 
 
-# Names no vocabulary lists, or only in another form, that are never ordinary words. Letter case only: nothing here states a tool.
-_NAMES_TYPED = {'argo cd': 'Argo CD', 'google analytics': 'Google Analytics', 'ci/cd': 'CI/CD', 'dag': 'DAG', 'dags': 'DAGs',
-                'vm': 'VM', 'vms': 'VMs', 'slo': 'SLO', 'slos': 'SLOs', 'adls': 'ADLS', 'eks': 'EKS', 'gcp': 'GCP'}
+# Products the role catalog does not list, whose names are no ordinary words in any case ("vault", "chef" and "slack" are, so
+# they are not here). Seen 30 December 2026: an objective said "creating google analytics reports", because nothing knew the
+# name in small letters. Found in any case by the fact check and the objective's no-tools rule, and printed in this spelling.
+# They are never suggested, scored or added to a resume.
+PRODUCTS = tuple('''Google Analytics|Google Sheets|Google Data Studio|Google Tag Manager|Google Maps|Looker Studio|Power Query|
+Power Pivot|Power Automate|Power Apps|SharePoint|VBA|SPSS|Alteryx|QlikView|Qlik Sense|Informatica|Talend|SSIS|SSRS|SSAS|Fivetran|Airbyte|
+Dagster|ClickHouse|DuckDB|Argo CD|Flux CD|Istio|Linkerd|Nagios|Zabbix|New Relic|Splunk|Kibana|Logstash|OpenSearch|TeamCity|CircleCI|
+Travis CI|SoapUI|Katalon|TestRail|BrowserStack|CatBoost|spaCy|NLTK|Hugging Face|Zeplin|Ant Design|Chakra UI|Vuex|TypeORM|MyBatis|Liquibase|
+Hangfire|SignalR|Xamarin|WPF|WinForms|Crystal Reports|ActiveMQ|Memcached|uWSGI|JBoss|WebLogic|WebSphere|Heroku|DigitalOcean|Cloudflare|
+OpenShift|Minikube|Podman|Laravel|CodeIgniter|Symfony|WordPress|Shopify|Magento|Drupal|Razorpay|Twilio|SendGrid|Salesforce|ServiceNow|
+Trello|WhatsApp|Crashlytics|Play Console|Teradata|Netezza|MariaDB|Couchbase|Neo4j|InfluxDB|TimescaleDB|Cosmos DB|Metabase|Mixpanel|
+Hotjar'''.replace('\n', '').split('|'))
+# Short forms, for their letter case only.
+_NAMES_TYPED = {**{name.casefold(): name for name in PRODUCTS}, 'ci/cd': 'CI/CD', 'dag': 'DAG', 'dags': 'DAGs', 'vm': 'VM',
+                'vms': 'VMs', 'slo': 'SLO', 'slos': 'SLOs', 'adls': 'ADLS', 'eks': 'EKS', 'gcp': 'GCP'}
 _NAME_TYPED = re.compile(r'(?<![\w./@#`-])(?:' + '|'.join(sorted(map(re.escape, _NAMES_TYPED), key=len, reverse=True))
                          + r')(?![\w@/-]|\.\w)')
 
@@ -147,6 +159,7 @@ _NAME_TYPED = re.compile(r'(?<![\w./@#`-])(?:' + '|'.join(sorted(map(re.escape, 
 def typed_small(text):
     """``text`` with such names as they are written: "old XML screens", "API docs". A file name ("load.sql") stays."""
     text = _NAME_TYPED.sub(lambda m: _NAMES_TYPED[m.group(0)], str(text or ''))
+    text = re.sub(r'\b(in|using|with) react(?=\s*(?:[.,]|$|and\b))', r'\1 React', text)  # never "react to incidents"
     return _SMALL_TYPED.sub(lambda m: 'iOS' if m.group(3) else 'Selenium' if m.group(4) else m.group(1).upper() + m.group(2), text)
 
 

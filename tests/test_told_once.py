@@ -6,7 +6,9 @@ from resume_bot.automation import apply_answers
 from resume_bot.detail import continues, told_once
 from resume_bot.factcheck import confirmed_only, record_of, seal, settle
 from resume_bot.facts_quality import normalize_facts, typed_small
+from resume_bot.claims import added_facts
 from resume_bot.language import repair_line
+from resume_bot.objective import accepted, choose, problems
 
 NOTE = 'helm charts for booking services'
 OTHER = 'Tuned cluster autoscaling for sale days.'
@@ -77,6 +79,28 @@ class NamesTypedSmall(unittest.TestCase):
         self.assertEqual(repair_line('argo cd rollouts'), 'Carried out Argo CD rollouts.')
         for same in ('vm.max_map_count', 'src/dags/load.py', 'cargo cd', 'render the page', 'my-vm'):
             self.assertEqual(typed_small(same), same)
+
+    def test_react_is_the_library_only_where_a_tool_is_named(self):
+        self.assertEqual(typed_small('Implemented case search in react.'), 'Implemented case search in React.')
+        self.assertEqual(typed_small('Trained staff to react with care'), 'Trained staff to react with care')
+
+    def test_a_product_in_small_letters_is_a_tool_to_the_fact_check(self):
+        for name in ('google analytics', 'talend', 'splunk', 'laravel'):
+            self.assertTrue(added_facts(f'Created {name} reports for branch managers.', 'Created reports for branch managers.'), name)
+            self.assertEqual(added_facts(f'Created {name} reports.', f'Created {name.title()} reports.'), [], name)
+        for word in ('Kept a vault of old forms.', 'Trained the chef team on orders.', 'Cut slack time in builds.'):
+            self.assertEqual(added_facts(word, ''), [], word)
+
+    def test_an_objective_never_names_a_product_typed_in_small_letters(self):
+        person = resume(['Created google analytics reports for site visits.', 'Developed a returns page for store managers.',
+                         'Added checks on late orders for the stock team.'], skills=['SQL'])
+        said = ('I am a DevOps Engineer with 3 years of experience. My work includes creating google analytics reports for site visits '
+                'and developing a returns page for store managers. I am seeking a DevOps Engineer role where I can build on this work.')
+        self.assertIn('name no tools', ' '.join(problems(said, person, 'DevOps Engineer', 3)))
+        text, _ = choose({}, person, 'DevOps Engineer', 3)
+        self.assertNotIn('analytics', text.casefold())
+        self.assertTrue(accepted(text, person, 'DevOps Engineer', 3))
+        self.assertTrue(40 <= len(text.split()) <= 55 and text.startswith('I '))
 
     def test_a_complete_typed_line_gets_only_its_letters_changed(self):
         facts = normalize_facts(resume(['Moved vms to aws ec2 for the billing team.'], skills=['AWS']))
