@@ -160,6 +160,7 @@ def typed_small(text):
     """``text`` with such names as they are written: "old XML screens", "API docs". A file name ("load.sql") stays."""
     text = _NAME_TYPED.sub(lambda m: _NAMES_TYPED[m.group(0)], str(text or ''))
     text = re.sub(r'\b(in|using|with) react(?=\s*(?:[.,]|$|and\b))', r'\1 React', text)  # never "react to incidents"
+    text = re.sub(r'\brest(?= (?:api|endpoint)s?\b)', 'REST', text, flags=re.IGNORECASE)  # "rest API", never "the rest of"
     return _SMALL_TYPED.sub(lambda m: 'iOS' if m.group(3) else 'Selenium' if m.group(4) else m.group(1).upper() + m.group(2), text)
 
 

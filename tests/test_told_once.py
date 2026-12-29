@@ -98,6 +98,19 @@ class NamesTypedSmall(unittest.TestCase):
         for word in ('Kept a vault of old forms.', 'Trained the chef team on orders.', 'Cut slack time in builds.'):
             self.assertEqual(added_facts(word, ''), [], word)
 
+    def test_an_objective_claims_no_quality_the_person_did_not_state(self):
+        # Seen 30 December 2026: "I create insightful reports and develop user-friendly pages", of two plain work lines.
+        lines = ['Created reports for site visits.', 'Developed a returns page for store managers.']
+        said = ('I am a junior DevOps Engineer with 2 years of experience. I create insightful reports for site visits and develop '
+                'user-friendly pages for store managers. I am seeking a DevOps Engineer role where I can build on this work.')
+        self.assertIn('claim no quality', ' '.join(problems(said, resume(lines, skills=['SQL']), 'DevOps Engineer', 2)))
+        own = ['Created insightful reports for site visits.', 'Developed user-friendly pages for store managers.']
+        self.assertNotIn('claim no quality', ' '.join(problems(said, resume(own, skills=['SQL']), 'DevOps Engineer', 2)))
+
+    def test_rest_is_written_in_capitals_only_as_an_api_style(self):
+        self.assertEqual(typed_small('Developed a rest api for slot booking.'), 'Developed a REST API for slot booking.')
+        self.assertEqual(typed_small('Tested the rest of the screens'), 'Tested the rest of the screens')
+
     def test_an_objective_never_names_a_product_typed_in_small_letters(self):
         person = resume(['Created google analytics reports for site visits.', 'Developed a returns page for store managers.',
                          'Added checks on late orders for the stock team.'], skills=['SQL'])

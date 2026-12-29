@@ -36,7 +36,8 @@ HYPE = re.compile(r'\b(?:passion(?:ate)?|dynamic|enthusiastic|motivated|driven|e
 # Qualities a model gives the person's way of working ("My meticulous approach ensures accurate data processing"): refused
 # unless their own lines say so, like ``generate.QUALITY_CLAIMS``.
 QUALITIES = re.compile(r'\b(?:efficien(?:t|tly|cy)|accura(?:te|tely|cy)|intuitive|critical|seamless(?:ly)?|high[- ]quality|'
-                       r'meticulous(?:ly)?|innovative|robust|optimal|flawless(?:ly)?|precise(?:ly)?|precision|seasoned)\b', re.IGNORECASE)
+                       r'meticulous(?:ly)?|innovative|robust|optimal|flawless(?:ly)?|precise(?:ly)?|precision|seasoned|insightful|user[- ]friendly|'
+                       r'impactful|meaningful|scalable|reliabl[ey]|reliability|effective(?:ly)?|polished|engaging)\b', re.IGNORECASE)
 SENIORITY = re.compile(r'\b(?:senior|lead|principal|staff|head|architect|veteran|seasoned)\b', re.IGNORECASE)
 EXPERIENCED = re.compile(r'\b(?:experienced|years? of (?:hands-on )?experience|\d+\+? years?)\b', re.IGNORECASE)
 YEARS_WORDS = {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten',
@@ -248,8 +249,10 @@ def problems(text, profile, role_title, years):
     found = [m.group(0) for pattern in (CLICHES, HYPE) for m in [pattern.search(text)] if m]
     if found:
         out.append('no clichés such as ' + ', '.join(f'"{w}"' for w in found))
-    stated = _content('\n'.join(own_work(profile)))
-    qualities = [m.group(0) for m in QUALITIES.finditer(text) if _stem(m.group(0)) not in stated]
+    told = '\n'.join(own_work(profile))
+    stated = _content(told)
+    qualities = [m.group(0) for m in QUALITIES.finditer(text)
+                 if _stem(m.group(0)) not in stated and m.group(0).casefold() not in told.casefold()]
     if qualities:
         out.append('claim no quality your work lines do not state: ' + ', '.join(f'"{w}"' for w in qualities[:3]))
     guessed = guessed_notes(text, profile, role_title)
