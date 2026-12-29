@@ -702,6 +702,10 @@ def _used_line(text):
     match = re.match(r'(' + WORD + r'(?:\s+' + WORD + r'){0,5}?)\s+(?=(?:(?:for|with|in|on)\b|to\s+[a-z]))', text)
     if not match or re.search(r'[.!?;]\s+\S|\b(?:is|are|was|were|has|have|can)\b', text):
         return None
+    from .language import BASE_VERBS
+    moved = re.match(r'to\s+([\w-]+)\s+(?:(?!(?:an?|the|each|every|all|our)\s)[\w-]+\s+)?(?:move|migration|switch|shift|cutover|conversion|port|rewrite)\b', text[match.end():])
+    if moved and moved.group(1).casefold() not in BASE_VERBS:
+        return None  # "WPF to web move": from one to the other, not what WPF was used for
     known = {term.casefold() for term in vocabulary()} | PRODUCTS
     names = re.split(r'\s+and\s+', match.group(1))
     if not all(name.casefold() in known or re.fullmatch(OWN_NAME, name) or METHODS.fullmatch(name) for name in names) \

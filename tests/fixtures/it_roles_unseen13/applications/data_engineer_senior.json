@@ -1,0 +1,44 @@
+{
+ "role": "Data Engineer",
+ "years_of_experience": 10,
+ "full_name": "Kabir Unseen",
+ "email": "unseen13.4.1@example.com",
+ "phone": "+91 90000 50401",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Banyan Labs (fictional)",
+   "position": "Senior Data Engineer",
+   "start": "September 2019",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "Built Spark jobs in Azure Databricks for smart meter readings.\nkafka intake of meter readings\nrules for late readings\nhelped platform team with cluster policies"
+  },
+  {
+   "company": "Example Monsoon Digital (fictional)",
+   "position": "ETL Developer",
+   "start": "June 2016",
+   "end": "August 2019",
+   "location": "",
+   "responsibilities": "informatica mappings for sales data"
+  }
+ ],
+ "education": [
+  {
+   "degree": "BCA",
+   "specialization": "Computer Applications",
+   "university": "Example Coastal University",
+   "graduation_year": "2016",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Python, Spark, Kafka, Azure Databricks",
+ "certifications": "",
+ "achievements": ""
+}

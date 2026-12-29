@@ -1,0 +1,38 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "Express.js",
+  "Git",
+  "JWT",
+  "MongoDB",
+  "Mongoose",
+  "Node.js",
+  "React.js"
+ ],
+ "jobs": [],
+ "projects": {
+  "Plant Swap": {
+   "stack": "MongoDB, Express.js, React.js, Node.js",
+   "tools": [
+    "MongoDB",
+    "Express.js",
+    "React.js",
+    "Node.js",
+    "Mongoose",
+    "JWT",
+    "Git"
+   ],
+   "details": [
+    "swap requests between neighbours"
+   ],
+   "did": [
+    "neighbours list plants to swap",
+    "swap requests",
+    "JWT login"
+   ]
+  }
+ }
+}

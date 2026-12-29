@@ -1,0 +1,56 @@
+{
+ "role": "Data Scientist",
+ "years": 9,
+ "level": "senior",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Excel",
+  "Git",
+  "MLflow",
+  "Python",
+  "R",
+  "SQL",
+  "XGBoost"
+ ],
+ "jobs": [
+  {
+   "position": "Lead Data Scientist",
+   "tools": [
+    "Python",
+    "XGBoost",
+    "SQL",
+    "MLflow",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "no show scores for appointments",
+    "model tracking in mlflow",
+    "leading 3 scientists"
+   ],
+   "did": [
+    "no-show scores for a dental clinic chain",
+    "XGBoost model",
+    "MLflow tracking",
+    "leads 3 scientists",
+    "monthly talks to clinic heads"
+   ]
+  },
+  {
+   "position": "Statistical Analyst",
+   "tools": [
+    "R",
+    "SQL",
+    "Excel"
+   ],
+   "lines": [
+    "survey weighting in r"
+   ],
+   "did": [
+    "survey weighting for a poll agency in R"
+   ]
+  }
+ ],
+ "projects": {}
+}

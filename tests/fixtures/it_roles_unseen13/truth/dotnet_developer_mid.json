@@ -1,0 +1,38 @@
+{
+ "role": ".NET Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "ASP.NET Core",
+  "Angular",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [
+  {
+   "position": "Software Engineer",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Angular",
+    "Entity Framework Core",
+    "Git"
+   ],
+   "lines": [
+    "bid upload page",
+    "deadline lock for bids",
+    "tuned sql queries"
+   ],
+   "did": [
+    "tender portal of a road builder: bid upload, deadline lock, bid comparison sheet",
+    "REST APIs",
+    "SQL tuning"
+   ]
+  }
+ ],
+ "projects": {}
+}

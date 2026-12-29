@@ -1,0 +1,39 @@
+{
+ "role": "Python Backend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Celery",
+  "Docker",
+  "Flask",
+  "Git",
+  "PostgreSQL",
+  "Python",
+  "RabbitMQ"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Engineer",
+   "tools": [
+    "Python",
+    "Flask",
+    "Celery",
+    "RabbitMQ",
+    "PostgreSQL",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "csv upload of marks",
+    "Implemented Celery jobs for grade sheets.",
+    "pdf mark sheets",
+    "rabbitmq queue setup"
+   ],
+   "did": [
+    "marks upload backend of a university: csv upload, Celery jobs for grade sheets, RabbitMQ queue, pdf mark sheets"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,56 @@
+{
+ "role": "Data Engineer",
+ "years": 10,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Azure Databricks",
+  "Delta Lake",
+  "Git",
+  "Informatica",
+  "Kafka",
+  "Oracle",
+  "Python",
+  "SQL",
+  "Spark"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Data Engineer",
+   "tools": [
+    "Python",
+    "Spark",
+    "Kafka",
+    "Azure Databricks",
+    "Delta Lake",
+    "SQL",
+    "Git"
+   ],
+   "lines": [
+    "Built Spark jobs in Azure Databricks for smart meter readings.",
+    "kafka intake of meter readings",
+    "rules for late readings",
+    "helped platform team with cluster policies"
+   ],
+   "did": [
+    "smart meter data of a power utility: Kafka streams of readings, Spark jobs in Databricks, Delta tables, late reading rules",
+    "helped the platform team with cluster policies"
+   ]
+  },
+  {
+   "position": "ETL Developer",
+   "tools": [
+    "Informatica",
+    "Oracle",
+    "SQL"
+   ],
+   "lines": [
+    "informatica mappings for sales data"
+   ],
+   "did": [
+    "Informatica mappings for a tyre maker"
+   ]
+  }
+ ],
+ "projects": {}
+}

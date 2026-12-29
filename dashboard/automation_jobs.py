@@ -1359,7 +1359,8 @@ class AutomationJobs:
                 detailed = {}  # a candidate's line with the details they ticked -> their line as they wrote it
                 facts = apply_answers(draft, questions, answers, skills_confirmed=skills_confirmed is True,
                                       facts_confirmed=facts_confirmed, ticked=ticked,
-                                      details_confirmed=details_confirmed, detailed=detailed)
+                                      details_confirmed=details_confirmed, detailed=detailed,
+                                      readings_chosen=[note for note, pick in chosen.items() if pick])
                 # Skills the candidate's own facts never named, added with the explicit confirmation of use: listed,
                 # but recorded as candidate-confirmed, never as verified from the source (verified_request).
                 added = list(dict.fromkeys(skill for question in questions if question['field'] == 'skills'

@@ -1,0 +1,36 @@
+{
+ "role": "Frontend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Figma",
+  "Git",
+  "JavaScript",
+  "React.js",
+  "Tailwind CSS"
+ ],
+ "jobs": [
+  {
+   "position": "Frontend Developer",
+   "tools": [
+    "React.js",
+    "JavaScript",
+    "Tailwind CSS",
+    "Git",
+    "Figma"
+   ],
+   "lines": [
+    "class calendar page",
+    "form checks on booking page"
+   ],
+   "did": [
+    "pages for a yoga class booking site",
+    "class calendar",
+    "Tailwind styles from Figma",
+    "form checks"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -36,7 +36,8 @@ HYPE = re.compile(r'\b(?:passion(?:ate)?|dynamic|enthusiastic|motivated|driven|e
 # Qualities a model gives the person's way of working ("My meticulous approach ensures accurate data processing"): refused
 # unless their own lines say so, like ``generate.QUALITY_CLAIMS``.
 QUALITIES = re.compile(r'\b(?:efficien(?:t|tly|cy)|accura(?:te|tely|cy)|intuitive|critical|seamless(?:ly)?|high[- ]quality|'
-                       r'meticulous(?:ly)?|innovative|robust|optimal|flawless(?:ly)?|precise(?:ly)?|precision|seasoned)\b', re.IGNORECASE)
+                       r'meticulous(?:ly)?|innovative|robust|optimal|flawless(?:ly)?|precise(?:ly)?|precision|seasoned|insightful|user[- ]friendly|'
+                       r'impactful|meaningful|scalable|reliabl[ey]|reliability|effective(?:ly)?|polished|engaging)\b', re.IGNORECASE)
 SENIORITY = re.compile(r'\b(?:senior|lead|principal|staff|head|architect|veteran|seasoned)\b', re.IGNORECASE)
 EXPERIENCED = re.compile(r'\b(?:experienced|years? of (?:hands-on )?experience|\d+\+? years?)\b', re.IGNORECASE)
 YEARS_WORDS = {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten',
@@ -56,8 +57,9 @@ def _content(text):
 
 
 def TOOLS():
+    from .facts_quality import PRODUCTS
     from .generate import named_tools
-    return [*named_tools(), 'AWS', 'Azure', 'GCP', 'React', 'Node', 'Express', 'MERN', 'MEAN']
+    return [*named_tools(), *PRODUCTS, 'AWS', 'Azure', 'GCP', 'React', 'Node', 'Express', 'MERN', 'MEAN']
 
 
 def _title_fits(title, role_title):
@@ -247,8 +249,10 @@ def problems(text, profile, role_title, years):
     found = [m.group(0) for pattern in (CLICHES, HYPE) for m in [pattern.search(text)] if m]
     if found:
         out.append('no clichés such as ' + ', '.join(f'"{w}"' for w in found))
-    stated = _content('\n'.join(own_work(profile)))
-    qualities = [m.group(0) for m in QUALITIES.finditer(text) if _stem(m.group(0)) not in stated]
+    told = '\n'.join(own_work(profile))
+    stated = _content(told)
+    qualities = [m.group(0) for m in QUALITIES.finditer(text)
+                 if _stem(m.group(0)) not in stated and m.group(0).casefold() not in told.casefold()]
     if qualities:
         out.append('claim no quality your work lines do not state: ' + ', '.join(f'"{w}"' for w in qualities[:3]))
     guessed = guessed_notes(text, profile, role_title)
@@ -365,12 +369,14 @@ def _sentences(answer):
     if not any(answer.get(key) for key in PARTS):
         whole = ' '.join(str(answer.get('objective') or '').split())
         return {'objective': whole} if whole else {}
-    return {key: _sentence(answer.get(key), key) for key in PARTS if _sentence(answer.get(key), key)}
+    from .facts_quality import typed_small
+    return {key: typed_small(_sentence(answer.get(key), key)) for key in PARTS if _sentence(answer.get(key), key)}
 
 
 def from_facts(profile, role_title, years):
     """{part: sentence} told only from the person's facts: their title and years (or degree), their own work lines and the
     role they seek. A stand-in for a model sentence that did not pass, never shown unless the paragraph passes ``problems``."""
+    from .facts_quality import typed_small
     from .generate import _degree_phrase, article
     out = {}
     jobs = profile.get('experience') or []
@@ -391,7 +397,7 @@ def from_facts(profile, role_title, years):
     phrases = work_phrases(profile)
     if phrases:
         told = ' and '.join(phrases[:2]) if len(phrases) > 1 and len(' '.join(phrases[:2]).split()) <= 20 else phrases[0]
-        out['my_work'] = f'My {"project " if not jobs else ""}work includes {told}.'
+        out['my_work'] = typed_small(f'My {"project " if not jobs else ""}work includes {told}.')  # "an api", "csv upload"
     out['what_i_seek'] = f'I am seeking {article(role_title)} {role_title} role where I can build on this work.'
     return out
 

@@ -1,0 +1,39 @@
+{
+ "role": "Full Stack Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Express.js",
+  "Git",
+  "Node.js",
+  "PostgreSQL",
+  "React.js",
+  "Render"
+ ],
+ "jobs": [],
+ "projects": {
+  "Lost Pet Board": {
+   "stack": "React.js, Node.js, PostgreSQL",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "PostgreSQL",
+    "Express.js",
+    "Git",
+    "Render"
+   ],
+   "details": [
+    "search by area",
+    "node.js api for posts",
+    "email to owner on reply"
+   ],
+   "did": [
+    "people post lost pets with a photo",
+    "search by area",
+    "node.js api",
+    "email to the owner when somebody replies"
+   ]
+  }
+ }
+}

@@ -35,7 +35,7 @@ PRACTICE_ENDING = re.compile(r'(?:ing|ion|ions|ment|ments|ity|ure|ance|ence|ics|
 def vocabulary():
     """Every technology ResumeOps knows by name: the named tools and the role catalog's products (Groovy, AWS Glue),
     without its practices written as plain words (Data Validation), longest first."""
-    from .facts_quality import skill_vocabulary
+    from .facts_quality import PRODUCTS, skill_vocabulary
     from .generate import named_tools
     from .workflow import ROLES, load_roles
     load_roles()
@@ -49,7 +49,7 @@ def vocabulary():
         return len(parts) == 1 and not PRACTICE_ENDING.search(parts[0])
 
     # Related products require independent evidence even when a parent platform is stated.
-    terms = {*PRODUCT_PAIRS, *named_tools(),
+    terms = {*PRODUCT_PAIRS, *PRODUCTS, *named_tools(),
              *(t for t in skill_vocabulary() if t.casefold() not in concepts and product(t))}
     return tuple(sorted((t for t in terms if t.casefold() not in PLAIN_NAMES), key=lambda t: (-len(t), t)))
 

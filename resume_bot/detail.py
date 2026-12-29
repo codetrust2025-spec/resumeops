@@ -417,6 +417,49 @@ def _same(line):
     return ' '.join(str(line).split()).rstrip('.').casefold()
 
 
+# What goes on after a complete thing and only adds to it; a noun would name another thing ("login page" / "login page tests").
+_GOES_ON = re.compile(r'(?:to|for|in|on|at|by|from|via|into|through|using|with|that|which|and|across|including|covering|allowing|'
+                      r'enabling)$', re.IGNORECASE)
+
+
+def continues(own, line):
+    """Whether ``line`` is ``own`` word for word and goes on from there ("Built the login page." / "Built the login page with
+    JWT."), or a note without its verb told so ("helm charts for booking" / "Created Helm charts for booking to manage
+    releases."): printed beside it, their line would only repeat its beginning."""
+    from .language import verb_form
+    from .phrasing import as_work
+    split = lambda text: [word for word in str(text).strip().rstrip('.').split()]  # noqa: E731
+    plain = lambda words: [word.rstrip(',').casefold() for word in words]  # noqa: E731
+    mine, told = split(own), split(line)
+    if len(mine) >= 3 and verb_form(mine[0]) and plain(told[:len(mine)]) == plain(mine):
+        rest, last = told[len(mine):], told[len(mine) - 1]
+    elif len(mine) >= 2 and len(told) > len(mine) + 1 and not verb_form(mine[0]) and verb_form(told[0]) == 'past' \
+            and split(as_work(own))[:1] != mine[:1]:
+        start = 2 if told[1].casefold() in ('a', 'an', 'the') else 1
+        if plain(told[start:start + len(mine)]) != plain(mine):
+            return False
+        rest, last = told[start + len(mine):], told[start + len(mine) - 1]
+    else:
+        return False
+    return bool(rest) and (last.endswith(',') or bool(_GOES_ON.match(rest[0])))
+
+
+def told_once(lines, ticked, detailed, kept=()):
+    """``lines`` without a line of the candidate's that one of the ``ticked`` AI lines only continues: that line is theirs with
+    the details they ticked, and ``detailed`` receives it so. ``kept``: notes whose reading the candidate chose themselves."""
+    out, kept = list(lines), {_same(note) for note in kept}
+    for line in ticked:
+        if line not in out or line in detailed:
+            continue
+        own = next((item for item in out if item not in ticked and item not in detailed and _same(item) not in kept
+                    and continues(item, line)), None)
+        if own:
+            out.remove(line)
+            out[out.index(own)] = line
+            detailed[line] = own
+    return out
+
+
 def apply_details(question, lines, confirmed):
     """``lines`` with the details the candidate ticked: (lines, {completed line: the line as written}, [problems]). ``confirmed``:
     {position in ``line_details``: [ticked details]}. Only a detail that was offered for that very line is ever added, and

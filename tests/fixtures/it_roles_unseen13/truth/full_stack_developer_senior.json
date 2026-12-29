@@ -1,0 +1,59 @@
+{
+ "role": "Full Stack Developer",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Django",
+  "Docker",
+  "Git",
+  "Laravel",
+  "MySQL",
+  "PHP",
+  "PostgreSQL",
+  "Python",
+  "React.js",
+  "Redis"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Full Stack Developer",
+   "tools": [
+    "Python",
+    "Django",
+    "React.js",
+    "AWS",
+    "PostgreSQL",
+    "Docker",
+    "Redis",
+    "Git"
+   ],
+   "lines": [
+    "Developed Django APIs for court fee payments.",
+    "case search in react",
+    "redis cache for case lists",
+    "code reviews"
+   ],
+   "did": [
+    "court fee payment portal: Django APIs, React case search, Redis cache of case lists, Docker images on AWS",
+    "code reviews"
+   ]
+  },
+  {
+   "position": "Web Developer",
+   "tools": [
+    "PHP",
+    "Laravel",
+    "MySQL"
+   ],
+   "lines": [
+    "hall booking pages in laravel"
+   ],
+   "did": [
+    "Laravel site of a marriage hall"
+   ]
+  }
+ ],
+ "projects": {}
+}

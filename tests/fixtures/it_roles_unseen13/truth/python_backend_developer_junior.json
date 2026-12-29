@@ -1,0 +1,30 @@
+{
+ "role": "Python Backend Developer",
+ "years": 1,
+ "level": "junior",
+ "tier": "minimal",
+ "tools": [
+  "FastAPI",
+  "Git",
+  "PostgreSQL",
+  "Python"
+ ],
+ "jobs": [
+  {
+   "position": "Python Developer",
+   "tools": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL",
+    "Git"
+   ],
+   "lines": [
+    "order date apis"
+   ],
+   "did": [
+    "APIs for a tailoring shop chain: measurements, order dates"
+   ]
+  }
+ ],
+ "projects": {}
+}

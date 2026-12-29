@@ -1,0 +1,35 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "minimal",
+ "tools": [
+  "AWS",
+  "EC2",
+  "Git",
+  "Linux",
+  "S3",
+  "Terraform"
+ ],
+ "jobs": [],
+ "projects": {
+  "Village Library Hosting": {
+   "stack": "AWS, Terraform",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "EC2",
+    "S3",
+    "Linux",
+    "Git"
+   ],
+   "details": [
+    "ec2 setup in terraform"
+   ],
+   "did": [
+    "hosted a library catalogue on EC2 with Terraform",
+    "nightly database copies to S3"
+   ]
+  }
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "role": "Automation Tester",
+ "years": 9,
+ "level": "senior",
+ "tier": "detailed",
+ "tools": [
+  "Docker",
+  "Git",
+  "GitHub Actions",
+  "Java",
+  "Playwright",
+  "Pytest",
+  "Python",
+  "Selenium",
+  "TestNG"
+ ],
+ "jobs": [
+  {
+   "position": "Senior SDET",
+   "tools": [
+    "Python",
+    "Playwright",
+    "Pytest",
+    "GitHub Actions",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "Wrote a Playwright and Pytest framework for blood bank screens.",
+    "test runs in github actions",
+    "flaky test cleanup"
+   ],
+   "did": [
+    "test framework for a blood bank network in Playwright and Pytest",
+    "runs in GitHub Actions",
+    "flaky test clean-up",
+    "reviewed test code of 3 juniors"
+   ]
+  },
+  {
+   "position": "Test Engineer",
+   "tools": [
+    "Selenium",
+    "Java",
+    "TestNG"
+   ],
+   "lines": [
+    "regression tests for dealer portal"
+   ],
+   "did": [
+    "regression tests of a cement dealer portal"
+   ]
+  }
+ ],
+ "projects": {}
+}

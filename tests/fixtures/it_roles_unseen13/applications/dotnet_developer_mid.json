@@ -1,0 +1,36 @@
+{
+ "role": ".NET Developer",
+ "years_of_experience": 6,
+ "full_name": "Asha Unseen",
+ "email": "unseen13.7.0@example.com",
+ "phone": "+91 90000 50700",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "Software Engineer",
+   "start": "March 2020",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "bid upload page\ndeadline lock for bids"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2020",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "C#, ASP.NET Core, SQL Server, Angular",
+ "certifications": "",
+ "achievements": ""
+}

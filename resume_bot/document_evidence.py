@@ -1,6 +1,7 @@
 """Read candidate evidence, including scans, into bounded text for fact extraction."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -26,7 +27,7 @@ def image_text(path):
         raise ExtractionError('Scan reading failed or timed out. Try a clearer scan or enter the facts manually.') from error
     if result.returncode:
         raise ExtractionError('Cannot read this scan. Try a clearer JPG or PNG, or enter the facts manually.')
-    return result.stdout.strip()
+    return re.sub(r'\bUl\b', 'UI', result.stdout.strip())  # "UI Engineer" is read as "Ul Engineer"
 
 
 def scan_pdf(path):

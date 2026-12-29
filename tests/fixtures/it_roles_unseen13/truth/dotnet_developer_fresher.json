@@ -1,0 +1,39 @@
+{
+ "role": ".NET Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "detailed",
+ "tools": [
+  "ASP.NET Core",
+  "Bootstrap",
+  "C#",
+  "Entity Framework Core",
+  "Git",
+  "SQL Server"
+ ],
+ "jobs": [],
+ "projects": {
+  "Temple Donation Register": {
+   "stack": "C#, ASP.NET Core, SQL Server",
+   "tools": [
+    "C#",
+    "ASP.NET Core",
+    "SQL Server",
+    "Entity Framework Core",
+    "Bootstrap",
+    "Git"
+   ],
+   "details": [
+    "Recorded donations with donor details.",
+    "receipt printing",
+    "monthly totals page"
+   ],
+   "did": [
+    "records donations",
+    "prints a receipt",
+    "monthly total page",
+    "login for two clerks"
+   ]
+  }
+ }
+}

@@ -889,12 +889,12 @@ def _fit(sentences, optional, limit=80):
 
 def article(phrase):
     """'an' before a vowel sound, else 'a': an Angular, an AWS, an iOS, an M.Tech, an ML, an SRE;
-    a UI, a .NET, a MERN, a Java, a B.Tech. Letters spoken by name (M.Tech, MCA, SRE) count by their sound."""
+    a UI, a .NET, a MERN, a REST API, a Java, a B.Tech. Letters spoken by name (M.Tech, MCA, SRE) count by their sound."""
     word = (phrase or '').strip().split(' ')[0]
     if re.match(r'[AEIOaeio]', word):
         return 'an'
     # F, H, L, M, N, R, S, X are said "ef, aitch, el, em, en, ar, es, ex" when spelled out as letters.
-    if re.match(r'[FHLMNRSX](?:[.A-Z]|$)', word) and not re.match(r'(?:MERN|MEAN)\b', word):
+    if re.match(r'[FHLMNRSX](?:[.A-Z]|$)', word) and not re.match(r'(?:MERN|MEAN|REST(?:ful)?|SOAP|LINQ|LAMP|RAG|NAT)\b', word):
         return 'an'
     return 'a'
 

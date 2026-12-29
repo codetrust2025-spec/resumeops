@@ -549,16 +549,17 @@ def unsupported_skills(skills, evidence):
 
 
 def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confirmed=None, ticked=None,
-                  details_confirmed=None, detailed=None):
+                  details_confirmed=None, detailed=None, readings_chosen=()):
     """Finish a NeedsInput draft with the candidate's answers (their own attested facts). ``skills_confirmed``: the
     explicit confirmation that the candidate has used every skill added beyond their own facts (added_skills).
     ``facts_confirmed``: {question id: [facts confirmed by name]} for the ticked AI lines; a line stating any other fact
     beyond the candidate's details is kept without it, or refused when it cannot be said without it (resume_bot.claims).
     ``ticked`` (a dict) receives, per question, the answered lines that came from an AI suggestion. ``details_confirmed``:
     {question id: {position: [details]}}, the details ticked for the candidate's own short lines (resume_bot.detail);
-    ``detailed`` (a dict) receives each line they completed, with the line as the candidate wrote it."""
+    ``detailed`` (a dict) receives each line they completed, with the line as the candidate wrote it. ``readings_chosen``: the
+    notes whose reading they chose themselves: those stay lines of their own."""
     from .claims import confirmed_lines
-    from .detail import apply_details
+    from .detail import apply_details, told_once
     if not isinstance(answers, dict):
         raise AnswerError('Answer each question.')
     known = {question['id']: question for question in questions}
@@ -590,6 +591,12 @@ def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confi
             raise AnswerError(f'Use at most {most} lines: untick or remove the least important ones.', question['id'])
         return out
 
+    def once(question, lines):
+        """A ticked line that only continues one of theirs is that line with its details, not a second line."""
+        if ticked is None or detailed is None:
+            return lines
+        return told_once(lines, ticked.get(question['id'], []), detailed, readings_chosen)
+
     for unknown in set(answers) - set(known):
         raise AnswerError('That question is not part of this resume.', unknown)
     for qid, question in known.items():
@@ -602,7 +609,7 @@ def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confi
                 raise AnswerError('Separate project details with line breaks.', qid)
             index = question['entry']
             title, stack, points = split_project(draft['projects'][index])
-            told = list(dict.fromkeys([*completed(question, points), *add]))
+            told = once(question, list(dict.fromkeys([*completed(question, points), *add])))
             if told != points:
                 draft['projects'][index] = join_project(title, stack, told)
             continue
@@ -612,7 +619,7 @@ def apply_answers(draft, questions, answers, skills_confirmed=False, facts_confi
             if qid not in answers and question.get('line_details'):
                 answer = question.get('value')  # asked only about details for lines already written: not answering keeps the lines
             given = _drafted_answer(answer, question['field'], qid)
-            target[question['field']] = (completed(question, reviewed(question, given)) if question['field'] == 'bullets'
+            target[question['field']] = (once(question, completed(question, reviewed(question, given))) if question['field'] == 'bullets'
                                          else given)
             if question['field'] == 'skills' and not target['skills']:
                 # A resume always has a Technical Skills section, so the candidate keeps at least one.
