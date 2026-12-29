@@ -549,6 +549,28 @@ def _words(text):
     return set(re.findall(r'[a-z0-9.+#]+', _norm(text)))
 
 
+def _column_of(line, name):
+    """Where the column that holds ``name`` starts in a line laid out in columns (0: the line's own start)."""
+    at = line.casefold().find(name)
+    if at < 0:
+        return 0
+    gaps = [gap.end() for gap in re.finditer(r'\s{2,}', line[:at]) if line[:gap.start()].strip()]
+    return gaps[-1] if gaps else 0
+
+
+def _in_column(line, column):
+    """The part of a laid-out line in the column that starts at ``column``, indented as it is there; '' when it has none.
+    Beside a sidebar a job's lines start in the middle of the row: "SKILLS        - Built the slot booking API"."""
+    if not column:
+        # The first column, without what stands beside it.
+        text = line.strip()
+        return line[:len(line) - len(line.lstrip())] + re.split(r'\s{4,}', text)[0] if text else ''
+    for match in re.finditer(r'(?:^|(?<=\s\s))\S', line):
+        if column - 2 <= match.start() <= column + 6:
+            return ' ' * max(0, match.start() - column) + line[match.start():]
+    return ''
+
+
 def _recover_bullets(out, source):
     """Work lines the model left out, restored verbatim. Under each job's heading in the source, every bullet-marked
     line up to the next job or section is the candidate's own line for that job; one the extraction does not hold
@@ -570,12 +592,18 @@ def _recover_bullets(out, source):
     starts = sorted(at for at, _ in heads)
     for at, index in heads:
         stop = next((s for s in starts if s > at), len(raw))
-        found = []
+        found, mark = [], 0
+        column = _column_of(raw[at], employer)
         for line in raw[at + 1:stop]:
+            line = _in_column(line, column)
             match = BULLET_LINE.match(line)
             if match:
                 found.append(' '.join(match.group(1).split()))
+                mark = len(line) - len(line.lstrip())
             elif line.strip() and found:
+                if len(line) - len(line.lstrip()) > mark and not SECTIONS.match(line.strip().rstrip(':')):
+                    found[-1] += ' ' + ' '.join(line.split())  # the rest of a bullet that wrapped, set in under its text
+                    continue
                 break  # the job's list has ended (a section heading or other text follows)
         job = jobs[index]
         have = list(job.get('bullets') or [])
