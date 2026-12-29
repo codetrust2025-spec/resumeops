@@ -1,0 +1,39 @@
+{
+ "role": "MERN Stack Developer",
+ "years": 4,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Express.js",
+  "Git",
+  "MongoDB",
+  "Node.js",
+  "React.js",
+  "Socket.IO"
+ ],
+ "jobs": [
+  {
+   "position": "Full Stack Developer",
+   "tools": [
+    "React.js",
+    "Node.js",
+    "MongoDB",
+    "Socket.IO",
+    "Express.js",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "live bid updates with socket.io",
+    "bid history page",
+    "fixed slow queries"
+   ],
+   "did": [
+    "live auction site for old coins: bid updates over Socket.IO, seller pages, bid history",
+    "fixed slow queries"
+   ]
+  }
+ ],
+ "projects": {}
+}

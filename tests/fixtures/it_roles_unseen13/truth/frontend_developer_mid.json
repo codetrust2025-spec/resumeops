@@ -1,0 +1,37 @@
+{
+ "role": "Frontend Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Cypress",
+  "Git",
+  "Pinia",
+  "TypeScript",
+  "Vite",
+  "Vue.js"
+ ],
+ "jobs": [
+  {
+   "position": "UI Engineer",
+   "tools": [
+    "Vue.js",
+    "TypeScript",
+    "Vite",
+    "Cypress",
+    "Pinia",
+    "Git"
+   ],
+   "lines": [
+    "photo upload for tractor listings",
+    "price history chart",
+    "cypress tests for seller screens",
+    "moved the build from webpack to vite"
+   ],
+   "did": [
+    "seller screens for a used tractor market: photo upload, price history chart, Cypress tests, Vite build move from Webpack"
+   ]
+  }
+ ],
+ "projects": {}
+}

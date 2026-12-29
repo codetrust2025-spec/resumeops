@@ -1,0 +1,44 @@
+{
+ "role": "AWS Cloud Engineer",
+ "years": 6,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "AWS",
+  "CloudWatch",
+  "Git",
+  "IAM",
+  "Lambda",
+  "Python",
+  "Terraform",
+  "VPC"
+ ],
+ "jobs": [
+  {
+   "position": "Cloud Engineer",
+   "tools": [
+    "AWS",
+    "Terraform",
+    "Lambda",
+    "Python",
+    "CloudWatch",
+    "IAM",
+    "VPC",
+    "Git"
+   ],
+   "lines": [
+    "moved vms to aws ec2",
+    "terraform for vpcs",
+    "lambda to stop idle servers"
+   ],
+   "did": [
+    "AWS accounts of a flower exporter",
+    "vm moves to EC2",
+    "Terraform for VPCs",
+    "Lambda that stops idle servers",
+    "IAM clean-up"
+   ]
+  }
+ ],
+ "projects": {}
+}

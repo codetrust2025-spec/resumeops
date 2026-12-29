@@ -1,0 +1,32 @@
+{
+ "role": "Data Analyst",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Excel",
+  "Google Analytics",
+  "Power BI",
+  "SQL"
+ ],
+ "jobs": [
+  {
+   "position": "Data Analyst",
+   "tools": [
+    "SQL",
+    "Power BI",
+    "Excel",
+    "Google Analytics"
+   ],
+   "lines": [
+    "google analytics reports for site visits",
+    "power bi page for returns",
+    "sql checks on orders"
+   ],
+   "did": [
+    "visitor and sales numbers of an online toy shop: google analytics reports, Power BI page for returns, SQL checks of orders"
+   ]
+  }
+ ],
+ "projects": {}
+}

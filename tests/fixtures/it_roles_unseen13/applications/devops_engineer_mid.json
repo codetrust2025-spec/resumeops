@@ -1,0 +1,36 @@
+{
+ "role": "DevOps Engineer",
+ "years_of_experience": 5,
+ "full_name": "Kabir Unseen",
+ "email": "unseen13.6.1@example.com",
+ "phone": "+91 90000 50601",
+ "location": "Kochi, Kerala",
+ "current_company": "",
+ "linkedin": "",
+ "github": "",
+ "portfolio": "",
+ "work_experience": [
+  {
+   "company": "Example Saffron Tech (fictional)",
+   "position": "DevOps Engineer",
+   "start": "October 2021",
+   "end": "Present",
+   "location": "",
+   "responsibilities": "argo cd rollouts for booking services\nCreated Helm charts for booking services.\nterraform for eks clusters\ngrafana dashboards for slos"
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc",
+   "specialization": "Computer Science",
+   "university": "Example Coastal University",
+   "graduation_year": "2021",
+   "cgpa": ""
+  }
+ ],
+ "projects": [],
+ "coding_platforms": [],
+ "skills": "Kubernetes, Argo CD, Terraform, AWS",
+ "certifications": "",
+ "achievements": ""
+}

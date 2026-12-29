@@ -1,0 +1,37 @@
+{
+ "role": "Java Backend Developer",
+ "years": 2,
+ "level": "junior",
+ "tier": "detailed",
+ "tools": [
+  "Git",
+  "JUnit",
+  "Java",
+  "MySQL",
+  "Postman",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Backend Developer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "MySQL",
+    "JUnit",
+    "Git",
+    "Postman"
+   ],
+   "lines": [
+    "rest api for slot booking",
+    "exit charge calculation",
+    "Assisted with the refund module."
+   ],
+   "did": [
+    "rest api of a parking lot operator: slot booking, exit charges, JUnit tests",
+    "assisted with the refund module"
+   ]
+  }
+ ],
+ "projects": {}
+}

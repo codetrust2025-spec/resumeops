@@ -1,0 +1,36 @@
+{
+ "role": "Android Developer",
+ "years": 0,
+ "level": "fresher",
+ "tier": "incomplete",
+ "tools": [
+  "Android Studio",
+  "Git",
+  "Jetpack Compose",
+  "Kotlin",
+  "Room"
+ ],
+ "jobs": [],
+ "projects": {
+  "Hostel Laundry Tracker": {
+   "stack": "Kotlin, Room",
+   "tools": [
+    "Kotlin",
+    "Room",
+    "Jetpack Compose",
+    "Android Studio",
+    "Git"
+   ],
+   "details": [
+    "pending items list",
+    "saved entries in room database"
+   ],
+   "did": [
+    "hostel students log clothes given to the laundry",
+    "pending items list",
+    "Room database",
+    "reminder on the return day"
+   ]
+  }
+ }
+}

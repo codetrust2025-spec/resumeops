@@ -1,0 +1,38 @@
+{
+ "role": "Automation Tester",
+ "years": 2,
+ "level": "junior",
+ "tier": "incomplete",
+ "tools": [
+  "Cucumber",
+  "Git",
+  "Java",
+  "Jenkins",
+  "Jira",
+  "Selenium"
+ ],
+ "jobs": [
+  {
+   "position": "QA Engineer",
+   "tools": [
+    "Java",
+    "Selenium",
+    "Cucumber",
+    "Jenkins",
+    "Git",
+    "Jira"
+   ],
+   "lines": [
+    "cucumber scenarios for bookings",
+    "selenium scripts for payment pages"
+   ],
+   "did": [
+    "tests of a gas cylinder booking site",
+    "Cucumber scenarios",
+    "Selenium scripts for payment pages",
+    "bug reports in Jira"
+   ]
+  }
+ ],
+ "projects": {}
+}

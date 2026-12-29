@@ -1,0 +1,41 @@
+{
+ "role": "Java Backend Developer",
+ "years": 6,
+ "level": "mid",
+ "tier": "incomplete",
+ "tools": [
+  "Docker",
+  "Git",
+  "Java",
+  "Kafka",
+  "PostgreSQL",
+  "Redis",
+  "Spring Boot"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Software Engineer",
+   "tools": [
+    "Java",
+    "Spring Boot",
+    "Kafka",
+    "Redis",
+    "PostgreSQL",
+    "Docker",
+    "Git"
+   ],
+   "lines": [
+    "seat allocation service",
+    "kafka events for results",
+    "redis locks"
+   ],
+   "did": [
+    "seat allocation service of an exam body",
+    "Kafka events for results",
+    "Redis locks",
+    "batch letters"
+   ]
+  }
+ ],
+ "projects": {}
+}

@@ -1,0 +1,32 @@
+{
+ "role": "Data Analyst",
+ "years": 5,
+ "level": "mid",
+ "tier": "minimal",
+ "tools": [
+  "Git",
+  "Pandas",
+  "Python",
+  "SQL",
+  "Tableau"
+ ],
+ "jobs": [
+  {
+   "position": "Senior Analyst",
+   "tools": [
+    "SQL",
+    "Tableau",
+    "Python",
+    "Pandas",
+    "Git"
+   ],
+   "lines": [],
+   "did": [
+    "claim delays of a crop insurer",
+    "Tableau dashboard for district offices",
+    "Python scripts to clean claim sheets"
+   ]
+  }
+ ],
+ "projects": {}
+}

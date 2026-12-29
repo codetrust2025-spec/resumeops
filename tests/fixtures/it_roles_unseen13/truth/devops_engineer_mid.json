@@ -1,0 +1,41 @@
+{
+ "role": "DevOps Engineer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "AWS",
+  "Argo CD",
+  "Git",
+  "Grafana",
+  "Helm",
+  "Kubernetes",
+  "Prometheus",
+  "Terraform"
+ ],
+ "jobs": [
+  {
+   "position": "DevOps Engineer",
+   "tools": [
+    "Kubernetes",
+    "Argo CD",
+    "Terraform",
+    "AWS",
+    "Helm",
+    "Prometheus",
+    "Grafana",
+    "Git"
+   ],
+   "lines": [
+    "argo cd rollouts for booking services",
+    "Created Helm charts for booking services.",
+    "terraform for eks clusters",
+    "grafana dashboards for slos"
+   ],
+   "did": [
+    "platform of a hotel booking firm: argo cd rollouts, Helm charts, Terraform for EKS, Grafana dashboards, on-call"
+   ]
+  }
+ ],
+ "projects": {}
+}

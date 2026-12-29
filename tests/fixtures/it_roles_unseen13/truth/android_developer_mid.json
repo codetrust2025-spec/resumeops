@@ -1,0 +1,44 @@
+{
+ "role": "Android Developer",
+ "years": 5,
+ "level": "mid",
+ "tier": "detailed",
+ "tools": [
+  "Coroutines",
+  "Firebase",
+  "Git",
+  "Hilt",
+  "JUnit",
+  "Java",
+  "Kotlin",
+  "Retrofit"
+ ],
+ "jobs": [
+  {
+   "position": "Android Developer",
+   "tools": [
+    "Kotlin",
+    "Java",
+    "Retrofit",
+    "Hilt",
+    "Coroutines",
+    "Firebase",
+    "Git",
+    "JUnit"
+   ],
+   "lines": [
+    "Built the stop list screen for school bus drivers",
+    "attendance by tap",
+    "moved old java screens to kotlin",
+    "late alerts with firebase"
+   ],
+   "did": [
+    "driver app of a school bus operator: stop list, attendance of children by tap, late alerts to parents through Firebase",
+    "Retrofit calls",
+    "moved old Java screens to Kotlin",
+    "JUnit tests"
+   ]
+  }
+ ],
+ "projects": {}
+}
