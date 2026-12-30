@@ -473,19 +473,24 @@ def evidence(line, notes):
     return []
 
 
-def told_by_ticked(lines, ticked, readings=None):
+def told_by_ticked(lines, ticked, readings=None, detailed=None):
     """``lines`` with each ``ticked`` AI line in the place of the candidate's notes it tells whole, so no work prints twice.
-    ``readings``: {note: the line it reads as}; a ticked line is told from the note, whatever verb its reading was given."""
+    ``readings``: {note: the line it reads as}; a ticked line is told from the note, whatever verb its reading was given.
+    ``detailed``: {line: the note it already stands in for}; that note is no longer in ``lines`` but is still what the line tells."""
     out, key = list(lines), lambda line: _clean(line).rstrip('.').casefold()  # noqa: E731
     noted = {key(reading): note for note, reading in (readings or {}).items()}
     for line in ticked:
         if line not in out:
             continue
         notes = {noted.get(key(item), item): item for item in out if item not in ticked}
-        told = [notes[note] for note in evidence(line, list(notes)) if told_whole(note, [line])]
+        replaced = (detailed or {}).get(line)
+        if replaced:
+            notes.setdefault(replaced, None)
+        told = [notes[note] for note in evidence(line, list(notes)) if told_whole(note, [line]) and notes[note]]
         if told:
-            out.remove(line)
-            out.insert(out.index(told[0]), line)
+            if not replaced:  # otherwise it already stands in its first note's place
+                out.remove(line)
+                out.insert(out.index(told[0]), line)
             out = [item for item in out if item not in told]
     return out
 

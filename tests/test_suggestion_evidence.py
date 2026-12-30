@@ -87,5 +87,10 @@ class RelatedNotes(unittest.TestCase):
         joined, notes = 'Built the bid history page and added live bid updates.', ['bid history page', 'live bid updates']
         read = {notes[0]: 'Created bid history page.', notes[1]: 'Sent live bid updates.'}
         self.assertEqual(told_by_ticked([*read.values(), joined], {joined}, read), [joined])
+        # The line may already stand in the place of the first note it tells: the other notes still go.
+        self.assertEqual(told_by_ticked([joined, read[notes[1]]], {joined}, read, {joined: notes[0]}), [joined])
+        three = 'Built the invoice page, added PDF export for invoices and tested the invoice page.'
+        rest = ['Fixed login errors', RELATED[1], 'Tested the invoice page']
+        self.assertEqual(told_by_ticked([three, *rest], {three}, None, {three: RELATED[0]}), [three, rest[0]])
         ticked = 'Set up alerts for failed jobs.'
         self.assertEqual(told_by_ticked([*RELATED, ticked], {ticked}), [*RELATED, ticked])

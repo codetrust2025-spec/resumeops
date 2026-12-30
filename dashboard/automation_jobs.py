@@ -2104,11 +2104,11 @@ class AutomationJobs:
             # A ticked line that tells several of their notes prints in the place of those notes, never beside them.
             from resume_bot.ai_sections import join_project, told_by_ticked
             for entry in profile['experience']:
-                entry['bullets'] = told_by_ticked(entry['bullets'], ai_lines, read)
+                entry['bullets'] = told_by_ticked(entry['bullets'], ai_lines, read, detailed)
             for index, project in enumerate(profile.get('projects') or []):
                 name, stack, points = split_project(project)
                 if any(point in ai_lines for point in points):
-                    profile['projects'][index] = join_project(name, stack, told_by_ticked(points, ai_lines, read))
+                    profile['projects'][index] = join_project(name, stack, told_by_ticked(points, ai_lines, read, detailed))
             extra = work_skills(profile, target)
             confirmed_skills += [s for s in extra if unsupported_skills([s], own_text)
                                  and s.casefold() not in {c.casefold() for c in confirmed_skills}]
