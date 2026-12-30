@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
 from automation_jobs import AutomationJobs  # noqa: E402
 from resume_dashboard import Workspace  # noqa: E402
+from tests.earlier_reviews import earlier_review
 
 OWNER = 'c' * 64
 FRONTEND = {'role': 'frontend-developer', 'keywords': ['JavaScript', 'TypeScript', 'HTML', 'CSS', 'React.js', 'Angular']}
@@ -234,6 +235,7 @@ class ApplicationDraftTests(unittest.TestCase):
         with closing(self.jobs.connection()) as db:
             return db.execute('SELECT * FROM automation WHERE owner=? AND id=?', (OWNER, self.id)).fetchone()
 
+    @earlier_review
     def test_drafts_are_unticked_suggestions_and_only_the_candidates_lines_are_in_the_box(self):
         self.prepare()
         job = self.jobs.list(OWNER)[0]
@@ -258,6 +260,7 @@ class ApplicationDraftTests(unittest.TestCase):
         notice = json.loads(self.row()['notice'] or '[]')
         self.assertFalse([note for note in notice if '(AI draft)' in note], notice)
 
+    @earlier_review
     def test_a_ticked_suggestion_is_kept_and_named_as_an_ai_draft(self):
         self.prepare()
         job = self.jobs.list(OWNER)[0]
@@ -312,6 +315,7 @@ class ReviewOnceTests(unittest.TestCase):
             self.jobs._prepare(self.row())
         return enqueue
 
+    @earlier_review
     def test_drafts_and_projects_are_confirmed_once_and_only_confirmed_lines_are_published(self):
         self.prepare()
         row = self.row()

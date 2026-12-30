@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
 from automation_jobs import AutomationJobs  # noqa: E402
 from resume_dashboard import Workspace  # noqa: E402
+from tests.earlier_reviews import earlier_review
 
 OWNER = 'f' * 64
 GCP_LINES = [
@@ -204,6 +205,7 @@ class ReviewAndResumeTests(unittest.TestCase):
             self.jobs._prepare(self.row())
         return enqueue
 
+    @earlier_review
     def test_gcp_data_engineer_resume_has_substantial_experience(self):
         self.prepare()
         job = self.jobs.list(OWNER)[0]

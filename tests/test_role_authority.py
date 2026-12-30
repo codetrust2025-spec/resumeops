@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
 from automation_jobs import AutomationJobs  # noqa: E402
 from resume_dashboard import Workspace  # noqa: E402
+from tests.earlier_reviews import earlier_review
 
 OWNER = 'b' * 64
 EDUCATION = [{'degree': 'B.Tech - Information Technology', 'university': 'Example Institute of Technology (fictional)',
@@ -142,6 +143,7 @@ class AcceptanceCases(unittest.TestCase):
         self.assertEqual(experience['points'], experience['max'], experience)
         self.assertGreaterEqual(report['ats_readiness'], 90)
 
+    @earlier_review
     def test_react_input_with_gcp_data_engineer_selected_gives_a_gcp_resume(self):
         candidate = {'full_name': 'Arun Kumar (fictional)', 'phone': '+91 9000000000', 'email': 'arun.kumar@example.com',
                      'skills': 'React.js, JavaScript (ES6+), TypeScript, HTML5, CSS3, Redux Toolkit, React Router, '
@@ -184,6 +186,7 @@ class AcceptanceCases(unittest.TestCase):
                       'the candidate\'s own line stays in the facts for other roles')
         self.assertIn('React.js', stored['skills'])
 
+    @earlier_review
     def test_gcp_input_with_java_backend_selected_gives_a_java_resume(self):
         candidate = {'full_name': 'Ravi Example (fictional)', 'phone': '+91 9000000001', 'email': 'ravi@example.com',
                      'skills': 'Python, SQL, BigQuery, Dataflow, Pub/Sub, Apache Airflow, Cloud Composer, Git, Java, Spring Boot, REST APIs, Spring Data JPA, Hibernate, Spring Security, JUnit, Mockito, Maven, Kafka, MySQL',
@@ -223,6 +226,7 @@ class AcceptanceCases(unittest.TestCase):
         self.assertEqual(len(stored['experience'][0]['bullets']), 8, 'own GCP lines kept beside the Java lines')
         self.assertTrue(any(p.startswith('Sales Warehouse') for p in stored['projects']))
 
+    @earlier_review
     def test_new_role_does_not_establish_candidate_technology_expertise(self):
         candidate = {'full_name': 'Example Applicant', 'phone': '+91 9000000001', 'skills': 'Python, BigQuery',
                      'work_experience': [{'company': 'Example', 'position': 'Engineer', 'start': '2022',
@@ -241,6 +245,7 @@ class AcceptanceCases(unittest.TestCase):
         self.assertTrue(any(q.get('suggestions') for q in work))
         enqueue.assert_not_called()
 
+    @earlier_review
     def test_a_regenerated_resume_gets_work_lines_for_the_new_role(self):
         facts = {'full_name': 'Ravi Example (fictional)', 'email': '', 'phone': '+91 9000000001', 'location': '',
                  'skills': ['Python', 'BigQuery', 'Dataflow', 'SQL', 'Git', *'Java, Spring Boot, REST APIs, Spring Data JPA, Hibernate, Spring Security, JUnit, Mockito, Maven, Kafka, MySQL'.split(', ')],

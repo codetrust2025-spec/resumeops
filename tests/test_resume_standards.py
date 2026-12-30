@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
 from automation_jobs import AutomationJobs  # noqa: E402
 from resume_dashboard import Workspace  # noqa: E402
+from tests.earlier_reviews import earlier_review
 try:  # discovered from the tests folder (CI) or run as the tests package
     from test_role_authority import GCP_MODEL, role  # noqa: E402
 except ImportError:
@@ -322,6 +323,7 @@ class SparseJobTests(unittest.TestCase):
             self.jobs._prepare(row)
         return self.jobs.list(OWNER, ident)[0].get('questions') or []
 
+    @earlier_review
     def test_two_stated_lines_get_drafted_additions(self):
         work = next(q for q in self.questions(self.LINES[:2]) if q['field'] == 'bullets')
         self.assertTrue(work['drafted'])
