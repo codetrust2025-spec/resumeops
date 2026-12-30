@@ -106,7 +106,7 @@ class LiveRefreshTests(unittest.TestCase):
             request['checked'] = time.time()
             jobs[0].update(percent=31, stage='Confirming the Java work line')
             expect(live.locator('.auto-flow-caption')).to_contain_text('Writing the experience section · 73%')
-            expect(live.locator('.auto-flow-strip')).to_contain_text('64% utilization')
+            expect(live.locator('.auto-execution-advanced')).to_contain_text('64% utilization')
             expect(review.locator('.auto-card-progress strong')).to_have_text('31%')
             kept = page.evaluate('''() => [...document.querySelectorAll('#auto-job-list > li')]
                 .map(li => Boolean(li.keptElement))''')

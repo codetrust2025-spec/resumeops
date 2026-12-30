@@ -100,8 +100,7 @@ function stats() {
     return box;
   }));
   const paused = data.queue?.paused;
-  $('cd-queue-state').textContent = paused ? 'Paused. Applications are saved.' :
-    'One AI job at a time. Your resumes have priority.';
+  $('cd-queue-state').textContent = paused ? 'Paused. Applications are saved.' : '';
   LiveUpdate.patchChildren($('cd-pause'), [icon(paused ? 'play' : 'pause'),
     document.createTextNode(paused ? 'Resume processing' : 'Pause processing')]);
   $('cd-pause').dataset.paused = paused ? '1' : '';

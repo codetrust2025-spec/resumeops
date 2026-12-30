@@ -1044,7 +1044,7 @@ function proposalCards(job) {
     const bullets = element('textarea'); bullets.name = 'bullets'; bullets.rows = 4; bullets.maxLength = 1500;
     bullets.value = proposal.bullets.join('\n');
     const bulletsLabel = element('label', 'Bullets (one per line)'); bulletsLabel.append(bullets);
-    const hint = element('p', 'Include this project only if you built it. Verify the name, stack and every bullet.');
+    const hint = element('p', 'Confirm only projects you built.');
     hint.className = 'field-hint';
     const added = element('p', 'Uses tools that are not in the candidate\u2019s details: ' + (proposal.added || []).join(', ') + '.');
     added.className = 'auto-pick-adds';
@@ -1620,7 +1620,7 @@ function modelLabel(job) {
     title: ran.requests ? 'Ollama has not confirmed the model for this resume' : 'No AI request has run yet'};
 }
 
-function executionStrip(job, rows, latest) {
+function executionStrip(job, rows, latest, diagnostics) {
   const strip = element('dl');
   strip.className = 'auto-flow-strip';
   const trackedStart = rows.find(row => row.key === 'submission' && Number.isFinite(row.started))?.started;
@@ -1659,7 +1659,7 @@ function executionStrip(job, rows, latest) {
     deviceReading(device.gpu_samples) +
     (Number.isFinite(device.gpu_sampled_at) ? ' · ' + timeInIST(device.gpu_sampled_at) : '') : '';
   const stage = job.status === 'needs_input' ? 'Candidate confirmation'
-    : job.stage || executionLabels[latest?.row.key] || unavailable;
+    : (job.stage && stageText(job)) || executionLabels[latest?.row.key] || unavailable;
   const ring = element('span');
   ring.className = 'auto-flow-ring';
   ring.style.setProperty('--flow-percent', Number.isFinite(job.percent) ? job.percent + '%' : '0%');
@@ -1668,8 +1668,7 @@ function executionStrip(job, rows, latest) {
     ['Current stage', stage, icon('layers')],
     ['Progress', Number.isFinite(job.percent) ? job.percent + '%' : unavailable, ring],
     ['Elapsed', clockDuration(elapsed), icon('stopwatch')],
-    ['AI request', request ? clockDuration(Math.max(0, now - request.started)) : 'Idle', icon('sparkles')],
-    ['Model / GPU', name ? name + ' · ' + stateLabel[gpuState] : stateLabel[gpuState], icon('chip')]
+    ['AI request', request ? clockDuration(Math.max(0, now - request.started)) : 'Idle', icon('sparkles')]
   ]) {
     const metric = element('div');
     metric.append(graphic, element('dt', label), element('dd', value));
@@ -1678,18 +1677,21 @@ function executionStrip(job, rows, latest) {
       const data = metric.lastChild;
       const liveClock = element('span', value);
       if (request) liveClock.dataset.since = request.started;
-      const measured = inference.length ? duration(inference.reduce((a, b) => a + b, 0))
-        : request ? 'Pending final Ollama counters' : unavailable;
-      data.replaceChildren(liveClock, element('small', 'Measured inference · ' + measured));
-    }
-    if (label === 'Model / GPU') {
-      const data = metric.lastChild;
-      if (server) data.append(element('small', 'Ollama server ' + server));
-      if (placementText) data.append(element('small', placementText));
-      if (deviceText) data.append(element('small', deviceText));
-      if (request && !(fresh && request.device_available)) data.append(element('small', 'Device readings unavailable'));
+      data.replaceChildren(liveClock);
     }
     strip.append(metric);
+  }
+  // Keep diagnostics available without expanding the live summary on every poll.
+  const measured = inference.length ? duration(inference.reduce((a, b) => a + b, 0))
+    : request ? 'Pending final Ollama counters' : unavailable;
+  const hardware = [name, stateLabel[gpuState]].filter(Boolean).join(' · ');
+  executionMetric(diagnostics, 'Model / GPU', hardware);
+  executionMetric(diagnostics, 'Timing', 'Measured inference · ' + measured);
+  if (server) executionMetric(diagnostics, 'Endpoint', 'Ollama server ' + server);
+  if (placementText) executionMetric(diagnostics, 'Model placement', placementText);
+  if (deviceText) executionMetric(diagnostics, 'Device', deviceText);
+  if (request && !(fresh && request.device_available) && !cloudState) {
+    executionMetric(diagnostics, 'Device status', 'Device readings unavailable');
   }
   const attention = {needs_input: 'Needs your input', retrying: 'Retrying', blocked: 'Needs attention',
     cancelled: 'Cancelled'}[job.status];
@@ -1713,9 +1715,7 @@ function executionNextAction(job, confirmation) {
   const message = job.status === 'needs_input' ? 'Waiting for confirmation to continue.'
     : job.status === 'retrying' ? retryText(job)
       : job.status === 'blocked' ? explain(job.error)
-        : job.status === 'cancelled' ? againText(job)
-        : job.status === 'complete' ? 'Your verified resume is ready to download.'
-          : stageText(job);
+        : job.status === 'cancelled' ? againText(job) : '';
   if (!message) return null;
   const sentence = element('span');
   sentence.append(element('strong', 'Next action'), ' ' + message);
@@ -1748,7 +1748,9 @@ function executionFlow(job, expanded, confirmation) {
   const rows = job.execution;
   const trace = milestoneTrace(rows);
   const latest = [...trace].reverse().find(({row, group}) => group !== -1 && row.status !== 'skipped');
-  panel.append(executionStrip(job, rows, latest));
+  const summary = element('dl');
+  summary.className = 'auto-execution-metrics';
+  panel.append(executionStrip(job, rows, latest, summary));
   const workflow = element('ol');
   workflow.className = 'auto-milestones';
   workflow.setAttribute('aria-label', 'Execution milestones');
@@ -1779,13 +1781,10 @@ function executionFlow(job, expanded, confirmation) {
   advanced.open = Boolean(expanded?.advanced);
   advanced.append(element('summary', 'Advanced Details'));
   const review = rows.filter(row => row.key === 'confirmation' && Number.isFinite(row.seconds));
-  const summary = element('dl');
-  summary.className = 'auto-execution-metrics';
   executionMetric(summary, 'Time awaiting confirmation', duration(review.length ?
     review.reduce((sum, row) => sum + row.seconds, 0) : null));
   const modelStats = rows.flatMap(row => Object.values(row.models || {}));
   for (const [label, values] of [
-    ['AI inference time', modelStats.map(model => model.inference_seconds)],
     ['Ollama model load time', modelStats.map(model => model.load_seconds)],
     ['GPU slot wait', rows.map(row => row.gpu_queue_seconds)]
   ]) {
