@@ -14,8 +14,8 @@ resume itself states, and ``problems`` accepts it only when it says nothing the 
 The model writes it a sentence at a time (``PARTS``), and each sentence stands or falls on its own: one that says more than the
 resume is left out, and a sentence told only from the person's facts (``from_facts``: their title and years or degree, their own
 work lines as "-ing" phrases) can take its place. The one repair gives a sentence the "I" a model left out. Every model gets the
-same brief and the same check. When nothing passes, the approved role-wide objective is used, so a resume is never stopped for
-its objective.
+same brief and the same check. The dashboard uses that draft only to rank confirmed work, and assembles the final
+paragraph from the attested sources. Legacy role-wide wording remains readable for prior approvals.
 """
 import json
 import re
@@ -38,7 +38,22 @@ HYPE = re.compile(r'\b(?:passion(?:ate)?|dynamic|enthusiastic|motivated|driven|e
 QUALITIES = re.compile(r'\b(?:efficien(?:t|tly|cy)|accura(?:te|tely|cy)|intuitive|critical|seamless(?:ly)?|high[- ]quality|'
                        r'meticulous(?:ly)?|innovative|robust|optimal|flawless(?:ly)?|precise(?:ly)?|precision|seasoned|insightful|user[- ]friendly|'
                        r'impactful|meaningful|scalable|reliabl[ey]|reliability|effective(?:ly)?|polished|engaging)\b', re.IGNORECASE)
-SENIORITY = re.compile(r'\b(?:senior|lead|principal|staff|head|architect|veteran|seasoned)\b', re.IGNORECASE)
+SENIORITY = re.compile(
+    r'\b(?:junior|jr|mid(?:dle)?(?:[-\s]?level)?|intermediate|entry[-\s]?level|fresher|trainee|intern|'
+    r'senior|sr|lead|principal|staff|head|architect|veteran|seasoned|expert|associate|manager|director)\b', re.I)
+
+
+def unsupported_level(text, profile, role_title):
+    """Only an intact held title licenses its grade. A target title is a goal, never proof of rank."""
+    for job in profile.get('experience') or []:
+        title = (job.get('position') or '').strip()
+        if title and SENIORITY.search(title):
+            text = re.sub(r'(?<!\w)' + re.escape(title) + r'(?!\w)', ' ', text, flags=re.I)
+    text = re.sub(r'\b(?:seek(?:ing)?|looking for|become|transition into) (?:an? )?' +
+                  re.escape(role_title) + r'(?!\w)', ' ', text, flags=re.I)
+    return SENIORITY.search(text)
+
+
 EXPERIENCED = re.compile(r'\b(?:experienced|years? of (?:hands-on )?experience|\d+\+? years?)\b', re.IGNORECASE)
 YEARS_WORDS = {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten',
                11: 'eleven', 12: 'twelve', 13: 'thirteen', 14: 'fourteen', 15: 'fifteen'}
@@ -108,8 +123,7 @@ def brief(profile, role_title, years, emphasis=None):
     jobs = [{'title': job.get('position') or '', 'current': not job.get('end') or str(job.get('end')).casefold() in ('present', 'current'),
              'work': list(job.get('bullets') or [])[:6]} for job in profile.get('experience') or []]
     projects = [{'about': split_project(project)[0], 'work': split_project(project)[2][:4]} for project in profile.get('projects') or []]
-    level = level_of(profile, years)
-    return {'target_role': role_title, 'level': level, 'years_of_experience': _years(years) if jobs else 0,
+    return {'target_role': role_title, 'years_of_experience': _years(years) if jobs else 0,
             'holds_this_role_now': any((job.get('position') or '').casefold() == role_title.casefold() for job in profile.get('experience') or []),
             'jobs': jobs, 'projects': projects[:3], 'work_phrases': work_phrases(profile),
             'priorities_from_job_description': list(emphasis or [])[:2]}
@@ -279,10 +293,10 @@ def problems(text, profile, role_title, years):
     named = [name for name in names if len(name) > 3 and re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', text, re.IGNORECASE)]
     if named:
         out.append('name no employer, college or project: ' + ', '.join(named[:3]))
-    held = ' '.join(job.get('position') or '' for job in profile.get('experience') or [])
     level = level_of(profile, years)
-    if SENIORITY.search(scan) and not SENIORITY.search(held):
-        out.append(f'claim no seniority the job titles do not show ("{SENIORITY.search(scan).group(0)}")')
+    unconfirmed = unsupported_level(text, profile, role_title)
+    if unconfirmed:
+        out.append(f'claim no seniority the job titles do not show ("{unconfirmed.group(0)}")')
     has_jobs = bool(profile.get('experience'))
     if EXPERIENCED.search(text) and (not has_jobs or level == 'fresher'):
         out.append('a fresher states no years of experience')
@@ -296,13 +310,14 @@ def problems(text, profile, role_title, years):
             out.append(f'the years of experience are {_years(years)}')
             break
     work = own_work(profile)
-    # "a junior Data Analyst" is the person's own level, not juniors they mentored.
+    # A confirmed junior title is not a mentoring claim.
     if LEADERSHIP in added_facts(re.sub(r'\b(an?)\s+junior\b', r'\1', text, flags=re.IGNORECASE), '\n'.join(work), work):
         out.append('claim no leading or mentoring of others: the work lines do not state it')
     # About this person: words of their own work, beyond the role's own name.
     mine = _content('\n'.join(work)) - _content(role_title)
     shared = (_content(scan) - _content(role_title)) & mine
-    if mine and len(shared) < min(2, len(mine)):
+    if (mine and len(shared) < min(2, len(mine))
+            and text not in background_options(profile, role_title, years)):
         out.append('say what kind of work this person did, in words of their own work lines (no tools)')
     if any(text == template for pair in permutations(_objective_strengths(role_title), 2)
            for template in _broad_objectives(profile, role_title, pair, 'first')) or re.search(r'focused on dependable', text, re.I):
@@ -442,6 +457,103 @@ def choose(answer, profile, role_title, years, short=None):
     return None, 0
 
 
+def confirmed_phrases(profile):
+    """Keep the action and object together. Never infer work from a title or a project name."""
+    from .ai_sections import split_project
+    from .generate import _gerund, article
+    from .phrasing import as_work
+    tools = [*TOOLS(), *(profile.get('skills') or []), *line_names(profile)]
+    lines = [line for job in profile.get('experience') or [] for line in job.get('bullets') or []]
+    names = []
+    for project in profile.get('projects') or []:
+        name, _, points = split_project(project)
+        names.append(name)
+        lines.extend(points)
+    phrases = []
+    for line in lines:
+        # A second past-tense action cannot follow a gerund unchanged.
+        action = re.split(r'\s+and\s+[a-z]{3,}ed\b', as_work(line), maxsplit=1)[0]
+        phrase = without_tools(_gerund(action), tools)
+        if not phrase or re.search(r'\d', phrase):
+            continue
+        for name in names:
+            # Keep descriptive words without reproducing the full project title.
+            if len(name) > 3 and name.casefold() in phrase.casefold():
+                phrase = re.sub(r'\bapp\b', 'application', phrase, flags=re.I)
+                if name.casefold() in phrase.casefold() and re.search(r'\b(?:website|platform|portal|API)$', name, re.I):
+                    noun = name.split()[-1]
+                    if not noun.isupper():
+                        noun = noun.lower()
+                    phrase = re.sub(r'\ban? ' + re.escape(name) + r'\b', article(noun) + ' ' + noun, phrase, flags=re.I)
+        if phrase.endswith((' and', ' or', ' to', ' for', ' with', ' by', ' using')):
+            continue
+        if 2 <= len(phrase.split()) <= 18 and phrase not in phrases and _content(phrase) - {_stem(phrase.split()[0])}:
+            phrases.append(phrase)
+    return phrases[:6]
+
+
+def background(profile, role_title, years):
+    from .generate import article, _degree_phrase
+    jobs = profile.get('experience') or []
+    degree = _degree_phrase(((profile.get('education') or [{}])[0].get('degree') or '').strip())
+    education = f'I hold {article(degree)} {degree}.' if degree else ''
+    who = from_facts(profile, role_title, years).get('who_i_am', '') if jobs and jobs[0].get('position') else ''
+    if jobs and jobs[0].get('end') and str(jobs[0]['end']).casefold() not in ('present', 'current'):
+        who = who.replace('I am ', 'I have worked as ', 1)
+    return who, education
+
+
+def background_options(profile, role_title, years):
+    """Exact alternatives for sparse input. No action or personal trait is inferred."""
+    from .generate import article
+    who, education = background(profile, role_title, years)
+    role = f'{article(role_title)} {role_title} role'
+    for opening in dict.fromkeys([' '.join(filter(None, [who, education])), who, education]):
+        if not opening or opening in ('I am a professional.', 'I have worked as a professional.'):
+            continue
+        yield (f'{opening} I am seeking {role} where I can apply my background to the work of the team. '
+               'I want to learn from the people I work with and develop my skills through practical assignments.')
+        yield (f'{opening} I am looking for {role} that lets me put my background to use in a new setting. '
+               'I want to develop my skills further by taking on practical assignments and learning from feedback on my work.')
+
+
+def confirmed_options(profile, role_title, years, draft=""):
+    """Compose from attested fields, never a job description, inferred grade or free-form model claim."""
+    from itertools import combinations
+    from .generate import article
+    from .facts_quality import typed_small
+    jobs = profile.get('experience') or []
+    who, education = background(profile, role_title, years)
+    role = f'{article(role_title)} {role_title} role'
+    goals = [f'I am seeking {role} where I can build on this work.',
+             f'I am seeking {role}.',
+             f'I am seeking {role} where I can apply this experience to similar assignments and further develop my skills.',
+             f'I am looking for {role} where I can apply what I have learned and continue developing my skills through similar assignments.']
+    phrases = confirmed_phrases(profile)
+    pairs = list(combinations(phrases, 2))
+    preferred = _content(draft)
+    pairs.sort(key=lambda pair: (pair[0].split()[0] == pair[1].split()[0],
+                                 -len(_content(' '.join(pair)) & preferred), -len(_content(' '.join(pair)))))
+    for group in [*pairs, *((p,) for p in phrases)]:
+        if len(' '.join(group).split()) > 24:
+            continue
+        first, *rest = group
+        if rest and first.split()[0] == rest[0].split()[0]:
+            rest = [rest[0].split(' ', 1)[1]]
+        work = typed_small('My ' + ('work' if jobs else 'project work') + ' includes ' + ' and '.join([first, *rest]) + '.')
+        for goal in goals:
+            for opening in dict.fromkeys([who or education, ' '.join(filter(None, [who, education])), education, '']):
+                text = f'{opening} {work} {goal}' if opening else f'{goal} {work}'
+                if not opening and 'this work' in goal:
+                    continue
+                if WORDS[0] <= len(text.split()) <= WORDS[1] and not problems(text, profile, role_title, years):
+                    yield text
+
+    for text in background_options(profile, role_title, years):
+        if not problems(text, profile, role_title, years):
+            yield text
+
+
 def write(profile, role_title, years, ai, on_progress=None, emphasis=None):
     """(the Career Objective, how it was made): 'ai' when the model wrote at least two of its sentences, 'facts' when the person's
     own facts told it, 'composed' for the approved role-wide objective. ``emphasis``: priorities a job description asks for."""
@@ -451,8 +563,8 @@ def write(profile, role_title, years, ai, on_progress=None, emphasis=None):
               'properties': {key: {'type': 'string', 'maxLength': 220} for key in PARTS}}
     prompt = ('Write the Career Objective of a resume for the person in DATA, in the first person, as four short sentences '
               'that together make one paragraph of 40 to 55 words.\n'
-              '- who_i_am: 8 to 16 words, starting "I am". Who they are now, at their level: a fresher is a graduate or '
-              'student; with jobs, their title and years of experience.\n'
+              '- who_i_am: 8 to 16 words, starting "I am". Use only the exact job title, without adding a grade, '
+              'or describe their project work. Never infer seniority from years or assume graduation.\n'
               '- my_work: 12 to 20 words. What their work has been, told with one or two of work_phrases in their own words.\n'
               '- what_i_seek: 12 to 18 words. The role they seek, named exactly as target_role, and what they want to bring '
               'to it from that same work.\n'
@@ -516,4 +628,6 @@ def accepted(text, profile, role_title, years):
     """True when ``text`` is a Career Objective a resume of approval 11 may print: one written for the person that passes
     ``problems``, or the approved role-wide one used when none did."""
     from .generate import broad_objective_problems
+    if unsupported_level(text, profile, role_title):
+        return False
     return not problems(text, profile, role_title, years) or not broad_objective_problems(text, profile, role_title, 'first')

@@ -337,28 +337,21 @@ PROJECT_THIN = 3
 
 
 def final_objective(profile, shown, sources, record, label, years, how, emphasis=None):
-    """(profile, how) with the Career Objective the watcher will accept of the lines the resume prints (``shown``, the approval's
-    facts): it was written before the wording step, from the candidate's notes. One that no longer holds, or the role-wide one
-    used when the model's sentences failed, is told again from the printed lines where they tell it (resume_bot.objective.choose,
-    no model request), under the same final fact check; else the role-wide one."""
+    """A draft may rank confirmed work, but cannot supply text or a new claim to the PDF."""
     from resume_bot import factcheck
-    from resume_bot.objective import accepted, choose, role_wide
+    from resume_bot.objective import confirmed_options, problems
     from resume_bot.profile import validate_profile
     evidence = validate_profile(shown)
-    summary = profile.get('summary') or ''
-    if how != 'composed' and summary and accepted(summary, evidence, label, years):
-        return profile, how
-    told, _ = choose({}, evidence, label, years)
-    if told:
+    for told in confirmed_options(sources, label, years, profile.get('summary') or ''):
+        if problems(told, evidence, label, years):
+            continue
         trial = {**profile, 'summary': told}
         try:
             factcheck.seal(trial, sources, record, label)
             return trial, 'facts'
         except factcheck.Unconfirmed:
-            pass
-    if summary and accepted(summary, evidence, label, years):
-        return profile, how
-    return {**profile, 'summary': role_wide(evidence, label, years, emphasis)}, 'composed'
+            continue
+    raise ValueError('Please confirm a work or project detail for the Career Objective.')
 
 
 def with_readings(profile, read):
