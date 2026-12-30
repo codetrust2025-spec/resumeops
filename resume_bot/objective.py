@@ -391,7 +391,6 @@ def _sentences(answer):
 def from_facts(profile, role_title, years):
     """{part: sentence} told only from the person's facts: their title and years (or degree), their own work lines and the
     role they seek. A stand-in for a model sentence that did not pass, never shown unless the paragraph passes ``problems``."""
-    from .facts_quality import typed_small
     from .generate import _degree_phrase, article
     out = {}
     jobs = profile.get('experience') or []
@@ -409,10 +408,11 @@ def from_facts(profile, role_title, years):
     else:
         degree = _degree_phrase(((profile.get('education') or [{}])[0].get('degree') or '').strip())
         out['who_i_am'] = f'I am a recent graduate with {article(degree)} {degree}.' if degree else 'I am a recent graduate.'
-    phrases = work_phrases(profile)
+    sources = _phrase_sources(profile)
+    phrases = list(sources)[:2]
     if phrases:
-        told = ' and '.join(phrases[:2]) if len(phrases) > 1 and len(' '.join(phrases[:2]).split()) <= 20 else phrases[0]
-        out['my_work'] = typed_small(f'My {"project " if not jobs else ""}work includes {told}.')  # "an api", "csv upload"
+        group = phrases if len(' '.join(phrases).split()) <= 20 else phrases[:1]
+        out['my_work'] = _work_sentences(group, sources)
     out['what_i_seek'] = f'I am seeking {article(role_title)} {role_title} role where I can build on this work.'
     return out
 
@@ -457,20 +457,20 @@ def choose(answer, profile, role_title, years, short=None):
     return None, 0
 
 
-def confirmed_phrases(profile):
+def _phrase_sources(profile):
     """Keep the action and object together. Never infer work from a title or a project name."""
     from .ai_sections import split_project
     from .generate import _gerund, article
     from .phrasing import as_work
     tools = [*TOOLS(), *(profile.get('skills') or []), *line_names(profile)]
-    lines = [line for job in profile.get('experience') or [] for line in job.get('bullets') or []]
+    lines = [(line, False) for job in profile.get('experience') or [] for line in job.get('bullets') or []]
     names = []
     for project in profile.get('projects') or []:
         name, _, points = split_project(project)
         names.append(name)
-        lines.extend(points)
-    phrases = []
-    for line in lines:
+        lines.extend((point, True) for point in points)
+    phrases = {}
+    for line, project in lines:
         # A second past-tense action cannot follow a gerund unchanged.
         action = re.split(r'\s+and\s+[a-z]{3,}ed\b', as_work(line), maxsplit=1)[0]
         phrase = without_tools(_gerund(action), tools)
@@ -488,8 +488,29 @@ def confirmed_phrases(profile):
         if phrase.endswith((' and', ' or', ' to', ' for', ' with', ' by', ' using')):
             continue
         if 2 <= len(phrase.split()) <= 18 and phrase not in phrases and _content(phrase) - {_stem(phrase.split()[0])}:
-            phrases.append(phrase)
-    return phrases[:6]
+            phrases[phrase] = project
+            if len(phrases) == 6:
+                break
+    return phrases
+
+
+def confirmed_phrases(profile):
+    return list(_phrase_sources(profile))
+
+
+def _work_sentences(group, sources):
+    """Combine actions only within their original section, even when both start with the same verb."""
+    from .facts_quality import typed_small
+    sentences = []
+    for project, subject in ((False, 'My work'), (True, 'My project work')):
+        phrases = [phrase for phrase in group if sources[phrase] == project]
+        if not phrases:
+            continue
+        if len(phrases) == 2 and phrases[0].split()[0] == phrases[1].split()[0]:
+            phrases[1] = phrases[1].split(' ', 1)[1]
+        intro = 'My job duties have included' if not project and len(group) > len(phrases) else subject + ' includes'
+        sentences.append(typed_small(intro + ' ' + ' and '.join(phrases) + '.'))
+    return ' '.join(sentences)
 
 
 def background(profile, role_title, years):
@@ -521,15 +542,16 @@ def confirmed_options(profile, role_title, years, draft=""):
     """Compose from attested fields, never a job description, inferred grade or free-form model claim."""
     from itertools import combinations
     from .generate import article
-    from .facts_quality import typed_small
-    jobs = profile.get('experience') or []
     who, education = background(profile, role_title, years)
     role = f'{article(role_title)} {role_title} role'
     goals = [f'I am seeking {role} where I can build on this work.',
              f'I am seeking {role}.',
              f'I am seeking {role} where I can apply this experience to similar assignments and further develop my skills.',
-             f'I am looking for {role} where I can apply what I have learned and continue developing my skills through similar assignments.']
-    phrases = confirmed_phrases(profile)
+             f'I am looking for {role} where I can apply what I have learned and continue developing my skills through similar assignments.',
+             f'I am seeking {role} where I can put what I have learned into practice. '
+             'I want to learn from feedback, take on new tasks and develop my skills as part of a team.']
+    sources = _phrase_sources(profile)
+    phrases = list(sources)
     pairs = list(combinations(phrases, 2))
     preferred = _content(draft)
     pairs.sort(key=lambda pair: (pair[0].split()[0] == pair[1].split()[0],
@@ -537,10 +559,7 @@ def confirmed_options(profile, role_title, years, draft=""):
     for group in [*pairs, *((p,) for p in phrases)]:
         if len(' '.join(group).split()) > 24:
             continue
-        first, *rest = group
-        if rest and first.split()[0] == rest[0].split()[0]:
-            rest = [rest[0].split(' ', 1)[1]]
-        work = typed_small('My ' + ('work' if jobs else 'project work') + ' includes ' + ' and '.join([first, *rest]) + '.')
+        work = _work_sentences(group, sources)
         for goal in goals:
             for opening in dict.fromkeys([who or education, ' '.join(filter(None, [who, education])), education, '']):
                 text = f'{opening} {work} {goal}' if opening else f'{goal} {work}'
