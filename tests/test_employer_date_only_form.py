@@ -17,6 +17,7 @@ from zipfile import ZipFile
 from resume_bot.automation import CONSENT_VERSION, NeedsInput, source_profile
 from resume_bot.ingest import read_resume_text, repair
 from resume_bot.latex import render
+from tests.earlier_reviews import earlier_review
 
 
 SOURCE = """CANDIDATE INFORMATION FORM
@@ -144,6 +145,7 @@ class EmployerDateOnlyTests(unittest.TestCase):
             self.assertNotIn('draft', saved)
             self.assertNotIn('extraction', saved)
 
+    @earlier_review
     def test_dates_only_document_gets_ai_drafts_skills_and_projects_then_a_complete_resume(self):
         """The regression this guards: an upload stating only employers and dates skipped AI drafting, so the
         resume went out with every job, the skills and the projects empty. Now the AI drafts the role's work, skills

@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'dashboard'))
 from automation_jobs import AutomationJobs  # noqa: E402
 from resume_dashboard import Workspace  # noqa: E402
+from tests.earlier_reviews import earlier_review
 
 OWNER = 'd' * 64
 DEVOPS = 'Jenkins, Docker, Kubernetes, Terraform, Git, Microservices'
@@ -602,6 +603,7 @@ class OneReview(unittest.TestCase):
             self.jobs._prepare(row)
         return sent, self.jobs.list(OWNER, self.id)[0]
 
+    @earlier_review
     def test_unconfirmed_facts_are_refused_shortened_or_recorded(self):
         sent, job = self.prepare()
         self.assertEqual(job['status'], 'needs_input', job.get('error'))
@@ -627,6 +629,7 @@ class OneReview(unittest.TestCase):
         self.assertEqual(set(lines.values()), {'candidate_confirmed'}, lines)
         self.assertTrue(any('Confirmed by name' in note and 'DNS' in note for note in job['notice']), job['notice'])
 
+    @earlier_review
     def test_a_review_waiting_since_an_earlier_version_is_answered_safely(self):
         self.prepare()
         with closing(self.jobs.connection()) as db, db:

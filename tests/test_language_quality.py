@@ -34,6 +34,7 @@ from resume_bot.generate import (draft_lines, draft_project_details, draft_role_
                                  experience_level, job_level)
 from resume_bot.language import (harmonize_tense, incoherent_stacks, join_wrapped, line_problems, repair_line,
                                  repair_lines, repeated_facts, resume_findings, section_problems)
+from tests.earlier_reviews import earlier_review
 
 try:  # discovered from the tests folder (CI) or run as the tests package
     from test_role_authority import role  # noqa: E402
@@ -584,6 +585,7 @@ class ProjectSuggestionReview(unittest.TestCase):
                 patch.object(self.workspace, 'enqueue', return_value={'name': f'private-{self.owner}-{"2" * 64}.json'}):
             self.jobs._prepare(self.row())
 
+    @earlier_review
     def test_suggested_details_are_offered_unticked_and_only_a_ticked_one_is_kept(self):
         import json
         self.prepare()
