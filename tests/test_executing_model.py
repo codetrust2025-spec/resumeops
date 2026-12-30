@@ -177,7 +177,7 @@ class ShownModel(unittest.TestCase):
                 cards = page.locator('#auto-job-list > li')
                 ran = cards.nth(0).get_by_text('Ran on granite4.1:8b', exact=True)
                 expect(ran).to_have_attribute('title', 'Named by Ollama in 2 of 2 AI requests · 127.0.0.1:11440')
-                expect(cards.nth(0).locator('.auto-flow-strip')).to_contain_text('Ollama server 127.0.0.1:11440')
+                expect(cards.nth(0).locator('.auto-execution-advanced')).to_contain_text('Ollama server 127.0.0.1:11440')
                 expect(cards.nth(1).get_by_text('Selected model: granite4.1:8b', exact=True)).to_have_attribute(
                     'title', 'No AI request has run yet')
                 expect(cards.nth(2).get_by_text('Selected model: granite4.1:8b', exact=True)).to_have_attribute(
