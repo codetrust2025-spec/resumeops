@@ -109,7 +109,7 @@ class TheWriting(unittest.TestCase):
         self.assertEqual((text, how), (GOOD, 'ai'))
         self.assertIn('name no tools', prompts[1])
         self.assertNotIn('Example Couriers', prompts[0], 'employers are never given to the model')
-        self.assertEqual(brief(ANALYST, 'Data Analyst', 5)['level'], 'mid')
+        self.assertNotIn('level', brief(ANALYST, 'Data Analyst', 5))
         self.assertEqual(brief(ANALYST, 'Data Analyst', 5)['work_phrases'],
                          ['preparing daily delivery sheets for branch managers', 'comparing failed deliveries by route each week'])
 
@@ -242,6 +242,60 @@ class OnThePrintedLines(unittest.TestCase):
         self.final = final_objective
         self.record = lambda facts: {**factcheck.record_of(facts, {'bullets': []}, skill_evidence(facts)), 'years': 5}
 
+    def test_all_catalogue_roles_have_grounded_objectives(self):
+        from resume_bot.workflow import ROLES
+        from resume_bot.objective import confirmed_options
+        for role in ROLES.values():
+            label = role['name']
+            for person, years in ((ANALYST, 5), (FRESHER, 0)):
+                with self.subTest(label=label, years=years):
+                    text = next(confirmed_options(person, label, years), None)
+                    self.assertTrue(text)
+                    self.assertIn(label, text)
+                    self.assertIn('delivery sheets' if years else 'bus passes', text)
+                    self.assertTrue(accepted(text, person, label, years))
+
+    def test_an_ambiguous_note_is_not_a_claim(self):
+        from resume_bot.objective import confirmed_options
+        thin = {**ANALYST, 'experience': [{**ANALYST['experience'][0], 'bullets': ['Milk collection entries per farmer']}]}
+        text = next(confirmed_options(thin, 'Data Analyst', 5))
+        self.assertNotIn('milk', text.lower())
+        self.assertIn('MIS Executive', text)
+        self.assertTrue(accepted(text, thin, 'Data Analyst', 5))
+        self.assertFalse(accepted(text.replace('MIS Executive', 'Senior MIS Executive'), thin, 'Data Analyst', 5))
+        self.assertEqual(list(confirmed_options({}, 'Data Analyst', 0)), [])
+
+    def test_only_the_confirmed_title_can_supply_rank(self):
+        for grade in ('junior', 'Jr.', 'mid-level', 'mid level', 'midlevel', 'senior', 'Sr.', 'entry-level',
+                      'lead', 'principal', 'staff', 'seasoned', 'trainee', 'expert'):
+            with self.subTest(grade=grade):
+                guess = GOOD.replace('an MIS professional', f'a {grade} MIS Executive')
+                self.assertFalse(accepted(guess, ANALYST, 'Data Analyst', 5))
+        from resume_bot.objective import unsupported_level
+        held = {'experience': [{'position': 'Junior Data Scientist'}]}
+        self.assertFalse(unsupported_level('I am a Junior Data Scientist.', held, 'Data Scientist'))
+        self.assertTrue(unsupported_level('I am a Junior Data Engineer.', held, 'Data Engineer'))
+        self.assertTrue(unsupported_level('I am a Senior Data Scientist.', held, 'Senior Data Scientist'))
+        self.assertFalse(unsupported_level('I am seeking a Senior Data Scientist role.', held, 'Senior Data Scientist'))
+
+    def test_no_unconfirmed_fact_from_a_draft_or_job_description_reaches_the_objective(self):
+        draft = GOOD.replace('MIS professional', 'insurance broker').replace('route', 'route and invoice')
+        for label in ('Data Analyst', 'Operations Analyst', 'Reporting Specialist'):
+            result, how = self.final({**ANALYST, 'summary': draft}, ANALYST, ANALYST, self.record(ANALYST),
+                                     label, 5, 'ai', ['mortgage underwriting'])
+            self.assertEqual(how, 'facts')
+            self.assertIn(label, result['summary'])
+            self.assertIn('delivery sheets', result['summary'])
+            self.assertNotRegex(result['summary'], r'insurance|broker|invoice|mortgage|underwriting')
+            self.assertEqual(problems(result['summary'], ANALYST, label, 5), [])
+
+    def test_project_only_does_not_imply_recent_graduation(self):
+        from resume_bot.objective import confirmed_options
+        text = next(confirmed_options(FRESHER, 'Android Developer', 0))
+        self.assertNotIn('graduate', text)
+        self.assertIn('bus passes', text)
+        self.assertEqual(problems(text, FRESHER, 'Android Developer', 0), [])
+
     def test_a_note_is_told_as_the_rules_word_it(self):
         notes = validate_profile({**ANALYST, 'experience': [{**ANALYST['experience'][0], 'bullets': [
             'daily delivery sheets for branch managers', 'failed deliveries by route each week']}]})
@@ -254,13 +308,15 @@ class OnThePrintedLines(unittest.TestCase):
         self.assertTrue(profile['summary'].startswith('I am an MIS Executive with five years of experience.'), profile['summary'])
         self.assertTrue(accepted(profile['summary'], ANALYST, 'Data Analyst', 5))
 
-    def test_an_objective_that_still_holds_is_kept_and_one_that_does_not_is_replaced(self):
+    def test_drafts_can_rank_facts_but_never_supply_the_final_wording(self):
         written = ('I am an MIS Executive with five years of experience. I prepare daily delivery sheets for branch managers and '
                    'compare failed deliveries by route each week. I seek a Data Analyst role where I can turn this weekly route '
                    'comparison into analysis for delivery teams.')
         self.assertTrue(accepted(written, ANALYST, 'Data Analyst', 5))
         profile, how = self.final({**ANALYST, 'summary': written}, ANALYST, ANALYST, self.record(ANALYST), 'Data Analyst', 5, 'ai')
-        self.assertEqual((profile['summary'], how), (written, 'ai'))
+        self.assertEqual(how, 'facts')
+        self.assertIn('daily delivery sheets', profile['summary'])
+        self.assertNotIn('analysis for delivery teams', profile['summary'])
         # One the watcher would refuse of the printed lines (leading others they do not state) is told again from them.
         refused = written.replace('and compare failed deliveries', 'and guided two analysts who compare failed deliveries')
         self.assertFalse(accepted(refused, ANALYST, 'Data Analyst', 5))
