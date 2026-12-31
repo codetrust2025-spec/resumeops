@@ -339,7 +339,7 @@ PROJECT_THIN = 3
 def final_objective(profile, shown, sources, record, label, years, how, emphasis=None):
     """A draft may rank confirmed work, but cannot supply text or a new claim to the PDF."""
     from resume_bot import factcheck
-    from resume_bot.objective import confirmed_options, problems
+    from resume_bot.objective import accepted, confirmed_options, problems, role_wide
     from resume_bot.profile import validate_profile
     evidence = validate_profile(shown)
     for told in confirmed_options(sources, label, years, profile.get('summary') or ''):
@@ -351,7 +351,14 @@ def final_objective(profile, shown, sources, record, label, years, how, emphasis
             return trial, 'facts'
         except factcheck.Unconfirmed:
             continue
-    raise ValueError('Please confirm a work or project detail for the Career Objective.')
+    # Only after all grounded options fail. The watcher must accept the exact template
+    # against the printed evidence, and the entire resume must still pass the source check.
+    fallback = role_wide(sources, label, years, emphasis)
+    if not accepted(fallback, evidence, label, years):
+        raise ValueError('Please confirm a work or project detail for the Career Objective.')
+    trial = {**profile, 'summary': fallback}
+    factcheck.seal(trial, sources, record, label)
+    return trial, 'composed'
 
 
 def with_readings(profile, read):

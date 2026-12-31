@@ -242,6 +242,60 @@ class OnThePrintedLines(unittest.TestCase):
         self.final = final_objective
         self.record = lambda facts: {**factcheck.record_of(facts, {'bullets': []}, skill_evidence(facts)), 'years': 5}
 
+    def test_school_leavers_can_finish_without_a_degree_or_detailed_project(self):
+        for degree in ('Intermediate', '12th'):
+            for projects in ([], ['Travel Log - Stored monthly bus passes offline.']):
+                with self.subTest(degree=degree, projects=projects):
+                    person = validate_profile({**FRESHER, 'projects': projects,
+                                               'education': [{**FRESHER['education'][0], 'degree': degree}]})
+                    result, how = self.final({**person, 'summary': 'I am a Senior Developer.'}, person, person,
+                                             {**self.record(person), 'years': 0}, 'Data Analyst', 0, 'ai')
+                    text = result['summary']
+                    self.assertTrue(accepted(text, person, 'Data Analyst', 0))
+                    self.assertNotRegex(text.lower(), 'senior|graduate')
+                    if not projects:
+                        self.assertEqual(how, 'composed')
+                        self.assertEqual(broad_objective_problems(text, person, 'Data Analyst', 'first'), [])
+
+    def test_employment_does_not_turn_project_points_into_job_duties(self):
+        for bullets in ([], ANALYST['experience'][0]['bullets'][:1]):
+            person = {**ANALYST, 'projects': FRESHER['projects'],
+                      'experience': [{**ANALYST['experience'][0], 'bullets': bullets}]}
+            result, how = self.final({**person, 'summary': 'Stored monthly bus passes offline.'}, person, person,
+                                     self.record(person), 'Data Analyst', 5, 'ai')
+            self.assertEqual(how, 'facts')
+            self.assertIn('My project work includes storing monthly bus passes', result['summary'])
+            self.assertNotRegex(result['summary'], r'My work includes [^.]*bus passes')
+            if bullets:
+                self.assertIn('My job duties have included preparing daily delivery sheets', result['summary'])
+
+    def test_fallback_cannot_bypass_the_final_fact_check(self):
+        from resume_bot import factcheck
+        person = {**FRESHER, 'projects': [], 'education': [{**FRESHER['education'][0], 'degree': '12th'}]}
+        with patch.object(factcheck, 'seal', side_effect=factcheck.Unconfirmed('unsupported')):
+            with self.assertRaises(factcheck.Unconfirmed):
+                self.final(person, person, person, self.record(person), 'Data Analyst', 0, 'ai')
+
+    def test_fictional_designations_keep_personalized_objectives(self):
+        import json
+        from pathlib import Path
+        from resume_bot import factcheck
+        from resume_bot.automation import attested_profile, skill_evidence
+        fixtures = sorted((Path(__file__).parent / 'fixtures' / 'it_roles').glob('*.json'))
+        self.assertGreaterEqual(len(fixtures), 13)
+        for path in fixtures:
+            with self.subTest(fixture=path.stem):
+                form = json.loads(path.read_text(encoding='utf-8'))
+                person = attested_profile(form)
+                label, years = form['role'], form['years_of_experience']
+                own = [line for job in person['experience'] for line in job['bullets']]
+                record = factcheck.record_of(person, {'bullets': own}, skill_evidence(person))
+                result, how = self.final(person, person, person, dict(record, years=years), label, years, 'ai')
+                self.assertEqual(how, 'facts')
+                self.assertTrue(accepted(result['summary'], person, label, years))
+                if path.stem == 'frontend_experienced':
+                    self.assertIn('My project work includes developing a recipe search app', result['summary'])
+
     def test_all_catalogue_roles_have_grounded_objectives(self):
         from resume_bot.workflow import ROLES
         from resume_bot.objective import confirmed_options
