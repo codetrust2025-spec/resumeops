@@ -257,6 +257,37 @@ class OnThePrintedLines(unittest.TestCase):
                         self.assertEqual(how, 'composed')
                         self.assertEqual(broad_objective_problems(text, person, 'Data Analyst', 'first'), [])
 
+    def test_a_description_typed_as_one_paragraph_is_read_a_sentence_at_a_time(self):
+        typed = 'Stored monthly bus passes offline. Showed pass expiry reminders.'
+        for degree in ('Intermediate', '12th', 'B.Tech'):
+            with self.subTest(degree=degree):
+                person = validate_profile({**FRESHER, 'projects': ['Travel Log - Tech stack: Kotlin | ' + typed],
+                                           'education': [{**FRESHER['education'][0], 'degree': degree}]})
+                result, how = self.final(person, person, person, {**self.record(person), 'years': 0}, 'Frontend Developer', 0, 'ai')
+                self.assertEqual(how, 'facts')
+                self.assertIn('My project work includes storing monthly bus passes offline and showing pass expiry reminders.',
+                              result['summary'])
+        job = validate_profile({**ANALYST, 'projects': ['Travel Log - ' + typed], 'experience': [{**ANALYST['experience'][0], 'bullets': [
+            'Prepared daily delivery sheets for branches. Compared failed deliveries by route.']}]})
+        result, how = self.final({**job, 'summary': 'I prepared sheets and compared deliveries.'}, job, job, self.record(job),
+                                 'Data Analyst', 5, 'ai')
+        self.assertEqual(how, 'facts')
+        self.assertIn('My work includes preparing daily delivery sheets for branches and comparing failed deliveries by route.',
+                      result['summary'])
+
+    def test_a_sentence_that_is_not_their_action_is_never_told_as_one(self):
+        from resume_bot.objective import confirmed_phrases
+        for line in ('Guided by my professor.', 'Used daily by the staff.', 'Used by college students.', 'Inspired by daily travel problems.',
+                     'Based on a college problem.', 'Learned a lot from this project.', 'Currently adding search by route.',
+                     'My friend built the login page.', 'The team built the backend.'):
+            for typed in (line, 'Stored monthly bus passes offline. ' + line, 'Stored monthly bus passes offline. | ' + line):
+                with self.subTest(typed=typed):
+                    phrases = confirmed_phrases({**FRESHER, 'projects': ['Travel Log - ' + typed]})
+                    self.assertEqual(phrases, [] if typed == line else ['storing monthly bus passes offline'])
+        for line, phrase in (('Reduced late returns by sending reminders.', 'reducing late returns by sending reminders'),
+                             ('Compared failed deliveries by route.', 'comparing failed deliveries by route')):
+            self.assertEqual(confirmed_phrases({**FRESHER, 'projects': ['Travel Log - ' + line]}), [phrase])
+
     def test_employment_does_not_turn_project_points_into_job_duties(self):
         for bullets in ([], ANALYST['experience'][0]['bullets'][:1]):
             person = {**ANALYST, 'projects': FRESHER['projects'],
