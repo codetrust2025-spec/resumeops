@@ -457,9 +457,16 @@ def choose(answer, profile, role_title, years, short=None):
     return None, 0
 
 
+# A sentence that tells what was done to the work or to the person, where it came from, what they learned or what comes next:
+# "Guided by my professor" never becomes "guiding by my professor".
+NOT_AN_ACTION = re.compile(r'(?:\w+ed|built|made|done|written|run|known|given|taught|driven|chosen|shown|led)\s+(?:(?:\w+ly|often)\s+)?by\b|'
+                           r'(?:based|inspired|intended|meant|learn(?:ed|t)|currently|presently|now|soon|later)\b', re.IGNORECASE)
+
+
 def _phrase_sources(profile):
-    """Keep the action and object together. Never infer work from a title or a project name."""
-    from .ai_sections import split_project
+    """Keep the action and object together. Never infer work from a title or a project name. A description typed as one
+    paragraph is read a sentence at a time, as the resume prints it."""
+    from .ai_sections import sentences, split_project
     from .generate import _gerund, article
     from .phrasing import as_work
     tools = [*TOOLS(), *(profile.get('skills') or []), *line_names(profile)]
@@ -470,7 +477,9 @@ def _phrase_sources(profile):
         names.append(name)
         lines.extend((point, True) for point in points)
     phrases = {}
-    for line, project in lines:
+    for line, project in [(sentence, project) for line, project in lines for sentence in sentences(line)]:
+        if NOT_AN_ACTION.match(line):
+            continue
         # A second past-tense action cannot follow a gerund unchanged.
         action = re.split(r'\s+and\s+[a-z]{3,}ed\b', as_work(line), maxsplit=1)[0]
         phrase = without_tools(_gerund(action), tools)
